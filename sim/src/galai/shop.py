@@ -66,7 +66,8 @@ def base_kw_in(shop: Shop, window) -> float:
     return shop.base_kw * shop.shift_slots / len(window_slots(window))
 
 
-def build_shop(f: dict | None = None, ecm: bool = False) -> Shop:
+def build_shop(f: dict | None = None, ecm: bool | tuple[str, ...] = False) -> Shop:
+    """ecm=True applies the whole package; a tuple of names applies just those measures."""
     f = dict(params.FOUNDRY if f is None else f)
     good_t_day = f["good_castings_tpa"] / f["operating_days"]
     heats = math.ceil(round(f["sec_melt_kwh_t"] * good_t_day / f["heat_kwh"], 6))
@@ -75,7 +76,9 @@ def build_shop(f: dict | None = None, ecm: bool = False) -> Shop:
     heat_kwh = f["heat_kwh"]
     capex = 0.0
     if ecm:
-        for _name, lakh, eff in params.ECM:
+        for name, lakh, eff in params.ECM:
+            if ecm is not True and name not in ecm:
+                continue
             heat_kwh *= eff.get("melt_sec_factor", 1.0)
             base_kw *= eff.get("base_factor", 1.0)
             capex += lakh

@@ -3392,5 +3392,120 @@
   6.720000000000001,
   6.720000000000001
  ],
- "generated_s": 87.8
+ "ecm_ranking": [
+  {
+   "name": "Furnace lid mechanism",
+   "capex_lakh": 3.25,
+   "effect": {
+    "melt_sec_factor": 0.97
+   },
+   "saving_lakh_yr": 6.377854736842153,
+   "kwh_t_saving_pct": 1.7857142857142905,
+   "payback_yr": 0.509575732608981
+  },
+  {
+   "name": "VFD screw compressor + air network",
+   "capex_lakh": 9.0,
+   "effect": {
+    "base_factor": 0.9
+   },
+   "saving_lakh_yr": 12.883433684210559,
+   "kwh_t_saving_pct": 3.956043956043953,
+   "payback_yr": 0.6985715315188105
+  },
+  {
+   "name": "Thyristor -> IGBT induction furnace",
+   "capex_lakh": 16.5,
+   "effect": {
+    "melt_sec_factor": 0.9090909090909091
+   },
+   "saving_lakh_yr": 18.56470334928224,
+   "kwh_t_saving_pct": 5.4112554112553894,
+   "payback_yr": 0.8887833912324774
+  }
+ ],
+ "tariffs": {
+  "msedcl": {
+   "name": "MSEDCL HT-I FY2025-26 (new ToD, from Apr 2025)",
+   "bands": [
+    {
+     "start_h": 0,
+     "end_h": 6,
+     "frac": -0.1
+    },
+    {
+     "start_h": 6,
+     "end_h": 9,
+     "frac": 0.0
+    },
+    {
+     "start_h": 9,
+     "end_h": 17,
+     "frac": -0.2
+    },
+    {
+     "start_h": 17,
+     "end_h": 24,
+     "frac": 0.25
+    }
+   ],
+   "energy_charge": 7.48,
+   "wheeling": 0.74,
+   "unit": "kVAh"
+  },
+  "tnerc": {
+   "name": "TANGEDCO HT-I FY2025-26 (from 1 Jul 2025)",
+   "bands": [
+    {
+     "start_h": 0,
+     "end_h": 5,
+     "frac": -0.05
+    },
+    {
+     "start_h": 5,
+     "end_h": 6,
+     "frac": 0.0
+    },
+    {
+     "start_h": 6,
+     "end_h": 10,
+     "frac": 0.25
+    },
+    {
+     "start_h": 10,
+     "end_h": 18,
+     "frac": 0.0
+    },
+    {
+     "start_h": 18,
+     "end_h": 22,
+     "frac": 0.25
+    },
+    {
+     "start_h": 22,
+     "end_h": 24,
+     "frac": -0.05
+    }
+   ],
+   "energy_charge": 7.5,
+   "wheeling": 0.0,
+   "unit": "kWh"
+  }
+ },
+ "benchmark": {
+  "sec_total_cluster_kwh_t": [
+   1000,
+   1200
+  ],
+  "sec_melt_cluster_kwh_t": [
+   600,
+   700
+  ],
+  "furnace_kwh_kg": {
+   "thyristor": 0.66,
+   "igbt": 0.6
+  },
+  "src": "SAMEEEKSHA Kolhapur cluster profile p.19; UNIDO Coimbatore compendium"
+ },
+ "generated_s": 132.7
 }
