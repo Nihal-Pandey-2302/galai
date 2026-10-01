@@ -1,0 +1,558 @@
+<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='margin:0'><title>Galai Dossier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@87.5,500;87.5,600;87.5,700;100,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f3ef; --surface:#fbfaf7; --surface-2:#ecebe5; --line:#d9d7cf; --line-soft:#e6e4dc;
+  --ink:#1c2126; --ink-2:#565c64; --ink-3:#8a9098;
+  --accent:#d9531e; --accent-ink:#b8420f; --steel:#2f6fb0; --steel-ink:#245a91; --aqua:#1baf7a;
+  --band-lo:#e6eef8; --band-flat:transparent; --band-solar:#fff1cf; --band-peak:#fbe1dc;
+  --good:#0ca30c; --warn:#c98500; --crit:#d03b3b;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --disp:"Archivo","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#15181b; --surface:#1d2126; --surface-2:#252a30; --line:#343a41; --line-soft:#2b3036;
+  --ink:#f2f1ec; --ink-2:#b3b7bd; --ink-3:#7f858d;
+  --accent:#ff7a45; --accent-ink:#ff9068; --steel:#5a9be6; --steel-ink:#7fb3ef; --aqua:#2fc48e;
+  --band-lo:#1e2a38; --band-solar:#3a3117; --band-peak:#3c2320;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#15181b; --surface:#1d2126; --surface-2:#252a30; --line:#343a41; --line-soft:#2b3036;
+  --ink:#f2f1ec; --ink-2:#b3b7bd; --ink-3:#7f858d;
+  --accent:#ff7a45; --accent-ink:#ff9068; --steel:#5a9be6; --steel-ink:#7fb3ef; --aqua:#2fc48e;
+  --band-lo:#1e2a38; --band-solar:#3a3117; --band-peak:#3c2320;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;padding-inline:clamp(16px,4vw,48px);padding-block:0 96px}
+a{color:var(--steel-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto}
+.prose{max-width:74ch}
+h1,h2,h3,h4{font-family:var(--disp);font-stretch:87.5%;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,56px);font-weight:700;line-height:1.02;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.15;margin-top:8px}
+h3{font-size:19px;font-weight:600;margin-top:28px;margin-bottom:8px}
+h4{font-size:16px;font-weight:600;margin-top:20px;margin-bottom:4px}
+p{margin:0 0 14px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+header.masthead{padding-block:40px 28px;border-bottom:1px solid var(--line)}
+.masthead .meta{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;color:var(--ink-2);font-size:14px}
+.masthead .meta b{color:var(--ink);font-weight:600}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line-soft);padding-block:10px;margin-bottom:8px}
+nav.toc ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
+nav.toc a{color:var(--ink-2);text-decoration:none;padding:4px 0}
+nav.toc a:hover{color:var(--accent-ink)}
+section{padding-block:44px 8px;border-bottom:1px solid var(--line-soft)}
+section:last-of-type{border-bottom:0}
+.lede{font-size:18px;color:var(--ink);max-width:70ch}
+.verdict{background:var(--surface);border-left:4px solid var(--accent);padding:22px 26px;margin:22px 0 10px;max-width:78ch}
+.verdict h2{margin-top:0}
+.verdict .big{font-family:var(--disp);font-stretch:87.5%;font-weight:700;font-size:clamp(26px,3.4vw,38px);line-height:1.1;margin:8px 0 12px}
+.verdict .big em{font-style:normal;color:var(--accent-ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.stat{background:var(--surface);border:1px solid var(--line-soft);padding:14px 16px}
+.stat .v{font-family:var(--disp);font-stretch:87.5%;font-weight:700;font-size:30px;line-height:1;color:var(--ink)}
+.stat .v.acc{color:var(--accent-ink)}
+.stat .l{font-size:13px;color:var(--ink-2);margin-top:6px}
+.stat .s{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0 18px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:500;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:13px}
+tr.hl td{background:var(--surface);font-weight:500}
+.tablewrap{overflow-x:auto}
+.scorebar{display:inline-block;height:8px;background:var(--steel);vertical-align:middle;margin-right:8px}
+.scorebar.win{background:var(--accent)}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);white-space:nowrap}
+.pill.win{border-color:var(--accent);color:var(--accent-ink)}
+.pill.avoid{border-color:var(--crit);color:var(--crit)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 28px}
+.callout{background:var(--surface-2);padding:16px 20px;margin:16px 0;max-width:78ch;border-left:3px solid var(--steel)}
+.callout.warn{border-left-color:var(--warn)}
+.callout.crit{border-left-color:var(--crit)}
+.callout p:last-child{margin-bottom:0}
+ul,ol{padding-left:22px;margin:0 0 14px}
+li{margin-bottom:6px}
+li::marker{color:var(--ink-3)}
+figure{margin:20px 0 26px}
+figcaption{font-size:13px;color:var(--ink-2);margin-top:8px;max-width:78ch}
+.chartbox{background:var(--surface);border:1px solid var(--line-soft);padding:12px 8px 6px;position:relative}
+svg.chart{width:100%;height:auto;display:block;font-family:var(--sans)}
+svg .grid{stroke:var(--line-soft);stroke-width:1}
+svg .baseline{stroke:var(--line);stroke-width:1}
+svg .tick{fill:var(--ink-3);font-size:11px;font-family:var(--mono)}
+svg .axlab{fill:var(--ink-3);font-size:11px;font-family:var(--mono)}
+svg .lab{fill:var(--ink);font-size:13px}
+svg .val{fill:var(--ink);font-size:12.5px;font-family:var(--mono)}
+svg .sub{fill:var(--ink-2);font-size:11.5px;font-family:var(--mono)}
+svg .bandlab{fill:var(--ink-2);font-size:11px;font-family:var(--mono)}
+svg .band.rebate-lo{fill:var(--band-lo)} svg .band.flat{fill:var(--band-flat)} svg .band.rebate{fill:var(--band-solar)} svg .band.peak{fill:var(--band-peak)}
+svg .s1{fill:none;stroke:var(--steel);stroke-width:2;stroke-linejoin:round}
+svg .s2{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+svg .s3{fill:none;stroke:var(--aqua);stroke-width:2;stroke-dasharray:5 4}
+svg .s2m{fill:var(--accent)} svg .s3m{fill:var(--aqua)}
+svg .ring{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .bar-s1{fill:var(--steel)} svg .bar-s2{fill:var(--accent)} svg .bar-rule{fill:var(--aqua)} svg .bar-ecm{fill:var(--steel)}
+svg .basemark{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+svg .legend text{fill:var(--ink-2);font-size:12px}
+svg .legend line{stroke-width:2.2} svg .legend .s1{stroke:var(--steel)} svg .legend .s2{stroke:var(--accent)} svg .legend .s3{stroke:var(--aqua)}
+svg .cross{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3;opacity:0}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:12px;line-height:1.45;padding:8px 10px;border-radius:3px;opacity:0;transition:opacity .08s;white-space:nowrap;z-index:3}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;font-size:14px;margin:10px 0 16px}
+.kv dt{font-family:var(--mono);font-size:12.5px;color:var(--ink-3)} .kv dd{margin:0}
+.obj{border-top:1px solid var(--line-soft);padding:12px 0}
+.obj .h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.obj .sev{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line)}
+.sev.s5{border-color:var(--crit);color:var(--crit)} .sev.s4{border-color:var(--warn);color:var(--warn)} .sev.s3{color:var(--ink-2)}
+.obj p{margin:6px 0 0;font-size:14.5px}
+.week{display:grid;grid-template-columns:120px 1fr;gap:8px 22px;border-top:1px solid var(--line-soft);padding:14px 0}
+.week .d{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);line-height:1.5}
+.week .d b{display:block;color:var(--ink);font-size:14px;font-family:var(--disp);font-stretch:87.5%;font-weight:600}
+.week ul{margin:0}
+.rubric{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.rubric div{background:var(--surface);border:1px solid var(--line-soft);padding:12px 14px}
+.rubric .w{font-family:var(--disp);font-stretch:87.5%;font-weight:700;font-size:26px;color:var(--accent-ink)}
+.rubric .n{font-size:13px;color:var(--ink-2)}
+.src{font-size:13.5px;columns:2;column-gap:32px}
+.src li{break-inside:avoid;margin-bottom:5px}
+small,.small{font-size:13px;color:var(--ink-2)}
+code{font-family:var(--mono);font-size:.92em;background:var(--surface-2);padding:1px 5px;border-radius:3px}
+@media (max-width:640px){.src{columns:1}.week{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+
+<div class="wrap">
+<header class="masthead">
+  <div class="eyebrow">Yuva Yodha Energy Tech Hackathon 2026 · Schneider Electric India · Decision dossier</div>
+  <h1 style="margin-top:10px">Galai — melt when the sun is up</h1>
+  <p class="lede" style="margin-top:14px">Which track to enter, what to build, what the numbers say, and what a Schneider judge will tear apart. Built from the published rubric, four landscape audits, primary tariff and cluster-audit documents, a working simulator, and an adversarial review.</p>
+  <div class="meta"><span><b>Team:</b> 2 · data pipelines, full-stack, distributed settlement</span><span><b>Idea deadline:</b> Sat 4 Oct 2026, 23:59 IST</span><span><b>Prototype:</b> 11 Oct – 22 Nov</span><span><b>Prepared:</b> 13 Sep 2026</span></div>
+</header>
+
+<nav class="toc" aria-label="Sections"><ul>
+<li><a href="#verdict">Verdict</a></li><li><a href="#tracks">Track scoring</a></li><li><a href="#judges">What judges reward</a></li><li><a href="#project">The project</a></li><li><a href="#numbers">The numbers</a></li><li><a href="#redteam">Red-team</a></li><li><a href="#submission">Submission skeleton</a></li><li><a href="#plan">Three-week plan</a></li><li><a href="#sources">Data &amp; sources</a></li>
+</ul></nav>
+
+<!-- ============================================================ VERDICT -->
+<section id="verdict">
+<div class="eyebrow">The decision</div>
+<div class="verdict">
+  <h2>Enter Challenge 4 — Smart Manufacturing. Build the scheduling layer nobody sells to SME foundries.</h2>
+  <div class="big">India's SME foundries were told to melt at night for a decade. In April 2025 the tariff flipped to reward daytime melting — <em>and the shop floor hasn't moved.</em></div>
+  <p>Galai is a cluster-scale energy planner for batch-process SMEs. From a monthly bill, a nameplate list and a tonnage figure it benchmarks a unit against BEE/UNIDO cluster norms, schedules furnace heats into the cheapest and cleanest hours without touching throughput or the moulding crew's day, ranks the retrofit measures already costed in the public audit tables, and hands the unit's Certified Energy Auditor an ADEETIE-ready pre-DPR. Its first customer is the auditor, not the foundry.</p>
+  <p style="margin-bottom:0"><b>Honest headline:</b> scheduling alone saves <b>5.3–14.5%</b> of energy cost per tonne depending on how flexible the moulding line is (base case 6.9%, ₹20 lakh a year for one medium unit, no capex). With the published retrofit package the same unit reaches <b>20.1%</b> cost, <b>14.1%</b> kWh/t and <b>14.1%</b> CO₂/t under the grid factor a verifier would actually use.</p>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v acc">6.9%</div><div class="l">energy cost / tonne, scheduler only</div><div class="s">range 5.3–14.5% · no capex</div></div>
+  <div class="stat"><div class="v">₹20 L</div><div class="l">net saving per year, one medium foundry</div><div class="s">on a ₹3.74 cr bill</div></div>
+  <div class="stat"><div class="v">20.1%</div><div class="l">with the UNIDO retrofit package</div><div class="s">₹28.75 L capex · 0.85 yr payback</div></div>
+  <div class="stat"><div class="v">₹32–63 cr</div><div class="l">per year across Kolhapur–Sangli alone</div><div class="s">300 units · 600,000 t/yr</div></div>
+</div>
+<div class="prose">
+<p>This reverses the first-pass recommendation (Grid). Three findings moved it: Grid is where every clone goes and its headline P2P idea is already a live regulatory pilot; Manufacturing's whitespace is concrete and unsold; and Manufacturing is the only track where the quantified benefit can be built from <em>audited</em> public numbers rather than a simulator's assumptions.</p>
+<p>Two things to avoid in this track at all costs: predictive maintenance (SE Ventures holds Augury and SmartD — you would be pitching to their shareholders) and anything resembling a supplier-carbon portal (that is Zeigo Hub, a Schneider product).</p>
+</div>
+</section>
+
+<!-- ============================================================ TRACKS -->
+<section id="tracks">
+<div class="eyebrow">Track scoring</div>
+<h2>Four tracks, weighted on the published rubric and your constraints</h2>
+<p class="prose">Round-1 weights are published: Measurable Impact 25 · Problem Understanding 20 · Architecture 20 · Feasibility &amp; Affordability 20 · Sustainability 15. Three team-specific modifiers were added: competition density, Schneider India commercial alignment, and skill match. Each cell is a 1–5 judgement from the landscape audit; the arithmetic is transparent so you can disagree with a cell and re-add.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Criterion (weight)</th><th class="n">Agri</th><th class="n">Buildings</th><th class="n">Grid</th><th class="n">Manufacturing</th></tr></thead>
+<tbody>
+<tr><td>Credible quantified benefit from public data (25)</td><td class="n">3.0</td><td class="n">2.0</td><td class="n">3.5</td><td class="n">4.5</td></tr>
+<tr><td>Whitespace vs incumbents (20)</td><td class="n">3.0</td><td class="n">2.0</td><td class="n">4.5</td><td class="n">4.0</td></tr>
+<tr><td>Feasibility &amp; buildability, 2 people, 6 weeks (20)</td><td class="n">3.0</td><td class="n">2.0</td><td class="n">2.5</td><td class="n">4.5</td></tr>
+<tr><td>Architecture story incl. hardware touchpoint (20)</td><td class="n">2.0</td><td class="n">4.0</td><td class="n">4.0</td><td class="n">4.0</td></tr>
+<tr><td>Sustainability narrative (15)</td><td class="n">4.0</td><td class="n">3.0</td><td class="n">4.5</td><td class="n">4.0</td></tr>
+<tr><td>Competition density, inverted (15)</td><td class="n">1.0</td><td class="n">2.0</td><td class="n">1.5</td><td class="n">3.5</td></tr>
+<tr><td>Schneider India alignment (15)</td><td class="n">2.0</td><td class="n">2.0</td><td class="n">5.0</td><td class="n">4.0</td></tr>
+<tr><td>Skill match, ledger with a reason (10)</td><td class="n">4.0</td><td class="n">3.0</td><td class="n">4.5</td><td class="n">5.0</td></tr>
+<tr class="hl"><td>Weighted score / 5</td><td class="n">2.71</td><td class="n">2.46</td><td class="n">3.70</td><td class="n"><b>4.18</b></td></tr>
+</tbody></table></div>
+<div class="grid2">
+  <div><h4>Agriculture <span class="pill avoid">avoid</span></h4><p class="small">All three Go Green 2025 global winners were solar irrigation; an Indian team already took bronze with Vidarbha solar irrigation. The government has shipped the vernacular chatbot (Kisan e-Mitra); SIH assigns the rest annually. Schneider has no agri P&amp;L — its packaged solar pumping product is discontinued. The one real gap (settlement for PM-KUSUM pump telemetry, which CEEW documents as broken) sits in the grid business, not agri.</p></div>
+  <div><h4>Buildings <span class="pill avoid">avoid</span></h4><p class="small">The sponsor owns the illustrative list: Schneider acquired Zenatix (3,000+ Indian sites) for exactly area #1, sells Building Advisor for FDD, and SE Ventures funded Clockworks and Modo Labs. No public Indian dataset has zone-level comfort data. Only the demand-flexibility angle is open — and it lives more naturally in Grid.</p></div>
+  <div><h4>Grid <span class="pill">runner-up</span></h4><p class="small">Best whitespace on paper (India has one distribution-level BESS and zero community-shared storage) and Schneider's hottest narrative (One Digital Grid, the $350M AiDASH acquisition). But blockchain P2P trading is a shipped category — DERC and UPERC approved pilots in Feb 2026, Pulse Energy is the authorised platform, and the PM was shown a WhatsApp trade. Affordability rests on a second-life battery price with no Indian benchmark and a capex-deferral value regulators don't yet recognise.</p></div>
+  <div><h4>Manufacturing <span class="pill win">enter</span></h4><p class="small">Every incumbent (Ecolibrium, Zenatix, Enlog, Schneider PME) sells <em>monitoring</em>; nobody sells ToD-aware <em>scheduling</em> to job shops. BEE/UNIDO have published audited cluster baselines with capex/savings/payback tables. SIH 2026 has essentially no industrial-energy statement, so the clone pool is thin. ADEETIE (₹1,000 cr, 60 clusters, July 2025) and CCTS are live policy hooks. Pitfalls: PdM and supplier-carbon portals.</p></div>
+</div>
+</section>
+
+<!-- ============================================================ JUDGES -->
+<section id="judges">
+<div class="eyebrow">Calibration</div>
+<h2>What a Schneider jury actually rewards</h2>
+<div class="rubric">
+  <div><div class="w">25</div><div class="n">Measurable impact</div></div>
+  <div><div class="w">20</div><div class="n">Problem understanding &amp; idea quality</div></div>
+  <div><div class="w">20</div><div class="n">Architecture &amp; design</div></div>
+  <div><div class="w">20</div><div class="n">Feasibility &amp; affordability</div></div>
+  <div><div class="w">15</div><div class="n">Sustainability</div></div>
+</div>
+<div class="prose">
+<p>45% of the score is arithmetic. A deck with no numbers cannot clear ~55. Every one of the four challenge statements contains the word <em>affordable</em> or <em>low-cost</em>; a rupee bill of materials is a scored artefact.</p>
+<h3>The Go Green pattern, six editions of winners</h3>
+<ul>
+<li><b>A named beneficiary in a named place.</b> Bojayá fishers; women farmers in rural Ghana; Vidarbha's drought belt. The 2020 jury praised a solution for "dozens of fishermen" — countable beats big.</li>
+<li><b>A business model, stated.</b> The 2022 winner was praised for "a subscription service business model." SE Ventures praised Aerem for "business model innovation."</li>
+<li><b>Replicability beyond the pilot site.</b> "Not just in Morocco, but in other parts of the world."</li>
+<li><b>Hardware-adjacent.</b> Pure software has never won Go Green. Name the meter, the drive, the gateway — ideally a Schneider part.</li>
+<li><b>Simplicity and presentation</b> are named criteria. Legible beats elaborate.</li>
+</ul>
+<h3>The likely Round-1 reader</h3>
+<p>A Schneider India solution architect in her forties, fifteen years of PowerLogic meters and Altivar drives in plants that never looked at the dashboards. She has seen a hundred LSTM-plus-Streamlit decks and scrolls past them in ninety seconds. What surprises her: a team that quotes an actual foundry owner, a BOM in rupees, a number that is smaller than expected but real, an admission of what won't work. What she tears apart: invented baselines, accuracy metrics with no cost attached, anything that ignores who installs it and who signs the cheque.</p>
+<p>Deepak Sharma's launch quote gives you the house verbs — <em>electrify, automate and digitalise</em> — and his growth interview gives you the house virtues: "affordable technology, cost frugality, and the speed of adaptation." Use those words. The T&amp;Cs also carry an undefined "unauthorized AI-generated content" clause: write the submission in your own voice and keep your notebooks and commit history.</p>
+</div>
+</section>
+
+<!-- ============================================================ PROJECT -->
+<section id="project">
+<div class="eyebrow">The project</div>
+<h2>Galai: a decide-and-schedule layer on top of what Schneider already meters</h2>
+<div class="prose">
+<p><em>Galai</em> (गलाई) is the foundry word for melting. The product tells a small foundry, dyeing house or kiln <em>when</em> to run its energy-intensive batches and <em>what</em> to fix first — using only inputs the owner already has.</p>
+</div>
+<div class="grid2">
+  <div><h4>1 · Benchmark</h4><p class="small">Inputs: monthly HT/LT bill (ToD-slot consumption, recorded MD, PF, contract demand are all printed on it), furnace and motor nameplates, monthly tonnage. Output: kWh/t and ₹/t against the SAMEEEKSHA/UNIDO cluster norm; contract-demand right-sizing and PF flags — the free money first.</p></div>
+  <div><h4>2 · Schedule</h4><p class="small">A daily heat plan that packs melting into the solar-rebate window and out of the evening peak, subject to furnace occupancy, one-furnace-at-a-time under contract demand, moulding-line rate, mould buffer and pouring-crew hours. MILP at 15-minute resolution; ~1 s per day. Reports ₹/t, kWh/t (via fewer cold starts), kgCO₂/t.</p></div>
+  <div><h4>3 · Retrofit roadmap</h4><p class="small">Ranks the ECMs already costed in the UNIDO Coimbatore compendium (IGBT furnace, lid mechanism, VFD compressed air, 12-pulse conversion…) for this unit's numbers and emits an ADEETIE-format pre-DPR for the Certified Energy Auditor. Scheduling alone cannot clear ADEETIE's ≥10% kWh bar; the retrofit package can.</p></div>
+  <div><h4>4 · Cluster ledger <span class="pill">demoted</span></h4><p class="small">A provenance record for pooled savings across a cluster — one line in the architecture, not a slide. CCTS obligates only large entities today and no offset methodology covers load-shifting, so the ledger is a future option, not a claim. Your blockchain record is a liability here unless you show restraint.</p></div>
+</div>
+<div class="prose">
+<h3>Positioning — say the incumbents' names first</h3>
+<p>Zenatix is a Schneider company; EcoStruxure Power Monitoring Expert has a ToD billing module; Microgrid Advisor schedules DERs; CarbonMinus sells foundry peak-demand thermal storage. None of them speak foundry batch semantics — heats, moulds, pouring windows, alloy grades — none cost a shift change, and none emit a DPR. Galai reads their meter data (PowerLogic / EM6400-class over Modbus RTU through any ₹5–8k gateway, or DISCOM smart-meter 15-minute data through India Energy Stack consent APIs) and makes EcoStruxure more valuable in a segment Schneider cannot reach with a direct sales motion.</p>
+<h3>Business model — sell to the auditor, gain-share with the unit</h3>
+<p>ADEETIE will fund investment-grade audits across 60 clusters through Certified Energy Auditors who are producing DPRs in Excel on a deadline. That is the wedge: Galai as the auditor's tool (₹ per DPR, or a cluster licence), and for the unit a ₹0-upfront gain-share of 20% of <em>metered</em> savings. Channel: Kolhapur Engineering Association, COINDIA, the ADEETIE-empanelled auditor list, SIDBI 4E lenders. TAM sized from Udyam district counts, not a guess.</p>
+</div>
+</section>
+
+<!-- ============================================================ NUMBERS -->
+<section id="numbers">
+<div class="eyebrow">The numbers</div>
+<h2>One archetype, two tariffs, every assumption on the table</h2>
+<div class="prose"><p>Representative medium grey-iron foundry in the Kolhapur–Sangli cluster. Every parameter carries its source in <code>params.py</code>; anything marked ASSUMPTION is swept below.</p></div>
+<dl class="kv">
+<dt>Output</dt><dd>2,880 t/yr good castings · 9.6 t/day · 300 days (SAMEEEKSHA medium band 1,001–10,000 t/yr)</dd>
+<dt>Melting</dt><dd>Two 1-t induction furnaces, 0.65 kWh/kg (UNIDO: thyristor 0.66, IGBT 0.60) · 10 heats/day · 867 kW while drawing · one furnace at a time under a 1,500 kVA contract demand · 31% furnace utilisation</dd>
+<dt>SEC</dt><dd>1,100 kWh/t total, 650 kWh/t melting (SAMEEEKSHA 1,000–1,200 and 600–700); non-melting base load 270 kW over two moulding shifts</dd>
+<dt>Tariff</dt><dd>MSEDCL HT-I FY2025-26, billed on kVAh at PF 0.95 (APFC assumed present): ₹7.48 + ₹0.74 wheeling · ToD 00–06 −10% · 06–09 0 · 09–17 −15% Apr–Sep / −25% Oct–Mar · 17–24 +25% · demand ₹555/kVA/month on max(recorded MD, 75% CD)</dd>
+<dt>Emissions</dt><dd>CEA v21 FY2024-25 weighted average 0.710 tCO₂/MWh; an hourly shape from Ember's H1-2026 fossil generation (125 GW at 13:00, 174 GW at 19:00) rescaled to that average — reported alongside the flat factor a verifier would use</dd>
+<dt>Physics</dt><dd>A furnace restarted after ≥2 h idle pays a 50 kWh lining re-heat (ASSUMPTION, swept 0–100); bunching heats reduces cold starts from 10/day to 2–3</dd>
+</dl>
+
+<figure>
+<div class="chartbox" id="c1box"><svg class="chart" viewBox="0 0 900 330" role="img" aria-labelledby="c1t" data-chart="load"><title id="c1t">Daily furnace load, baseline vs scheduled, against MSEDCL time-of-day bands</title>
+<rect class="band rebate-lo" x="56.0" y="28" width="207.0" height="258"/>
+<text class="bandlab" x="159.5" y="42" text-anchor="middle">−10%</text>
+<rect class="band flat" x="263.0" y="28" width="103.5" height="258"/>
+<text class="bandlab" x="314.8" y="42" text-anchor="middle">0%</text>
+<rect class="band rebate" x="366.5" y="28" width="276.0" height="258"/>
+<text class="bandlab" x="504.5" y="42" text-anchor="middle">−15 / −25%</text>
+<rect class="band peak" x="642.5" y="28" width="241.5" height="258"/>
+<text class="bandlab" x="763.2" y="42" text-anchor="middle">+25%</text>
+<line class="grid" x1="56" x2="884" y1="286.0" y2="286.0"/><text class="tick" x="48" y="290.0" text-anchor="end">0</text>
+<line class="grid" x1="56" x2="884" y1="206.6" y2="206.6"/><text class="tick" x="48" y="210.6" text-anchor="end">400</text>
+<line class="grid" x1="56" x2="884" y1="127.2" y2="127.2"/><text class="tick" x="48" y="131.2" text-anchor="end">800</text>
+<line class="grid" x1="56" x2="884" y1="47.8" y2="47.8"/><text class="tick" x="48" y="51.8" text-anchor="end">1200</text>
+<text class="tick" x="56.0" y="304" text-anchor="middle">00:00</text>
+<text class="tick" x="159.5" y="304" text-anchor="middle">03:00</text>
+<text class="tick" x="263.0" y="304" text-anchor="middle">06:00</text>
+<text class="tick" x="366.5" y="304" text-anchor="middle">09:00</text>
+<text class="tick" x="470.0" y="304" text-anchor="middle">12:00</text>
+<text class="tick" x="573.5" y="304" text-anchor="middle">15:00</text>
+<text class="tick" x="677.0" y="304" text-anchor="middle">18:00</text>
+<text class="tick" x="780.5" y="304" text-anchor="middle">21:00</text>
+<text class="tick" x="884.0" y="304" text-anchor="middle">24:00</text>
+<text class="axlab" x="48" y="18" text-anchor="end">kW</text>
+<polyline class="s1" points="56.0,286.0 64.6,286.0 64.6,286.0 73.2,286.0 73.2,286.0 81.9,286.0 81.9,286.0 90.5,286.0 90.5,286.0 99.1,286.0 99.1,286.0 107.8,286.0 107.8,286.0 116.4,286.0 116.4,286.0 125.0,286.0 125.0,286.0 133.6,286.0 133.6,286.0 142.2,286.0 142.2,286.0 150.9,286.0 150.9,286.0 159.5,286.0 159.5,286.0 168.1,286.0 168.1,286.0 176.8,286.0 176.8,286.0 185.4,286.0 185.4,286.0 194.0,286.0 194.0,286.0 202.6,286.0 202.6,286.0 211.2,286.0 211.2,286.0 219.9,286.0 219.9,286.0 228.5,286.0 228.5,286.0 237.1,286.0 237.1,286.0 245.8,286.0 245.8,286.0 254.4,286.0 254.4,286.0 263.0,286.0 263.0,286.0 271.6,286.0 271.6,286.0 280.2,286.0 280.2,286.0 288.9,286.0 288.9,286.0 297.5,286.0 297.5,60.3 306.1,60.3 306.1,60.3 314.8,60.3 314.8,60.3 323.4,60.3 323.4,232.4 332.0,232.4 332.0,232.4 340.6,232.4 340.6,232.4 349.2,232.4 349.2,232.4 357.9,232.4 357.9,60.3 366.5,60.3 366.5,60.3 375.1,60.3 375.1,60.3 383.8,60.3 383.8,232.4 392.4,232.4 392.4,232.4 401.0,232.4 401.0,232.4 409.6,232.4 409.6,60.3 418.2,60.3 418.2,60.3 426.9,60.3 426.9,60.3 435.5,60.3 435.5,232.4 444.1,232.4 444.1,232.4 452.8,232.4 452.8,232.4 461.4,232.4 461.4,232.4 470.0,232.4 470.0,60.3 478.6,60.3 478.6,60.3 487.2,60.3 487.2,60.3 495.9,60.3 495.9,232.4 504.5,232.4 504.5,232.4 513.1,232.4 513.1,232.4 521.8,232.4 521.8,232.4 530.4,232.4 530.4,60.3 539.0,60.3 539.0,60.3 547.6,60.3 547.6,60.3 556.2,60.3 556.2,232.4 564.9,232.4 564.9,232.4 573.5,232.4 573.5,232.4 582.1,232.4 582.1,60.3 590.8,60.3 590.8,60.3 599.4,60.3 599.4,60.3 608.0,60.3 608.0,232.4 616.6,232.4 616.6,232.4 625.2,232.4 625.2,232.4 633.9,232.4 633.9,232.4 642.5,232.4 642.5,60.3 651.1,60.3 651.1,60.3 659.8,60.3 659.8,60.3 668.4,60.3 668.4,232.4 677.0,232.4 677.0,232.4 685.6,232.4 685.6,232.4 694.2,232.4 694.2,232.4 702.9,232.4 702.9,60.3 711.5,60.3 711.5,60.3 720.1,60.3 720.1,60.3 728.8,60.3 728.8,232.4 737.4,232.4 737.4,232.4 746.0,232.4 746.0,232.4 754.6,232.4 754.6,60.3 763.2,60.3 763.2,60.3 771.9,60.3 771.9,60.3 780.5,60.3 780.5,232.4 789.1,232.4 789.1,232.4 797.8,232.4 797.8,232.4 806.4,232.4 806.4,232.4 815.0,232.4 815.0,60.3 823.6,60.3 823.6,60.3 832.2,60.3 832.2,60.3 840.9,60.3 840.9,232.4 849.5,232.4 849.5,286.0 858.1,286.0 858.1,286.0 866.8,286.0 866.8,286.0 875.4,286.0 875.4,286.0 884.0,286.0"/>
+<polyline class="s2" points="56.0,286.0 64.6,286.0 64.6,286.0 73.2,286.0 73.2,286.0 81.9,286.0 81.9,286.0 90.5,286.0 90.5,286.0 99.1,286.0 99.1,286.0 107.8,286.0 107.8,286.0 116.4,286.0 116.4,286.0 125.0,286.0 125.0,286.0 133.6,286.0 133.6,286.0 142.2,286.0 142.2,286.0 150.9,286.0 150.9,286.0 159.5,286.0 159.5,286.0 168.1,286.0 168.1,286.0 176.8,286.0 176.8,286.0 185.4,286.0 185.4,286.0 194.0,286.0 194.0,286.0 202.6,286.0 202.6,286.0 211.2,286.0 211.2,286.0 219.9,286.0 219.9,286.0 228.5,286.0 228.5,286.0 237.1,286.0 237.1,286.0 245.8,286.0 245.8,286.0 254.4,286.0 254.4,286.0 263.0,286.0 263.0,232.4 271.6,232.4 271.6,232.4 280.2,232.4 280.2,232.4 288.9,232.4 288.9,232.4 297.5,232.4 297.5,232.4 306.1,232.4 306.1,232.4 314.8,232.4 314.8,232.4 323.4,232.4 323.4,232.4 332.0,232.4 332.0,232.4 340.6,232.4 340.6,232.4 349.2,232.4 349.2,232.4 357.9,232.4 357.9,232.4 366.5,232.4 366.5,232.4 375.1,232.4 375.1,60.3 383.8,60.3 383.8,60.3 392.4,60.3 392.4,60.3 401.0,60.3 401.0,232.4 409.6,232.4 409.6,232.4 418.2,232.4 418.2,60.3 426.9,60.3 426.9,60.3 435.5,60.3 435.5,60.3 444.1,60.3 444.1,60.3 452.8,60.3 452.8,60.3 461.4,60.3 461.4,60.3 470.0,60.3 470.0,60.3 478.6,60.3 478.6,60.3 487.2,60.3 487.2,60.3 495.9,60.3 495.9,60.3 504.5,60.3 504.5,60.3 513.1,60.3 513.1,60.3 521.8,60.3 521.8,232.4 530.4,232.4 530.4,232.4 539.0,232.4 539.0,232.4 547.6,232.4 547.6,232.4 556.2,232.4 556.2,60.3 564.9,60.3 564.9,60.3 573.5,60.3 573.5,60.3 582.1,60.3 582.1,232.4 590.8,232.4 590.8,60.3 599.4,60.3 599.4,60.3 608.0,60.3 608.0,60.3 616.6,60.3 616.6,60.3 625.2,60.3 625.2,60.3 633.9,60.3 633.9,60.3 642.5,60.3 642.5,232.4 651.1,232.4 651.1,232.4 659.8,232.4 659.8,232.4 668.4,232.4 668.4,232.4 677.0,232.4 677.0,232.4 685.6,232.4 685.6,232.4 694.2,232.4 694.2,232.4 702.9,232.4 702.9,232.4 711.5,232.4 711.5,60.3 720.1,60.3 720.1,60.3 728.8,60.3 728.8,60.3 737.4,60.3 737.4,232.4 746.0,232.4 746.0,232.4 754.6,232.4 754.6,232.4 763.2,232.4 763.2,232.4 771.9,232.4 771.9,232.4 780.5,232.4 780.5,60.3 789.1,60.3 789.1,60.3 797.8,60.3 797.8,60.3 806.4,60.3 806.4,232.4 815.0,232.4 815.0,286.0 823.6,286.0 823.6,286.0 832.2,286.0 832.2,286.0 840.9,286.0 840.9,286.0 849.5,286.0 849.5,286.0 858.1,286.0 858.1,286.0 866.8,286.0 866.8,286.0 875.4,286.0 875.4,286.0 884.0,286.0"/>
+<line class="baseline" x1="56" x2="884" y1="286.0" y2="286.0"/>
+<g class="legend" transform="translate(64,318)"><line class="s1" x1="0" x2="22" y1="0" y2="0"/><text x="28" y="4">B2 · melt as moulds come</text><line class="s2" x1="230" x2="252" y1="0" y2="0"/><text x="258" y="4">I2 · scheduler, shifts 06–22</text></g>
+<g class="hover"><line class="cross" y1="28" y2="286" x1="0" x2="0"/></g>
+</svg><div class="tip" id="c1tip"></div></div>
+<figcaption>A day at the archetype. Shaded bands are MSEDCL's ToD windows for HT industry. The blue line is baseline B2 (melt as moulds come, 07–23); the orange line is I2 (scheduler, moulding shifts moved an hour earlier). Hover for kW, ₹/kVAh by season and grid gCO₂/kWh at any quarter-hour.</figcaption>
+</figure>
+
+<div class="prose">
+<h3>The insight that opens the deck</h3>
+<p>Under the pre-2025 MSEDCL ToD (−₹1.50 at night, +₹1.10 in the evening), the legacy night-shift pattern was the cheapest way to run this foundry: <b class="num">₹9,422/t</b> against <b class="num">₹10,516/t</b> for a plain two-shift day. Under the FY2025-26 structure the same night pattern costs <b class="num">₹9,982/t</b> — no better than the two-shift day it used to beat by a tenth. Units that optimised for a decade-old signal are now paying the evening peak for their 22:00–24:00 melts and missing the solar rebate entirely. <em>The tariff moved. The shop floor didn't.</em></p>
+</div>
+
+<figure>
+<div class="chartbox"><svg class="chart" viewBox="0 0 900 256" role="img" aria-labelledby="c2t"><title id="c2t">Energy cost per tonne saved versus the B2 baseline, by scenario</title>
+<line class="grid" x1="250.0" x2="250.0" y1="20" y2="232"/><text class="tick" x="250.0" y="248" text-anchor="middle">0%</text>
+<line class="grid" x1="366.0" x2="366.0" y1="20" y2="232"/><text class="tick" x="366.0" y="248" text-anchor="middle">5%</text>
+<line class="grid" x1="482.0" x2="482.0" y1="20" y2="232"/><text class="tick" x="482.0" y="248" text-anchor="middle">10%</text>
+<line class="grid" x1="598.0" x2="598.0" y1="20" y2="232"/><text class="tick" x="598.0" y="248" text-anchor="middle">15%</text>
+<line class="grid" x1="714.0" x2="714.0" y1="20" y2="232"/><text class="tick" x="714.0" y="248" text-anchor="middle">20%</text>
+<line class="grid" x1="830.0" x2="830.0" y1="20" y2="232"/><text class="tick" x="830.0" y="248" text-anchor="middle">25%</text>
+<text class="lab" x="238" y="44" text-anchor="end">Naive rule (needs 1.6× moulding)</text>
+<rect class="bar-rule" x="250" y="30" width="336.4" height="22" rx="0"/><rect class="bar-rule" x="582.4" y="30" width="4" height="22" rx="3"/>
+<text class="val" x="594.4" y="45">14.5%  ·  ₹43 L/yr net</text>
+<text class="sub" x="250" y="68">kWh/t +3.5% · CO₂/t +11.1%</text>
+<text class="lab" x="238" y="98" text-anchor="end">Scheduler, shifts unchanged</text>
+<rect class="bar-s2" x="250" y="84" width="160.8" height="22" rx="0"/><rect class="bar-s2" x="406.8" y="84" width="4" height="22" rx="3"/>
+<text class="val" x="418.8" y="99">6.9%  ·  ₹20 L/yr net</text>
+<text class="sub" x="250" y="122">kWh/t +3.1% · CO₂/t +6.5%</text>
+<text class="lab" x="238" y="152" text-anchor="end">Scheduler + shifts 06–22</text>
+<rect class="bar-s2" x="250" y="138" width="238.3" height="22" rx="0"/><rect class="bar-s2" x="484.3" y="138" width="4" height="22" rx="3"/>
+<text class="val" x="496.3" y="153">10.3%  ·  ₹29 L/yr net</text>
+<text class="sub" x="250" y="176">kWh/t +3.5% · CO₂/t +7.8%</text>
+<text class="lab" x="238" y="206" text-anchor="end">+ ECM package</text>
+<rect class="bar-ecm" x="250" y="192" width="466.3" height="22" rx="0"/><rect class="bar-ecm" x="712.3" y="192" width="4" height="22" rx="3"/>
+<text class="val" x="724.3" y="207">20.1%  ·  ₹63 L/yr net</text>
+<text class="sub" x="250" y="230">kWh/t +14.1% · CO₂/t +17.9%</text>
+</svg></div>
+<figcaption>Energy cost per tonne saved against B2. The naive rule ("melt back-to-back from 09:00") is shown because a reviewer will try it: it only works if the moulding line can run at 1.6× its uniform rate, which means hiring. The scheduler finds the saving that is actually reachable under the real moulding constraint and tells the floor which heats to move.</figcaption>
+</figure>
+
+<div class="stats">
+  <div class="stat"><div class="v num">₹10,219</div><div class="l">baseline energy cost per tonne</div><div class="s">1,179 kWh/t · 769 kgCO₂/t</div></div>
+  <div class="stat"><div class="v acc">10.3%</div><div class="l">scheduler + shifts one hour earlier</div><div class="s">₹29 L/yr net of shift-change cost</div></div>
+  <div class="stat"><div class="v">14.1%</div><div class="l">kWh/t with retrofit package</div><div class="s">IGBT furnace · lid · VFD air</div></div>
+  <div class="stat"><div class="v">12.3%</div><div class="l">same unit under TNERC (Coimbatore)</div><div class="s">peak 06–10 &amp; 18–22 +25%, no solar rebate</div></div>
+</div>
+
+<figure>
+<div class="chartbox"><svg class="chart" viewBox="0 0 900 480" role="img" aria-labelledby="c3t"><title id="c3t">Sensitivity of the scheduler-only cost saving to each assumption</title>
+<line class="grid" x1="330.0" x2="330.0" y1="20" y2="450"/><text class="tick" x="330.0" y="468" text-anchor="middle">0%</text>
+<line class="grid" x1="457.5" x2="457.5" y1="20" y2="450"/><text class="tick" x="457.5" y="468" text-anchor="middle">4%</text>
+<line class="grid" x1="585.0" x2="585.0" y1="20" y2="450"/><text class="tick" x="585.0" y="468" text-anchor="middle">8%</text>
+<line class="grid" x1="712.5" x2="712.5" y1="20" y2="450"/><text class="tick" x="712.5" y="468" text-anchor="middle">12%</text>
+<line class="grid" x1="840.0" x2="840.0" y1="20" y2="450"/><text class="tick" x="840.0" y="468" text-anchor="middle">16%</text>
+<line class="basemark" x1="550.9" x2="550.9" y1="14" y2="450"/><text class="sub" x="554.9" y="14">base 6.9%</text>
+<text class="lab" x="318" y="43" text-anchor="end">Moulding line flexible (1.6x, extra crew costed)</text>
+<rect class="bar-s2" x="550.9" y="30" width="241.3" height="18"/>
+<text class="val" x="798.2" y="43">14.5%</text>
+<text class="lab" x="318" y="73" text-anchor="end">Cold-start penalty 0 kWh</text>
+<rect class="bar-s1" x="454.6" y="60" width="96.3" height="18"/>
+<text class="val" x="556.9" y="73">3.9%</text>
+<text class="lab" x="318" y="103" text-anchor="end">Large unit: 8,000 t/y, 2 x 2 t furnaces</text>
+<rect class="bar-s1" x="455.6" y="90" width="95.3" height="18"/>
+<text class="val" x="556.9" y="103">3.9%</text>
+<text class="lab" x="318" y="133" text-anchor="end">Cold-start penalty 100 kWh</text>
+<rect class="bar-s2" x="550.9" y="120" width="88.0" height="18"/>
+<text class="val" x="644.9" y="133">9.7%</text>
+<text class="lab" x="318" y="163" text-anchor="end">250 operating days</text>
+<rect class="bar-s1" x="465.5" y="150" width="85.4" height="18"/>
+<text class="val" x="556.9" y="163">4.2%</text>
+<text class="lab" x="318" y="193" text-anchor="end">Moulding line near-rigid (1.1x)</text>
+<rect class="bar-s1" x="498.6" y="180" width="52.3" height="18"/>
+<text class="val" x="556.9" y="193">5.3%</text>
+<text class="lab" x="318" y="223" text-anchor="end">Small unit: 1,200 t/y, 500 kg furnaces</text>
+<rect class="bar-s2" x="550.9" y="210" width="50.0" height="18"/>
+<text class="val" x="606.9" y="223">8.5%</text>
+<text class="lab" x="318" y="253" text-anchor="end">Mould buffer 3 h</text>
+<rect class="bar-s1" x="524.4" y="240" width="26.5" height="18"/>
+<text class="val" x="556.9" y="253">6.1%</text>
+<text class="lab" x="318" y="283" text-anchor="end">Solar rebate FY28+ (-20%/-30%)</text>
+<rect class="bar-s2" x="550.9" y="270" width="23.0" height="18"/>
+<text class="val" x="579.8" y="283">7.7%</text>
+<text class="lab" x="318" y="313" text-anchor="end">Melting share 70% (770 kWh/t, UNIDO reading)</text>
+<rect class="bar-s2" x="550.9" y="300" width="22.3" height="18"/>
+<text class="val" x="579.2" y="313">7.6%</text>
+<text class="lab" x="318" y="343" text-anchor="end">Energy charge 8.68 Rs/kVAh</text>
+<rect class="bar-s2" x="550.9" y="330" width="2.0" height="18"/>
+<text class="val" x="558.5" y="343">7.0%</text>
+<text class="lab" x="318" y="373" text-anchor="end">Duty + FAC +10%</text>
+<rect class="bar-s2" x="550.9" y="360" width="2.0" height="18"/>
+<text class="val" x="556.9" y="373">6.9%</text>
+<text class="lab" x="318" y="403" text-anchor="end">No APFC (PF 0.85)</text>
+<rect class="bar-s2" x="550.9" y="390" width="2.0" height="18"/>
+<text class="val" x="556.9" y="403">6.9%</text>
+<text class="lab" x="318" y="433" text-anchor="end">Flat grid CO2 (CEA average)</text>
+<rect class="bar-s2" x="550.9" y="420" width="2.0" height="18"/>
+<text class="val" x="556.9" y="433">6.9%</text>
+</svg></div>
+<figcaption>What moves the scheduler-only saving. Moulding-line flexibility dominates; the cold-start assumption is second. Tariff-reading disagreements (₹7.48 vs ₹8.68 per kVAh) change the rupees but not the percentage.</figcaption>
+</figure>
+
+<figure>
+<div class="chartbox"><svg class="chart" viewBox="0 0 900 300" role="img" aria-labelledby="c4t"><title id="c4t">Cost saving versus furnace utilisation</title>
+<line class="grid" x1="56" x2="880" y1="256.0" y2="256.0"/><text class="tick" x="48" y="260.0" text-anchor="end">0%</text>
+<line class="grid" x1="56" x2="880" y1="198.0" y2="198.0"/><text class="tick" x="48" y="202.0" text-anchor="end">4%</text>
+<line class="grid" x1="56" x2="880" y1="140.0" y2="140.0"/><text class="tick" x="48" y="144.0" text-anchor="end">8%</text>
+<line class="grid" x1="56" x2="880" y1="82.0" y2="82.0"/><text class="tick" x="48" y="86.0" text-anchor="end">12%</text>
+<line class="grid" x1="56" x2="880" y1="24.0" y2="24.0"/><text class="tick" x="48" y="28.0" text-anchor="end">16%</text>
+<text class="tick" x="56.0" y="274" text-anchor="middle">10%</text>
+<text class="tick" x="220.8" y="274" text-anchor="middle">20%</text>
+<text class="tick" x="385.6" y="274" text-anchor="middle">30%</text>
+<text class="tick" x="550.4" y="274" text-anchor="middle">40%</text>
+<text class="tick" x="715.2" y="274" text-anchor="middle">50%</text>
+<text class="tick" x="880.0" y="274" text-anchor="middle">60%</text>
+<text class="axlab" x="468" y="294" text-anchor="middle">furnace utilisation (heat-hours ÷ furnace-hours in shift)</text>
+<polyline class="s3" points="148.6,50.2 251.8,39.4 303.2,63.7 406.2,45.8 509.2,139.9 560.6,160.6 663.8,203.7 766.6,237.3 818.2,248.8"/>
+<circle class="s3m" cx="148.6" cy="50.2" r="4"/>
+<circle class="s3m" cx="251.8" cy="39.4" r="4"/>
+<circle class="s3m" cx="303.2" cy="63.7" r="4"/>
+<circle class="s3m" cx="406.2" cy="45.8" r="4"/>
+<circle class="s3m" cx="509.2" cy="139.9" r="4"/>
+<circle class="s3m" cx="560.6" cy="160.6" r="4"/>
+<circle class="s3m" cx="663.8" cy="203.7" r="4"/>
+<circle class="s3m" cx="766.6" cy="237.3" r="4"/>
+<circle class="s3m" cx="818.2" cy="248.8" r="4"/>
+<polyline class="s2" points="148.6,211.9 251.8,155.2 303.2,162.8 406.2,155.5 509.2,194.8 560.6,201.0 663.8,207.4 766.6,221.3 818.2,223.2"/>
+<circle class="s2m" cx="148.6" cy="211.9" r="4"/>
+<circle class="s2m" cx="251.8" cy="155.2" r="4"/>
+<circle class="s2m" cx="303.2" cy="162.8" r="4"/>
+<circle class="s2m" cx="406.2" cy="155.5" r="4"/>
+<circle class="s2m" cx="509.2" cy="194.8" r="4"/>
+<circle class="s2m" cx="560.6" cy="201.0" r="4"/>
+<circle class="s2m" cx="663.8" cy="207.4" r="4"/>
+<circle class="s2m" cx="766.6" cy="221.3" r="4"/>
+<circle class="s2m" cx="818.2" cy="223.2" r="4"/>
+<circle class="ring" cx="406.2" cy="155.5" r="8"/><text class="sub" x="418.2" y="147.5">base archetype</text>
+<g class="legend" transform="translate(320,38)"><line class="s3" x1="0" x2="22" y1="0" y2="0"/><text x="28" y="4">naive rule (if moulding can keep up)</text><line class="s2" x1="300" x2="322" y1="0" y2="0"/><text x="328" y="4">scheduler, real moulding constraints</text></g>
+</svg></div>
+<figcaption>Flexibility is furnace headroom. Below ~35% utilisation there are enough idle furnace-hours to move heats into the rebate window; above ~50% the furnaces are busy all shift and the saving collapses to 2–3%. This is the market-segmentation axis — it tells you which 300 units to call.</figcaption>
+</figure>
+
+<div class="prose">
+<h3>What these numbers do not claim</h3>
+<ul>
+<li>No real unit has been measured. Every figure is model-derived from audited cluster reports; the model is reproducible and every assumption is named. The single most valuable thing you can do before 4 October is replace the archetype with three real bills (see the plan).</li>
+<li>Scheduling alone barely moves kWh/t (0.0–5.9% depending on the cold-start assumption). It moves ₹/t and, under an hourly grid factor, CO₂/t. Under the flat CEA factor a CCTS verifier would apply, scheduling's CO₂ saving is 3.5% and the retrofit package's is 14.1%. Lead with the flat numbers; present hourly as upside.</li>
+<li>Two published readings of the MSEDCL energy charge exist (press note ₹7.48; post-remand summary ₹8.68 per kVAh). Both are run. Electricity duty and FAC are not in the base case (+10% sensitivity included).</li>
+<li>The hourly carbon-intensity shape is stylised from three Ember anchors, not a published hourly emission factor.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============================================================ RED TEAM -->
+<section id="redteam">
+<div class="eyebrow">Adversarial review</div>
+<h2>What the judge said, and what changed</h2>
+<div class="prose"><p>A separate reviewer took the Schneider solution-architect persona, read the code and parameters, and scored the first version <b>45/100</b> — "borderline, would not advance." The model was rebuilt against the review. Objections in order of damage, with status.</p></div>
+
+<div class="obj"><div class="h"><span class="sev s5">severity 5</span><b>"Your 'existing shifts' scenario idles the second shift and hires nobody."</b> <span class="pill win">fixed</span></div><p>v1 let moulding run at 1.6× rate for free. v2 caps it at 1.2× by default, costs 1.6× as an extra crew member (₹4.5 L/yr), and shows the rigid-crew case. Headline fell from 11% to 6.9% and became defensible.</p></div>
+<div class="obj"><div class="h"><span class="sev s5">severity 5</span><b>"A one-line rule beats your MILP."</b> <span class="pill win">answered</span></div><p>The reviewer's rule (14.5%) violates the moulding constraint and, in their version, contract demand. It is now shown on the chart as the ceiling; the scheduler's job is finding the feasible 6.9–10.3% and naming the heats to move. If the delta over a rule ever shrinks to nothing, say so — the product is then the constraint model, benchmark and DPR, not the solver.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"MSEDCL HT is billed in kVAh, not kWh."</b> <span class="pill win">fixed</span></div><p>Confirmed against the tariff sources. Billing rebased to kVAh at PF 0.95; PF 0.85 kept as the no-APFC sensitivity. APFC removed from the ECM package because most HT units already have it.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"Melting share is inflated."</b> <span class="pill win">fixed</span></div><p>Base case now uses SAMEEEKSHA's 600–700 kWh/t (55–60% share); UNIDO's 70–80% reading is a sensitivity row.</p></div>
+<div class="obj"><div class="h"><span class="sev s5">severity 5</span><b>"The cost side of the business case is empty."</b> <span class="pill">partly fixed</span></div><p>Extra crew and shift-change allowance are now costed and reported as net saving. Still open: refractory life under thermal cycling, holding power while metal waits for a mould, overtime. Get these from the three phone calls.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"kWh/t can't be unchanged when you move load — you have no furnace physics."</b> <span class="pill win">fixed</span></div><p>Cold-start lining penalty added; bunching cuts cold starts from 10 to 2–3 per day. kWh/t now moves 0.0–5.9%. Holding power still to add.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"BEE gives the DPR away free; scheduling can't clear ADEETIE's 10% bar."</b> <span class="pill win">repositioned</span></div><p>Both true. Galai is now the auditor's tool, and only the retrofit package is claimed against ADEETIE.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"Your CO₂ number dies under the emission factor that actually applies."</b> <span class="pill win">fixed</span></div><p>Flat-CEA numbers lead; hourly shown as upside.</p></div>
+<div class="obj"><div class="h"><span class="sev s3">severity 3</span><b>"Flexibility is an artefact of an oversized archetype."</b> <span class="pill win">turned into a feature</span></div><p>The utilisation sweep is now the segmentation chart.</p></div>
+<div class="obj"><div class="h"><span class="sev s4">severity 4</span><b>"Schneider owns two of your competitors."</b> <span class="pill win">answered</span></div><p>Zenatix, PME's billing module, Microgrid Advisor and CarbonMinus are named on the positioning slide with what each does not do.</p></div>
+<div class="obj"><div class="h"><span class="sev s3">severity 3</span><b>"The ledger is unearned."</b> <span class="pill win">demoted</span></div><p>One architecture line, framed as a future option.</p></div>
+<div class="callout"><p><b>Projected score with the fixes: ≈66/100</b> — "clear advance, the strongest simulation work I'd have seen in the pile." The remaining gap to the top tier is field contact, not modelling.</p></div>
+</section>
+
+<!-- ============================================================ SUBMISSION -->
+<section id="submission">
+<div class="eyebrow">Idea submission</div>
+<h2>Skeleton mapped to the rubric</h2>
+<div class="prose"><p>The YouNoodle form is behind login and its field limits are unpublished. Register now to read it; write offline. Each block below is a scored criterion.</p></div>
+<div class="tablewrap"><table>
+<thead><tr><th style="width:24%">Block</th><th>What goes in it</th><th style="width:16%">Scores against</th></tr></thead>
+<tbody>
+<tr><td><b>Title line</b></td><td>"Galai: daytime melting for India's SME foundries — a scheduling and audit layer for the ToD tariff era." No "AI", no "blockchain", no "platform".</td><td>Problem</td></tr>
+<tr><td><b>Problem</b></td><td>The legacy-tariff insight with the two numbers (₹9,422 → ₹9,982/t). Name the cluster: 300 units, 600,000 t, ₹870 cr bill. Name the incumbents and what they don't do. One quote from a real owner or auditor.</td><td>Problem 20</td></tr>
+<tr><td><b>Solution</b></td><td>The four modules, in the order benchmark → schedule → roadmap → (ledger, one line). What inputs the owner already has. What Galai will not do (PdM, supplier portals).</td><td>Problem · Architecture</td></tr>
+<tr><td><b>Architecture diagram</b></td><td>Meter (PowerLogic/EM6400, Modbus RTU) or DISCOM smart-meter export via IES consent → gateway → tariff knowledge base (versioned per SERC order) → constraint model → MILP → daily plan on WhatsApp/printout for the melt supervisor; benchmark + ECM tables → pre-DPR PDF for the CEA. Show the ERP/Tally tonnage hook.</td><td>Architecture 20</td></tr>
+<tr><td><b>Design artefacts</b></td><td>Three wireframes: the supervisor's one-page daily heat plan (vernacular, printable), the auditor's benchmark + DPR screen, the owner's monthly ₹/t card. A data model for tariffs, units, heats.</td><td>Architecture</td></tr>
+<tr><td><b>Quantified benefit</b></td><td>Baseline B2 defined explicitly. Scheduler 5.3–14.5% ₹/t (base 6.9%); with retrofit 20.1% ₹/t, 14.1% kWh/t, 14.1% CO₂/t flat-CEA. The tornado. The utilisation curve. State what is not claimed.</td><td>Impact 25 · Sustainability 15</td></tr>
+<tr><td><b>Deployment &amp; business model</b></td><td>Auditor-first channel via ADEETIE; gain-share for units; BOM: gateway ₹5–8k, no new sensors; payback in weeks; Udyam-sized TAM for Kolhapur, Coimbatore, Belgaum, Rajkot; TNERC replication shown; 22-Nov prototype scope stated and narrow.</td><td>Feasibility 20</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ PLAN -->
+<section id="plan">
+<div class="eyebrow">Three weeks to 4 October</div>
+<h2>The plan, and the one thing that matters most</h2>
+<div class="callout crit"><p><b>The one thing.</b> Get three real Kolhapur or Coimbatore foundries' HT bills and, if you can, their MSEDCL 15-minute load-survey export. Not a visit — WhatsApp. Call the Kolhapur Engineering Association, the Kolhapur Foundry &amp; Engineering Cluster and COINDIA and ask each for three member units. The bill already prints ToD-slot consumption, recorded MD, PF and contract demand. Re-run the model on measured melt profiles and you can open the deck with: <em>"We didn't simulate a foundry. We measured three."</em> That one move lifts every weak criterion at once.</p></div>
+
+<div class="week"><div class="d"><b>Week 1</b>14–20 Sep</div><ul>
+<li>Register on YouNoodle today; read every form field and its character cap.</li>
+<li>Open the FAQ in a browser and read answers 7, 8, 14, 16–18 (multiple submissions, edits, judging). Three of eighteen questions are about multiple entries — expect "one".</li>
+<li>Make the association calls (KEA, KFEC, COINDIA) and one call to an ADEETIE-empanelled auditor. Ask the auditor how they build DPRs today.</li>
+<li>Read the MERC MYT press note and the ADEETIE operational guidelines yourselves; download the SAMEEEKSHA Kolhapur profile and the UNIDO Coimbatore compendium.</li>
+<li>Run the simulator (files delivered with this dossier); change one assumption and see what moves.</li>
+</ul></div>
+<div class="week"><div class="d"><b>Week 2</b>21–27 Sep</div><ul>
+<li>Re-run on real bills as they arrive; replace the archetype card with measured units.</li>
+<li>Add holding power and refractory-cycle cost to the model from the phone calls.</li>
+<li>Architecture diagram and three wireframes. The supervisor's plan must look printable and be in Marathi/Tamil.</li>
+<li>Draft the write-up in your own voice. Keep commit history.</li>
+</ul></div>
+<div class="week"><div class="d"><b>Week 3</b>28 Sep – 4 Oct</div><ul>
+<li>Unit economics and the auditor-first channel, with the Udyam TAM table.</li>
+<li>Have someone outside the project read it cold and say what it does in one sentence.</li>
+<li>Submit by 2 Oct, not 4 Oct. The FAQ warns that technical failures are not excused.</li>
+</ul></div>
+<div class="week"><div class="d"><b>Prototype</b>11 Oct – 22 Nov</div><ul>
+<li>Scope for the demo, stated on 4 Oct: tariff knowledge base for MSEDCL + TNERC + GERC; the scheduler as a web tool taking a bill PDF and a nameplate list; the printable heat plan; the benchmark card; one pre-DPR export. Nothing else.</li>
+<li>Get one unit to run the plan for a week and photograph the furnace log. Metered evidence beats everything in this dossier.</li>
+</ul></div>
+</section>
+
+<!-- ============================================================ SOURCES -->
+<section id="sources">
+<div class="eyebrow">Data &amp; sources</div>
+<h2>Everything the numbers stand on</h2>
+<h3>Primary documents used in the model</h3>
+<ul class="src">
+<li><a href="https://www.sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf">SAMEEEKSHA — Kolhapur (Foundry) cluster profile</a>: 300 units, 600,000 t/yr, SEC 1,000–1,200 kWh/t, melting 600–700, 1,185 GWh, ₹870 cr</li>
+<li><a href="https://decarbonization.unido.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf">UNIDO/BEE — Coimbatore foundry technology compendium</a>: furnace ratings, 0.66→0.60 kWh/kg IGBT, full ECM table with capex/savings/payback, case studies</li>
+<li><a href="https://merc.gov.in/wp-content/uploads/2025/03/Press-Note_MSEDCL-MYT-Order_English.pdf">MERC — MSEDCL MYT order press note, Mar 2025</a>: ToD bands and HT-I charges FY26–FY30</li>
+<li><a href="https://pwrnxt.in/blog/merc-myt-order-maharashtra-ci-regulatory-insight.html">PWRNXT — Case 75 of 2025 summary</a>: ₹8.68/kVAh reading, wheeling ₹0.74</li>
+<li><a href="https://pwrnxt.in/blog/tamil-nadu-ci-tariff-decoded">PWRNXT — TNERC HT-I from 1 Jul 2025</a>: ₹7.50/kWh, +25% peak 06–10 &amp; 18–22, −5% night</li>
+<li><a href="https://cea.nic.in/wp-content/uploads/baseline/2025/12/User_Guide_V_21.0.pdf">CEA — CO₂ Baseline Database v21.0</a>: 0.710 weighted average, 0.961 OM, FY2024-25</li>
+<li><a href="https://www.downtoearth.org.in/energy/indias-solar-power-cuts-coal-use-in-the-day-but-evening-demand-keeps-fossil-fuel-running">Ember via Down To Earth, Aug 2026</a>: hourly fossil generation anchors</li>
+<li><a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2144822">PIB — ADEETIE launch, Jul 2025</a> · <a href="https://adeetie.beeindia.gov.in/list-of-eligible-clusters-under-adeetie-scheme">eligible clusters</a></li>
+</ul>
+<h3>Datasets to pull yourselves (blocked from this workspace)</h3>
+<ul class="src">
+<li><a href="https://www.mdpi.com/2306-5729/11/5/101">Open asset-level industrial energy dataset (2026)</a>, Zenodo DOI 10.5281/zenodo.19180972 — 43 assets, 15-min, one year, CC BY 4.0; real compressor/press load shapes</li>
+<li><a href="https://data.mendeley.com/datasets/y58jknpgs8/2">India demand + solar + wind, hourly, Sep 2021–Jun 2025</a> — replace the stylised CI shape with a computed one</li>
+<li><a href="https://www.data.gov.in/resource/district-level-manufacturing-msme-registered-enterprises-under-udyam-registration-till">Udyam district-level manufacturing MSME counts</a> — TAM</li>
+<li><a href="https://www.sameeeksha.org/index.php?option=com_content&amp;view=article&amp;id=108&amp;Itemid=496">SAMEEEKSHA — 140+ cluster profiles</a> — Tirupur textiles (0.71 kWh/kg dyeing), Morbi ceramics, Bhavnagar re-rolling for replication</li>
+<li><a href="https://forumofregulators.gov.in/data/study/Implementation_Impact_Analysis_of_Time_of_Day_TOD_tariff_in_India.pdf">Forum of Regulators — ToD implementation across states</a></li>
+</ul>
+<h3>Calibration and landscape</h3>
+<ul class="src">
+<li><a href="https://www.ciol.com/tech-buzz/schneider-electric-opens-yuva-yodha-energy-tech-hackathon-12265032">CIOL — the published rubric weights</a> · <a href="https://www.yuvayodhatech.com/terms">T&amp;Cs</a> · <a href="https://apply.younoodle.com/showcase/competition/yuva_yodha_tech_hackathon_2026">YouNoodle</a></li>
+<li><a href="https://natlawreview.com/press-releases/schneider-electric-launches-yuva-yodha-tech-hackathon">Launch quotes — Deepak Sharma, Niharika Mohan</a> · <a href="https://www.businesstoday.in/industry/story/bt-exclusive-schneider-electric-sees-exponential-growth-from-data-centre-boom-in-india-525549-2026-04-14">Sharma on frugality and growth mix</a></li>
+<li><a href="https://www.se.com/ww/en/about-us/newsroom/news/press-releases/schneider-electric%27s-go-green-competition-2025-announces-global-winners-6911c89fea659a00880bdfe3/">Go Green 2025 winners</a> · <a href="https://www.businesswire.com/news/home/20220624005068/en/Innovative-Energy-Saving-Solar-Greenhouse-Idea-Wins-Schneider-Go-Green-Student-Competition">2022</a> · <a href="https://www.se.com/ww/en/about-us/newsroom/news/press-releases/colombian-students-win-schneider-go-green-2020-with-a-bold-idea-for-sustainable-fishing-5f5f2b07033e776d881993b9">2020</a></li>
+<li><a href="https://www.seventures.com/portfolio/">SE Ventures portfolio</a> · <a href="https://techfundingnews.com/schneider-electric-acquires-aidash-350m-climate-adaptation/">AiDASH acquisition</a> · <a href="https://www.communicationstoday.co.in/zenatix-is-now-part-of-schneider-electric/">Zenatix joins Schneider</a></li>
+<li><a href="https://renewablewatch.in/2026/03/02/evolving-market-design-derc-and-uperc-approve-p2p-renewable-energy-trading/">DERC/UPERC P2P pilots, Feb 2026</a> · <a href="https://evreporter.com/a-comprehensive-explainer-on-peer-to-peer-energy-trading-in-india/">P2P explainer incl. Pulse Energy</a> · <a href="https://powerline.net.in/2026/03/06/ies-blueprint-india-energy-stack-seeks-to-create-an-interoperable-electricity-ecosystem/">India Energy Stack blueprint</a></li>
+<li><a href="https://www.crunchbase.com/funding_round/infinite-uptime-series-c--916464f1">Infinite Uptime $35M</a> · <a href="https://nanoprecise.io/predictive-maintenance-solutions/">Nanoprecise</a> · <a href="https://www.utilitydive.com/news/schneider-electric-launches-zeigo-hub-boost-supply-chain-decarbonization/753461/">Zeigo Hub</a> · <a href="https://carbonminus.com/thermal-energy-storage-for-foundries/">CarbonMinus</a> · <a href="https://tracxn.com/d/companies/ecolibrium/__MfpeR1uQA4rR8Y4-vgqqkJ3Xz2c4RzwcPy0ZH80NYQ4">Ecolibrium</a> · <a href="https://indianstartupnews.com/funding/enlog-specialising-in-ai-powered-energy-management-raises-rs-1-75-crore-in-equity-funding-7563139">Enlog</a></li>
+<li><a href="https://icapcarbonaction.com/en/ets/indian-carbon-credit-trading-scheme">ICAP — India CCTS status</a> · <a href="https://www.dehst.de/EN/Topics/CBAM/CBAM-definitive-regime-2026/cbam-definitive-regime-2026_node.html">CBAM definitive regime 2026</a> · <a href="https://www.orfonline.org/expert-speak/the-cbam-challenge-for-india-s-steel-msmes">ORF — CBAM and steel MSMEs</a></li>
+</ul>
+<p class="small">Reproduce: <code>params.py</code> (every parameter with its source) and <code>foundry_tod.py</code> (simulator, scenarios, sensitivity, utilisation sweep) are delivered alongside this page; <code>python3 foundry_tod.py</code> regenerates every number above in about fifteen seconds with scipy ≥ 1.9.</p>
+</section>
+</div>
+
+<script>
+(function(){
+  var D = {"B2": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 0.0, 0.0, 0.0, 0.0], "I2": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 270.0, 270.0, 270.0, 270.0, 1137.0, 1137.0, 1137.0, 270.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "price0": [7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 7.1, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09], "price1": [7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 7.47, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 8.22, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 6.35, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09, 10.09], "L": 56, "pw": 828};
+  var box = document.getElementById('c1box'); if(!box) return;
+  var svg = box.querySelector('svg'); var tip = document.getElementById('c1tip'); var cross = svg.querySelector('.cross');
+  var CI = [0.853, 0.856, 0.859, 0.862, 0.866, 0.869, 0.872, 0.875, 0.878, 0.881, 0.883, 0.885, 0.887, 0.89, 0.892, 0.894, 0.897, 0.889, 0.882, 0.875, 0.867, 0.86, 0.854, 0.847, 0.84, 0.825, 0.81, 0.795, 0.781, 0.767, 0.754, 0.741, 0.728, 0.71, 0.692, 0.675, 0.658, 0.642, 0.625, 0.609, 0.593, 0.586, 0.578, 0.571, 0.563, 0.556, 0.549, 0.541, 0.534, 0.531, 0.528, 0.524, 0.521, 0.524, 0.527, 0.531, 0.534, 0.544, 0.554, 0.564, 0.574, 0.584, 0.595, 0.605, 0.615, 0.625, 0.635, 0.644, 0.654, 0.663, 0.673, 0.682, 0.692, 0.696, 0.699, 0.703, 0.707, 0.708, 0.708, 0.709, 0.709, 0.717, 0.724, 0.732, 0.74, 0.748, 0.757, 0.765, 0.774, 0.783, 0.792, 0.802, 0.812, 0.822, 0.832, 0.842];
+  function fmt(v){ return Math.round(v).toLocaleString('en-IN'); }
+  function hhmm(s){ var h=Math.floor(s/4), m=(s%4)*15; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
+  function move(ev){
+    var r = svg.getBoundingClientRect(); var vb = svg.viewBox.baseVal;
+    var x = (ev.clientX - r.left) * vb.width / r.width;
+    var s = Math.floor((x - D.L) / D.pw * 96); if (s<0||s>95){ hide(); return; }
+    cross.setAttribute('x1', D.L + D.pw*(s+0.5)/96); cross.setAttribute('x2', D.L + D.pw*(s+0.5)/96); cross.style.opacity = 1;
+    tip.innerHTML = '<b>'+hhmm(s)+'–'+hhmm(s+1)+'</b><br>B2 '+fmt(D.B2[s])+' kW · I2 '+fmt(D.I2[s])+' kW<br>₹'+D.price0[s].toFixed(2)+' Apr–Sep · ₹'+D.price1[s].toFixed(2)+' Oct–Mar per kVAh<br>grid '+Math.round(CI[s]*1000)+' gCO₂/kWh';
+    tip.style.opacity = 1;
+    var bx = box.getBoundingClientRect(); var px = ev.clientX - bx.left, py = ev.clientY - bx.top;
+    tip.style.left = (px > bx.width*0.6 ? px - tip.offsetWidth - 14 : px + 14) + 'px'; tip.style.top = (py - 10) + 'px';
+  }
+  function hide(){ tip.style.opacity = 0; cross.style.opacity = 0; }
+  box.addEventListener('mousemove', move); box.addEventListener('mouseleave', hide);
+  box.addEventListener('touchmove', function(e){ move(e.touches[0]); }, {passive:true}); box.addEventListener('touchend', hide);
+})();
+</script>
+</body></html>

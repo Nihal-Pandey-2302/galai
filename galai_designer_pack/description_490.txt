@@ -1,0 +1,13 @@
+Kolhapur and Sangli have about 300 foundries making 6 lakh tonnes of castings a year on an electricity bill close to Rs 870 crore. In an induction foundry, melting is more than half the power bill, and power is 15 to 30 percent of production cost.
+
+For over a decade, industrial tariffs paid these units to melt at night. Owners built the whole shop around that, night crews included. Then the grid changed. India now has surplus solar at midday and a shortage in the evening, so the cheap hours are moving to daytime. Maharashtra did it in April 2025. Nine to five now carries a 15 to 25 percent rebate, five to midnight costs 25 percent extra, and the night rebate has mostly gone. Other states are following.
+
+The shop floor has not moved. Our model of a medium Kolhapur foundry shows the night pattern was the cheapest way to run under the old tariff, Rs 9,422 a tonne against Rs 10,516 for a day shift. Under the new tariff it costs Rs 9,982 a tonne and no longer wins. Units tuned to a ten year old price signal now pay the evening surcharge on late melts and miss the daytime rebate. Nobody has told them how to rearrange a day without losing output.
+
+Everything sold to these units is monitoring. Ecolibrium, Enlog, Zenatix and Schneider's own Power Monitoring Expert show where the energy went. None of them decide which heat should run when.
+
+Galai is that decision layer. It needs three inputs an owner already has: the monthly bill, the furnace and motor nameplates, and the month's tonnage. It benchmarks the unit against BEE and UNIDO cluster norms and flags the free money first, like an over contracted demand. It produces a daily heat plan that pushes melting into the rebate window and out of the peak while respecting the real constraints: one furnace at a time under the contract demand, moulds ready before tapping, moulds not waiting more than a few hours, fixed crew hours. It then ranks the retrofit measures costed in the UNIDO tables into a pre-DPR in the format BEE's new ADEETIE scheme needs, so the unit's energy auditor can file for the subsidised audit and loan.
+
+No new sensors. Data comes from the existing PowerLogic or EM6400 meter over Modbus through a Rs 5,000 gateway, or the DISCOM smart meter export.
+
+Scheduling alone cuts energy cost per tonne by 5 to 14 percent depending on how flexible the moulding line is, about Rs 20 lakh a year with no capital. With the retrofit package it reaches 20 percent on cost and 14 percent on both kWh and CO2 per tonne, and the Rs 29 lakh capex pays back inside a year. Across Kolhapur and Sangli that is Rs 32 to 63 crore a year. First customers are the energy auditors ADEETIE is funding across 60 clusters. The foundry pays nothing upfront and shares metered savings.

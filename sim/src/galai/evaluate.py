@@ -1,0 +1,126 @@
+"""Score a day's heat schedule: energy, bill, CO2, peak demand.
+
+A schedule is a list of (furnace, start_slot). The evaluator is the single
+source of truth for every number; baselines and the MILP both go through it.
+"""
+
+from dataclasses import dataclass
+
+from . import params
+from .shop import Shop, window_slots
+from .tariff import SLOT_H, SLOTS, bills_kvah, price_vector
+
+
+# ---------------------------------------------------------------- grid carbon
+def hourly_ci() -> list[float]:
+    """tCO2/MWh per slot. Shape from Ember fossil/demand anchors, level from CEA.
+
+    The curve is rescaled so its demand-weighted mean equals the CEA weighted
+    average, so only the shape is assumed.
+    """
+    anchors = params.HOURLY_ANCHORS
+    hours = sorted(anchors)
+
+    def interp(t, idx):
+        for a, b in zip(hours, hours[1:]):
+            if a <= t <= b:
+                return anchors[a][idx] + (anchors[b][idx] - anchors[a][idx]) * (t - a) / (b - a)
+        raise ValueError(t)
+
+    ts = [i * SLOT_H for i in range(SLOTS)]
+    demand = [interp(t, 0) for t in ts]
+    raw = [interp(t, 1) / d for t, d in zip(ts, demand)]
+    mean = sum(r * d for r, d in zip(raw, demand)) / sum(demand)
+    avg = params.CEA["weighted_avg_tco2_mwh"]
+    return [avg * r / mean for r in raw]
+
+
+FLAT_CI = params.CEA["weighted_avg_tco2_mwh"]
+
+
+# ---------------------------------------------------------------- schedule -> load
+def cold_starts(schedule, shop: Shop) -> list[tuple[int, int]]:
+    """Heats that start on a furnace idle for >= cold_gap_slots (day wraps)."""
+    by_f: dict[int, list[int]] = {}
+    for f, s in schedule:
+        by_f.setdefault(f, []).append(s % SLOTS)
+    cold = []
+    for f, starts in by_f.items():
+        starts.sort()
+        for j, s in enumerate(starts):
+            prev_end = starts[j - 1] + shop.cycle_slots - (SLOTS if j == 0 else 0)
+            if s - prev_end >= shop.cold_gap_slots:
+                cold.append((f, s))
+    return cold
+
+
+def energy_profile(schedule, shop: Shop, window) -> list[float]:
+    """kWh drawn in each slot. Cold-start lining re-heat is spread over the heat's power slots."""
+    kwh = [0.0] * SLOTS
+    for s in window_slots(window):
+        kwh[s] += shop.base_kw * SLOT_H
+    for _f, s in schedule:
+        for k in range(shop.power_slots):
+            kwh[(s + k) % SLOTS] += shop.heat_kw * SLOT_H
+    for _f, s in cold_starts(schedule, shop):
+        for k in range(shop.power_slots):
+            kwh[(s + k) % SLOTS] += shop.cold_start_kwh / shop.power_slots
+    return kwh
+
+
+# ---------------------------------------------------------------- scoring
+@dataclass
+class Score:
+    cost: float               # Rs/day, energy charges only
+    kwh: float
+    co2: float                # kg/day, hourly grid factor
+    co2_flat: float           # kg/day, CEA flat factor
+    peak_kva: float
+    cold_starts: int
+    cost_t: float
+    kwh_t: float
+    co2_t: float
+    co2_flat_t: float
+    load_kw: list[float]
+
+
+def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | None = None) -> Score:
+    kwh = energy_profile(schedule, shop, window)
+    price = price_vector(tariff, energy_charge)
+    billed = [k / shop.pf for k in kwh] if bills_kvah(tariff) else kwh
+    cost = sum(b * p for b, p in zip(billed, price))
+    ci = hourly_ci()
+    co2 = sum(k * c for k, c in zip(kwh, ci))
+    total = sum(kwh)
+    co2_flat = total * FLAT_CI
+    # demand is metered on the 15-min average excluding the cold-start top-up
+    load_kw = [0.0] * SLOTS
+    for s in window_slots(window):
+        load_kw[s] += shop.base_kw
+    for _f, s in schedule:
+        for k in range(shop.power_slots):
+            load_kw[(s + k) % SLOTS] += shop.heat_kw
+    peak_kva = max(load_kw) / shop.pf
+    t = shop.good_t_day
+    return Score(
+        cost=cost, kwh=total, co2=co2, co2_flat=co2_flat, peak_kva=peak_kva,
+        cold_starts=len(cold_starts(schedule, shop)),
+        cost_t=cost / t, kwh_t=total / t, co2_t=co2 / t, co2_flat_t=co2_flat / t,
+        load_kw=load_kw,
+    )
+
+
+def annualise(sc: Score, shop: Shop, tariff: dict, extra_cost_lakh: float = 0.0) -> dict:
+    demand_rs_month = sc.peak_kva * tariff["demand_charge_rs_kva_month"]
+    energy_lakh = sc.cost * shop.operating_days / 1e5
+    demand_lakh = demand_rs_month * 12 / 1e5
+    return {
+        "billing_demand_kva": sc.peak_kva,
+        "demand_rs_month": demand_rs_month,
+        "annual_energy_cost_lakh": energy_lakh,
+        "annual_demand_cost_lakh": demand_lakh,
+        "annual_cost_lakh": energy_lakh + demand_lakh + extra_cost_lakh,
+        "annual_mwh": sc.kwh * shop.operating_days / 1e3,
+        "annual_tco2": sc.co2 * shop.operating_days / 1e3,
+        "annual_tco2_flat": sc.co2_flat * shop.operating_days / 1e3,
+    }
