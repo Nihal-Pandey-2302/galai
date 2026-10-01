@@ -35,14 +35,15 @@ def price_vector(tariff: dict, energy_charge: float | None = None) -> list[float
     """
     ec = tariff["energy_charge_rs_kwh"] if energy_charge is None else energy_charge
     wheel = tariff.get("wheeling_rs_kwh", 0.0)
+    duty = 1 + tariff.get("duty_fac_pct", 0.0) / 100
     out = []
     for i in range(SLOTS):
         h = slot_hour(i)
         if "tod_bands" in tariff:
             frac = _band_fraction(tariff["tod_bands"], h, tariff.get("season_split", 0.5))
-            out.append(ec * (1 + frac) + wheel)
+            out.append((ec * (1 + frac) + wheel) * duty)
         else:
-            out.append(ec + _band_adder(tariff["tod_rs_kwh"], h) + wheel)
+            out.append((ec + _band_adder(tariff["tod_rs_kwh"], h) + wheel) * duty)
     return out
 
 

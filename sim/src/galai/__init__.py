@@ -1,2 +1,6 @@
+"""Galai: time-of-day heat scheduling and energy benchmarking for SME foundries."""
+
+
 def main() -> None:
-    print("Hello from galai!")
+    from .report import main as _main
+    _main()

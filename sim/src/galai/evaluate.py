@@ -7,7 +7,7 @@ source of truth for every number; baselines and the MILP both go through it.
 from dataclasses import dataclass
 
 from . import params
-from .shop import Shop, window_slots
+from .shop import Shop, base_kw_in, window_slots
 from .tariff import SLOT_H, SLOTS, bills_kvah, price_vector
 
 
@@ -57,8 +57,9 @@ def cold_starts(schedule, shop: Shop) -> list[tuple[int, int]]:
 def energy_profile(schedule, shop: Shop, window) -> list[float]:
     """kWh drawn in each slot. Cold-start lining re-heat is spread over the heat's power slots."""
     kwh = [0.0] * SLOTS
+    base = base_kw_in(shop, window)
     for s in window_slots(window):
-        kwh[s] += shop.base_kw * SLOT_H
+        kwh[s] += base * SLOT_H
     for _f, s in schedule:
         for k in range(shop.power_slots):
             kwh[(s + k) % SLOTS] += shop.heat_kw * SLOT_H
@@ -95,8 +96,9 @@ def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | Non
     co2_flat = total * FLAT_CI
     # demand is metered on the 15-min average excluding the cold-start top-up
     load_kw = [0.0] * SLOTS
+    base = base_kw_in(shop, window)
     for s in window_slots(window):
-        load_kw[s] += shop.base_kw
+        load_kw[s] += base
     for _f, s in schedule:
         for k in range(shop.power_slots):
             load_kw[(s + k) % SLOTS] += shop.heat_kw
@@ -110,16 +112,20 @@ def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | Non
     )
 
 
-def annualise(sc: Score, shop: Shop, tariff: dict, extra_cost_lakh: float = 0.0) -> dict:
-    demand_rs_month = sc.peak_kva * tariff["demand_charge_rs_kva_month"]
+BILLING_DEMAND_FLOOR = 0.75   # MSEDCL/TNERC HT: billed on max(recorded MD, 75% of contract demand)
+
+
+def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
+    billing_kva = max(sc.peak_kva, BILLING_DEMAND_FLOOR * shop.contract_demand_kva)
+    demand_rs_month = billing_kva * tariff["demand_charge_rs_kva_month"]
     energy_lakh = sc.cost * shop.operating_days / 1e5
     demand_lakh = demand_rs_month * 12 / 1e5
     return {
-        "billing_demand_kva": sc.peak_kva,
+        "billing_demand_kva": billing_kva,
         "demand_rs_month": demand_rs_month,
         "annual_energy_cost_lakh": energy_lakh,
         "annual_demand_cost_lakh": demand_lakh,
-        "annual_cost_lakh": energy_lakh + demand_lakh + extra_cost_lakh,
+        "annual_cost_lakh": energy_lakh + demand_lakh,
         "annual_mwh": sc.kwh * shop.operating_days / 1e3,
         "annual_tco2": sc.co2 * shop.operating_days / 1e3,
         "annual_tco2_flat": sc.co2_flat * shop.operating_days / 1e3,

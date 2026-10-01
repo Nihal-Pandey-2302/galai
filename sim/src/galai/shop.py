@@ -24,7 +24,8 @@ class Shop:
     heat_kwh: float           # energy drawn per heat, after any ECM
     power_slots: int          # slots of furnace draw per heat
     cycle_slots: int          # slots the furnace is occupied per heat
-    base_kw: float            # moulding, sand plant, compressors etc. during the shift
+    base_kw: float            # moulding, sand plant, compressors etc. over the standard shift
+    shift_slots: int          # length of the standard moulding shift
     n_furnaces: int
     cold_start_kwh: float
     cold_gap_slots: int       # idle slots after which a furnace restart is cold
@@ -33,6 +34,8 @@ class Shop:
     operating_days: int
     mould_buffer_slots: int
     mould_cap_factor: float
+    mould_min_factor: float = 0.0  # floor on moulding pace; 0 lets the line pause (params.py documents only the cap)
+    balance_furnaces: bool = True  # tandem pair: each furnace takes half the heats (lining wear, crew routine)
     ecm_capex_lakh: float = 0.0
 
     @property
@@ -51,6 +54,16 @@ WINDOWS = {
 
 def window_slots(window) -> list[int]:
     return [s % SLOTS for a, b in window for s in range(a, b)]
+
+
+def shifted_window(hours: int, base=(28, 92)) -> list[tuple[int, int]]:
+    """The standard 16 h shift moved by whole hours (negative = earlier)."""
+    return [(base[0] + 4 * hours, base[1] + 4 * hours)]
+
+
+def base_kw_in(shop: Shop, window) -> float:
+    """Base load spread over the window so its daily energy stays constant."""
+    return shop.base_kw * shop.shift_slots / len(window_slots(window))
 
 
 def build_shop(f: dict | None = None, ecm: bool = False) -> Shop:
@@ -73,6 +86,7 @@ def build_shop(f: dict | None = None, ecm: bool = False) -> Shop:
         power_slots=f["heat_power_slots"],
         cycle_slots=f["heat_cycle_slots"],
         base_kw=base_kw,
+        shift_slots=int(shift_h * 4),
         n_furnaces=f["n_furnaces"],
         cold_start_kwh=f["cold_start_kwh"],
         cold_gap_slots=8,
