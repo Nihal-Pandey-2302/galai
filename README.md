@@ -24,12 +24,12 @@ Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,839 per 
 | Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) | Net saving / yr |
 |---|---|---|---|---|---|
 | Naive rule: melt from 09:00, no optimiser | −9.4% | 0% | 0% | −7.5% | Rs 2.6 L (both furnaces at once lift billed demand to 1,619 kVA) |
-| Galai, existing shifts | −4.1% | +0.2% | +0.2% | −2.8% | Rs 15.1 L |
-| Galai, shift moved one hour earlier | −5.9% | +0.3% | +0.3% | −1.8% | Rs 20.8 L |
-| Galai + retrofit package (Rs 116.75 L capex) | −16.2% | −10.4% | −10.4% | −12.3% | Rs 58.8 L, payback 3.1 yr |
+| Galai, existing shifts | −4.1% | +0.2% | +0.2% | −2.4% | Rs 15.1 L |
+| Galai, shift moved one hour earlier | −5.9% | +0.3% | +0.3% | −1.7% | Rs 20.8 L |
+| Galai + retrofit package (Rs 116.75 L capex) | −16.2% | −10.4% | −10.4% | −12.4% | Rs 58.8 L, payback 3.1 yr |
 | Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.4% / −5.2% / −3.0% / −2.6% | | | | |
 
-Scheduling saves money, not energy: it moves melting out of the dearest hours and keeps billed demand down. The energy-intensity cut comes from the retrofit package. How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / (melt kW x shift hours); 40% for this unit): about 4 to 5% of energy cost below 50% utilisation, about 2.4% at 70%, almost nothing at 80%. Every plan in `data/results.json` is proven optimal (`proven_optimal`, `mip_gap`).
+Scheduling saves money, not energy: it moves melting out of the dearest hours and keeps billed demand down. The energy-intensity cut comes from the retrofit package. How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / (melt kW x shift hours); 40% for this unit): about 4 to 5% of energy cost below 50% utilisation, about 2.4% at 70%, almost nothing at 80%. Every plan in `data/results.json` is proven optimal (`proven_optimal`, `mip_gap`). The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it by up to half a point.
 
 No live unit has been measured yet. Every figure comes from a model built on published sources, each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
 
@@ -42,8 +42,8 @@ Why the numbers moved from the first draft: the MSEDCL values were corrected fro
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 90 tests: the MSEDCL bill reconciles to the paisa, the v1 model reproduces, every shop-floor constraint holds
-uv run galai simulate    # writes ../data/results.json; about 30 min on a 12-thread laptop, every plan proven optimal
+uv run pytest            # 119 tests: the MSEDCL bill reconciles to the paisa, the v1 model reproduces, every shop-floor constraint holds, every planning mode
+uv run galai simulate    # writes ../data/results.json; about 6 min on a 12-thread laptop, every plan proven optimal
 
 # dashboard (Node 24)
 cd web

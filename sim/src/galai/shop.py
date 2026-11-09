@@ -33,6 +33,27 @@ def as_heat(h) -> Heat:
 
 
 @dataclass(frozen=True)
+class Day:
+    """What is different about one day on the shop floor (docs/PRODUCT.md 3.2).
+
+    Slots are on the plan's own timeline: clock slots counted from midnight
+    before the first shift, so past 96 after the next midnight. The default is
+    an ordinary day: the shop's tonnes, nothing fixed, nothing down.
+    """
+    heats: tuple[tuple[int, int], ...] | None = None   # (min, target) heats per grade; None: the shop's tonnes
+    shortfall_rs: float | None = None      # Rs per heat below target; None: a heat is dropped only if it cannot fit
+    fixed: tuple[Heat, ...] = ()           # heats already started, kept as they ran
+    now: int | None = None                 # nothing new starts (nor re-heats its lining) before this slot
+    furnace_off: tuple[tuple[int, frozenset[int]], ...] = ()   # (furnace, slots it cannot be used)
+    no_power: frozenset[int] = frozenset()   # power cut: no furnace draw, no base load
+    mould_off: frozenset[int] = frozenset()  # moulding line stopped
+    lost_kw: tuple[tuple[int, float], ...] = ()   # (slot, kW) drawn by a heat cut short: billed, never tapped
+
+    def off(self, f: int) -> frozenset[int]:
+        return next((s for g, s in self.furnace_off if g == f), frozenset())
+
+
+@dataclass(frozen=True)
 class HeatKind:
     """One heat of one grade on one furnace."""
     t: float                         # tonnes

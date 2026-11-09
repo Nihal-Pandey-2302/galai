@@ -7,7 +7,7 @@ source of truth for every number; baselines and the MILP both go through it.
 from dataclasses import dataclass
 
 from . import params
-from .shop import Heat, Shop, as_heat, base_kw_in, window_slots
+from .shop import Day, Heat, Shop, as_heat, base_kw_in, window_slots
 from .tariff import SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac, load_factor_pct
 
 
@@ -60,14 +60,23 @@ def cold_starts(schedule, shop: Shop) -> list[Heat]:
     return cold
 
 
-def load_kw(schedule, shop: Shop, window, cold=None) -> list[float]:
-    """Average kW in each slot: base load, furnace draw and holding.
-    Demand is metered on this; the flat (v1) cold-start top-up is left out."""
+def _base_slots(window, day: Day | None) -> list[int]:
+    """Clock slots the base load runs in: the shift, less any power cut."""
+    cut = {s % SLOTS for s in day.no_power} if day else set()
+    return [s for s in window_slots(window) if s not in cut]
+
+
+def load_kw(schedule, shop: Shop, window, cold=None, day: Day | None = None) -> list[float]:
+    """Average kW in each slot: base load, furnace draw and holding, and what a
+    heat cut short drew (day.lost_kw). Demand is metered on this; the flat (v1)
+    cold-start top-up is left out."""
     cold = set(cold_starts(schedule, shop) if cold is None else cold)
     kw = [0.0] * SLOTS
     base = base_kw_in(shop, window)
-    for s in window_slots(window):
+    for s in _base_slots(window, day):
         kw[s] += base
+    for s, v in (day.lost_kw if day else ()):
+        kw[s % SLOTS] += v
     for h in map(as_heat, schedule):
         k = shop.kind(h)
         if h in cold:
@@ -80,10 +89,10 @@ def load_kw(schedule, shop: Shop, window, cold=None) -> list[float]:
     return kw
 
 
-def energy_profile(schedule, shop: Shop, window) -> list[float]:
+def energy_profile(schedule, shop: Shop, window, day: Day | None = None) -> list[float]:
     """kWh drawn in each slot. The flat cold-start re-heat is spread over the heat's draw slots."""
     cold = cold_starts(schedule, shop)
-    kwh = [k * SLOT_H for k in load_kw(schedule, shop, window, cold)]
+    kwh = [k * SLOT_H for k in load_kw(schedule, shop, window, cold, day)]
     for h in cold:
         p = shop.kind(h).power_slots
         for i in range(p):
@@ -91,9 +100,13 @@ def energy_profile(schedule, shop: Shop, window) -> list[float]:
     return kwh
 
 
-def kwh_breakdown(schedule, shop: Shop, window) -> dict[str, float]:
-    """Daily kWh by cause, so scheduling's own kWh effect shows: cold starts and holding."""
-    out = {"melt": 0.0, "cold_start": 0.0, "holding": 0.0, "base": base_kw_in(shop, window) * len(window_slots(window)) * SLOT_H}
+def kwh_breakdown(schedule, shop: Shop, window, day: Day | None = None) -> dict[str, float]:
+    """Daily kWh by cause, so scheduling's own kWh effect shows: cold starts and holding
+    (and on a disturbed day, "lost": what a heat cut short drew)."""
+    out = {"melt": 0.0, "cold_start": 0.0, "holding": 0.0,
+           "base": base_kw_in(shop, window) * len(_base_slots(window, day)) * SLOT_H}
+    if day and day.lost_kw:
+        out["lost"] = sum(v for _s, v in day.lost_kw) * SLOT_H
     cold = set(cold_starts(schedule, shop))
     for h in map(as_heat, schedule):
         k = shop.kind(h)
@@ -123,16 +136,21 @@ class Score:
     load_kw: list[float]
 
 
-def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | None = None) -> Score:
-    kwh = energy_profile(schedule, shop, window)
-    price = kwh_price(tariff, shop.pf, energy_charge)
+def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | None = None,
+          month: int | None = None, day: Day | None = None) -> Score:
+    """A day's numbers. `month` prices it in that month's ToD season (default:
+    seasons weighted by months, the year's typical day). `day` adds a power cut
+    (no base load) and the draw of a heat cut short. Per tonne is per
+    shop.good_t_day."""
+    kwh = energy_profile(schedule, shop, window, day)
+    price = kwh_price(tariff, shop.pf, energy_charge, month)
     cost = sum(k * p for k, p in zip(kwh, price))
     ci = hourly_ci()
     co2 = sum(k * c for k, c in zip(kwh, ci))
     total = sum(kwh)
     co2_flat = total * FLAT_CI
-    kw = load_kw(schedule, shop, window)
-    br = kwh_breakdown(schedule, shop, window)
+    kw = load_kw(schedule, shop, window, day=day)
+    br = kwh_breakdown(schedule, shop, window, day)
     peak_kva = max(kw) / shop.pf
     t = shop.good_t_day
     return Score(
