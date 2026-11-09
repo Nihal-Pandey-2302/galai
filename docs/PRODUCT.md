@@ -64,11 +64,13 @@ Benchmark against cluster norms, free-money flags (over-contracted demand, load 
 ## 4. Data model
 
 - **Unit**: id, name, cluster, owner, auditor, tariff_id, planning_mode.
-- **ShopProfile** (versioned): furnaces[], shifts[], moulding {rate, cap_factor, buffer_h}, grades[] {name, share, kwh_per_t}, base_load_kw, cold_start_kwh, holding_kw, pf, contract_demand_kva, operating_days, calibration {fitted values, residual, confidence}.
-- **Furnace**: id, capacity_t, rated_kw, type, has_lid, available.
+- **ShopProfile** (versioned; `sim/src/galai/profile.py`): good_t_month, operating_days, furnaces[], supplies[], grades[], shifts[] ("HH:MM" pairs; an end before the start runs past midnight), moulding {cap_factor, buffer_h, min_factor, rate_t_h, max_waiting_t}, base_load_kw, metal_per_good_t (1 / casting yield), pf, contract_demand_kva, draw_shape, cold_start_frac (and the v1 flat cold_start_kwh), cold_gap_h, holding_frac, max_hold_min, tap_recharge_min, balance_furnaces, sources; calibration {fitted values, residual, confidence} comes in row 4.
+- **Furnace**: id, capacity_t, rated_kw, type (thyristor or IGBT), has_lid, available, supply.
+- **Supply**: id, kind ("changeover": one crucible at a time, melting or holding; "shared": every crucible may draw, total kW capped), kw.
+- **Grade**: name, share, kwh_per_t (per tonne melted), superheat_min, can_hold (SG iron cannot).
 - **Tariff** (versioned JSON, section 6).
 - **Bill**: month, kwh, kvah, rkvah, zone_kvah {A..D}, zone_md_kva {A..D}, billing_demand_kva, charges {energy, demand, tod, fac, duty, tax}, tonnage.
-- **Plan**: unit, date or weekday, inputs, heats[] {furnace, start_slot, grade}, score, status.
+- **Plan**: unit, date or weekday, inputs, heats[] {furnace, start_slot, grade, hold_slots}, score, status.
 - **PlanChange**: plan, time, kind, payload.
 - **TapLog**: plan, heat, actual_slot.
 - **MeterSeries** (optional): 15-minute kWh/kVAh rows from a CSV.
@@ -152,7 +154,7 @@ The v1 archetype was too optimistic. Sources: SAMEEEKSHA Kolhapur cluster profil
 
 Expect headline savings and paybacks to fall. Report them as found; never tune toward a target.
 
-UNIDO/BEE Coimbatore compendium (UNIDO_CBE) could not be re-opened by our research; values that cite only it are marked unverified until a copy is read.
+UNIDO/BEE/DESL Coimbatore compendium (UNIDO_CBE, Sept 2020) is verified from an archive copy (pages 1-50): p.17 retrofit ranges (lid Rs 2.5-4 lakh, VFD compressor 3-15, IGBT 8-25), p.19-20 "600-700 kWh per ton of molten metal", p.33 IGBT case (750 kg, 0.66 -> 0.60 kWh/kg, Rs 25 lakh). Citation in `params.SOURCES`.
 
 ### 7.2 Generalised model (row 2)
 1. ShopProfile replaces `params.FOUNDRY` and `build_shop`; furnaces may differ (capacity, kW); supply topology per 7.1.
@@ -161,6 +163,15 @@ UNIDO/BEE Coimbatore compendium (UNIDO_CBE) could not be re-opened by our resear
 4. Metal grades: per-heat kWh and superheat time; SG iron cannot hold.
 5. Holding loss and cold start as in 7.1, so scheduling's kWh effect (fewer cold starts, less holding) is explicit.
 6. Every scenario reports kWh/t, Rs/t and tCO2/t (flat CEA factor for claims, hourly profile as upside).
+
+Built in row 2 (`profile.py`, `shop.py`, `milp.py`, `evaluate.py`):
+- `profile.archetype(sheet)` builds a ShopProfile from a sourced sheet in `params.py`: `ARCHETYPE` (7.1, the default) or `ARCHETYPE_V1` (the frozen regression fixture; with `ECM_V1` it reproduces row 1's numbers to the rupee, `sim/tests/test_v1_fixture.py`).
+- Archetype supply: one shared 1,400 kW supply, both 1 t crucibles at full power (0.7 MW/t). The K5 ratio (1,250 kW per 1,976 t/yr) gives ~1,820 kW for 2,880 t/yr, so 1,400 is not oversized. Contract demand is derived: (melt supply kW + base kW) / PF, rounded up to 50 kVA = 1,650 kVA. Changeover (700 kW) and a 1,000 kW cap are sensitivity rows.
+- **Melt-capacity utilisation** = daily melt kWh / (melt kW x shift hours). It is the share of what the furnaces could melt in the shift that the day's tonnage needs; the rest is the room a plan has to move heats. The archetype runs at 40%. Savings are reported against it (`results.json` "utilisation", a headline block).
+- A heat draws its rated kW and the last 15-min slot carries the remainder (600 kWh at 700 kW: 700/700/700/300 kW). A cold heat (furnace idle 2 h since the previous heat's nominal end) takes 20% more energy and draw time. Metal may wait up to 30 min at 4.5% of rating; SG iron pours at once.
+- The scheduler adds the tariff's demand charge to its objective whenever the plan can move the billed demand (shared supply, holding, zone-excluded slots in the shift); before, "one furnace draws" made it a constant.
+- Every scenario row reports Rs/t, kWh/t and tCO2/t (`tco2_t` flat CEA factor for claims, `tco2_t_hourly` as upside), plus kWh from cold starts and holding, so scheduling's own kWh effect is explicit.
+- ECM capex: IGBT at Rs 7.5 lakh per 100 kW of melt supply (Rs 105 lakh here; swept 7 and 8), lid Rs 3.25 lakh, VFD Rs 8.5 lakh at 6.5% of base load.
 
 ### 7.3 Planning and robustness (rows 3 and 5)
 1. Heats as a range with a penalty for heats below target.
@@ -305,5 +316,4 @@ Numbers: the deck's figures (7 to 14 percent, Rs 41 to 61 crore, retrofit paybac
 ## 14. Open questions
 
 - Rooftop and open-access solar: larger Kolhapur units are adopting it, but 2026 grid-support charges and banking limits squeeze it (Down To Earth, 29 Jun 2026). Out of scope unless time allows.
-- UNIDO Coimbatore compendium: needs a manual download to verify the values that cite it.
 - ADEETIE 200 km rule for units near a listed cluster: unconfirmed.

@@ -1,4 +1,4 @@
-"""The scheduler's plans must respect the shop floor, and beat the baseline."""
+"""The v1 archetype's plans must respect the v1 shop floor (one furnace draws at a time), and beat the baseline."""
 
 import pytest
 
@@ -6,10 +6,10 @@ from galai.baselines import as_moulds_come
 from galai.evaluate import score
 from galai.milp import solve
 from galai.scenarios import TARIFFS
-from galai.shop import WINDOWS, build_shop, shifted_window
+from galai.shop import WINDOWS, shifted_window, v1_shop
 from galai.tariff import SLOTS
 
-SHOP = build_shop()
+SHOP = v1_shop()
 
 
 @pytest.fixture(scope="module", params=[("I1", WINDOWS["day_07_23"]), ("I2", shifted_window(-1))])
@@ -26,7 +26,7 @@ def test_throughput_preserved(plan):
 def test_one_furnace_draws_at_a_time(plan):
     _win, p = plan
     drawing = [0] * SLOTS
-    for _f, s in p.schedule:
+    for _f, s, *_ in p.schedule:
         for k in range(SHOP.power_slots):
             drawing[(s + k) % SLOTS] += 1
     assert max(drawing) == 1
@@ -36,20 +36,20 @@ def test_one_furnace_draws_at_a_time(plan):
 def test_furnace_cycles_do_not_overlap(plan):
     _win, p = plan
     for f in range(SHOP.n_furnaces):
-        starts = sorted(s for g, s in p.schedule if g == f)
+        starts = sorted(s for g, s, *_ in p.schedule if g == f)
         assert all(b - a >= SHOP.cycle_slots for a, b in zip(starts, starts[1:]))
 
 
 def test_heats_balanced_across_furnaces(plan):
     _win, p = plan
-    counts = [sum(1 for g, _ in p.schedule if g == f) for f in range(SHOP.n_furnaces)]
+    counts = [sum(1 for g, *_ in p.schedule if g == f) for f in range(SHOP.n_furnaces)]
     assert max(counts) - min(counts) <= 1
 
 
 def test_taps_inside_shift(plan):
     win, p = plan
     a, b = win[0]
-    for _f, s in p.schedule:
+    for _f, s, *_ in p.schedule:
         assert a <= s and s + SHOP.power_slots <= b
 
 

@@ -12,7 +12,7 @@ import pytest
 from galai.baselines import as_moulds_come
 from galai.evaluate import energy_profile
 from galai.scenarios import TARIFFS, naive_start
-from galai.shop import WINDOWS, build_shop
+from galai.shop import WINDOWS, v1_shop
 from galai.tariff import (SLOTS, annual_billing_demand, billing_demand, bill, kwh_price, lf_incentive_frac, library, load,
                           price_vector, zones)
 
@@ -103,7 +103,7 @@ def test_lf_incentive_on_the_bill():
 @pytest.mark.parametrize("month", [1, 6])
 def test_slot_prices_agree_with_the_bill(key, month):
     """kwh_price (scheduler, day evaluator) and bill (monthly check) price a day identically."""
-    t, shop, win = TARIFFS[key], build_shop(), WINDOWS["day_07_23"]
+    t, shop, win = TARIFFS[key], v1_shop(), WINDOWS["day_07_23"]
     kwh = energy_profile(as_moulds_come(shop, win), shop, win)
     by_slot = sum(k * p for k, p in zip(kwh, kwh_price(t, shop.pf, month=month)))
     units: dict[str, float] = {}
@@ -130,6 +130,6 @@ def test_zone_a_md_not_billed():
 
 
 def test_naive_rule_opens_with_the_cheap_band():
-    shop, win = build_shop(), WINDOWS["day_07_23"]
+    shop, win = v1_shop(), WINDOWS["day_07_23"]
     assert naive_start(shop, TARIFFS["msedcl"], win) == 36   # 09:00 zone C
     assert naive_start(shop, TARIFFS["tnerc"], win) == 40    # 10:00, after the morning peak

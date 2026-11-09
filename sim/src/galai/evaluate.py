@@ -7,7 +7,7 @@ source of truth for every number; baselines and the MILP both go through it.
 from dataclasses import dataclass
 
 from . import params
-from .shop import Shop, base_kw_in, window_slots
+from .shop import Heat, Shop, as_heat, base_kw_in, window_slots
 from .tariff import SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac, load_factor_pct
 
 
@@ -39,34 +39,69 @@ FLAT_CI = params.CEA["weighted_avg_tco2_mwh"]
 
 
 # ---------------------------------------------------------------- schedule -> load
-def cold_starts(schedule, shop: Shop) -> list[tuple[int, int]]:
-    """Heats that start on a furnace idle for >= cold_gap_slots (day wraps)."""
-    by_f: dict[int, list[int]] = {}
-    for f, s in schedule:
-        by_f.setdefault(f, []).append(s % SLOTS)
+# One rule, shared with the MILP: a heat is cold when its furnace has been idle
+# for cold_gap_slots since the previous heat's end (start + draw + wait +
+# recharge). A cold heat first re-heats the lining (cold_pre_kw, in the slots
+# just before its start), then melts, waits and taps like any other.
+def cold_starts(schedule, shop: Shop) -> list[Heat]:
+    """Heats that start on a furnace idle for >= cold_gap_slots (the day repeats)."""
+    by_f: dict[int, list[Heat]] = {}
+    for h in map(as_heat, schedule):
+        by_f.setdefault(h.furnace, []).append(h)
     cold = []
-    for f, starts in by_f.items():
-        starts.sort()
-        for j, s in enumerate(starts):
-            prev_end = starts[j - 1] + shop.cycle_slots - (SLOTS if j == 0 else 0)
-            if s - prev_end >= shop.cold_gap_slots:
-                cold.append((f, s))
+    for hs in by_f.values():
+        hs.sort(key=lambda h: h.start)
+        for j, h in enumerate(hs):
+            p = hs[j - 1]
+            k = shop.kind(p)
+            prev_end = p.start + k.power_slots + p.hold + k.recharge_slots - (SLOTS if j == 0 else 0)
+            if h.start - prev_end >= shop.cold_gap_slots:
+                cold.append(h)
     return cold
 
 
-def energy_profile(schedule, shop: Shop, window) -> list[float]:
-    """kWh drawn in each slot. Cold-start lining re-heat is spread over the heat's power slots."""
-    kwh = [0.0] * SLOTS
+def load_kw(schedule, shop: Shop, window, cold=None) -> list[float]:
+    """Average kW in each slot: base load, furnace draw and holding.
+    Demand is metered on this; the flat (v1) cold-start top-up is left out."""
+    cold = set(cold_starts(schedule, shop) if cold is None else cold)
+    kw = [0.0] * SLOTS
     base = base_kw_in(shop, window)
     for s in window_slots(window):
-        kwh[s] += base * SLOT_H
-    for _f, s in schedule:
-        for k in range(shop.power_slots):
-            kwh[(s + k) % SLOTS] += shop.heat_kw * SLOT_H
-    for _f, s in cold_starts(schedule, shop):
-        for k in range(shop.power_slots):
-            kwh[(s + k) % SLOTS] += shop.cold_start_kwh / shop.power_slots
+        kw[s] += base
+    for h in map(as_heat, schedule):
+        k = shop.kind(h)
+        if h in cold:
+            for i, v in enumerate(k.cold_pre_kw):
+                kw[(h.start - k.cold_extra + i) % SLOTS] += v
+        for i, v in enumerate(k.kw_slots):
+            kw[(h.start + i) % SLOTS] += v
+        for i in range(h.hold):
+            kw[(h.start + k.power_slots + i) % SLOTS] += k.hold_kw
+    return kw
+
+
+def energy_profile(schedule, shop: Shop, window) -> list[float]:
+    """kWh drawn in each slot. The flat cold-start re-heat is spread over the heat's draw slots."""
+    cold = cold_starts(schedule, shop)
+    kwh = [k * SLOT_H for k in load_kw(schedule, shop, window, cold)]
+    for h in cold:
+        p = shop.kind(h).power_slots
+        for i in range(p):
+            kwh[(h.start + i) % SLOTS] += shop.cold_start_kwh / p
     return kwh
+
+
+def kwh_breakdown(schedule, shop: Shop, window) -> dict[str, float]:
+    """Daily kWh by cause, so scheduling's own kWh effect shows: cold starts and holding."""
+    out = {"melt": 0.0, "cold_start": 0.0, "holding": 0.0, "base": base_kw_in(shop, window) * len(window_slots(window)) * SLOT_H}
+    cold = set(cold_starts(schedule, shop))
+    for h in map(as_heat, schedule):
+        k = shop.kind(h)
+        out["melt"] += k.kwh
+        out["holding"] += h.hold * k.hold_kw * SLOT_H
+        if h in cold:
+            out["cold_start"] += sum(k.cold_pre_kw) * SLOT_H + shop.cold_start_kwh
+    return out
 
 
 # ---------------------------------------------------------------- scoring
@@ -78,6 +113,9 @@ class Score:
     co2_flat: float           # kg/day, CEA flat factor
     peak_kva: float
     cold_starts: int
+    hold_slots: int
+    kwh_cold_start: float     # extra kWh on cold heats
+    kwh_holding: float
     cost_t: float
     kwh_t: float
     co2_t: float
@@ -93,21 +131,17 @@ def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | Non
     co2 = sum(k * c for k, c in zip(kwh, ci))
     total = sum(kwh)
     co2_flat = total * FLAT_CI
-    # demand is metered on the 15-min average excluding the cold-start top-up
-    load_kw = [0.0] * SLOTS
-    base = base_kw_in(shop, window)
-    for s in window_slots(window):
-        load_kw[s] += base
-    for _f, s in schedule:
-        for k in range(shop.power_slots):
-            load_kw[(s + k) % SLOTS] += shop.heat_kw
-    peak_kva = max(load_kw) / shop.pf
+    kw = load_kw(schedule, shop, window)
+    br = kwh_breakdown(schedule, shop, window)
+    peak_kva = max(kw) / shop.pf
     t = shop.good_t_day
     return Score(
         cost=cost, kwh=total, co2=co2, co2_flat=co2_flat, peak_kva=peak_kva,
         cold_starts=len(cold_starts(schedule, shop)),
+        hold_slots=sum(as_heat(h).hold for h in schedule),
+        kwh_cold_start=br["cold_start"], kwh_holding=br["holding"],
         cost_t=cost / t, kwh_t=total / t, co2_t=co2 / t, co2_flat_t=co2_flat / t,
-        load_kw=load_kw,
+        load_kw=kw,
     )
 
 

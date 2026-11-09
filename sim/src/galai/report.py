@@ -5,7 +5,6 @@ import copy
 import json
 import time
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict
 from pathlib import Path
 
 from . import params
@@ -13,8 +12,10 @@ from .baselines import as_moulds_come
 from .evaluate import hourly_ci, score
 from .evaluate import annualise
 from .milp import solve
-from .scenarios import TARIFF_IDS, TARIFFS, run_sensitivity, run_tariff, run_utilisation
-from .shop import WINDOWS, build_shop
+from .scenarios import (SENSITIVITY, TARIFF_IDS, TARIFFS, UTILISATION_KW_PER_T, UTILISATION_TPA, _sensitivity_row,
+                        _utilisation_power_row, _utilisation_row, run_tariff)
+from .profile import archetype
+from .shop import WINDOWS, archetype_shop, from_profile
 from .tariff import bands_summary, library, load, price_vector
 
 LEGACY_ID = "msedcl/ht-ia/2024-04-01"
@@ -36,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def legacy_check() -> dict:
     """Night pattern vs day shift under the old and new MSEDCL tariff (slide 2)."""
-    shop = build_shop()
+    shop = archetype_shop()
     out = {}
     for code, win in (("B1", "legacy_night"), ("B2", "day_07_23")):
         sched = as_moulds_come(shop, WINDOWS[win])
@@ -51,7 +52,7 @@ def cluster(rows: list[dict], sensitivity: list[dict]) -> dict:
     Scheduler-only range: rigid moulding line (I1 at 1.1x) up to re-timed shifts (I2).
     """
     k = params.CLUSTERS["Kolhapur-Sangli"]
-    to_cr = k["tpa"] / params.FOUNDRY["good_castings_tpa"] / 100      # lakh per unit -> crore per cluster
+    to_cr = k["tpa"] / params.ARCHETYPE["good_castings_tpa"] / 100      # lakh per unit -> crore per cluster
     by = {r["code"]: r for r in rows}
     rigid = next(s for s in sensitivity if s["case"].startswith("Moulding line near-rigid"))
     b2, i3 = by["B2"], by["I3"]
@@ -66,24 +67,40 @@ def cluster(rows: list[dict], sensitivity: list[dict]) -> dict:
     }
 
 
-def ecm_ranking(rows: list[dict], tariff_key: str = "msedcl") -> list[dict]:
-    """Each retrofit measure alone, on top of the I2 schedule, ranked by payback."""
+def _ecm_alone(name: str, win, tariff_key: str) -> tuple[float, float, float]:
+    """(capex, annual cost, kWh/t) of one measure on the plan it gets alone."""
     tariff = TARIFFS[tariff_key]
+    shop = archetype_shop(ecm=(name,))
+    sc = score(solve(shop, win, tariff).schedule, shop, win, tariff)
+    return shop.ecm_capex_lakh, annualise(sc, shop, tariff)["annual_cost_lakh"], sc.kwh_t
+
+
+def ecm_ranking(rows: list[dict], ex=None, tariff_key: str = "msedcl") -> list[dict]:
+    """Each retrofit measure alone, on top of the I2 schedule's shift, ranked by payback."""
     i2 = next(r for r in rows if r["code"] == "I2")
     win = [tuple(w) for w in i2["window"]]
+    names = [m["name"] for m in params.ECM]
+    results = (ex.map if ex else map)(_ecm_alone, names, [win] * len(names), [tariff_key] * len(names))
     out = []
-    for name, capex, effect in params.ECM:
-        shop = build_shop(ecm=(name,))
-        sc = score(solve(shop, win, tariff).schedule, shop, win, tariff)
-        saving = i2["annual_cost_lakh"] - annualise(sc, shop, tariff)["annual_cost_lakh"]
+    for m, (capex, annual, kwh_t) in zip(params.ECM, results):
+        saving = i2["annual_cost_lakh"] - annual
         out.append({
-            "name": name, "capex_lakh": capex, "effect": effect,
+            "name": m["name"], "capex_lakh": capex, "effect": m["effect"],
             "saving_lakh_yr": saving,
-            "kwh_t_saving_pct": 100 * (1 - sc.kwh_t / i2["kwh_t"]),
+            "kwh_t_saving_pct": 100 * (1 - kwh_t / i2["kwh_t"]),
             "payback_yr": capex / saving if saving > 0 else None,
         })
     out.sort(key=lambda e: e["payback_yr"] or 1e9)
     return out
+
+
+V1_KEYS = ("cost_t", "kwh_t", "co2_t", "annual_cost_lakh", "net_saving_lakh_vs_B2", "cost_t_vs_B2_pct", "payback_yr")
+
+
+def v1_fixture() -> list[dict]:
+    """The deck's v1 archetype on today's MSEDCL tariff, so every moved number can be traced."""
+    return [{"code": r["code"], **{k: r[k] for k in V1_KEYS}}
+            for r in run_tariff("msedcl", profile=archetype(params.ARCHETYPE_V1), catalogue=params.ECM_V1)]
 
 
 def tariff_card(t: dict) -> dict:
@@ -94,25 +111,54 @@ def tariff_card(t: dict) -> dict:
 
 
 def build() -> dict:
+    """Every run goes to one process pool, so no stage waits on another's slowest solve."""
     t0 = time.time()
     with ProcessPoolExecutor() as ex:
-        runs = dict(zip(TARIFF_IDS, ex.map(run_tariff, TARIFF_IDS)))
-    shop = build_shop()
-    sens = run_sensitivity()
+        tariff_jobs = {k: ex.submit(run_tariff, k) for k in TARIFF_IDS}
+        sens_jobs = [ex.submit(_sensitivity_row, item) for item in SENSITIVITY]
+        util_jobs = [ex.submit(_utilisation_row, tpa) for tpa in UTILISATION_TPA]
+        power_jobs = [ex.submit(_utilisation_power_row, k) for k in UTILISATION_KW_PER_T]
+        v1_job = ex.submit(v1_fixture)
+        runs = {k: j.result() for k, j in tariff_jobs.items()}
+        ecm = ecm_ranking(runs["msedcl"], ex)
+        sens = [j.result() for j in sens_jobs]
+        util = [j.result() for j in util_jobs]
+        util_power = [j.result() for j in power_jobs]
+        v1 = v1_job.result()
+    profile = archetype()
+    shop = from_profile(profile)
     res = {
         **runs,
         "sensitivity": sens,
-        "utilisation": run_utilisation(),
+        "utilisation_power": util_power,    # headline: tonnage fixed, furnace power swept
+        "utilisation": util,                # tonnage swept (moulding line pace moves with it)
         "legacy_check": legacy_check(),
         "cluster": cluster(runs["msedcl"], sens),
-        "shop": asdict(shop),
-        "params": params.FOUNDRY,
-        "ecm": [{"name": n, "capex_lakh": c, "effect": e} for n, c, e in params.ECM],
+        "shop": shop.summary(),
+        "profile": profile.to_dict(),
+        "params": params.ARCHETYPE,
+        "definitions": {
+            "melt_utilisation_pct": "Melt-capacity utilisation: daily melt kWh / (melt kW x shift hours), in %. "
+                                    "The share of what the furnaces could melt in the shift that the day's tonnage "
+                                    "needs; the rest is the room a plan has to move heats.",
+            "utilisation_power": "Savings against melt-capacity utilisation at the archetype's tonnage, furnace power "
+                                 "swept 400-1,200 kW/t (both crucibles on the supply, contract demand derived). "
+                                 "The headline sweep: only spare melt capacity changes.",
+            "utilisation": "The same against tonnage (1,500-4,500 t/yr) at 700 kW/t; the moulding line's pace moves "
+                           "with tonnage, so at low tonnage 1 t heats cannot be poured inside the 1 h mould wait.",
+            "tco2_t": "tCO2 per tonne of good castings, flat CEA weighted-average grid factor (used for claims)",
+            "tco2_t_hourly": "tCO2 per tonne of good castings, hourly grid profile (upside, not claimed)",
+            "kwh_t": "kWh per tonne of good castings, whole site",
+            "cost_t": "Rs per tonne of good castings: every per-unit bill line and duty; demand charges are in annual_cost_lakh",
+        },
+        "v1_fixture": v1,
+        "ecm": [{"name": m["name"], "capex_lakh": from_profile(profile, ecm=(m["name"],)).ecm_capex_lakh,
+                 "effect": m["effect"]} for m in params.ECM],
         "sources": params.SOURCES,
         "ci_hourly": hourly_ci(),
         **{f"price_{k}": price_vector(t) for k, t in TARIFFS.items()},
         "price_msedcl_old": price_vector(legacy_tariff()),
-        "ecm_ranking": ecm_ranking(runs["msedcl"]),
+        "ecm_ranking": ecm,
         "tariffs": {k: tariff_card(t) for k, t in TARIFFS.items()},
         "tariff_library": {i: load(i) for i in library()},
         "benchmark": {
@@ -122,6 +168,9 @@ def build() -> dict:
         },
     }
     res["generated_s"] = round(time.time() - t0, 1)
+    stopped = [f"{k} {r['code']}" for k in TARIFF_IDS for r in res[k] if not r["proven_optimal"]]
+    if stopped:
+        print("WARNING: time limit stopped these plans before optimality was proven:", ", ".join(stopped))
     return res
 
 

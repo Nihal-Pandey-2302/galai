@@ -1,0 +1,82 @@
+{
+ "source": "data/results.json at main 869c1bf (row 1 merged): MSEDCL FY2026-27 rows for the v1 archetype. Frozen; the v1 profile must reproduce them.",
+ "msedcl": {
+  "B1": {
+   "cost": 124574.32473684207,
+   "kwh": 11320.0,
+   "cost_t": 12976.492160087717,
+   "kwh_t": 1179.1666666666667,
+   "annual_cost_lakh": 474.04876368421037,
+   "net_saving_lakh_vs_B2": -4.378916315789411,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": 0
+  },
+  "B2": {
+   "cost": 123114.68596491226,
+   "kwh": 11320.0,
+   "cost_t": 12824.446454678362,
+   "kwh_t": 1179.1666666666667,
+   "annual_cost_lakh": 469.66984736842096,
+   "net_saving_lakh_vs_B2": 0.0,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": 0
+  },
+  "R1": {
+   "cost": 105718.59473684209,
+   "kwh": 10919.999999999998,
+   "cost_t": 11012.353618421052,
+   "kwh_t": 1137.4999999999998,
+   "annual_cost_lakh": 417.4815736842105,
+   "net_saving_lakh_vs_B2": 52.18827368421046,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": 0
+  },
+  "I1": {
+   "cost": 114099.18157894736,
+   "kwh": 10919.999999999998,
+   "cost_t": 11885.331414473683,
+   "kwh_t": 1137.4999999999998,
+   "annual_cost_lakh": 442.6233342105262,
+   "net_saving_lakh_vs_B2": 27.046513157894765,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": 0
+  },
+  "I2": {
+   "cost": 110660.99210526314,
+   "kwh": 10919.999999999998,
+   "cost_t": 11527.186677631578,
+   "kwh_t": 1137.4999999999998,
+   "annual_cost_lakh": 432.30876578947357,
+   "net_saving_lakh_vs_B2": 36.36108157894739,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": -1
+  },
+  "I2c": {
+   "cost": 110660.99210526314,
+   "kwh": 10919.999999999998,
+   "cost_t": 11527.186677631578,
+   "kwh_t": 1137.4999999999998,
+   "annual_cost_lakh": 432.30876578947357,
+   "net_saving_lakh_vs_B2": 36.36108157894739,
+   "payback_yr": null,
+   "ecm_capex_lakh": 0.0,
+   "shift_offset_h": -1
+  },
+  "I3": {
+   "cost": 98525.17385167463,
+   "kwh": 9719.81818181818,
+   "cost_t": 10263.038942882775,
+   "kwh_t": 1012.4810606060605,
+   "annual_cost_lakh": 389.90677155502385,
+   "net_saving_lakh_vs_B2": 78.76307581339711,
+   "payback_yr": 0.6780341471921129,
+   "ecm_capex_lakh": 28.75,
+   "shift_offset_h": -1
+  }
+ }
+}

@@ -39,7 +39,7 @@ Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC
 # simulator (Python 3.12, uv)
 cd sim
 uv run pytest            # 45 tests: v1 baselines reproduce exactly, the MSEDCL bill reconciles, plans respect the shop floor
-uv run galai simulate    # writes ../data/results.json in about 90 s
+uv run galai simulate    # writes ../data/results.json; about 30 min on a 12-thread laptop, every plan proven optimal
 
 # dashboard (Node 24)
 cd web

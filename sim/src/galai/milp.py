@@ -1,46 +1,169 @@
 """The heat scheduler: a mixed integer program at 15-minute resolution.
 
-Decision: which furnace starts a heat in which slot. Constraints are the
-shop floor's, not the optimiser's:
+Decision: which furnace starts a heat of which grade in which slot, and how
+long its metal waits before the tap. Constraints are the shop floor's, not the
+optimiser's:
 
-  - heat count is fixed (throughput is preserved)
-  - only one furnace draws power in any slot (contract demand)
-  - a furnace holds one heat at a time (cycle = draw + tap/recharge)
-  - every heat taps into a ready mould, inside the moulding shift
-  - the moulding line runs at most `mould_cap_factor` x its uniform rate
-  - a finished mould waits at most `mould_buffer_slots` before it is poured
-  - a heat on a furnace idle >= 2 h pays the cold-start lining re-heat
-  - (default) the two furnaces of the tandem pair take half the heats each
+  - each grade's tonnes are melted (throughput is preserved)
+  - a changeover supply feeds one crucible at a time (melting or holding);
+    a shared supply caps the kW of the crucibles on it
+  - furnace draw + holding + base load stays inside the contract demand (kVA)
+  - a furnace holds one heat at a time (draw, wait, tap and recharge)
+  - every heat melts, waits and taps inside a shift; shifts may be split or
+    run past midnight
+  - every tap needs moulds finished by then; the moulding line runs at most
+    `mould_cap_factor` x its uniform rate, a finished mould waits at most
+    `mould_buffer_slots`, and the floor holds at most `mould_max_waiting_t`
+  - metal may wait up to the grade's `max_hold` slots, drawing holding power;
+    a grade that cannot hold (SG iron) taps when the melt ends
+  - a heat on a furnace idle >= cold_gap_slots is cold: the lining is re-heated
+    first, so more energy and time (same rule as evaluate.cold_starts)
+  - (default) identical furnaces take equal heats, within one
 
-The objective is the day's per-unit bill lines (Rs, duty included) or CO2 (kg). The schedule is
+Each heat variable x[f, g, i, d] (furnace, grade, start, wait) has a fixed
+footprint: kW per slot, supply use, furnace time and tap instant. Its cold
+variable c adds what a cold start costs (lining re-heat before the start), so
+every row stays linear and coldness never moves a tap.
+
+The objective is the day's bill lines (Rs, duty included; the demand charge
+too once the plan can move the billed demand) or CO2 (kg). The schedule is
 then scored by evaluate.score, so the solver never reports its own numbers.
+
+Time runs from the first shift's start (slot o) for L slots; slot t is clock slot (o + t) % 96.
 """
 
+import math
 from dataclasses import dataclass
 
 import pulp
 
 from .evaluate import hourly_ci
-from .shop import Shop, window_slots
-from .tariff import SLOT_H, SLOTS, kwh_price
+from .shop import Heat, Shop, base_kw_in, window_slots
+from .tariff import SLOT_H, SLOTS, kwh_price, zones
+
+
+# HiGHS on one thread is deterministic unless the wall-clock limit stops it, so
+# results.json depends only on the inputs. Default: HiGHS's own 0.01%.
+MIP_GAP = 1e-4
+
+
+class _HiGHS(pulp.HiGHS):
+    """PuLP's in-memory HiGHS, plus a MIP start (PuLP passes warm starts only to the command-line solver)."""
+
+    def __init__(self, start: dict | None = None, **kw):
+        super().__init__(**kw)
+        self.start = start or {}
+
+    def callSolver(self, lp):
+        if self.start:
+            idx = [v.index for v in self.start]
+            lp.solverModel.setSolution(len(idx), idx, [float(self.start[v]) for v in self.start])
+        lp.solverModel.run()
 
 
 @dataclass
 class Plan:
-    schedule: list[tuple[int, int]]       # (furnace, start_slot)
-    moulds: list[float]                   # moulds finished per slot, window order
+    schedule: list[Heat]
+    moulds: list[float]                   # tonnes of moulds finished per slot, from the first shift's start
     status: str
     objective: float
+    proven_optimal: bool = True           # False: the time limit stopped HiGHS with a plan in hand
+    mip_gap: float = 0.0                  # HiGHS's final relative gap
+
+
+@dataclass
+class _Foot:
+    """Where one heat variable puts load, supply use, furnace time and its tap."""
+    load: dict[int, float]                # slot -> kW (draw + holding)
+    use: list[int]                        # slots the supply is busy (draw + holding)
+    busy: list[int]                       # slots the furnace is busy (+ tap and recharge)
+    tap: int                              # instant metal is poured
+    cost: float                           # Rs (or kg CO2) of the energy
+
+
+def _footprints(k, i: int, d: int, price: list[float], flat_kwh: float, cold_ok: bool) -> tuple[_Foot, _Foot]:
+    """Warm footprint, and what a cold start adds: the lining re-heat in the
+    slots before i (load, supply use, furnace time) and the flat top-up (cost).
+    A cold start never moves the tap."""
+    P, e, R = k.power_slots, k.cold_extra, k.recharge_slots
+    load = {i + s: v for s, v in enumerate(k.kw_slots)}
+    for s in range(d):
+        load[i + P + s] = k.hold_kw
+    tap = i + P + d
+    warm = _Foot(load, list(range(i, tap)), list(range(i, tap + R)), tap,
+                 sum(price[t] * v * SLOT_H for t, v in load.items()))
+    if not cold_ok:
+        return warm, _Foot({}, [], [], tap, 0.0)
+    pre = {i - e + s: v for s, v in enumerate(k.cold_pre_kw)}
+    cost = sum(price[t] * v * SLOT_H for t, v in pre.items()) + sum(price[i + s] * flat_kwh / P for s in range(P))
+    return warm, _Foot(pre, list(pre), list(pre), tap, cost)
+
+
+def _demand_rs_day(m, shop: Shop, tariff: dict, seasons, excluded, load_kva, o):
+    """Demand charge per operating day, duty included, for a year of identical days.
+
+    The same rule as tariff.annual_billing_demand: per season, billing demand =
+    max(MD outside the excluded zones, ratchet % of the highest basis value,
+    floor % of contract demand, minimum kVA). Load never exceeds the contract
+    demand here, so a ratchet cap at CD never binds. Seasons whose zones count
+    the same slots share one MD. Telescopic slabs rise, so the cheaper slab
+    fills first without binaries.
+    """
+    rule = tariff["billing_demand"]
+    floor = max(rule["cd_floor_pct"] / 100 * shop.contract_demand_kva, rule.get("min_kva", 0.0))
+    basis_kind = rule.get("ratchet_basis", "billing_demand")
+    groups: dict[tuple, int] = {}
+    for months, z in seasons:
+        key = tuple(t for t in load_kva if z[(o + t) % SLOTS] not in excluded)
+        groups[key] = groups.get(key, 0) + months
+    recorded = None
+    if rule.get("ratchet_months") and basis_kind == "recorded_md":
+        recorded = pulp.LpVariable("md_all", lowBound=0)
+        for e in load_kva.values():
+            m += recorded >= e
+    bd, basis = [], []
+    for k, counted_slots in enumerate(groups):
+        counted = pulp.LpVariable(f"md_{k}", lowBound=0)
+        b = pulp.LpVariable(f"bd_{k}", lowBound=floor)
+        for t in counted_slots:
+            m += counted >= load_kva[t]
+        m += b >= counted
+        bd.append(b)
+        basis.append({"billing_demand": b, "recorded_md": recorded, "counted_md": counted}[basis_kind])
+    if rule.get("ratchet_months"):
+        for b in bd:
+            for v in basis:
+                if v is not b:
+                    m += b >= rule["ratchet_pct"] / 100 * v
+    duty = 1 + tariff["duty"]["pct"] / 100 * ("demand" in tariff["duty"]["base"])
+    rs = []
+    dc = tariff["demand_charge"]
+    for k, b in enumerate(bd):
+        if isinstance(dc, list):
+            lo, parts = 0.0, []
+            for j, slab in enumerate(dc):
+                hi = slab["up_to_kva"]
+                p = pulp.LpVariable(f"slab_{k}_{j}", lowBound=0, upBound=None if hi is None else hi - lo)
+                parts.append((p, slab["rs"]))
+                lo = hi if hi is not None else lo
+            m += b == pulp.lpSum(p for p, _ in parts)
+            rs.append(pulp.lpSum(r * p for p, r in parts))
+        else:
+            rs.append(dc * b)
+    return pulp.lpSum(months * r for months, r in zip(groups.values(), rs)) * duty / shop.operating_days
 
 
 def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
-          energy_charge: float | None = None, time_limit: float = 60, threads: int = 1) -> Plan:
-    if len(window) != 1:
-        raise ValueError("scheduler handles one contiguous shift window")
-    slots = window_slots(window)          # shift slots in time order
-    n = len(slots)
-    P, C = shop.power_slots, shop.cycle_slots
-    F = range(shop.n_furnaces)
+          energy_charge: float | None = None, time_limit: float = 900, threads: int = 1,
+          start: list[Heat] | None = None, mip_gap: float = MIP_GAP) -> Plan:
+    """The cost- (or CO2-) optimal day. `start` seeds HiGHS with a known plan
+    (for a re-plan, the current one); a seed that does not fit is ignored."""
+    window = sorted(tuple(w) for w in (window or shop.window))
+    o = window[0][0]
+    L = window[-1][1] - o
+    segs = [(a - o, b - o) for a, b in window]
+    n = len(window_slots(window))
+    in_shift = [any(a <= t < b for a, b in segs) for t in range(L)]
 
     if objective == "cost":
         w = kwh_price(tariff, shop.pf, energy_charge)
@@ -48,69 +171,195 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         w = hourly_ci()
     else:
         raise ValueError(objective)
+    price = [w[(o + t) % SLOTS] for t in range(L + SLOTS)]   # footprints may spill past the shift end
 
-    # A heat taps when its power draw ends (i + P); it must tap by shift end.
-    starts = [i for i in range(n) if i + P <= n]
-
-    def draw_cost(i, kwh_per_slot):
-        return sum(w[(slots[0] + i + k) % SLOTS] * kwh_per_slot for k in range(P))
-
+    F = [f for f, ks in enumerate(shop.kinds) if ks[0] is not None]
+    G = range(len(shop.melt_t))
+    K = {(f, g): shop.kinds[f][g] for f in F for g in G}
+    cap = {f: K[f, 0].t for f in F}
+    simple = all(k.max_hold == 0 for k in K.values())
     m = pulp.LpProblem("galai_heats", pulp.LpMinimize)
-    x = {(f, i): pulp.LpVariable(f"x_{f}_{i}", cat="Binary") for f in F for i in starts}
-    cold = {(f, i): pulp.LpVariable(f"c_{f}_{i}", lowBound=0, upBound=1) for f in F for i in starts}
-    rate = shop.heats / n                 # uniform moulding rate, moulds per slot
-    mould = [pulp.LpVariable(f"m_{i}", lowBound=shop.mould_min_factor * rate,
-                             upBound=shop.mould_cap_factor * rate) for i in range(n)]
 
-    heat_kwh_slot = shop.heat_kw * SLOT_H
-    cold_kwh_slot = shop.cold_start_kwh / P
-    m += pulp.lpSum(draw_cost(i, heat_kwh_slot) * x[f, i] + draw_cost(i, cold_kwh_slot) * cold[f, i]
-                    for f in F for i in starts)
+    # ---- variables: a heat melts, waits d slots and taps inside one shift
+    x, c, foot, cold_ok = {}, {}, {}, {}
+    for (f, g), k in K.items():
+        for a, b in segs:
+            for i in range(a, b):
+                for d in range(k.max_hold + 1):
+                    if i + k.power_slots + d > b:
+                        continue
+                    j = (f, g, i, d)
+                    name = f"{f}_{i}" if simple and len(G) == 1 else f"{f}_{g}_{i}_{d}"
+                    x[j] = pulp.LpVariable(f"x_{name}", cat="Binary")
+                    cold_ok[j] = i - k.cold_extra >= a          # the lining re-heat happens inside the shift
+                    foot[j] = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok[j])
+                    # c only adds load, time and cost, so it sits at max(0, x - warm)
+                    c[j] = pulp.LpVariable(f"c_{name}", lowBound=0, upBound=1 if cold_ok[j] else 0)
+    by_f = {f: [j for j in x if j[0] == f] for f in F}
+    n_heats = {f: pulp.lpSum(x[j] for j in by_f[f]) for f in F}
 
-    m += pulp.lpSum(x.values()) == shop.heats
-    if shop.balance_furnaces:
-        lo, hi = shop.heats // shop.n_furnaces, -(-shop.heats // shop.n_furnaces)
+    def per_slot(attr, js):
+        """slot -> [(coef, var)] from the warm footprint (on x) and the cold delta (on c)."""
+        out: dict[int, list] = {}
+        for j in js:
+            for src, var in ((foot[j][0], x[j]), (foot[j][1], c[j])):
+                vals = getattr(src, attr)
+                for t, v in (vals.items() if isinstance(vals, dict) else ((t, 1.0) for t in vals)):
+                    out.setdefault(t, []).append((v, var))
+        return out
+
+    obj = [foot[j][0].cost * x[j] + foot[j][1].cost * c[j] for j in x]
+
+    # ---- load per slot, for supplies, the contract demand and the demand charge
+    base_kva = base_kw_in(shop, window) / shop.pf
+    smallest = min(max(k.kw_slots) for k in K.values()) / shop.pf
+    if base_kva + smallest > shop.contract_demand_kva + 1e-9:
+        raise RuntimeError(f"scheduler: contract demand {shop.contract_demand_kva:.0f} kVA is less than the base load "
+                           f"({base_kva:.0f} kVA) plus one furnace ({smallest:.0f} kVA)")
+    load = per_slot("load", x)
+    load_kva = {t: base_kva * (t < L and in_shift[t]) + pulp.lpSum(v / shop.pf * var for v, var in load.get(t, []))
+                for t in sorted(set(load) | {t for t in range(L) if in_shift[t]})}
+
+    # ---- demand charge, once the plan can move the billed demand
+    excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
+    seasons = [(len(s["months"]), zones(tariff, s["months"][0])) for s in tariff["tod"]["seasons"]]
+    supplies_used = {shop.supply_of[f] for f in F}
+    one_changeover = len(supplies_used) == 1 and shop.supplies[supplies_used.pop()][0] == "changeover"
+    peaks = {round(max(k.kw_slots + k.cold_pre_kw), 9) for k in K.values()}
+    peak_fixed = (one_changeover and len(peaks) == 1 and all(k.hold_kw <= max(peaks) for k in K.values())
+                  and not any(z[(o + t) % SLOTS] in excluded for _n, z in seasons for t in load_kva))
+    cd_binds = base_kva + shop.melt_kw / shop.pf > shop.contract_demand_kva + 1e-9
+    if (objective == "cost" and not peak_fixed) or cd_binds:
+        for t, e in list(load_kva.items()):
+            v = pulp.LpVariable(f"kva_{t}", lowBound=0)
+            m += v == e
+            load_kva[t] = v
+    if objective == "cost" and not peak_fixed:
+        obj.append(_demand_rs_day(m, shop, tariff, seasons, excluded, load_kva, o))
+    m += pulp.lpSum(obj)
+
+    # ---- throughput: each grade's tonnes. When every furnace holds the same
+    # tonnes the heat count is fixed, which keeps the relaxation tight.
+    same_cap = len(set(cap.values())) == 1
+    for g in G:
+        heats_g = pulp.lpSum(v for j, v in x.items() if j[1] == g)
+        need = math.ceil(round(shop.melt_t[g] / max(cap.values()), 6))
+        if same_cap:
+            m += heats_g == need
+        else:
+            m += pulp.lpSum(K[j[0], g].t * v for j, v in x.items() if j[1] == g) >= shop.melt_t[g] - 1e-6
+            m += heats_g >= need
+    total = sum(math.ceil(round(t / max(cap.values()), 6)) for t in shop.melt_t) if same_cap else None
+
+    # ---- identical furnaces: equal heats within one; the first takes the earliest heat
+    groups: dict[int, list[int]] = {}
+    for f in F:
+        groups.setdefault(shop.furnace_group[f], []).append(f)
+    lowest_heats: dict[int, int] = {}
+    for members in groups.values():
+        if shop.balance_furnaces and len(members) > 1:
+            if total is not None and len(members) == len(F):
+                lo, hi = total // len(F), -(-total // len(F))
+                lowest_heats.update({f: lo for f in members})
+                for f in members:
+                    m += n_heats[f] >= lo
+                    m += n_heats[f] <= hi
+            else:
+                for a in members:
+                    for b in members:
+                        if a < b:
+                            m += n_heats[a] - n_heats[b] <= 1
+                            m += n_heats[b] - n_heats[a] <= 1
+        for a, b in zip(members, members[1:]):
+            for i in range(L):
+                later = [x[j] for j in by_f[b] if j[2] == i]
+                if later:
+                    m += pulp.lpSum(later) <= pulp.lpSum(x[j] for j in by_f[a] if j[2] < i)
+
+    # ---- supplies, contract demand, and one heat per furnace
+    supply_rows = []
+    for s, (kind, kw_cap) in enumerate(shop.supplies):
+        fs = [f for f in F if shop.supply_of[f] == s]
+        js = [j for f in fs for j in by_f[f]]
+        if kind == "changeover" and len(fs) > 1:
+            supply_rows.append((None, per_slot("use", js)))
+        elif kind == "shared" and kw_cap < sum(max(K[f, g].kw for g in G) for f in fs) - 1e-9:
+            supply_rows.append((kw_cap, per_slot("load", js)))
+    busy = {f: per_slot("busy", by_f[f]) for f in F}
+    for t in sorted(set(range(L)) | set(load)):
+        for lim, rows in supply_rows:
+            if t in rows:
+                if lim is None:
+                    m += pulp.lpSum(var for _v, var in rows[t]) <= 1
+                else:
+                    m += pulp.lpSum(v * var for v, var in rows[t]) <= lim
+        if cd_binds and t in load_kva:
+            m += load_kva[t] <= shop.contract_demand_kva
         for f in F:
-            m += pulp.lpSum(x[f, i] for i in starts) >= lo
-            m += pulp.lpSum(x[f, i] for i in starts) <= hi
+            if t in busy[f]:
+                m += pulp.lpSum(var for _v, var in busy[f][t]) <= 1
 
-    # The furnaces are identical: furnace 0 takes the day's first heat, which
-    # halves the search without excluding any schedule.
-    if shop.n_furnaces > 1:
-        for i in starts:
-            m += x[1, i] <= pulp.lpSum(x[0, j] for j in starts if j < i)
-
-    # One furnace drawing at a time, and one heat per furnace per cycle.
-    for t in range(n):
-        m += pulp.lpSum(x[f, i] for f in F for i in starts if i <= t < i + P) <= 1
-        for f in F:
-            m += pulp.lpSum(x[f, i] for i in starts if i <= t < i + C) <= 1
-
-    # Cold start: a heat is warm only if the same furnace started a heat whose
-    # cycle ended less than cold_gap_slots earlier. The first heat of the
-    # shift is always cold (the furnace sat idle overnight).
+    # ---- cold start: warm only if the furnace's previous heat ended (tap +
+    # recharge) less than cold_gap_slots before; the first heat of the day is cold.
     gap = shop.cold_gap_slots
     for f in F:
-        for i in starts:
-            prev = [j for j in starts if i - C - gap < j <= i - C]
-            m += cold[f, i] >= x[f, i] - pulp.lpSum(x[f, j] for j in prev)
+        ends: dict[int, list] = {}
+        for j in by_f[f]:
+            ends.setdefault(foot[j][0].tap + K[f, j[1]].recharge_slots, []).append(x[j])
+        for j in by_f[f]:
+            i = j[2]
+            m += c[j] >= x[j] - pulp.lpSum(v for u in ends if i - gap < u <= i for v in ends[u])
+        # The day's first heat on a furnace is cold. Stated outright when the
+        # furnace is sure to run, it closes most of the root gap.
+        if lowest_heats.get(f, 0) >= 1:
+            m += pulp.lpSum(c[j] for j in by_f[f]) >= 1
 
-    # Moulds: a heat started at i taps at i + P and needs a mould finished by
-    # then; a mould finished at t must be poured by t + buffer.
-    m += pulp.lpSum(mould) == shop.heats
+    # ---- moulds, in tonnes: a tap needs moulds finished by then; a mould
+    # finished at t is poured by t + buffer; the floor holds so many.
+    nominal_t = sum(shop.kinds[f][g].t for f, g in shop.heat_list)
+    rate = shop.mould_rate_t_slot if shop.mould_rate_t_slot is not None else nominal_t / n
+    mould = [pulp.LpVariable(f"m_{t}", lowBound=shop.mould_min_factor * rate if in_shift[t] else 0,
+                             upBound=shop.mould_cap_factor * rate if in_shift[t] else 0) for t in range(L)]
+    m += pulp.lpSum(mould) == (total * cap[F[0]] if total is not None else pulp.lpSum(cap[f] * n_heats[f] for f in F))
+    taps: dict[int, list] = {}
+    for j in x:
+        taps.setdefault(foot[j][0].tap, []).append(cap[j[0]] * x[j])
+    # tonnes tapped at each instant, as one variable each, keeps the cumulative rows short
+    tapped = {}
+    for u in sorted(taps):
+        tapped[u] = pulp.LpVariable(f"tap_{u}", lowBound=0)
+        m += tapped[u] == pulp.lpSum(taps[u])
+    made = [pulp.LpVariable(f"made_{t}", lowBound=0) for t in range(L + 1)]   # moulds finished before t
+    for t in range(L + 1):
+        m += made[t] == pulp.lpSum(mould[:t])
     buf = shop.mould_buffer_slots
-    for t in range(n + 1):
-        poured = pulp.lpSum(x[f, i] for f in F for i in starts if i + P <= t)
-        m += poured <= pulp.lpSum(mould[: t])
+    for t in range(L + 1):
+        poured = pulp.lpSum(v for u, v in tapped.items() if u <= t)
+        m += poured <= made[t]
         if t - buf >= 0:
-            m += poured >= pulp.lpSum(mould[: t - buf])
+            m += poured >= made[t - buf]
+        if shop.mould_max_waiting_t is not None:
+            m += made[t] - poured <= shop.mould_max_waiting_t
 
-    m.solve(pulp.HiGHS(msg=False, timeLimit=time_limit, threads=threads))
+    seed = {}
+    for h in start or ():
+        i = h.start - o if h.start >= o else h.start - o + SLOTS
+        if (h.furnace, h.grade, i, h.hold) not in x:
+            seed = {}                     # the seed does not fit this window; solve without it
+            break
+        seed[x[h.furnace, h.grade, i, h.hold]] = 1
+    if seed:
+        seed.update({v: 0 for v in x.values() if v not in seed})
+    m.solve(_HiGHS(start=seed, msg=False, timeLimit=time_limit, threads=threads, gapRel=mip_gap))
     status = pulp.LpStatus[m.status]
     if status != "Optimal":
         raise RuntimeError(f"scheduler: {status}")
+    # PuLP reports a time-limit stop with a plan as "Optimal"; only sol_status tells them apart.
+    proven = m.sol_status == pulp.LpSolutionOptimal
+    info = m.solverModel.getInfo()
+    gap = info.mip_gap if info.mip_node_count >= 0 else 0.0
 
-    schedule = sorted(((f, (slots[0] + i) % SLOTS) for (f, i), v in x.items() if v.value() > 0.5),
-                      key=lambda fs: (fs[1], fs[0]))
+    chosen = [j for j, v in x.items() if v.value() > 0.5]
+    schedule = sorted((Heat(f, (o + i) % SLOTS, g, d) for f, g, i, d in chosen), key=lambda h: (h.start, h.furnace))
     return Plan(schedule=schedule, moulds=[v.value() for v in mould], status=status,
-                objective=pulp.value(m.objective))
+                objective=pulp.value(m.objective), proven_optimal=proven, mip_gap=gap)

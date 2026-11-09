@@ -5,41 +5,99 @@ assumption it is labelled ASSUMPTION and is swept in the sensitivity analysis.
 """
 
 SOURCES = {
-    "UNIDO_CBE": "UNIDO/BEE Technology Compendium, Coimbatore Foundry Cluster "
-                 "(decarbonization.unido.org/.../Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf)",
-    "SAM_KOL":   "SAMEEEKSHA Cluster Profile Report, Kolhapur (Foundry) Cluster "
+    "UNIDO_CBE": "UNIDO/BEE/DESL, Technology Compendium for EE & RE Technologies in Coimbatore Foundry Cluster, Sept 2020 "
+                 "(web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/"
+                 "Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf)",
+    "SAM_KOL":   "SAMEEEKSHA Cluster Profile Report, Kolhapur (Foundry) Cluster, data c. 2012 "
                  "(sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf)",
+    "SAM_K":     "SAMEEEKSHA unit case studies, Kolhapur foundries K1-K10, 2012-14 (sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf; K1, K3, K8, K10 same path)",
+    "BEE_MAP":   "BEE / PwC, Foundry Sector Energy Mapping, National Report, Oct 2021 (beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf)",
+    "TERI14":    "E. Nand Gopal (TERI), Energy Conservation in Induction Furnace, 11 Aug 2014 (63 Kolhapur, 15 Belgaum units)",
+    "IFC13":     "G. Cooper (Inductotherm), Technology Improving Your Meltshop Performance, 61st Indian Foundry Congress, 2013 (foundryinfo-india.org/images/pdf/3B1.pdf)",
+    "MPER25":    "Pandit, Padmakumar, Deshpande, Time-Dependent Green Sand Moulding Parameters, Mgmt & Prod. Eng. Review 16(4), Dec 2025",
     "CEA_V21":   "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
     "EMBER_26":  "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
 }
 
-# ---------------------------------------------------------------- Foundry archetype
-# A medium Kolhapur/Coimbatore grey-iron foundry, induction melting.
-FOUNDRY = {
-    "good_castings_tpa": 2880,        # ASSUMPTION: ~9.6 t/day, inside SAMEEEKSHA 'medium' band 1,001-10,000 t/y [SAM_KOL]
-    "operating_days":    300,         # ASSUMPTION: 25 d/month, swept 250-330
-    "sec_total_kwh_t":   1100,        # kWh per tonne good castings, mid of 1,000-1,200 [SAM_KOL p.19; UNIDO_CBE]
-    "sec_melt_kwh_t":    650,         # kWh/t good castings for melting, mid of 600-700 [SAM_KOL p.19]; UNIDO_CBE reads 70-80% share -> swept to 770
-    "furnace_kw":        1000,        # 1-tonne induction furnace ~1 MW; UNIDO range 100 kW(150 kg) to 2 MW(5 t) [UNIDO_CBE]
-    "furnace_t_per_heat":1.0,
-    "n_furnaces":        2,           # ASSUMPTION: two 1-t furnaces, one running at a time under contract demand
-    "heat_kwh":          650,         # kWh per 1-t heat of molten metal at 0.65 kWh/kg [UNIDO_CBE: thyristor 0.66, IGBT 0.60]
-    "heat_power_slots":  3,           # 45 min of power draw per heat (650 kWh / 1000 kW = 39 min + ramp) ASSUMPTION
-    "heat_cycle_slots":  4,           # +15 min tap / recharge; furnace occupied 60 min per heat ASSUMPTION
-    "casting_yield":     1.0,         # heats/day derived directly from melting SEC: heats = sec_melt * good_t / heat_kwh (returns are inside the SEC figure)
-    "contract_demand_kva": 1500,      # ASSUMPTION: one furnace (~870 kW avg / 0.85 PF ~ 1,020 kVA) + shift base load (~330 kVA); two furnaces cannot draw together
-    "pf_baseline":       0.95,        # ASSUMPTION: HT units already run APFC >=0.95 (MERC penalises <0.9); swept to 0.85 for units without APFC
-    "moulding_shift":    ("07:00", "23:00"),   # ASSUMPTION: two moulding/pouring shifts
-    "mould_buffer_h":    6,           # ASSUMPTION: green-sand moulds can wait up to 6 h before pouring
-    "mould_cap_factor":  1.2,         # ASSUMPTION: moulding line can run 20% above the uniform rate; 1.6 requires extra crew (costed)
-    "cold_start_kwh":    50,          # ASSUMPTION: lining re-heat energy for a furnace restarted after >=2 h idle (~8% of a 650 kWh heat)
-    "extra_crew_lakh_yr":4.5,         # ASSUMPTION: one extra moulder/helper if mould_cap_factor > 1.3 (reviewer estimate Rs 4-5 lakh/yr)
-    "shift_change_lakh_yr": 1.0,      # ASSUMPTION: allowance/transport cost for moving a shift by 1 h
+# ---------------------------------------------------------------- Foundry archetypes
+# Sourced sheets; profile.archetype() turns one into a ShopProfile, and nothing
+# else reads them. Both use the same keys.
+#
+# ARCHETYPE is the Kolhapur medium unit after the 2026-11-09 research pass
+# (docs/PRODUCT.md 7.1). ARCHETYPE_V1 is the deck's original unit, frozen as a
+# regression fixture: run with ECM_V1 it reproduces the v1/row-1 numbers exactly.
+ARCHETYPE = {
+    "name":                  "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic archetype)",
+    "good_castings_tpa":     2880,        # ASSUMPTION: 240 t/month, inside SAMEEEKSHA 'medium' 1,001-10,000 t/y [SAM_KOL p.5]; top of the typical 50-200 t/month [SAM_KOL p.7]
+    "operating_days":        300,         # ASSUMPTION (NOT FOUND): 25 d/month, swept 250
+    "casting_yield":         0.65,        # good castings per tonne melted: K5 ~3,040 t liquid for 1,976 t castings [SAM_K K5 p.2]; swept 0.55-0.75
+    "melt_kwh_per_t_liquid": 600,         # 580-800 kWh/t liquid [BEE_MAP p.36, p.92]; "600-700 kWh per ton of molten metal" [UNIDO_CBE p.19-20]; K5 550 [SAM_K]; swept 550-700
+    "base_kwh_per_good_t":   230,         # DERIVED: keeps total SEC at ~1,150 inside 1,000-1,200 kWh/t good [SAM_KOL p.19; UNIDO_CBE p.19-20] with melting ~80% [SAM_KOL p.18; BEE_MAP p.36]
+    "n_furnaces":            2,           # ASSUMPTION: two 1 t crucibles, kept from v1
+    "furnace_t":             1.0,
+    "furnace_kw_per_t":      700,         # 0.7 MW/t; audited ~0.4 MW/t [BEE_MAP p.92], Kolhapur 0.67-1.17 MW/t [SAM_K K1, K3]; swept 400-1,000
+    "furnace_type":          "thyristor", # most cluster furnaces; IGBT is the retrofit [UNIDO_CBE p.17, p.33; BEE_MAP p.93]
+    "supply":                "shared",    # one supply feeding both crucibles, total kW capped (K5: 1,250 kW to three crucibles "at the same time") [SAM_K K5; IFC13 p.9]
+    "supply_kw":             1400,        # DERIVED: both crucibles at full power. K5's ratio (1,250 kW per 1,976 t/yr) gives ~1,820 kW for this tonnage, so 1,400 is not oversized
+    "draw_shape":            "rated",     # the furnace draws its rated kW; the last 15-min slot carries the remainder
+    "tap_recharge_min":      15,          # charging, slag, spectro and tap after the draw; cycle 50-70 min [BEE_MAP p.92], here 51 min draw + 15 = 66 -> 75 min in slots
+    "contract_demand_kva":   None,        # DERIVED: (melt supply kW + base kW) / PF, rounded up to 50 kVA: (1,400 + 138) / 0.95 -> 1,650; no survey of CD vs rating found
+    "pf_baseline":           0.95,        # ASSUMPTION: HT units run APFC >= 0.95; 12-pulse case 0.955 [BEE_MAP p.107]; swept to 0.85
+    "moulding_shift":        ("07:00", "23:00"),   # ASSUMPTION (NOT FOUND): two moulding and pouring shifts
+    "mould_buffer_h":        1,           # ASSUMPTION: green sand dries within 30 min, authors recommend 10 min [MPER25 p.5-6]; swept 0.25-3 h
+    "mould_cap_factor":      1.2,         # ASSUMPTION (NOT FOUND): hand moulding [SAM_K] can run 20% above its uniform pace
+    "mould_max_waiting_t":   1.5,         # ASSUMPTION (NOT FOUND): floor space for about 1.5 heats of finished moulds
+    "cold_start_kwh":        0,
+    "cold_start_frac":       0.20,        # cold-start cycle up to 120% of normal [TERI14]: +20% energy and draw time on that heat
+    "cold_gap_h":            2,           # ASSUMPTION (NOT FOUND): idle time after which a restart is cold
+    "holding_frac":          0.045,       # ASSUMPTION: holding power 3-6% of rating, scaled from ~14 kW/t at 17.5 t [IFC13 p.8]
+    "max_hold_min":          30,          # ASSUMPTION (NOT FOUND): metal waits at most 30-45 min
+    "grades":                (("Grey iron", 1.0, 1.0, True),),   # (name, share of melt, kWh factor, can hold)
+    "extra_crew_lakh_yr":    4.5,         # ASSUMPTION: one extra moulder/helper if mould_cap_factor > 1.3
+    "shift_change_lakh_yr":  1.0,         # ASSUMPTION: allowance/transport cost for moving a shift by 1 h
 }
 
-# ---------------------------------------------------------------- Tariffs
-# Tariffs live in the library (src/galai/tariffs/<discom>/<category>/<date>.json),
-# each value with its source; see tariff.py.
+# SG (ductile) iron: median 727 vs 656 kWh/t for grey [BEE_MAP p.132 Table 37]; poured
+# right after magnesium treatment, so it cannot wait in the furnace.
+SG_IRON = ("SG iron", 727 / 656, False)
+
+ARCHETYPE_V1 = {
+    "name":                  "v1 deck archetype, 2 x 1 t, one furnace draws at a time (regression fixture)",
+    "good_castings_tpa":     2880,
+    "operating_days":        300,
+    "casting_yield":         1.0,         # v1: returns inside the 650 kWh/t good melt SEC
+    "melt_kwh_per_t_liquid": 650,
+    "base_kwh_per_good_t":   450,         # v1: SEC total 1,100 - melt 650
+    "n_furnaces":            2,
+    "furnace_t":             1.0,
+    "furnace_kw_per_t":      1000,
+    "furnace_type":          "thyristor",
+    "supply":                "changeover",
+    "supply_kw":             None,
+    "draw_shape":            "uniform",   # v1: 650 kWh spread evenly over 45 min
+    "tap_recharge_min":      15,
+    "contract_demand_kva":   1500,
+    "pf_baseline":           0.95,
+    "moulding_shift":        ("07:00", "23:00"),
+    "mould_buffer_h":        6,
+    "mould_cap_factor":      1.2,
+    "mould_max_waiting_t":   None,
+    "cold_start_kwh":        50,          # v1: flat lining re-heat, billed but not metered as demand
+    "cold_start_frac":       0.0,
+    "cold_gap_h":            2,
+    "holding_frac":          0.0,
+    "max_hold_min":          0,
+    "grades":                (("Grey iron", 1.0, 1.0, True),),
+    "extra_crew_lakh_yr":    4.5,
+    "shift_change_lakh_yr":  1.0,
+}
+
+# Furnace energy relative to a thyristor furnace without a lid.
+FURNACE_KWH_FACTOR = {
+    "thyristor": 1.0,
+    "igbt":      0.60 / 0.66,         # 0.66 -> 0.60 kWh/kg [UNIDO_CBE p.33 Table 12]; "5-15% more efficient" [BEE_MAP p.93]
+}
+LID_KWH_FACTOR = 0.97                 # 3% saving; radiation losses 5-10% [BEE_MAP p.108], lid 20-30 kWh/t [TERI14]
 
 # ---------------------------------------------------------------- Emissions
 CEA = {
@@ -58,12 +116,24 @@ HOURLY_ANCHORS = {
     18: (235, 168), 19: (238, 174), 20: (236, 173), 22: (215, 172), 24: (195, 172),
 }
 
-# ---------------------------------------------------------------- ECM package (UNIDO_CBE technology table)
-# Applied in the "scheduler + ECM" scenario. Each: (name, capex_lakh_mid, effect)
+# ---------------------------------------------------------------- ECM package
+# Applied in the "scheduler + ECM" scenario as a change to the ShopProfile.
+# Capex is flat (lakh) or per kW of melting supply (lakh_per_kw).
 ECM = [
-    ("Thyristor -> IGBT induction furnace",  16.5, {"melt_sec_factor": 0.60/0.66}),   # 0.66 -> 0.60 kWh/kg [UNIDO_CBE]
-    ("Furnace lid mechanism",                 3.25, {"melt_sec_factor": 0.97}),        # ASSUMPTION 3% radiation-loss saving; UNIDO payback <1 yr
-    ("VFD screw compressor + air network",    9.0,  {"base_factor": 0.90}),           # ASSUMPTION 10% of base load; UNIDO payback <1-1.5 yr
+    {"name": "Thyristor -> IGBT induction furnace", "lakh_per_kw": 0.075, "effect": {"furnace_type": "igbt"}},
+    # Rs 7-8 lakh per 100 kW: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L [SAM_K];
+    # UNIDO case 750 kg furnace Rs 25 L [UNIDO_CBE p.33]; cluster range Rs 8-25 L [UNIDO_CBE p.17]
+    {"name": "Furnace lid mechanism", "lakh": 3.25, "effect": {"furnace_lid": True}},
+    # Rs 2.5-4 L, payback < 1 yr [UNIDO_CBE p.17]
+    {"name": "VFD screw compressor + air network", "lakh": 8.5, "effect": {"base_factor": 0.935}},
+    # K10: Rs 8.5 L, 108,930 kWh/yr, ~5-8% of non-melt load [SAM_K K10 p.2]; Rs 3-15 L [UNIDO_CBE p.17]
+]
+
+# The v1 package, kept for the regression fixture (midpoints of UNIDO_CBE p.17 ranges, VFD 10% of base).
+ECM_V1 = [
+    {"name": "Thyristor -> IGBT induction furnace", "lakh": 16.5, "effect": {"furnace_type": "igbt"}},
+    {"name": "Furnace lid mechanism", "lakh": 3.25, "effect": {"furnace_lid": True}},
+    {"name": "VFD screw compressor + air network", "lakh": 9.0, "effect": {"base_factor": 0.90}},
 ]
 
 # Cluster scale-up

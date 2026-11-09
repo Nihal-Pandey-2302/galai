@@ -13,14 +13,14 @@ import pytest
 
 from galai.baselines import as_moulds_come, back_to_back
 from galai.evaluate import score
-from galai.shop import WINDOWS, build_shop
+from galai.shop import WINDOWS, v1_shop
 from galai.tariff import from_file
 
 V1 = Path(__file__).parent / "fixtures" / "v1"
 MSEDCL, MSEDCL_OLD, TNERC = (from_file(V1 / f"{n}.json") for n in ("msedcl", "msedcl_old", "tnerc"))
 
 REF = json.loads((Path(__file__).parents[2] / "data" / "results_v1_reference.json").read_text())
-SHOP = build_shop()
+SHOP = v1_shop()
 CASES = {
     "B1": (as_moulds_come(SHOP, WINDOWS["legacy_night"]), WINDOWS["legacy_night"]),
     "B2": (as_moulds_come(SHOP, WINDOWS["day_07_23"]), WINDOWS["day_07_23"]),
@@ -46,7 +46,7 @@ def test_shop_archetype():
 @pytest.mark.parametrize("code", CASES)
 def test_schedule_rule_matches_reference(code):
     sched, _ = CASES[code]
-    assert sorted(sched) == sorted(map(tuple, REF["starts"][code]))
+    assert sorted((h.furnace, h.start) for h in sched) == sorted(map(tuple, REF["starts"][code]))
 
 
 @pytest.mark.parametrize("code", CASES)
