@@ -12,11 +12,29 @@ from . import params
 from .baselines import as_moulds_come, back_to_back
 from .evaluate import annualise, score
 from .milp import solve
-from .shop import WINDOWS, Shop, build_shop, shifted_window, with_overrides
+from .shop import WINDOWS, Shop, build_shop, shifted_window, window_slots, with_overrides
+from .tariff import load, mean_band_value, slot_hour
 
-# The naive rule starts when the cheap band opens.
-NAIVE_START = {"msedcl": 36, "tnerc": 40}    # 09:00 MSEDCL solar band; 10:00 after TNERC morning peak
-TARIFFS = {"msedcl": params.MSEDCL_2025, "tnerc": params.TNERC_2025}
+# One tariff per cluster the deck names, the version in force in Nov 2026;
+# ids are paths in the tariff library.
+TARIFF_IDS = {
+    "msedcl": "msedcl/ht-ia/2026-04-01",     # Kolhapur
+    "tnerc": "tnerc/ht-ia/2025-07-01",       # Coimbatore
+    "gerc": "gerc/htp-i/2026-04-01",         # Rajkot
+    "uppcl": "uppcl/hv-2/2026-07-02",        # Agra
+}
+TARIFFS = {k: load(v) for k, v in TARIFF_IDS.items()}
+
+
+def naive_start(shop: Shop, tariff: dict, window) -> int:
+    """Where the naive rule starts: the opening of the cheapest band that the
+    back-to-back block still fits after, inside the shift (09:00 for MSEDCL,
+    10:00 for TNERC, after its morning peak)."""
+    slots = window_slots(window)
+    block = shop.heats * shop.power_slots
+    opens = [j for j in range(len(slots) - block + 1)
+             if j == 0 or mean_band_value(tariff, slot_hour(slots[j])) != mean_band_value(tariff, slot_hour(slots[j - 1]))]
+    return slots[min(opens, key=lambda j: (mean_band_value(tariff, slot_hour(slots[j])), j))]
 
 
 @dataclass
@@ -73,7 +91,7 @@ def schedule_for(case: Case, shop: Shop, tariff_key: str, tariff: dict, win, ene
     if case.rule == "moulds":
         return as_moulds_come(shop, win)
     if case.rule == "naive":
-        return back_to_back(shop, NAIVE_START[tariff_key])
+        return back_to_back(shop, naive_start(shop, tariff, win))
     return solve(shop, win, tariff, case.objective, energy_charge).schedule
 
 
@@ -147,9 +165,16 @@ def _f(**kw):
     return f
 
 
-def _t(**kw):
-    t = copy.deepcopy(params.MSEDCL_2025)
+def _t(zone_c=None, pass_through=True, **kw):
+    """The MSEDCL tariff with one thing changed."""
+    t = copy.deepcopy(TARIFFS["msedcl"])
     t.update(kw)
+    if zone_c:   # {season name: zone C value}
+        for s in t["tod"]["seasons"]:
+            next(b for b in s["bands"] if b["zone"] == "C")["value"] = zone_c[s["name"]]
+    if not pass_through:
+        t["per_unit_lines"] = [ln for ln in t["per_unit_lines"] if ln["line"] == "wheeling"]
+        t["duty"] = {"pct": 0, "base": []}
     return t
 
 
@@ -159,10 +184,10 @@ SENSITIVITY = [
     ("Moulding line flexible (1.6x, extra crew costed)", {"foundry": _f(mould_cap_factor=1.6)}),
     ("Mould buffer 3 h", {"foundry": _f(mould_buffer_h=3)}),
     ("Melting share 70% (770 kWh/t, UNIDO reading)", {"foundry": _f(sec_melt_kwh_t=770)}),
-    ("Energy charge 8.68 Rs/kVAh", {"energy_charge": params.MSEDCL_2025["energy_charge_alt"]}),
-    ("Duty + FAC +10%", {"tariff": _t(duty_fac_pct=10)}),
-    ("Solar rebate FY28+ (-20%/-30%)", {"tariff": _t(tod_bands=[(0, 6, -0.10, -0.10), (6, 9, 0, 0),
-                                                                (9, 17, -0.20, -0.30), (17, 24, 0.25, 0.25)])}),
+    ("MSEDCL FY2025-26 tariff (bill-verified: 8.68 Rs/kVAh, Rs 600/kVA, wheeling 0.74)",
+     {"tariff": load("msedcl/ht-ia/2025-07-01")}),
+    ("No FAC, duty or tax on sale (energy, ToD, wheeling and demand only)", {"tariff": _t(pass_through=False)}),
+    ("Solar rebate FY28+ (-20%/-30%)", {"tariff": _t(zone_c={"Apr-Sep": -0.20, "Oct-Mar": -0.30})}),
     ("No APFC (PF 0.85)", {"foundry": _f(pf_baseline=0.85)}),
     ("Flat grid CO2 (CEA average)", {"co2_flat": True}),
     ("Cold-start penalty 0 kWh", {"foundry": _f(cold_start_kwh=0)}),

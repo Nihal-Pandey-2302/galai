@@ -1,0 +1,117 @@
+{
+ "id": "v1/msedcl",
+ "name": "v1 MSEDCL HT-I FY2025-26 (7.48, 555, zone A -10%)",
+ "discom": "v1 fixture",
+ "state": "",
+ "category": "v1 regression fixture",
+ "effective_from": "2025-04-01",
+ "billing_unit": "kVAh",
+ "energy_charge": 7.48,
+ "demand_charge": 555,
+ "per_unit_lines": [
+  {
+   "line": "wheeling",
+   "rs": 0.74,
+   "per": "billed"
+  }
+ ],
+ "duty": {
+  "pct": 0,
+  "base": []
+ },
+ "tod": {
+  "kind": "pct",
+  "seasons": [
+   {
+    "name": "Apr-Sep",
+    "months": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "bands": [
+     {
+      "zone": "A",
+      "start_h": 0,
+      "end_h": 6,
+      "value": -0.1
+     },
+     {
+      "zone": "B",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "C",
+      "start_h": 9,
+      "end_h": 17,
+      "value": -0.15
+     },
+     {
+      "zone": "D",
+      "start_h": 17,
+      "end_h": 24,
+      "value": 0.25
+     }
+    ]
+   },
+   {
+    "name": "Oct-Mar",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "bands": [
+     {
+      "zone": "A",
+      "start_h": 0,
+      "end_h": 6,
+      "value": -0.1
+     },
+     {
+      "zone": "B",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "C",
+      "start_h": 9,
+      "end_h": 17,
+      "value": -0.25
+     },
+     {
+      "zone": "D",
+      "start_h": 17,
+      "end_h": 24,
+      "value": 0.25
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 75
+ },
+ "sources": {
+  "V1": "galai_designer_pack/params.py (Phase 1 parameter sheet)"
+ },
+ "provenance": {
+  "energy_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "demand_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_unit": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "tod": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_demand": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json"
+ }
+}

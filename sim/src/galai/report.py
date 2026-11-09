@@ -1,8 +1,10 @@
 """Run everything and write results.json (the file the deck and dashboard read)."""
 
 import argparse
+import copy
 import json
 import time
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
 
@@ -11,9 +13,23 @@ from .baselines import as_moulds_come
 from .evaluate import hourly_ci, score
 from .evaluate import annualise
 from .milp import solve
-from .scenarios import TARIFFS, run_sensitivity, run_tariff, run_utilisation
+from .scenarios import TARIFF_IDS, TARIFFS, run_sensitivity, run_tariff, run_utilisation
 from .shop import WINDOWS, build_shop
-from .tariff import price_vector
+from .tariff import bands_summary, library, load, price_vector
+
+LEGACY_ID = "msedcl/ht-ia/2024-04-01"
+
+
+def legacy_tariff() -> dict:
+    """The current MSEDCL tariff with the pre-April-2025 ToD put back.
+
+    Every other line stays at today's value, so the check isolates the ToD change.
+    """
+    t = copy.deepcopy(TARIFFS["msedcl"])
+    t["tod"] = load(LEGACY_ID)["tod"]
+    t["name"] = "MSEDCL HT-I with the pre-April-2025 ToD, other lines at today's values"
+    return t
+
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -24,8 +40,8 @@ def legacy_check() -> dict:
     out = {}
     for code, win in (("B1", "legacy_night"), ("B2", "day_07_23")):
         sched = as_moulds_come(shop, WINDOWS[win])
-        out[f"{code}_old_cost_t"] = score(sched, shop, WINDOWS[win], params.MSEDCL_OLD).cost_t
-        out[f"{code}_new_cost_t"] = score(sched, shop, WINDOWS[win], params.MSEDCL_2025).cost_t
+        out[f"{code}_old_cost_t"] = score(sched, shop, WINDOWS[win], legacy_tariff()).cost_t
+        out[f"{code}_new_cost_t"] = score(sched, shop, WINDOWS[win], TARIFFS["msedcl"]).cost_t
     return out
 
 
@@ -70,43 +86,35 @@ def ecm_ranking(rows: list[dict], tariff_key: str = "msedcl") -> list[dict]:
     return out
 
 
-def tariff_bands(tariff: dict) -> list[dict]:
-    """ToD bands as (start_h, end_h, fraction of energy charge), seasons averaged."""
-    split = tariff.get("season_split", 0.5)
-    return [{"start_h": a, "end_h": b, "frac": split * s1 + (1 - split) * s2}
-            for a, b, s1, s2 in tariff["tod_bands"]]
+def tariff_card(t: dict) -> dict:
+    """What the dashboard needs to draw a tariff."""
+    return {"id": t["id"], "name": t["name"], "bands": bands_summary(t), "energy_charge": t["energy_charge"],
+            "wheeling": sum(ln["rs"] for ln in t["per_unit_lines"] if ln["line"] == "wheeling"),
+            "demand_charge": t["demand_charge"], "unit": t["billing_unit"]}
 
 
 def build() -> dict:
     t0 = time.time()
-    msedcl = run_tariff("msedcl")
-    tnerc = run_tariff("tnerc")
+    with ProcessPoolExecutor() as ex:
+        runs = dict(zip(TARIFF_IDS, ex.map(run_tariff, TARIFF_IDS)))
     shop = build_shop()
     sens = run_sensitivity()
     res = {
-        "msedcl": msedcl,
-        "tnerc": tnerc,
+        **runs,
         "sensitivity": sens,
         "utilisation": run_utilisation(),
         "legacy_check": legacy_check(),
-        "cluster": cluster(msedcl, sens),
+        "cluster": cluster(runs["msedcl"], sens),
         "shop": asdict(shop),
         "params": params.FOUNDRY,
         "ecm": [{"name": n, "capex_lakh": c, "effect": e} for n, c, e in params.ECM],
         "sources": params.SOURCES,
         "ci_hourly": hourly_ci(),
-        "price_msedcl": price_vector(TARIFFS["msedcl"]),
-        "price_tnerc": price_vector(TARIFFS["tnerc"]),
-        "price_msedcl_old": price_vector(params.MSEDCL_OLD),
-        "ecm_ranking": ecm_ranking(msedcl),
-        "tariffs": {
-            "msedcl": {"name": params.MSEDCL_2025["name"], "bands": tariff_bands(params.MSEDCL_2025),
-                       "energy_charge": params.MSEDCL_2025["energy_charge_rs_kwh"],
-                       "wheeling": params.MSEDCL_2025["wheeling_rs_kwh"], "unit": "kVAh"},
-            "tnerc": {"name": params.TNERC_2025["name"], "bands": tariff_bands(params.TNERC_2025),
-                      "energy_charge": params.TNERC_2025["energy_charge_rs_kwh"],
-                      "wheeling": params.TNERC_2025["wheeling_rs_kwh"], "unit": "kWh"},
-        },
+        **{f"price_{k}": price_vector(t) for k, t in TARIFFS.items()},
+        "price_msedcl_old": price_vector(legacy_tariff()),
+        "ecm_ranking": ecm_ranking(runs["msedcl"]),
+        "tariffs": {k: tariff_card(t) for k, t in TARIFFS.items()},
+        "tariff_library": {i: load(i) for i in library()},
         "benchmark": {
             "sec_total_cluster_kwh_t": [1000, 1200], "sec_melt_cluster_kwh_t": [600, 700],
             "furnace_kwh_kg": {"thyristor": 0.66, "igbt": 0.60},

@@ -1,0 +1,135 @@
+{
+ "id": "v1/tnerc",
+ "name": "v1 TANGEDCO HT-I FY2025-26",
+ "discom": "v1 fixture",
+ "state": "",
+ "category": "v1 regression fixture",
+ "effective_from": "2025-04-01",
+ "billing_unit": "kWh",
+ "energy_charge": 7.5,
+ "demand_charge": 608,
+ "per_unit_lines": [],
+ "duty": {
+  "pct": 0,
+  "base": []
+ },
+ "tod": {
+  "kind": "pct",
+  "seasons": [
+   {
+    "name": "Apr-Sep",
+    "months": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "bands": [
+     {
+      "zone": "N1",
+      "start_h": 0,
+      "end_h": 5,
+      "value": -0.05
+     },
+     {
+      "zone": "O",
+      "start_h": 5,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "P1",
+      "start_h": 6,
+      "end_h": 10,
+      "value": 0.25
+     },
+     {
+      "zone": "O2",
+      "start_h": 10,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "P2",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 0.25
+     },
+     {
+      "zone": "N2",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -0.05
+     }
+    ]
+   },
+   {
+    "name": "Oct-Mar",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "bands": [
+     {
+      "zone": "N1",
+      "start_h": 0,
+      "end_h": 5,
+      "value": -0.05
+     },
+     {
+      "zone": "O",
+      "start_h": 5,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "P1",
+      "start_h": 6,
+      "end_h": 10,
+      "value": 0.25
+     },
+     {
+      "zone": "O2",
+      "start_h": 10,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "P2",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 0.25
+     },
+     {
+      "zone": "N2",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -0.05
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 75
+ },
+ "sources": {
+  "V1": "galai_designer_pack/params.py (Phase 1 parameter sheet)"
+ },
+ "provenance": {
+  "energy_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "demand_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_unit": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "tod": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_demand": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json"
+ }
+}

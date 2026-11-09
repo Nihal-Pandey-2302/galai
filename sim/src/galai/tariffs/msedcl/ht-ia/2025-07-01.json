@@ -1,0 +1,151 @@
+{
+ "id": "msedcl/ht-ia/2025-07-01",
+ "name": "MSEDCL HT-I(A) industry, FY2025-26 (bill-verified)",
+ "discom": "MSEDCL",
+ "state": "Maharashtra",
+ "category": "HT-I(A) Industry General (tariff code 155), HT supply",
+ "effective_from": "2025-07-01",
+ "billing_unit": "kVAh",
+ "energy_charge": 8.68,
+ "demand_charge": 600,
+ "per_unit_lines": [
+  {
+   "line": "wheeling",
+   "rs": 0.74,
+   "per": "billed"
+  },
+  {
+   "line": "fac",
+   "rs": 0.1,
+   "per": "billed"
+  },
+  {
+   "line": "tax_on_sale",
+   "rs": 0.279,
+   "per": "kwh"
+  }
+ ],
+ "duty": {
+  "pct": 7.5,
+  "base": [
+   "demand",
+   "energy",
+   "tod",
+   "wheeling",
+   "fac"
+  ]
+ },
+ "tod": {
+  "kind": "pct",
+  "seasons": [
+   {
+    "name": "Apr-Sep",
+    "months": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "bands": [
+     {
+      "zone": "A",
+      "start_h": 0,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "B",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "C",
+      "start_h": 9,
+      "end_h": 17,
+      "value": -0.15
+     },
+     {
+      "zone": "D",
+      "start_h": 17,
+      "end_h": 24,
+      "value": 0.25
+     }
+    ]
+   },
+   {
+    "name": "Oct-Mar",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "bands": [
+     {
+      "zone": "A",
+      "start_h": 0,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "B",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "C",
+      "start_h": 9,
+      "end_h": 17,
+      "value": -0.25
+     },
+     {
+      "zone": "D",
+      "start_h": 17,
+      "end_h": 24,
+      "value": 0.25
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [
+   "A"
+  ],
+  "ratchet_pct": 75,
+  "ratchet_months": 11,
+  "ratchet_basis": "counted_md",
+  "cd_floor_pct": 75
+ },
+ "not_modelled": [
+  "prompt payment discount (1% if paid within 7 days)",
+  "load factor incentive (LF above 75%)",
+  "bulk and incremental consumption rebates",
+  "PF incentive or penalty: kVAh billing already prices PF",
+  "charges for demand above contract demand"
+ ],
+ "sources": {
+  "BILL_DEC25": "MSEDCL sample HT-IA bill, tariff 155, Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)",
+  "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
+  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
+  "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)"
+ },
+ "provenance": {
+  "effective_from": "MERC_F p.98-99: FY2025-26 rates apply from 1 Jul 2025",
+  "energy_charge": "BILL_DEC25 p.3: industrial 21,121 U at 8.68 = Rs 1,83,330.28; MERC_F p.99",
+  "demand_charge": "BILL_DEC25 p.3: 'Demand Charges @ Rs.600' on 210 kVA = Rs 1,26,000; MERC_F p.99",
+  "billing_unit": "BILL_DEC25 p.3: energy charge on kVAh (21,121 U), not kWh (20,128)",
+  "wheeling": "BILL_DEC25 p.3: 'Wheeling Charge @ 0.74 Rs/U' = Rs 15,629.54 = 21,121 kVAh x 0.74; MERC_F p.99 (HT, billed separately)",
+  "fac": "BILL_DEC25 p.3: 'FAC @ 10.00 Ps./U' = Rs 2,112.10 on kVAh. FAC is reset monthly; ASSUMPTION: Dec 2025 value held for the year",
+  "tax_on_sale": "BILL_DEC25 p.3: 'Tax on Sale @ 27.90 Ps/U' = Rs 5,615.71 = 20,128 kWh x 0.279; CC354: 27.90 ps outside city areas (28.94 in city areas)",
+  "duty": "BILL_DEC25 p.3: electricity duty 7.50% on Rs 3,24,821.63 = demand + wheeling + energy + ToD + FAC",
+  "tod": "MERC_F Table 8 p.76-77 (zone A 0%, the -10% night rebate removed, para 18.13; zone C -15% Apr-Sep, -25% Oct-Mar; zone D +25% for HT industrial per note #, MERC_M Table 403 p.565). BILL_DEC25 p.2 confirms Oct-Mar: zone C 7,825 U, Rs -16,980.25; zone D 6,788 U, Rs 14,729.96; zones A and B Rs 0",
+  "billing_demand": "MERC_M Annexure I p.787-788: higher of (a) MD recorded 06:00-22:00, (b) 75% of the highest billing demand in the preceding eleven months, (c) 75% of CD (FY2025-26 to FY2029-30); MERC_M para 7.28.11 p.611 widens (a) to 06:00-24:00 once ToD meters are reprogrammed. BILL_DEC25 p.2 applies it as: max(recorded MD except A zone 123, 75% of highest demand of preceding 11 months 89, 75% of CD 210) = 210. The bill's 89 cannot be 75% of a billing demand (every month is at least 210 under the CD floor), so the ratchet is modelled on recorded MD as billed. ASSUMPTION: that MD excludes zone A, like row (a) it sits under on the bill; in a steady year the ratchet then never binds"
+ }
+}

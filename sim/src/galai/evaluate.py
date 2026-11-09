@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from . import params
 from .shop import Shop, base_kw_in, window_slots
-from .tariff import SLOT_H, SLOTS, bills_kvah, price_vector
+from .tariff import SLOT_H, SLOTS, annual_billing_demand, demand_rs, kwh_price
 
 
 # ---------------------------------------------------------------- grid carbon
@@ -72,7 +72,7 @@ def energy_profile(schedule, shop: Shop, window) -> list[float]:
 # ---------------------------------------------------------------- scoring
 @dataclass
 class Score:
-    cost: float               # Rs/day, energy charges only
+    cost: float               # Rs/day: every per-unit bill line and its duty; demand charges are in annualise
     kwh: float
     co2: float                # kg/day, hourly grid factor
     co2_flat: float           # kg/day, CEA flat factor
@@ -87,9 +87,8 @@ class Score:
 
 def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | None = None) -> Score:
     kwh = energy_profile(schedule, shop, window)
-    price = price_vector(tariff, energy_charge)
-    billed = [k / shop.pf for k in kwh] if bills_kvah(tariff) else kwh
-    cost = sum(b * p for b, p in zip(billed, price))
+    price = kwh_price(tariff, shop.pf, energy_charge)
+    cost = sum(k * p for k, p in zip(kwh, price))
     ci = hourly_ci()
     co2 = sum(k * c for k, c in zip(kwh, ci))
     total = sum(kwh)
@@ -112,16 +111,15 @@ def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | Non
     )
 
 
-BILLING_DEMAND_FLOOR = 0.75   # MSEDCL/TNERC HT: billed on max(recorded MD, 75% of contract demand)
-
-
 def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
-    billing_kva = max(sc.peak_kva, BILLING_DEMAND_FLOOR * shop.contract_demand_kva)
-    demand_rs_month = billing_kva * tariff["demand_charge_rs_kva_month"]
+    """A year of identical days: energy lines over operating days, demand from the tariff's billing-demand rule."""
+    monthly_kva = annual_billing_demand(tariff, sc.load_kw, shop.pf, shop.contract_demand_kva)
+    duty = 1 + tariff["duty"]["pct"] / 100 * ("demand" in tariff["duty"]["base"])
+    demand_rs_month = sum(demand_rs(tariff, kva) for kva in monthly_kva) / 12 * duty
     energy_lakh = sc.cost * shop.operating_days / 1e5
     demand_lakh = demand_rs_month * 12 / 1e5
     return {
-        "billing_demand_kva": billing_kva,
+        "billing_demand_kva": sum(monthly_kva) / 12,
         "demand_rs_month": demand_rs_month,
         "annual_energy_cost_lakh": energy_lakh,
         "annual_demand_cost_lakh": demand_lakh,

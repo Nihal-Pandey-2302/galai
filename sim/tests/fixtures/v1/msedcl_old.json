@@ -1,0 +1,98 @@
+{
+ "id": "v1/msedcl_old",
+ "name": "v1 MSEDCL HT-I pre-Apr-2025 ToD",
+ "discom": "v1 fixture",
+ "state": "",
+ "category": "v1 regression fixture",
+ "effective_from": "2025-04-01",
+ "billing_unit": "kVAh",
+ "energy_charge": 7.48,
+ "demand_charge": 555,
+ "per_unit_lines": [
+  {
+   "line": "wheeling",
+   "rs": 0.74,
+   "per": "billed"
+  }
+ ],
+ "duty": {
+  "pct": 0,
+  "base": []
+ },
+ "tod": {
+  "kind": "rs",
+  "seasons": [
+   {
+    "name": "year",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "bands": [
+     {
+      "zone": "N1",
+      "start_h": 0,
+      "end_h": 6,
+      "value": -1.5
+     },
+     {
+      "zone": "M",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "P1",
+      "start_h": 9,
+      "end_h": 12,
+      "value": 0.8
+     },
+     {
+      "zone": "O",
+      "start_h": 12,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "P2",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 1.1
+     },
+     {
+      "zone": "N2",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -1.5
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 75
+ },
+ "sources": {
+  "V1": "galai_designer_pack/params.py (Phase 1 parameter sheet)"
+ },
+ "provenance": {
+  "energy_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "demand_charge": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_unit": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "tod": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json",
+  "billing_demand": "V1 params.py, frozen so the evaluator can be checked against data/results_v1_reference.json"
+ }
+}

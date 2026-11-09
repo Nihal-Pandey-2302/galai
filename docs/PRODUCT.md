@@ -79,19 +79,35 @@ Prove it on the synthetic fleet: generate bills from known settings, recover the
 
 Prototype scope: MSEDCL HT-I, TNERC HT-I, GERC HT (Rajkot cluster), UPPCL HT (the deck's tech stack and roadmap name UPPCL and GERC). HESCOM is out of scope.
 
-### MSEDCL facts verified from a public bill
-Source: mahadiscom.in sample HT-IA bill, Dec 2025 (`wp-content/uploads/2026/01/510_202512_normal.pdf`).
+Library (`sim/src/galai/tariffs/`), each value with its source document and page in `provenance`:
 
-| Item | Bill | `params.py` today | Action |
+| Id | Used for | Energy | Demand | ToD | Billing demand |
+|---|---|---|---|---|---|
+| `msedcl/ht-ia/2026-04-01` | archetype (Kolhapur), in force now | 8.44 Rs/kVAh + wheeling 0.81 | Rs 650/kVA | A 0%, B 0%, C -15% Apr-Sep / -25% Oct-Mar, D +25% | max(MD excl. zone A, 75% of 11-month high, 75% CD) |
+| `msedcl/ht-ia/2025-07-01` | bill test fixture, sensitivity row | 8.68 + 0.74 | Rs 600 | same | same |
+| `msedcl/ht-ia/2024-04-01` | legacy check (pre-April-2025 ToD) | 8.36 + 0.60 | Rs 549 | Rs/kVAh adders: 22-06 -1.50, 09-12 +0.80, 18-22 +1.10 | |
+| `tnerc/ht-ia/2025-07-01` | Coimbatore | 7.50 Rs/kWh | Rs 608 | 06-10 and 18-22 +25%, 22-05 -5% | max(MD, 90% CD) |
+| `gerc/htp-i/2026-04-01` | Rajkot (PGVCL) | 4.20 Rs/kWh (500-2,500 kVA) | telescopic 150 / 260 / 475 | 07-11 and 18-22 +0.85 Rs, 11-17 -0.60 Rs | max(MD, 85% CD, 100 kVA) |
+| `uppcl/hv-2/2026-07-02` | Agra | 7.10 Rs/kVAh | Rs 300 | Apr-Sep 05-10 -15%, 19-03 +15%; Oct-Mar 23-05 -15%, 17-23 +15% | max(MD, 75% CD) |
+
+MSEDCL FAC (10 ps/kVAh), tax on sale (27.9 ps/kWh) and duty (7.5% of demand + energy + ToD + wheeling + FAC) are modelled as on the bill. Duty or electricity tax for TN (5%), Gujarat (15%) and UP (7.5%) is ASSUMPTION (rate not found in a primary source). FPPAS for GERC and UPPCL changes monthly and is listed under `not_modelled`.
+
+### MSEDCL facts verified from a public bill
+Source: mahadiscom.in sample HT-IA bill, Dec 2025 (`wp-content/uploads/2026/01/510_202512_normal.pdf`). Every line reconciles to the paisa (`sim/tests/test_tariff.py`).
+
+| Item | Bill (FY2025-26) | v1 `params.py` | FY2026-27 (MERC Case 75 of 2025, 25 Mar 2026, p.100) |
 |---|---|---|---|
-| Energy charge | Rs 8.68 / kVAh | 7.48 (8.68 as alt) | base = 8.68 |
-| Demand charge | Rs 600 / kVA / month | 555 (600 as alt) | base = 600 |
+| Energy charge | Rs 8.68 / kVAh | 7.48 | 8.44 |
+| Demand charge | Rs 600 / kVA / month | 555 | 650 |
+| Wheeling | Rs 0.74 / kVAh | 0.74 | 0.81 |
 | Zone A 00-06 | 0% | -10% | 0% |
-| Zone B 06-09 | 0% | 0% | ok |
-| Zone C 09-17 (Oct-Mar) | -25% | -25% | ok |
-| Zone D 17-24 | +25% | +25% | ok |
-| Billing demand | max(MD excluding zone A, 75% of highest MD in previous 11 months, 75% of CD) | max(peak, 75% CD) | implement full rule |
-| FAC, duty, tax on sale | 10 ps/U, duty, 27.9 ps/U | not modelled | add as pass-through lines |
+| Zone B 06-09 | 0% | 0% | 0% |
+| Zone C 09-17 (Oct-Mar) | -25% | -25% | -25% |
+| Zone D 17-24 | +25% | +25% | +25% |
+| Billing demand | max(MD excluding zone A, 75% of highest MD in previous 11 months, 75% of CD) | max(peak, 75% CD) | same as bill |
+| FAC, duty, tax on sale | 10 ps/kVAh, 7.5%, 27.9 ps/kWh | not modelled | same (FAC held) |
+
+The archetype runs on the FY2026-27 tariff, the one in force during the prototype round. The bill's 89 kVA ratchet value is 75% of a recorded MD, not of a billing demand (at least 210 under the CD floor), so the ratchet runs on recorded MD excluding zone A.
 
 Every headline number (cost per tonne, saving, payback) must be regenerated after this change, and the deck, README and form text updated from the new `results.json`.
 

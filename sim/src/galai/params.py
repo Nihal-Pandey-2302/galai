@@ -9,15 +9,8 @@ SOURCES = {
                  "(decarbonization.unido.org/.../Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf)",
     "SAM_KOL":   "SAMEEEKSHA Cluster Profile Report, Kolhapur (Foundry) Cluster "
                  "(sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf)",
-    "MERC_PN":   "MERC Press Note, MSEDCL MYT Order FY2025-26 to FY2029-30, 28 Mar 2025 "
-                 "(merc.gov.in/wp-content/uploads/2025/03/Press-Note_MSEDCL-MYT-Order_English.pdf)",
-    "MERC_75":   "MERC Order Case 75 of 2025 (post-remand, Mar 2026) as summarised by PWRNXT "
-                 "(pwrnxt.in/blog/merc-myt-order-maharashtra-ci-regulatory-insight.html)",
-    "TNERC":     "TNERC tariff effective 1 Jul 2025 as summarised by PWRNXT "
-                 "(pwrnxt.in/blog/tamil-nadu-ci-tariff-decoded)",
     "CEA_V21":   "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
     "EMBER_26":  "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
-    "MERC_OLD":  "MSEDCL ToD structure FY2020-25 (pre-April-2025 regime), MERC MYT Order Case 322 of 2019",
 }
 
 # ---------------------------------------------------------------- Foundry archetype
@@ -36,66 +29,17 @@ FOUNDRY = {
     "casting_yield":     1.0,         # heats/day derived directly from melting SEC: heats = sec_melt * good_t / heat_kwh (returns are inside the SEC figure)
     "contract_demand_kva": 1500,      # ASSUMPTION: one furnace (~870 kW avg / 0.85 PF ~ 1,020 kVA) + shift base load (~330 kVA); two furnaces cannot draw together
     "pf_baseline":       0.95,        # ASSUMPTION: HT units already run APFC >=0.95 (MERC penalises <0.9); swept to 0.85 for units without APFC
-    "billing":           "kVAh",      # MSEDCL HT is billed on kVAh [MERC_PN]; TNERC on kWh with PF penalty
     "moulding_shift":    ("07:00", "23:00"),   # ASSUMPTION: two moulding/pouring shifts
     "mould_buffer_h":    6,           # ASSUMPTION: green-sand moulds can wait up to 6 h before pouring
     "mould_cap_factor":  1.2,         # ASSUMPTION: moulding line can run 20% above the uniform rate; 1.6 requires extra crew (costed)
     "cold_start_kwh":    50,          # ASSUMPTION: lining re-heat energy for a furnace restarted after >=2 h idle (~8% of a 650 kWh heat)
     "extra_crew_lakh_yr":4.5,         # ASSUMPTION: one extra moulder/helper if mould_cap_factor > 1.3 (reviewer estimate Rs 4-5 lakh/yr)
     "shift_change_lakh_yr": 1.0,      # ASSUMPTION: allowance/transport cost for moving a shift by 1 h
-    "duty_fac_pct":      0.0,         # electricity duty + FAC not modelled in base; swept +10%
 }
 
 # ---------------------------------------------------------------- Tariffs
-# MSEDCL (Kolhapur) HT-I industrial, FY2025-26. Two published readings of the
-# energy charge exist; both are swept. ToD bands are consistent across sources.
-MSEDCL_2025 = {
-    "name": "MSEDCL HT-I FY2025-26 (new ToD, from Apr 2025)",
-    "energy_charge_rs_kwh": 7.48,     # Rs per kVAh billed [MERC_PN]; 8.68 Rs/kVAh reading [MERC_75] swept
-    "energy_charge_alt":    8.68,
-    "wheeling_rs_kwh":      0.74,     # [MERC_75]
-    "demand_charge_rs_kva_month": 555, # [MERC_PN]; alt 600 [MERC_75]
-    # ToD as fraction of energy charge, by band; (start_h, end_h, Apr-Sep, Oct-Mar)
-    "tod_bands": [
-        (0,  6,  -0.10, -0.10),       # off-peak midnight-6am: -10% [MERC_PN]  (PWRNXT reads 0%; swept)
-        (6,  9,   0.00,  0.00),       # morning: 0%
-        (9,  17, -0.15, -0.25),       # solar hours: -15% Apr-Sep, -25% Oct-Mar (FY26-27); -20/-30 from FY28 [MERC_PN]
-        (17, 24, +0.25, +0.25),       # evening peak: +25% industrial/commercial [MERC_PN]; +20% other
-    ],
-    "season_split": 0.5,              # half the year in each seasonal band
-}
-
-MSEDCL_OLD = {
-    "name": "MSEDCL HT-I pre-Apr-2025 (legacy ToD)",
-    "energy_charge_rs_kwh": 7.48,     # hold energy charge constant to isolate the ToD effect
-    "wheeling_rs_kwh":      0.74,
-    "demand_charge_rs_kva_month": 555,
-    # legacy structure: Rs/kWh adders [MERC_OLD]: 22-06 -1.50; 06-09 & 12-18 0; 09-12 +0.80; 18-22 +1.10
-    "tod_rs_kwh": [
-        (0,  6,  -1.50),
-        (6,  9,   0.00),
-        (9,  12, +0.80),
-        (12, 18,  0.00),
-        (18, 22, +1.10),
-        (22, 24, -1.50),
-    ],
-}
-
-TNERC_2025 = {
-    "name": "TANGEDCO HT-I FY2025-26 (from 1 Jul 2025)",
-    "energy_charge_rs_kwh": 7.50,     # [TNERC]
-    "wheeling_rs_kwh":      0.00,     # bundled
-    "demand_charge_rs_kva_month": 608, # [TNERC]
-    "tod_bands": [
-        (0,  5,  -0.05, -0.05),       # night 22:00-05:00: -5% [TNERC]
-        (5,  6,   0.00,  0.00),
-        (6,  10, +0.25, +0.25),       # morning peak 06-10: +25% [TNERC]
-        (10, 18,  0.00,  0.00),       # normal
-        (18, 22, +0.25, +0.25),       # evening peak 18-22: +25% [TNERC]
-        (22, 24, -0.05, -0.05),
-    ],
-    "season_split": 0.5,
-}
+# Tariffs live in the library (src/galai/tariffs/<discom>/<category>/<date>.json),
+# each value with its source; see tariff.py.
 
 # ---------------------------------------------------------------- Emissions
 CEA = {

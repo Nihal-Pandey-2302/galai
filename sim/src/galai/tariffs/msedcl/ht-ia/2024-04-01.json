@@ -1,0 +1,109 @@
+{
+ "id": "msedcl/ht-ia/2024-04-01",
+ "name": "MSEDCL HT-I(A) industry, FY2024-25 (pre-April-2025 ToD)",
+ "discom": "MSEDCL",
+ "state": "Maharashtra",
+ "category": "HT-I(A) Industry General, HT supply",
+ "effective_from": "2024-04-01",
+ "billing_unit": "kVAh",
+ "energy_charge": 8.36,
+ "demand_charge": 549,
+ "per_unit_lines": [
+  {
+   "line": "wheeling",
+   "rs": 0.6,
+   "per": "billed"
+  }
+ ],
+ "duty": {
+  "pct": 0,
+  "base": []
+ },
+ "tod": {
+  "kind": "rs",
+  "seasons": [
+   {
+    "name": "year",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "bands": [
+     {
+      "zone": "night",
+      "start_h": 0,
+      "end_h": 6,
+      "value": -1.5
+     },
+     {
+      "zone": "morning",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "peak1",
+      "start_h": 9,
+      "end_h": 12,
+      "value": 0.8
+     },
+     {
+      "zone": "day",
+      "start_h": 12,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "peak2",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 1.1
+     },
+     {
+      "zone": "night",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -1.5
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 75,
+  "ratchet_months": 11,
+  "ratchet_basis": "recorded_md",
+  "cd_floor_pct": 75
+ },
+ "not_modelled": [
+  "FAC, electricity duty and tax on sale (not in the order; the legacy check holds them at today's values)",
+  "prompt payment discount (1% if paid within 7 days)",
+  "load factor incentive (LF above 75%)",
+  "bulk and incremental consumption rebates",
+  "PF incentive or penalty: kVAh billing already prices PF",
+  "charges for demand above contract demand"
+ ],
+ "sources": {
+  "MERC_322": "MERC Case 322 of 2019, MSEDCL MYT order FY2020-21 to FY2024-25, 30 Mar 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/03/Order-322-of-2019.pdf)",
+  "MERC_226": "MERC Case 226 of 2022, MSEDCL mid-term review, 31 Mar 2023 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/04/Order-226-of2022-1.pdf)"
+ },
+ "provenance": {
+  "energy_charge": "MERC_226 p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh. Note: MERC_F p.99 lists 'existing FY2024-25' HT-I(A) as 8.98 (EHV), not traced",
+  "demand_charge": "MERC_226 p.621: 549 Rs/kVA/month",
+  "billing_unit": "MERC_226 p.621 (Rs/kVAh)",
+  "wheeling": "MERC_226 p.621: HT wheeling 0.60 per unit (header reads Rs/kWh; FY2023-24 reads Rs/kVAh)",
+  "tod": "MERC_322 HT-I schedule printed p.685-686, repeated unchanged in MERC_226 p.621: Rs/kVAh adders 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10",
+  "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone"
+ }
+}

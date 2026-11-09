@@ -2,10 +2,10 @@
 
 import pytest
 
-from galai import params
 from galai.baselines import as_moulds_come
 from galai.evaluate import score
 from galai.milp import solve
+from galai.scenarios import TARIFFS
 from galai.shop import WINDOWS, build_shop, shifted_window
 from galai.tariff import SLOTS
 
@@ -15,7 +15,7 @@ SHOP = build_shop()
 @pytest.fixture(scope="module", params=[("I1", WINDOWS["day_07_23"]), ("I2", shifted_window(-1))])
 def plan(request):
     _code, win = request.param
-    return win, solve(SHOP, win, params.MSEDCL_2025)
+    return win, solve(SHOP, win, TARIFFS["msedcl"])
 
 
 def test_throughput_preserved(plan):
@@ -30,7 +30,7 @@ def test_one_furnace_draws_at_a_time(plan):
         for k in range(SHOP.power_slots):
             drawing[(s + k) % SLOTS] += 1
     assert max(drawing) == 1
-    assert score(p.schedule, SHOP, _win, params.MSEDCL_2025).peak_kva <= SHOP.contract_demand_kva
+    assert score(p.schedule, SHOP, _win, TARIFFS["msedcl"]).peak_kva <= SHOP.contract_demand_kva
 
 
 def test_furnace_cycles_do_not_overlap(plan):
@@ -55,7 +55,7 @@ def test_taps_inside_shift(plan):
 
 def test_scheduler_beats_baseline():
     win = WINDOWS["day_07_23"]
-    b2 = score(as_moulds_come(SHOP, win), SHOP, win, params.MSEDCL_2025)
-    i1 = score(solve(SHOP, win, params.MSEDCL_2025).schedule, SHOP, win, params.MSEDCL_2025)
+    b2 = score(as_moulds_come(SHOP, win), SHOP, win, TARIFFS["msedcl"])
+    i1 = score(solve(SHOP, win, TARIFFS["msedcl"]).schedule, SHOP, win, TARIFFS["msedcl"])
     saving = 100 * (1 - i1.cost / b2.cost)
     assert 5 < saving < 14.5          # between the rigid line and the unconstrained naive rule

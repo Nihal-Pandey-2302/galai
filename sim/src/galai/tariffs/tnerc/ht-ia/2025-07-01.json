@@ -1,0 +1,100 @@
+{
+ "id": "tnerc/ht-ia/2025-07-01",
+ "name": "TNPDCL HT-I(A) industry, from 1 Jul 2025",
+ "discom": "TNPDCL (formerly TANGEDCO)",
+ "state": "Tamil Nadu",
+ "category": "HT-I(A) Industrial",
+ "effective_from": "2025-07-01",
+ "billing_unit": "kWh",
+ "energy_charge": 7.5,
+ "demand_charge": 608,
+ "per_unit_lines": [],
+ "duty": {
+  "pct": 5,
+  "base": [
+   "energy",
+   "tod"
+  ]
+ },
+ "tod": {
+  "kind": "pct",
+  "seasons": [
+   {
+    "name": "year",
+    "months": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "bands": [
+     {
+      "zone": "night",
+      "start_h": 0,
+      "end_h": 5,
+      "value": -0.05
+     },
+     {
+      "zone": "normal",
+      "start_h": 5,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 6,
+      "end_h": 10,
+      "value": 0.25
+     },
+     {
+      "zone": "normal",
+      "start_h": 10,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 0.25
+     },
+     {
+      "zone": "night",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -0.05
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 90
+ },
+ "not_modelled": [
+  "PF penalty below 0.90 (1% to 2% of consumption charges per 0.01); none at the archetype's 0.95",
+  "CPI-linked revision from 1 Jul 2026 (order p.23-24, capped at 6%): no revision order found as of Nov 2026"
+ ],
+ "sources": {
+  "TNERC_TO6": "TNERC suo-motu Tariff Order No. 6 of 2025, 30 Jun 2025, effective 1 Jul 2025 (https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)"
+ },
+ "provenance": {
+  "energy_charge": "TNERC_TO6 p.24 para 3.1.2: 750 paise per unit (kWh)",
+  "demand_charge": "TNERC_TO6 p.24: 608 Rs/kVA/month on billable demand",
+  "billing_unit": "TNERC_TO6 p.24: energy charge per kWh; PF penalty below 0.90 (p.22 para 3.1.1.6)",
+  "tod": "TNERC_TO6 p.23 para 3.1.1.9-10: +25% 06-10 and 18-22; -5% 22-05; no seasons",
+  "billing_demand": "TNERC_TO6 p.22-23 para 3.1.1.7-8: higher of recorded kVA MD and 90% of contracted demand; no ratchet, no hours excluded",
+  "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)"
+ }
+}

@@ -12,7 +12,7 @@ shop floor's, not the optimiser's:
   - a heat on a furnace idle >= 2 h pays the cold-start lining re-heat
   - (default) the two furnaces of the tandem pair take half the heats each
 
-The objective is energy cost (Rs) or CO2 (kg) for the day. The schedule is
+The objective is the day's per-unit bill lines (Rs, duty included) or CO2 (kg). The schedule is
 then scored by evaluate.score, so the solver never reports its own numbers.
 """
 
@@ -22,7 +22,7 @@ import pulp
 
 from .evaluate import hourly_ci
 from .shop import Shop, window_slots
-from .tariff import SLOT_H, SLOTS, bills_kvah, price_vector
+from .tariff import SLOT_H, SLOTS, kwh_price
 
 
 @dataclass
@@ -43,8 +43,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     F = range(shop.n_furnaces)
 
     if objective == "cost":
-        price = price_vector(tariff, energy_charge)
-        w = [p / shop.pf for p in price] if bills_kvah(tariff) else price
+        w = kwh_price(tariff, shop.pf, energy_charge)
     elif objective == "co2":
         w = hourly_ci()
     else:

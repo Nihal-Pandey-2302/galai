@@ -17,26 +17,28 @@ In April 2025 Maharashtra moved the cheap electricity hours from night to day. I
 | `docs/` | Screenshots and sample PDFs (heat plan in three languages, pre-DPR). |
 | `galai_designer_pack/` | Deck brief, source notes and parameter sheet. |
 
-## Results (model foundry: Kolhapur, 2,880 t/yr, two 1 t induction furnaces, MSEDCL HT-I FY2025-26)
+## Results (model foundry: Kolhapur, 2,880 t/yr, two 1 t induction furnaces, MSEDCL HT-I(A) FY2026-27)
 
-Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 10,219 per tonne energy cost.
+Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,824 per tonne energy cost (every per-unit bill line: energy, ToD, wheeling, FAC, tax on sale and electricity duty).
 
 | Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | Net saving / yr |
 |---|---|---|---|---|
-| Galai, existing shifts | −7.5% | −3.5% | −3.5% | Rs 21.9 L |
-| Galai, rigid moulding line (1.1×) | −6.7% | | | Rs 19.6 L |
-| Galai, shift moved one hour | −10.3% | −3.5% | −3.5% | Rs 29.4 L |
-| Galai + retrofit package (Rs 28.75 L capex) | −20.2% | −14.1% | −14.1% | Rs 63.1 L, payback 0.85 yr |
+| Galai, existing shifts | −7.3% | −3.5% | −3.5% | Rs 27.0 L |
+| Galai, rigid moulding line (1.1×) | −6.6% | | | Rs 24.3 L |
+| Galai, shift moved one hour | −10.1% | −3.5% | −3.5% | Rs 36.4 L |
+| Galai + retrofit package (Rs 28.75 L capex) | −20.0% | −14.1% | −14.1% | Rs 78.8 L, payback 0.68 yr |
 | Same unit under the Tamil Nadu tariff, shift moved | −8.7% | | | |
 
 Throughput is fixed in every scenario (10 heats a day). No live unit has been measured yet. Every figure comes from a model calibrated to BEE, SAMEEEKSHA and UNIDO audit data, with each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
+
+Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`). The numbers moved from the first draft because the MSEDCL values were corrected from that bill and the FY2026-27 tariff order: energy charge 8.44 Rs/kVAh (was 7.48), demand charge Rs 650/kVA (was 555), no night rebate (was −10%), and FAC, tax on sale and duty are now on the bill.
 
 ## Run it
 
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 25 tests: baselines reproduce exactly, plans respect the shop floor
+uv run pytest            # 45 tests: v1 baselines reproduce exactly, the MSEDCL bill reconciles, plans respect the shop floor
 uv run galai simulate    # writes ../data/results.json in about 90 s
 
 # dashboard (Node 24)

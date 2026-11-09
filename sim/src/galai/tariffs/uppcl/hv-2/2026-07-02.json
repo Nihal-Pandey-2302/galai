@@ -1,0 +1,128 @@
+{
+ "id": "uppcl/hv-2/2026-07-02",
+ "name": "UPPCL HV-2 industry, urban, 11 kV, FY2026-27 (Agra)",
+ "discom": "UPPCL (DVVNL)",
+ "state": "Uttar Pradesh",
+ "category": "HV-2 Large and Heavy Power, urban schedule, supply up to 11 kV",
+ "effective_from": "2026-07-02",
+ "billing_unit": "kVAh",
+ "energy_charge": 7.1,
+ "demand_charge": 300,
+ "per_unit_lines": [],
+ "duty": {
+  "pct": 7.5,
+  "base": [
+   "energy",
+   "tod"
+  ]
+ },
+ "tod": {
+  "kind": "pct",
+  "seasons": [
+   {
+    "name": "Apr-Sep",
+    "months": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "bands": [
+     {
+      "zone": "peak",
+      "start_h": 0,
+      "end_h": 3,
+      "value": 0.15
+     },
+     {
+      "zone": "normal",
+      "start_h": 3,
+      "end_h": 5,
+      "value": 0.0
+     },
+     {
+      "zone": "offpeak",
+      "start_h": 5,
+      "end_h": 10,
+      "value": -0.15
+     },
+     {
+      "zone": "normal",
+      "start_h": 10,
+      "end_h": 19,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 19,
+      "end_h": 24,
+      "value": 0.15
+     }
+    ]
+   },
+   {
+    "name": "Oct-Mar",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "bands": [
+     {
+      "zone": "offpeak",
+      "start_h": 0,
+      "end_h": 5,
+      "value": -0.15
+     },
+     {
+      "zone": "normal",
+      "start_h": 5,
+      "end_h": 17,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 17,
+      "end_h": 23,
+      "value": 0.15
+     },
+     {
+      "zone": "offpeak",
+      "start_h": 23,
+      "end_h": 24,
+      "value": -0.15
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 75
+ },
+ "not_modelled": [
+  "FPPAS, set monthly: 10% for June 2026 bills (UPPCL circular of 29 May 2026, reported by Business Today and Zee Biz; secondary only)",
+  "1% rebate for payment by the due date; 2% for prepaid meters",
+  "demand above contract demand at 200% of the normal rate",
+  "rural schedule (7.5% rebate, no ToD)"
+ ],
+ "sources": {
+  "UPERC_26": "UPERC order, ARR and Tariff of State Discoms for FY2026-27, Petitions 2314-2318/2025, 2 Jul 2026, Annexure-I Rate Schedule (signed copy hosted by PVVNL: https://pvvnl.org/uploads/pdf_file/1783407079.pdf)"
+ },
+ "provenance": {
+  "effective_from": "UPERC_26 p.407 para 12.1.2: in force 7 days after the DISCOMs publish it; exact date not stated, so the id uses the order date",
+  "energy_charge": "UPERC_26 p.445: HV-2 urban, up to 11 kV, 7.10 Rs/kVAh",
+  "demand_charge": "UPERC_26 p.445: 300 Rs/kVA/month on billable demand",
+  "billing_unit": "UPERC_26 p.445 (Rs/kVAh); p.412 para 8(i): no PF surcharge on kVAh billing",
+  "tod": "UPERC_26 p.446: Apr-Sep 05-10 -15%, 10-19 0%, 19-03 +15%, 03-05 0%; Oct-Mar 05-17 0%, 17-23 +15%, 23-05 -15% (unchanged since the 10 Oct 2024 order, p.43-44 para 3.2.25)",
+  "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
+  "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)"
+ }
+}
