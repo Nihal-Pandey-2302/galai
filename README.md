@@ -31,7 +31,7 @@ Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,824 per 
 
 Throughput is fixed in every scenario (10 heats a day). No live unit has been measured yet. Every figure comes from a model calibrated to BEE, SAMEEEKSHA and UNIDO audit data, with each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
 
-Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`). The numbers moved from the first draft because the MSEDCL values were corrected from that bill and the FY2026-27 tariff order: energy charge 8.44 Rs/kVAh (was 7.48), demand charge Rs 650/kVA (was 555), no night rebate (was −10%), and FAC, tax on sale and duty are now on the bill.
+Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL, KERC), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`). The numbers moved from the first draft because the MSEDCL values were corrected from that bill and the FY2026-27 tariff order: energy charge 8.44 Rs/kVAh (was 7.48), demand charge Rs 650/kVA (was 555), no night rebate (was −10%), and FAC, tax on sale and duty are now on the bill.
 
 ## Run it
 

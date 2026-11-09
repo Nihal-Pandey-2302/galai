@@ -169,6 +169,8 @@
     270.0,
     270.0
    ],
+   "load_factor_pct": 27.204998798365775,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 373.7229742105262,
@@ -352,6 +354,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 27.204998798365775,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 369.3440578947368,
@@ -535,6 +539,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 317.1557842105263,
@@ -718,6 +724,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 342.29754473684204,
@@ -901,6 +909,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 331.9829763157894,
@@ -1084,6 +1094,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 836048.2456140349,
    "annual_energy_cost_lakh": 331.9829763157894,
@@ -1267,6 +1279,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 23.35933232833016,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1125.0,
    "demand_rs_month": 786093.75,
    "annual_energy_cost_lakh": 295.57552155502384,
@@ -1456,6 +1470,8 @@
     270.0,
     270.0
    ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 269.2186875,
@@ -1639,6 +1655,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 293.9895,
@@ -1822,6 +1840,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 268.828875,
@@ -2005,6 +2025,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 271.90012499999995,
@@ -2188,6 +2210,8 @@
     1136.6666666666665,
     1136.6666666666665
    ],
+   "load_factor_pct": 25.159817351598175,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 268.5099375,
@@ -2371,6 +2395,8 @@
     270.0,
     270.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 278.43243749999993,
@@ -2554,6 +2580,8 @@
     1007.2424242424241,
     1007.2424242424241
    ],
+   "load_factor_pct": 22.41967621419676,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1350.0,
    "demand_rs_month": 820800.0,
    "annual_energy_cost_lakh": 239.35335852272726,
@@ -2743,6 +2771,8 @@
     270.0,
     270.0
    ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 160.5216,
@@ -2926,6 +2956,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 172.92435,
@@ -3109,6 +3141,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 151.51135000000002,
@@ -3292,6 +3326,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 153.49222500000002,
@@ -3475,6 +3511,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 152.14672500000003,
@@ -3658,6 +3696,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 155.64847500000002,
@@ -3841,6 +3881,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 22.19136571191365,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1275.0,
    "demand_rs_month": 335625.0,
    "annual_energy_cost_lakh": 135.50485022727275,
@@ -4030,6 +4072,8 @@
     270.0,
     270.0
    ],
+   "load_factor_pct": 27.204998798365775,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 277.68039276315784,
@@ -4213,6 +4257,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 27.204998798365775,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 282.163482236842,
@@ -4396,6 +4442,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 261.73650197368414,
@@ -4579,6 +4627,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 268.78652171052624,
@@ -4762,6 +4812,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 264.5806124999999,
@@ -4945,6 +4997,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 26.243691420331643,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1196.4912280701753,
    "demand_rs_month": 358947.3684210526,
    "annual_energy_cost_lakh": 268.2863921052631,
@@ -5128,6 +5182,8 @@
     0.0,
     0.0
    ],
+   "load_factor_pct": 23.35933232833016,
+   "lf_incentive_lakh": 0.0,
    "billing_demand_kva": 1125.0,
    "demand_rs_month": 337500.0,
    "annual_energy_cost_lakh": 235.50412900119613,
@@ -5145,6 +5201,1307 @@
    "net_saving_lakh_vs_B2": 48.233037446172204,
    "cost_t_vs_rule_pct": 10.022435837063915,
    "payback_yr": 0.9083680144773714
+  }
+ ],
+ "kerc": [
+  {
+   "code": "B1",
+   "name": "Legacy night pattern (12-20h & 22-06h), tuned for the pre-2025 tariff",
+   "group": "baseline",
+   "window": [
+    [
+     48,
+     80
+    ],
+    [
+     88,
+     120
+    ]
+   ],
+   "shift_offset_h": 0,
+   "objective": "cost",
+   "cost": 72133.66666666666,
+   "kwh": 11320.0,
+   "co2": 8290.977751180346,
+   "co2_flat": 8037.2,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 10,
+   "cost_t": 7513.92361111111,
+   "kwh_t": 1179.1666666666667,
+   "co2_t": 863.6435157479527,
+   "co2_flat_t": 837.2083333333334,
+   "extra_cost_lakh": 0.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     48
+    ],
+    [
+     1,
+     55
+    ],
+    [
+     0,
+     61
+    ],
+    [
+     1,
+     68
+    ],
+    [
+     0,
+     75
+    ],
+    [
+     1,
+     89
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     7
+    ],
+    [
+     0,
+     13
+    ],
+    [
+     1,
+     20
+    ]
+   ],
+   "load_kw": [
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0
+   ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 216.40099999999995,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 273.10099999999994,
+   "annual_mwh": 3396.0,
+   "annual_tco2": 2487.293325354104,
+   "annual_tco2_flat": 2411.16,
+   "cost_t_vs_B2_pct": 5.648767095813556,
+   "kwh_t_vs_B2_pct": 0.0,
+   "co2_t_vs_B2_pct": -12.278779175149367,
+   "co2_flat_t_vs_B2_pct": 0.0,
+   "annual_cost_lakh_vs_B2_pct": 4.529111639237183,
+   "gross_saving_lakh_vs_B2": 12.955833333333317,
+   "net_saving_lakh_vs_B2": 12.955833333333317,
+   "cost_t_vs_rule_pct": 0.9962095997547493,
+   "payback_yr": null
+  },
+  {
+   "code": "B2",
+   "name": "Two-shift day (07-23h), melt as moulds come",
+   "group": "baseline",
+   "window": [
+    [
+     28,
+     92
+    ]
+   ],
+   "shift_offset_h": 0,
+   "objective": "cost",
+   "cost": 76452.27777777775,
+   "kwh": 11320.0,
+   "co2": 7384.278500434021,
+   "co2_flat": 8037.2,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 10,
+   "cost_t": 7963.7789351851825,
+   "kwh_t": 1179.1666666666667,
+   "co2_t": 769.1956771285439,
+   "co2_flat_t": 837.2083333333334,
+   "extra_cost_lakh": 0.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     28
+    ],
+    [
+     1,
+     35
+    ],
+    [
+     0,
+     41
+    ],
+    [
+     1,
+     48
+    ],
+    [
+     0,
+     55
+    ],
+    [
+     1,
+     61
+    ],
+    [
+     0,
+     68
+    ],
+    [
+     1,
+     75
+    ],
+    [
+     0,
+     81
+    ],
+    [
+     1,
+     88
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "load_factor_pct": 25.84474885844749,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 229.35683333333324,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 286.05683333333326,
+   "annual_mwh": 3396.0,
+   "annual_tco2": 2215.283550130206,
+   "annual_tco2_flat": 2411.16,
+   "cost_t_vs_B2_pct": 0.0,
+   "kwh_t_vs_B2_pct": 0.0,
+   "co2_t_vs_B2_pct": 0.0,
+   "co2_flat_t_vs_B2_pct": 0.0,
+   "annual_cost_lakh_vs_B2_pct": 0.0,
+   "gross_saving_lakh_vs_B2": 0.0,
+   "net_saving_lakh_vs_B2": 0.0,
+   "cost_t_vs_rule_pct": -4.931104080837478,
+   "payback_yr": null
+  },
+  {
+   "code": "R1",
+   "name": "Naive rule: melt back-to-back when the cheap band opens, no optimiser",
+   "group": "rule",
+   "window": [
+    [
+     28,
+     92
+    ]
+   ],
+   "shift_offset_h": 0,
+   "objective": "cost",
+   "cost": 72859.49999999997,
+   "kwh": 10919.999999999998,
+   "co2": 6568.428715892185,
+   "co2_flat": 7753.199999999998,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 2,
+   "cost_t": 7589.531249999997,
+   "kwh_t": 1137.4999999999998,
+   "co2_t": 684.2113245721026,
+   "co2_flat_t": 807.6249999999998,
+   "extra_cost_lakh": 0.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     36
+    ],
+    [
+     1,
+     39
+    ],
+    [
+     0,
+     42
+    ],
+    [
+     1,
+     45
+    ],
+    [
+     0,
+     48
+    ],
+    [
+     1,
+     51
+    ],
+    [
+     0,
+     54
+    ],
+    [
+     1,
+     57
+    ],
+    [
+     0,
+     60
+    ],
+    [
+     1,
+     63
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 218.57849999999993,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 275.27849999999995,
+   "annual_mwh": 3275.9999999999995,
+   "annual_tco2": 1970.5286147676554,
+   "annual_tco2_flat": 2325.9599999999996,
+   "cost_t_vs_B2_pct": 4.699373102029513,
+   "kwh_t_vs_B2_pct": 3.5335689045936647,
+   "co2_t_vs_B2_pct": 11.048469860581289,
+   "co2_flat_t_vs_B2_pct": 3.533568904593676,
+   "annual_cost_lakh_vs_B2_pct": 3.767899269434216,
+   "gross_saving_lakh_vs_B2": 10.778333333333308,
+   "net_saving_lakh_vs_B2": 10.778333333333308,
+   "cost_t_vs_rule_pct": 0.0,
+   "payback_yr": null
+  },
+  {
+   "code": "I1",
+   "name": "Scheduler, existing shifts (07-23h)",
+   "group": "scheduler",
+   "window": [
+    [
+     28,
+     92
+    ]
+   ],
+   "shift_offset_h": 0,
+   "objective": "cost",
+   "cost": 72859.49999999999,
+   "kwh": 10919.999999999998,
+   "co2": 6868.506491649809,
+   "co2_flat": 7753.199999999998,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 2,
+   "cost_t": 7589.531249999999,
+   "kwh_t": 1137.4999999999998,
+   "co2_t": 715.4694262135217,
+   "co2_flat_t": 807.6249999999998,
+   "extra_cost_lakh": 0.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     37
+    ],
+    [
+     0,
+     42
+    ],
+    [
+     0,
+     48
+    ],
+    [
+     0,
+     52
+    ],
+    [
+     0,
+     56
+    ],
+    [
+     1,
+     60
+    ],
+    [
+     1,
+     64
+    ],
+    [
+     1,
+     68
+    ],
+    [
+     1,
+     77
+    ],
+    [
+     1,
+     88
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 218.57849999999996,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 275.27849999999995,
+   "annual_mwh": 3275.9999999999995,
+   "annual_tco2": 2060.551947494943,
+   "annual_tco2_flat": 2325.9599999999996,
+   "cost_t_vs_B2_pct": 4.699373102029492,
+   "kwh_t_vs_B2_pct": 3.5335689045936647,
+   "co2_t_vs_B2_pct": 6.9847312605273215,
+   "co2_flat_t_vs_B2_pct": 3.533568904593676,
+   "annual_cost_lakh_vs_B2_pct": 3.767899269434216,
+   "gross_saving_lakh_vs_B2": 10.778333333333308,
+   "net_saving_lakh_vs_B2": 10.778333333333308,
+   "cost_t_vs_rule_pct": -2.220446049250313e-14,
+   "payback_yr": null
+  },
+  {
+   "code": "I2",
+   "name": "Scheduler + shifts re-timed (08:00-00:00, +1 h)",
+   "group": "scheduler",
+   "window": [
+    [
+     32,
+     96
+    ]
+   ],
+   "shift_offset_h": 1,
+   "objective": "cost",
+   "cost": 72165.33333333331,
+   "kwh": 10919.999999999998,
+   "co2": 7065.383660620073,
+   "co2_flat": 7753.199999999998,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 2,
+   "cost_t": 7517.222222222221,
+   "kwh_t": 1137.4999999999998,
+   "co2_t": 735.9774646479243,
+   "co2_flat_t": 807.6249999999998,
+   "extra_cost_lakh": 1.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     42
+    ],
+    [
+     0,
+     46
+    ],
+    [
+     0,
+     55
+    ],
+    [
+     1,
+     58
+    ],
+    [
+     0,
+     61
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     1,
+     69
+    ],
+    [
+     1,
+     79
+    ],
+    [
+     1,
+     88
+    ],
+    [
+     1,
+     92
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0
+   ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 216.49599999999992,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 273.1959999999999,
+   "annual_mwh": 3275.9999999999995,
+   "annual_tco2": 2119.615098186022,
+   "annual_tco2_flat": 2325.9599999999996,
+   "cost_t_vs_B2_pct": 5.607346921572698,
+   "kwh_t_vs_B2_pct": 3.5335689045936647,
+   "co2_t_vs_B2_pct": 4.318564634245647,
+   "co2_flat_t_vs_B2_pct": 3.533568904593676,
+   "annual_cost_lakh_vs_B2_pct": 4.495901455480011,
+   "gross_saving_lakh_vs_B2": 12.860833333333346,
+   "net_saving_lakh_vs_B2": 11.860833333333346,
+   "cost_t_vs_rule_pct": 0.9527469536116162,
+   "payback_yr": null
+  },
+  {
+   "code": "I2c",
+   "name": "Scheduler minimising CO2, shifts re-timed (08:00-00:00, +1 h)",
+   "group": "scheduler",
+   "window": [
+    [
+     32,
+     96
+    ]
+   ],
+   "shift_offset_h": 1,
+   "objective": "co2",
+   "cost": 73681.99999999999,
+   "kwh": 10919.999999999998,
+   "co2": 6828.179983266948,
+   "co2_flat": 7753.199999999998,
+   "peak_kva": 1196.4912280701753,
+   "cold_starts": 2,
+   "cost_t": 7675.208333333332,
+   "kwh_t": 1137.4999999999998,
+   "co2_t": 711.2687482569737,
+   "co2_flat_t": 807.6249999999998,
+   "extra_cost_lakh": 1.0,
+   "ecm_capex_lakh": 0.0,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     45
+    ],
+    [
+     1,
+     48
+    ],
+    [
+     0,
+     51
+    ],
+    [
+     1,
+     54
+    ],
+    [
+     0,
+     57
+    ],
+    [
+     1,
+     61
+    ],
+    [
+     0,
+     67
+    ],
+    [
+     1,
+     72
+    ],
+    [
+     0,
+     77
+    ],
+    [
+     1,
+     83
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    1136.6666666666665,
+    1136.6666666666665,
+    1136.6666666666665,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0,
+    270.0
+   ],
+   "load_factor_pct": 24.931506849315063,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 221.04599999999996,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 277.746,
+   "annual_mwh": 3275.9999999999995,
+   "annual_tco2": 2048.453994980084,
+   "annual_tco2_flat": 2325.9599999999996,
+   "cost_t_vs_B2_pct": 3.6235385763522587,
+   "kwh_t_vs_B2_pct": 3.5335689045936647,
+   "co2_t_vs_B2_pct": 7.530844308409934,
+   "co2_flat_t_vs_B2_pct": 3.533568904593676,
+   "annual_cost_lakh_vs_B2_pct": 2.905308443951382,
+   "gross_saving_lakh_vs_B2": 8.310833333333278,
+   "net_saving_lakh_vs_B2": 7.310833333333278,
+   "cost_t_vs_rule_pct": -1.1288850458759825,
+   "payback_yr": null
+  },
+  {
+   "code": "I3",
+   "name": "I2 + ECM package (IGBT furnace, lid, VFD compressed air) (08:00-00:00, +1 h)",
+   "group": "scheduler+ecm",
+   "window": [
+    [
+     32,
+     96
+    ]
+   ],
+   "shift_offset_h": 1,
+   "objective": "cost",
+   "cost": 64241.693939393925,
+   "kwh": 9719.81818181818,
+   "co2": 6293.257988880723,
+   "co2_flat": 6901.070909090908,
+   "peak_kva": 1060.2551834130782,
+   "cold_starts": 2,
+   "cost_t": 6691.8431186868675,
+   "kwh_t": 1012.4810606060605,
+   "co2_t": 655.5477071750754,
+   "co2_flat_t": 718.861553030303,
+   "extra_cost_lakh": 1.0,
+   "ecm_capex_lakh": 28.75,
+   "utilisation_pct": 31.25,
+   "starts": [
+    [
+     0,
+     44
+    ],
+    [
+     0,
+     48
+    ],
+    [
+     0,
+     55
+    ],
+    [
+     0,
+     59
+    ],
+    [
+     1,
+     63
+    ],
+    [
+     0,
+     66
+    ],
+    [
+     1,
+     69
+    ],
+    [
+     1,
+     79
+    ],
+    [
+     1,
+     88
+    ],
+    [
+     1,
+     92
+    ]
+   ],
+   "load_kw": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0,
+    1007.2424242424241,
+    1007.2424242424241,
+    1007.2424242424241,
+    243.0
+   ],
+   "load_factor_pct": 22.19136571191365,
+   "lf_incentive_lakh": 0.0,
+   "billing_demand_kva": 1350.0,
+   "demand_rs_month": 472500.0,
+   "annual_energy_cost_lakh": 192.72508181818176,
+   "annual_demand_cost_lakh": 56.7,
+   "annual_cost_lakh": 249.42508181818175,
+   "annual_mwh": 2915.945454545454,
+   "annual_tco2": 1887.977396664217,
+   "annual_tco2_flat": 2070.321272727272,
+   "cost_t_vs_B2_pct": 15.97151084742835,
+   "kwh_t_vs_B2_pct": 14.13588178605848,
+   "co2_t_vs_B2_pct": 14.774910121404162,
+   "co2_flat_t_vs_B2_pct": 14.13588178605848,
+   "annual_cost_lakh_vs_B2_pct": 12.805759991220222,
+   "gross_saving_lakh_vs_B2": 36.63175151515151,
+   "net_saving_lakh_vs_B2": 35.63175151515151,
+   "cost_t_vs_rule_pct": 11.827978589759812,
+   "payback_yr": 1.209461064149816
   }
  ],
  "sensitivity": [
@@ -6058,6 +7415,104 @@
   7.099999999999999,
   7.099999999999999
  ],
+ "price_kerc": [
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  6.599999999999999,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  7.183333333333333,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666,
+  6.016666666666666
+ ],
  "price_msedcl_old": [
   7.75,
   7.75,
@@ -6346,6 +7801,41 @@
    "wheeling": 0,
    "demand_charge": 300,
    "unit": "kVAh"
+  },
+  "kerc": {
+   "id": "kerc/ht-2a/2026-04-01",
+   "name": "HESCOM HT-2(a) industry, FY2026-27 (Belagavi)",
+   "bands": [
+    {
+     "start_h": 0,
+     "end_h": 6,
+     "frac": -0.0883838383838384
+    },
+    {
+     "start_h": 6,
+     "end_h": 9,
+     "frac": 0.0883838383838384
+    },
+    {
+     "start_h": 9,
+     "end_h": 18,
+     "frac": 0.0
+    },
+    {
+     "start_h": 18,
+     "end_h": 22,
+     "frac": 0.0883838383838384
+    },
+    {
+     "start_h": 22,
+     "end_h": 24,
+     "frac": -0.0883838383838384
+    }
+   ],
+   "energy_charge": 6.6,
+   "wheeling": 0,
+   "demand_charge": 350,
+   "unit": "kWh"
   }
  },
  "tariff_library": {
@@ -6463,12 +7953,147 @@
     "billing_unit": "GERC_TS26 p.1 note 8: energy billed on kWh",
     "tod": "GERC_TS26 p.15 para 11.3: peak 07-11 and 18-22, +0.85 Rs/kWh above 500 kVA billing demand; p.17 para 11.10: solar hours 11-17 -0.60 Rs/kWh (11-15 in FY2025-26); no night concession, no seasons",
     "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
-    "duty": "ASSUMPTION: Gujarat electricity duty 15% of consumption charges for HT industry (Gujarat Electricity Duty Act 1958 Schedule I, not verified); GERC_TS26 p.1 note 2 says duty is extra"
-   }
+    "duty": "ASSUMPTION: Gujarat electricity duty 15% of consumption charges for HT industry (Gujarat Electricity Duty Act 1958 Schedule I, not verified); GERC_TS26 p.1 note 2 says duty is extra",
+    "sources_status": "PRIMARY: GERC_TS26 was read in full (gercin.org serves an incomplete TLS chain; the file was fetched with the missing Sectigo intermediate added to the CA bundle, verification kept on). An independent pass that could not reach gercin.org found the same values in secondary sources (GERC press note snippets): peak 07-11 and 18-22 +85 ps above 500 kVA (+45 ps up to 500 kVA), solar 11-17 -60 ps, kWh billing"
+   },
+   "options_applied": {}
+  },
+  "kerc/ht-2a/2026-04-01": {
+   "id": "kerc/ht-2a/2026-04-01",
+   "name": "HESCOM HT-2(a) industry, FY2026-27 (Belagavi)",
+   "discom": "HESCOM (KERC uniform tariff for all ESCOMs)",
+   "state": "Karnataka",
+   "category": "HT-2(a) Industries including MSME",
+   "effective_from": "2026-04-01",
+   "billing_unit": "kWh",
+   "energy_charge": 6.6,
+   "demand_charge": 350,
+   "per_unit_lines": [],
+   "duty": {
+    "pct": 0,
+    "base": []
+   },
+   "tod": {
+    "kind": "rs",
+    "seasons": [
+     {
+      "name": "Dec-Jun",
+      "months": [
+       12,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "bands": [
+       {
+        "zone": "night",
+        "start_h": 0,
+        "end_h": 6,
+        "value": -1.0
+       },
+       {
+        "zone": "peak",
+        "start_h": 6,
+        "end_h": 9,
+        "value": 1.0
+       },
+       {
+        "zone": "normal",
+        "start_h": 9,
+        "end_h": 18,
+        "value": 0.0
+       },
+       {
+        "zone": "peak",
+        "start_h": 18,
+        "end_h": 22,
+        "value": 1.0
+       },
+       {
+        "zone": "night",
+        "start_h": 22,
+        "end_h": 24,
+        "value": -1.0
+       }
+      ]
+     },
+     {
+      "name": "Jul-Nov",
+      "months": [
+       7,
+       8,
+       9,
+       10,
+       11
+      ],
+      "bands": [
+       {
+        "zone": "night",
+        "start_h": 0,
+        "end_h": 6,
+        "value": 0.0
+       },
+       {
+        "zone": "peak",
+        "start_h": 6,
+        "end_h": 9,
+        "value": 0.0
+       },
+       {
+        "zone": "normal",
+        "start_h": 9,
+        "end_h": 18,
+        "value": 0.0
+       },
+       {
+        "zone": "peak",
+        "start_h": 18,
+        "end_h": 22,
+        "value": 0.0
+       },
+       {
+        "zone": "night",
+        "start_h": 22,
+        "end_h": 24,
+        "value": 0.0
+       }
+      ]
+     }
+    ]
+   },
+   "billing_demand": {
+    "md_excluded_zones": [],
+    "ratchet_pct": 0,
+    "ratchet_months": 0,
+    "cd_floor_pct": 90
+   },
+   "not_modelled": [
+    "electricity tax: the schedule says tariffs are subject to tax decided by the State Government (KERC_A2 general condition 5); no rate found in a primary source",
+    "PF surcharge 3 ps/unit per 0.01 below 0.90 (KERC_A2 HT condition 2); none at the archetype's 0.95",
+    "demand above CD at twice the normal rate (KERC_A2 HT condition 1B)",
+    "Discounted Energy Rate Scheme (ToD does not apply to energy billed under it)",
+    "a true-up or pension surcharge on FY2026-27 bills reported in May 2026 news (secondary, amount not found)"
+   ],
+   "sources": {
+    "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable"
+   },
+   "provenance": {
+    "effective_from": "KERC_A2 HT-2(a) schedule, FY2026-27 column (3-year order; FY2026-27 from 1 Apr 2026)",
+    "energy_charge": "KERC_A2 PDF p.29, HT-2(a) industries: 660 paise/kWh FY2026-27 (660 FY26, 650 FY28)",
+    "demand_charge": "KERC_A2 PDF p.29: Rs 350/kVA/month of billing demand FY2026-27 (345 FY26, 355 FY28)",
+    "billing_unit": "KERC_A2 PDF p.29: energy per kWh, demand per kVA; PF from kWh/kVAh (HT condition 2)",
+    "tod": "KERC_A2 PDF p.31, ToD for HT-2(a), (b), c(i), c(ii): Dec-Jun +100 ps 06-09 and 18-22, -100 ps 22-06, 0 09-18; Jul-Nov (monsoon) 0 throughout. Compulsory at CD 500 kVA and above (PDF p.6, condition 26). No solar-hour rebate",
+    "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded",
+    "scope": "HESCOM was out of scope in the spec; added because Belagavi is an ADEETIE foundry cluster (to be confirmed by Nihal). The HRECS copy is the KERC annexure; a HESCOM-specific copy was not checked"
+   },
+   "options_applied": {}
   },
   "msedcl/ht-ia/2024-04-01": {
    "id": "msedcl/ht-ia/2024-04-01",
-   "name": "MSEDCL HT-I(A) industry, FY2024-25 (pre-April-2025 ToD)",
+   "name": "MSEDCL HT-I(A) industry, FY2024-25 (pre-April-2025 ToD, in force to 30 Jun 2025)",
    "discom": "MSEDCL",
    "state": "Maharashtra",
    "category": "HT-I(A) Industry General, HT supply",
@@ -6563,17 +8188,20 @@
     "charges for demand above contract demand"
    ],
    "sources": {
-    "MERC_322": "MERC Case 322 of 2019, MSEDCL MYT order FY2020-21 to FY2024-25, 30 Mar 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/03/Order-322-of-2019.pdf)",
-    "MERC_226": "MERC Case 226 of 2022, MSEDCL mid-term review, 31 Mar 2023 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/04/Order-226-of2022-1.pdf)"
+    "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
+    "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
+    "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)"
    },
    "provenance": {
-    "energy_charge": "MERC_226 p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh. Note: MERC_F p.99 lists 'existing FY2024-25' HT-I(A) as 8.98 (EHV), not traced",
-    "demand_charge": "MERC_226 p.621: 549 Rs/kVA/month",
-    "billing_unit": "MERC_226 p.621 (Rs/kVAh)",
-    "wheeling": "MERC_226 p.621: HT wheeling 0.60 per unit (header reads Rs/kWh; FY2023-24 reads Rs/kVAh)",
-    "tod": "MERC_322 HT-I schedule printed p.685-686, repeated unchanged in MERC_226 p.621: Rs/kVAh adders 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10",
-    "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone"
-   }
+    "energy_charge": "MERC_MTR p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh",
+    "demand_charge": "MERC_MTR p.621: 549 Rs/kVA/month",
+    "billing_unit": "MERC_MTR p.621 (Rs/kVAh)",
+    "wheeling": "MERC_MTR p.621: HT wheeling 0.60 per unit",
+    "tod": "MERC_MTR HT-I schedule p.621, 'ToD tariff (in addition to above base tariffs) (Rs/kVAh)': 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10, per kVAh. The same slots are the 'Existing ToD Slabs' in MERC_M Table 402 p.561",
+    "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone",
+    "effective_from": "MERC_MTR p.621 (FY2023-24 and FY2024-25); stayed in force for Apr-Jun 2025 while the MYT order was stayed (MERC_F para 1.2)"
+   },
+   "options_applied": {}
   },
   "msedcl/ht-ia/2025-07-01": {
    "id": "msedcl/ht-ia/2025-07-01",
@@ -6697,21 +8325,25 @@
     ],
     "ratchet_pct": 75,
     "ratchet_months": 11,
-    "ratchet_basis": "counted_md",
+    "ratchet_basis": "billing_demand",
+    "ratchet_cap_cd": true,
     "cd_floor_pct": 75
    },
    "not_modelled": [
     "prompt payment discount (1% if paid within 7 days)",
-    "load factor incentive (LF above 75%)",
     "bulk and incremental consumption rebates",
-    "PF incentive or penalty: kVAh billing already prices PF",
-    "charges for demand above contract demand"
+    "PF incentive or penalty: none for HT since kVAh billing from 1 Apr 2020 (MERC_M para 7.16.7-7.16.11 p.585-586)",
+    "charges for demand above contract demand",
+    "single-shift HT industry demand charge at 60% (MERC_M p.784)",
+    "bulk consumption rebate 7 to 11 ps/unit above 0.1 MU/month (MERC_M p.783)"
    ],
    "sources": {
     "BILL_DEC25": "MSEDCL sample HT-IA bill, tariff 155, Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)",
     "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
     "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
-    "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)"
+    "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
+    "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
+    "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)"
    },
    "provenance": {
     "effective_from": "MERC_F p.98-99: FY2025-26 rates apply from 1 Jul 2025",
@@ -6721,9 +8353,37 @@
     "wheeling": "BILL_DEC25 p.3: 'Wheeling Charge @ 0.74 Rs/U' = Rs 15,629.54 = 21,121 kVAh x 0.74; MERC_F p.99 (HT, billed separately)",
     "fac": "BILL_DEC25 p.3: 'FAC @ 10.00 Ps./U' = Rs 2,112.10 on kVAh. FAC is reset monthly; ASSUMPTION: Dec 2025 value held for the year",
     "tax_on_sale": "BILL_DEC25 p.3: 'Tax on Sale @ 27.90 Ps/U' = Rs 5,615.71 = 20,128 kWh x 0.279; CC354: 27.90 ps outside city areas (28.94 in city areas)",
-    "duty": "BILL_DEC25 p.3: electricity duty 7.50% on Rs 3,24,821.63 = demand + wheeling + energy + ToD + FAC",
-    "tod": "MERC_F Table 8 p.76-77 (zone A 0%, the -10% night rebate removed, para 18.13; zone C -15% Apr-Sep, -25% Oct-Mar; zone D +25% for HT industrial per note #, MERC_M Table 403 p.565). BILL_DEC25 p.2 confirms Oct-Mar: zone C 7,825 U, Rs -16,980.25; zone D 6,788 U, Rs 14,729.96; zones A and B Rs 0",
-    "billing_demand": "MERC_M Annexure I p.787-788: higher of (a) MD recorded 06:00-22:00, (b) 75% of the highest billing demand in the preceding eleven months, (c) 75% of CD (FY2025-26 to FY2029-30); MERC_M para 7.28.11 p.611 widens (a) to 06:00-24:00 once ToD meters are reprogrammed. BILL_DEC25 p.2 applies it as: max(recorded MD except A zone 123, 75% of highest demand of preceding 11 months 89, 75% of CD 210) = 210. The bill's 89 cannot be 75% of a billing demand (every month is at least 210 under the CD floor), so the ratchet is modelled on recorded MD as billed. ASSUMPTION: that MD excludes zone A, like row (a) it sits under on the bill; in a steady year the ratchet then never binds"
+    "duty": "BILL_DEC25 p.3: electricity duty 7.50% on Rs 3,24,821.63 = demand + wheeling + energy + ToD + FAC; CC329: 7.5% of consumption charges for Part F industrial",
+    "tod": "MERC_F Table 8 p.76-77 and paras 18.12-18.15: zone A 0% (the -10% night rebate removed, para 18.13 p.76); zone C -15% Apr-Sep, -25% Oct-Mar for FY2025-26 and FY2026-27, -20%/-30% from FY2027-28 (Table 8 note p.77). Zone D: Table 8 prints '+20%#' without the # note; the note '[For HT & LT Industrial & Commercial Categories = +25%]' is in MERC_M Table 403 p.565, kept in force by MERC_F para 25 p.87. BILL_DEC25 p.2 confirms Oct-Mar in practice: zone C 7,825 U, Rs -16,980.25 (-25%); zone D 6,788 U, Rs 14,729.96 (+25%); zones A and B Rs 0",
+    "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice",
+    "options": "CC354 (GoM notification 19 Dec 2025, w.e.f. 1 Dec 2025): tax on sale for industry 27.90 ps/unit in 'any other area', 28.94 ps in MSEDCL city areas (was 18.00 and 19.04). Default non_city: a Kolhapur MIDC or rural unit; BILL_DEC25 p.3 (rural) bills 27.90 on kWh",
+    "lf_incentive": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII only; needs no arrears, payment within 7 days, and no CD overrun that month. LF = monthly consumption / (CD kVA x unity PF x (hours in month - interruption hours)). ASSUMPTION: base is the energy charge line without ToD, and the incentive is credited after duty (the bill lists it with rebates)"
+   },
+   "options": {
+    "area": {
+     "default": "non_city",
+     "choices": {
+      "non_city": {
+       "tax_on_sale": 0.279
+      },
+      "city": {
+       "tax_on_sale": 0.2894
+      }
+     }
+    }
+   },
+   "lf_incentive": {
+    "from_pct": 75,
+    "step_pct": 85,
+    "rate_below_step": 0.75,
+    "rate_above_step": 1.0,
+    "cap_pct": 15,
+    "base": [
+     "energy"
+    ]
+   },
+   "options_applied": {
+    "area": "non_city"
    }
   },
   "msedcl/ht-ia/2026-04-01": {
@@ -6848,21 +8508,25 @@
     ],
     "ratchet_pct": 75,
     "ratchet_months": 11,
-    "ratchet_basis": "counted_md",
+    "ratchet_basis": "billing_demand",
+    "ratchet_cap_cd": true,
     "cd_floor_pct": 75
    },
    "not_modelled": [
     "prompt payment discount (1% if paid within 7 days)",
-    "load factor incentive (LF above 75%)",
     "bulk and incremental consumption rebates",
-    "PF incentive or penalty: kVAh billing already prices PF",
-    "charges for demand above contract demand"
+    "PF incentive or penalty: none for HT since kVAh billing from 1 Apr 2020 (MERC_M para 7.16.7-7.16.11 p.585-586)",
+    "charges for demand above contract demand",
+    "single-shift HT industry demand charge at 60% (MERC_M p.784)",
+    "bulk consumption rebate 7 to 11 ps/unit above 0.1 MU/month (MERC_M p.783)"
    ],
    "sources": {
     "BILL_DEC25": "MSEDCL sample HT-IA bill, tariff 155, Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)",
     "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
     "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
-    "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)"
+    "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
+    "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
+    "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)"
    },
    "provenance": {
     "effective_from": "MERC_F p.99-100: FY2026-27 rates from 1 Apr 2026",
@@ -6872,9 +8536,37 @@
     "wheeling": "MERC_F p.100: HT wheeling 0.81 Rs/kVAh, billed separately (9.25 total variable)",
     "fac": "ASSUMPTION: BILL_DEC25 p.3 value (10 ps/kVAh) held; FAC is reset monthly",
     "tax_on_sale": "CC354: 27.90 ps/kWh outside city areas (28.94 in city areas), w.e.f. 1 Dec 2025",
-    "duty": "ASSUMPTION: BILL_DEC25 p.3 rate and base (7.5% of demand + wheeling + energy + ToD + FAC) unchanged; duty is set under the state duty act, not the tariff order",
-    "tod": "MERC_F Table 8 p.76-77: same zones and values for FY2025-26 and FY2026-27 (zone C moves to -20%/-30% from FY2027-28)",
-    "billing_demand": "MERC_M Annexure I p.787-788: higher of (a) MD recorded 06:00-22:00, (b) 75% of the highest billing demand in the preceding eleven months, (c) 75% of CD (FY2025-26 to FY2029-30); MERC_M para 7.28.11 p.611 widens (a) to 06:00-24:00 once ToD meters are reprogrammed. BILL_DEC25 p.2 applies it as: max(recorded MD except A zone 123, 75% of highest demand of preceding 11 months 89, 75% of CD 210) = 210. The bill's 89 cannot be 75% of a billing demand (every month is at least 210 under the CD floor), so the ratchet is modelled on recorded MD as billed. ASSUMPTION: that MD excludes zone A, like row (a) it sits under on the bill; in a steady year the ratchet then never binds"
+    "duty": "ASSUMPTION: BILL_DEC25 p.3 rate and base (7.5% of demand + wheeling + energy + ToD + FAC) unchanged; duty is set under the state duty act, not the tariff order; CC329: 7.5% of consumption charges for Part F industrial",
+    "tod": "MERC_F Table 8 p.76-77 and paras 18.12-18.15: zone A 0% (the -10% night rebate removed, para 18.13 p.76); zone C -15% Apr-Sep, -25% Oct-Mar for FY2025-26 and FY2026-27, -20%/-30% from FY2027-28 (Table 8 note p.77). Zone D: Table 8 prints '+20%#' without the # note; the note '[For HT & LT Industrial & Commercial Categories = +25%]' is in MERC_M Table 403 p.565, kept in force by MERC_F para 25 p.87. BILL_DEC25 p.2 confirms Oct-Mar in practice: zone C 7,825 U, Rs -16,980.25 (-25%); zone D 6,788 U, Rs 14,729.96 (+25%); zones A and B Rs 0",
+    "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice",
+    "options": "CC354 (GoM notification 19 Dec 2025, w.e.f. 1 Dec 2025): tax on sale for industry 27.90 ps/unit in 'any other area', 28.94 ps in MSEDCL city areas (was 18.00 and 19.04). Default non_city: a Kolhapur MIDC or rural unit; BILL_DEC25 p.3 (rural) bills 27.90 on kWh",
+    "lf_incentive": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII only; needs no arrears, payment within 7 days, and no CD overrun that month. LF = monthly consumption / (CD kVA x unity PF x (hours in month - interruption hours)). ASSUMPTION: base is the energy charge line without ToD, and the incentive is credited after duty (the bill lists it with rebates)"
+   },
+   "options": {
+    "area": {
+     "default": "non_city",
+     "choices": {
+      "non_city": {
+       "tax_on_sale": 0.279
+      },
+      "city": {
+       "tax_on_sale": 0.2894
+      }
+     }
+    }
+   },
+   "lf_incentive": {
+    "from_pct": 75,
+    "step_pct": 85,
+    "rate_below_step": 0.75,
+    "rate_above_step": 1.0,
+    "cap_pct": 15,
+    "base": [
+     "energy"
+    ]
+   },
+   "options_applied": {
+    "area": "non_city"
    }
   },
   "tnerc/ht-ia/2025-07-01": {
@@ -6974,15 +8666,17 @@
     "billing_unit": "TNERC_TO6 p.24: energy charge per kWh; PF penalty below 0.90 (p.22 para 3.1.1.6)",
     "tod": "TNERC_TO6 p.23 para 3.1.1.9-10: +25% 06-10 and 18-22; -5% 22-05; no seasons",
     "billing_demand": "TNERC_TO6 p.22-23 para 3.1.1.7-8: higher of recorded kVA MD and 90% of contracted demand; no ratchet, no hours excluded",
-    "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)"
-   }
+    "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)",
+    "effective_from": "TNERC_TO6: revision effective 1 Jul 2025. Verified only to this revision: a CPI-linked revision from 1 Jul 2026 is provided for (p.23-24, capped at 6%) but no 2026 order was found (TNERC order list to 21 Oct 2026; TNPDCL tariff page of 6 Nov 2026 still links T.O. 6/2025)"
+   },
+   "options_applied": {}
   },
   "uppcl/hv-2/2026-07-02": {
    "id": "uppcl/hv-2/2026-07-02",
    "name": "UPPCL HV-2 industry, urban, 11 kV, FY2026-27 (Agra)",
    "discom": "UPPCL (DVVNL)",
    "state": "Uttar Pradesh",
-   "category": "HV-2 Large and Heavy Power, urban schedule, supply up to 11 kV",
+   "category": "HV-2 Large and Heavy Power (names arc and induction furnaces), urban schedule, supply up to 11 kV",
    "effective_from": "2026-07-02",
    "billing_unit": "kVAh",
    "energy_charge": 7.1,
@@ -7102,8 +8796,10 @@
     "billing_unit": "UPERC_26 p.445 (Rs/kVAh); p.412 para 8(i): no PF surcharge on kVAh billing",
     "tod": "UPERC_26 p.446: Apr-Sep 05-10 -15%, 10-19 0%, 19-03 +15%, 03-05 0%; Oct-Mar 05-17 0%, 17-23 +15%, 23-05 -15% (unchanged since the 10 Oct 2024 order, p.43-44 para 3.2.25)",
     "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
-    "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)"
-   }
+    "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)",
+    "category": "UPERC_26 p.445: HV-2 covers arc and induction furnaces, with a minimum load of 400 kVA per tonne of furnace capacity (the archetype's 2 x 1 t needs 800 kVA; its CD is 1,500 kVA). No solar rebate: UPERC declined to align off-peak with solar hours (p.40-43, paras 3.2.16, 3.2.25)"
+   },
+   "options_applied": {}
   }
  },
  "benchmark": {
@@ -7121,5 +8817,5 @@
   },
   "src": "SAMEEEKSHA Kolhapur cluster profile p.19; UNIDO Coimbatore compendium"
  },
- "generated_s": 83.1
+ "generated_s": 202.3
 }

@@ -1,0 +1,132 @@
+{
+ "id": "kerc/ht-2a/2026-04-01",
+ "name": "HESCOM HT-2(a) industry, FY2026-27 (Belagavi)",
+ "discom": "HESCOM (KERC uniform tariff for all ESCOMs)",
+ "state": "Karnataka",
+ "category": "HT-2(a) Industries including MSME",
+ "effective_from": "2026-04-01",
+ "billing_unit": "kWh",
+ "energy_charge": 6.6,
+ "demand_charge": 350,
+ "per_unit_lines": [],
+ "duty": {
+  "pct": 0,
+  "base": []
+ },
+ "tod": {
+  "kind": "rs",
+  "seasons": [
+   {
+    "name": "Dec-Jun",
+    "months": [
+     12,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ],
+    "bands": [
+     {
+      "zone": "night",
+      "start_h": 0,
+      "end_h": 6,
+      "value": -1.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 1.0
+     },
+     {
+      "zone": "normal",
+      "start_h": 9,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 1.0
+     },
+     {
+      "zone": "night",
+      "start_h": 22,
+      "end_h": 24,
+      "value": -1.0
+     }
+    ]
+   },
+   {
+    "name": "Jul-Nov",
+    "months": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ],
+    "bands": [
+     {
+      "zone": "night",
+      "start_h": 0,
+      "end_h": 6,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 6,
+      "end_h": 9,
+      "value": 0.0
+     },
+     {
+      "zone": "normal",
+      "start_h": 9,
+      "end_h": 18,
+      "value": 0.0
+     },
+     {
+      "zone": "peak",
+      "start_h": 18,
+      "end_h": 22,
+      "value": 0.0
+     },
+     {
+      "zone": "night",
+      "start_h": 22,
+      "end_h": 24,
+      "value": 0.0
+     }
+    ]
+   }
+  ]
+ },
+ "billing_demand": {
+  "md_excluded_zones": [],
+  "ratchet_pct": 0,
+  "ratchet_months": 0,
+  "cd_floor_pct": 90
+ },
+ "not_modelled": [
+  "electricity tax: the schedule says tariffs are subject to tax decided by the State Government (KERC_A2 general condition 5); no rate found in a primary source",
+  "PF surcharge 3 ps/unit per 0.01 below 0.90 (KERC_A2 HT condition 2); none at the archetype's 0.95",
+  "demand above CD at twice the normal rate (KERC_A2 HT condition 1B)",
+  "Discounted Energy Rate Scheme (ToD does not apply to energy billed under it)",
+  "a true-up or pension surcharge on FY2026-27 bills reported in May 2026 news (secondary, amount not found)"
+ ],
+ "sources": {
+  "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable"
+ },
+ "provenance": {
+  "effective_from": "KERC_A2 HT-2(a) schedule, FY2026-27 column (3-year order; FY2026-27 from 1 Apr 2026)",
+  "energy_charge": "KERC_A2 PDF p.29, HT-2(a) industries: 660 paise/kWh FY2026-27 (660 FY26, 650 FY28)",
+  "demand_charge": "KERC_A2 PDF p.29: Rs 350/kVA/month of billing demand FY2026-27 (345 FY26, 355 FY28)",
+  "billing_unit": "KERC_A2 PDF p.29: energy per kWh, demand per kVA; PF from kWh/kVAh (HT condition 2)",
+  "tod": "KERC_A2 PDF p.31, ToD for HT-2(a), (b), c(i), c(ii): Dec-Jun +100 ps 06-09 and 18-22, -100 ps 22-06, 0 09-18; Jul-Nov (monsoon) 0 throughout. Compulsory at CD 500 kVA and above (PDF p.6, condition 26). No solar-hour rebate",
+  "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded",
+  "scope": "HESCOM was out of scope in the spec; added because Belagavi is an ADEETIE foundry cluster (to be confirmed by Nihal). The HRECS copy is the KERC annexure; a HESCOM-specific copy was not checked"
+ }
+}

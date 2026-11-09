@@ -22,6 +22,7 @@ TARIFF_IDS = {
     "tnerc": "tnerc/ht-ia/2025-07-01",       # Coimbatore
     "gerc": "gerc/htp-i/2026-04-01",         # Rajkot
     "uppcl": "uppcl/hv-2/2026-07-02",        # Agra
+    "kerc": "kerc/ht-2a/2026-04-01",         # Belagavi (HESCOM)
 }
 TARIFFS = {k: load(v) for k, v in TARIFF_IDS.items()}
 

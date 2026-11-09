@@ -77,7 +77,7 @@ Prove it on the synthetic fleet: generate bills from known settings, recover the
 
 `tariffs/<discom>/<category>/<effective_date>.json`: energy charge, unit (kVAh or kWh), wheeling, demand charge, ToD bands per season, billing-demand rule (floor %, ratchet months, zones excluded), FAC, duty, tax, and the source document with page.
 
-Prototype scope: MSEDCL HT-I, TNERC HT-I, GERC HT (Rajkot cluster), UPPCL HT (the deck's tech stack and roadmap name UPPCL and GERC). HESCOM is out of scope.
+Prototype scope: MSEDCL HT-I, TNERC HT-I, GERC HT (Rajkot cluster), UPPCL HT (the deck's tech stack and roadmap name UPPCL and GERC), and KERC HT-2(a) for HESCOM (Belagavi is an ADEETIE foundry cluster; added 2026-11-09, pending Nihal's confirmation).
 
 Library (`sim/src/galai/tariffs/`), each value with its source document and page in `provenance`:
 
@@ -89,8 +89,9 @@ Library (`sim/src/galai/tariffs/`), each value with its source document and page
 | `tnerc/ht-ia/2025-07-01` | Coimbatore | 7.50 Rs/kWh | Rs 608 | 06-10 and 18-22 +25%, 22-05 -5% | max(MD, 90% CD) |
 | `gerc/htp-i/2026-04-01` | Rajkot (PGVCL) | 4.20 Rs/kWh (500-2,500 kVA) | telescopic 150 / 260 / 475 | 07-11 and 18-22 +0.85 Rs, 11-17 -0.60 Rs | max(MD, 85% CD, 100 kVA) |
 | `uppcl/hv-2/2026-07-02` | Agra | 7.10 Rs/kVAh | Rs 300 | Apr-Sep 05-10 -15%, 19-03 +15%; Oct-Mar 23-05 -15%, 17-23 +15% | max(MD, 75% CD) |
+| `kerc/ht-2a/2026-04-01` | Belagavi (HESCOM) | 6.60 Rs/kWh | Rs 350 | Dec-Jun only: 06-09 and 18-22 +1.00 Rs, 22-06 -1.00 Rs | max(MD, 90% CD) |
 
-MSEDCL FAC (10 ps/kVAh), tax on sale (27.9 ps/kWh) and duty (7.5% of demand + energy + ToD + wheeling + FAC) are modelled as on the bill. Duty or electricity tax for TN (5%), Gujarat (15%) and UP (7.5%) is ASSUMPTION (rate not found in a primary source). FPPAS for GERC and UPPCL changes monthly and is listed under `not_modelled`.
+MSEDCL FAC (10 ps/kVAh), tax on sale (27.9 ps/kWh) and duty (7.5% of demand + energy + ToD + wheeling + FAC) are modelled as on the bill. Duty or electricity tax for TN (5%), Gujarat (15%) and UP (7.5%) is ASSUMPTION (rate not found in a primary source); Karnataka's is not modelled (no rate found). FPPAS for GERC and UPPCL changes monthly and is listed under `not_modelled`.
 
 ### MSEDCL facts verified from a public bill
 Source: mahadiscom.in sample HT-IA bill, Dec 2025 (`wp-content/uploads/2026/01/510_202512_normal.pdf`). Every line reconciles to the paisa (`sim/tests/test_tariff.py`).
