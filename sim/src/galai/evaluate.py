@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from . import params
 from .shop import Shop, base_kw_in, window_slots
-from .tariff import SLOT_H, SLOTS, annual_billing_demand, demand_rs, kwh_price
+from .tariff import SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac, load_factor_pct
 
 
 # ---------------------------------------------------------------- grid carbon
@@ -118,12 +118,19 @@ def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
     demand_rs_month = sum(demand_rs(tariff, kva) for kva in monthly_kva) / 12 * duty
     energy_lakh = sc.cost * shop.operating_days / 1e5
     demand_lakh = demand_rs_month * 12 / 1e5
+    # Load-factor incentive on energy charges (MSEDCL), assuming prompt payment;
+    # it pays only above 75% LF, far above a two-shift foundry's.
+    units_month = sc.kwh * (1 / shop.pf if bills_kvah(tariff) else 1) * shop.operating_days / 12
+    lf = load_factor_pct(units_month, shop.contract_demand_kva, 8760 / 12)
+    lf_lakh = lf_incentive_frac(tariff, lf) * units_month * tariff["energy_charge"] * 12 / 1e5
     return {
+        "load_factor_pct": lf,
+        "lf_incentive_lakh": lf_lakh,
         "billing_demand_kva": sum(monthly_kva) / 12,
         "demand_rs_month": demand_rs_month,
         "annual_energy_cost_lakh": energy_lakh,
         "annual_demand_cost_lakh": demand_lakh,
-        "annual_cost_lakh": energy_lakh + demand_lakh,
+        "annual_cost_lakh": energy_lakh + demand_lakh - lf_lakh,
         "annual_mwh": sc.kwh * shop.operating_days / 1e3,
         "annual_tco2": sc.co2 * shop.operating_days / 1e3,
         "annual_tco2_flat": sc.co2_flat * shop.operating_days / 1e3,

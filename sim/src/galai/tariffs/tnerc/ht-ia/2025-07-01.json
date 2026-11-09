@@ -95,6 +95,7 @@
   "billing_unit": "TNERC_TO6 p.24: energy charge per kWh; PF penalty below 0.90 (p.22 para 3.1.1.6)",
   "tod": "TNERC_TO6 p.23 para 3.1.1.9-10: +25% 06-10 and 18-22; -5% 22-05; no seasons",
   "billing_demand": "TNERC_TO6 p.22-23 para 3.1.1.7-8: higher of recorded kVA MD and 90% of contracted demand; no ratchet, no hours excluded",
-  "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)"
+  "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)",
+  "effective_from": "TNERC_TO6: revision effective 1 Jul 2025. Verified only to this revision: a CPI-linked revision from 1 Jul 2026 is provided for (p.23-24, capped at 6%) but no 2026 order was found (TNERC order list to 21 Oct 2026; TNPDCL tariff page of 6 Nov 2026 still links T.O. 6/2025)"
  }
 }

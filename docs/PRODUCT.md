@@ -104,10 +104,14 @@ Source: mahadiscom.in sample HT-IA bill, Dec 2025 (`wp-content/uploads/2026/01/5
 | Zone B 06-09 | 0% | 0% | 0% |
 | Zone C 09-17 (Oct-Mar) | -25% | -25% | -25% |
 | Zone D 17-24 | +25% | +25% | +25% |
-| Billing demand | max(MD excluding zone A, 75% of highest MD in previous 11 months, 75% of CD) | max(peak, 75% CD) | same as bill |
+| Billing demand | max(MD excluding zone A, 75% of highest MD in previous 11 months, 75% of CD) | max(peak, 75% CD) | order: ratchet on billing demand, capped at CD |
 | FAC, duty, tax on sale | 10 ps/kVAh, 7.5%, 27.9 ps/kWh | not modelled | same (FAC held) |
 
-The archetype runs on the FY2026-27 tariff, the one in force during the prototype round. The bill's 89 kVA ratchet value is 75% of a recorded MD, not of a billing demand (at least 210 under the CD floor), so the ratchet runs on recorded MD excluding zone A.
+The archetype runs on the FY2026-27 tariff, the one in force during the prototype round.
+
+Billing-demand ratchet: the order (MYT Annexure I p.787-788) says 75% of the highest *billing* demand of the last 11 months, capped at CD; the Dec 2025 bill applies 75% of the highest *recorded* MD (its 89 kVA cannot be 75% of a billing demand floored at 210). The library defaults to the order (`ratchet_basis: billing_demand`); `counted_md` reproduces the bill. In a steady year neither binds for the archetype, so no result depends on the choice.
+
+Also modelled for MSEDCL: tax on sale by area (`area=non_city` 27.90 ps default, `city` 28.94 ps; CC354) and the load-factor incentive (0.75% of energy charges per LF point 75 to 85%, 1% above 85%, cap 15%; MYT p.784-785). There is no PF incentive or penalty for HT under kVAh billing. The archetype's LF is about 26%, so the incentive is zero.
 
 Every headline number (cost per tonne, saving, payback) must be regenerated after this change, and the deck, README and form text updated from the new `results.json`.
 

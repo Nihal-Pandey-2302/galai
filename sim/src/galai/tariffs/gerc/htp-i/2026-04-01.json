@@ -112,6 +112,7 @@
   "billing_unit": "GERC_TS26 p.1 note 8: energy billed on kWh",
   "tod": "GERC_TS26 p.15 para 11.3: peak 07-11 and 18-22, +0.85 Rs/kWh above 500 kVA billing demand; p.17 para 11.10: solar hours 11-17 -0.60 Rs/kWh (11-15 in FY2025-26); no night concession, no seasons",
   "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
-  "duty": "ASSUMPTION: Gujarat electricity duty 15% of consumption charges for HT industry (Gujarat Electricity Duty Act 1958 Schedule I, not verified); GERC_TS26 p.1 note 2 says duty is extra"
+  "duty": "ASSUMPTION: Gujarat electricity duty 15% of consumption charges for HT industry (Gujarat Electricity Duty Act 1958 Schedule I, not verified); GERC_TS26 p.1 note 2 says duty is extra",
+  "sources_status": "PRIMARY: GERC_TS26 was read in full (gercin.org serves an incomplete TLS chain; the file was fetched with the missing Sectigo intermediate added to the CA bundle, verification kept on). An independent pass that could not reach gercin.org found the same values in secondary sources (GERC press note snippets): peak 07-11 and 18-22 +85 ps above 500 kVA (+45 ps up to 500 kVA), solar 11-17 -60 ps, kWh billing"
  }
 }

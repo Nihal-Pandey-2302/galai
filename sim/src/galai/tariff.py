@@ -38,12 +38,32 @@ def _load(tariff_id: str) -> str:
     return (TARIFF_DIR / f"{tariff_id}.json").read_text()
 
 
-def load(tariff_id: str) -> dict:
-    """A fresh copy, so callers may override fields for a sweep."""
+def load(tariff_id: str, **options: str) -> dict:
+    """A fresh copy, so callers may override fields for a sweep.
+
+    options pick a choice for each of the file's `options` (for MSEDCL,
+    area="city" or "non_city" sets the tax-on-sale rate); unset ones take
+    the file's default.
+    """
     t = json.loads(_load(tariff_id))
     if t["id"] != tariff_id:
         raise ValueError(f"{tariff_id}: file id is {t['id']}")
     validate(t)
+    return apply_options(t, **options)
+
+
+def apply_options(t: dict, **options: str) -> dict:
+    """Set per-unit line rates from the chosen option values."""
+    avail = t.get("options", {})
+    unknown = set(options) - set(avail)
+    if unknown:
+        raise ValueError(f"{t['id']}: no option {sorted(unknown)}")
+    t["options_applied"] = {}
+    for name, opt in avail.items():
+        choice = options.get(name, opt["default"])
+        for line, rs in opt["choices"][choice].items():
+            next(ln for ln in t["per_unit_lines"] if ln["line"] == line)["rs"] = rs
+        t["options_applied"][name] = choice
     return t
 
 
@@ -127,11 +147,31 @@ def _line_rs(t: dict, line: str, per: str) -> float:
     return sum(ln["rs"] for ln in t["per_unit_lines"] if ln["line"] == line and ln["per"] == per)
 
 
+def load_factor_pct(units: float, contract_demand_kva: float, hours: float) -> float:
+    """MSEDCL definition: consumption / (CD x unity PF x supply hours in the month)."""
+    return 100 * units / (contract_demand_kva * hours)
+
+
+def lf_incentive_frac(t: dict, lf_pct: float) -> float:
+    """Load-factor incentive as a fraction of energy charges (0 if the tariff has none)."""
+    r = t.get("lf_incentive")
+    if not r:
+        return 0.0
+    lo, mid = r["from_pct"], r["step_pct"]
+    pts1 = max(0.0, min(lf_pct, mid) - lo)
+    pts2 = max(0.0, lf_pct - mid)
+    return min(r["cap_pct"], pts1 * r["rate_below_step"] + pts2 * r["rate_above_step"]) / 100
+
+
 def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
-         billing_demand_kva: float, energy_charge: float | None = None) -> dict[str, float]:
+         billing_demand_kva: float, energy_charge: float | None = None,
+         contract_demand_kva: float | None = None, hours: float | None = None,
+         prompt_payment: bool = True, cd_exceeded: bool = False) -> dict[str, float]:
     """A month's bill as the DISCOM prints it: one Rs amount per line, then duty and total.
 
     zone_units are billed units (kVAh or kWh per `billing_unit`) per ToD zone.
+    The load-factor incentive is computed only when contract demand and supply
+    hours are given; it needs prompt payment and no contract-demand overrun.
     """
     ec = t["energy_charge"] if energy_charge is None else energy_charge
     bands = {b["zone"]: b for b in season(t, month)["bands"]}
@@ -144,6 +184,11 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
     for line in ("wheeling", "fac", "tax_on_sale"):
         out[line] = units * _line_rs(t, line, "billed") + kwh * _line_rs(t, line, "kwh")
     out["duty"] = t["duty"]["pct"] / 100 * sum(out[k] for k in t["duty"]["base"])
+    out["lf_incentive"] = 0.0
+    if contract_demand_kva and hours and prompt_payment and not cd_exceeded:
+        lf = load_factor_pct(units, contract_demand_kva, hours)
+        out["lf_incentive"] = -lf_incentive_frac(t, lf) * sum(out[k] for k in t["lf_incentive"]["base"]) \
+            if t.get("lf_incentive") else 0.0
     out["total"] = sum(out.values())
     return out
 
@@ -204,7 +249,11 @@ def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kv
 
     Billing demand = max(recorded MD outside the excluded zones,
                          ratchet % of the highest basis value in the previous
-                         `ratchet_months` months, floor % of contract demand).
+                         `ratchet_months` months (capped at CD if `ratchet_cap_cd`),
+                         floor % of contract demand, `min_kva`).
+    `ratchet_basis` picks what the ratchet looks back at: "billing_demand"
+    (MSEDCL order text), "counted_md" (MD outside excluded zones, as the
+    Dec 2025 bill applies it) or "recorded_md" (all zones).
     history holds the earlier months' basis values, oldest first.
     """
     rule = t["billing_demand"]
@@ -213,6 +262,8 @@ def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kv
     md_counted = max((v for z, v in md_kva_by_zone.items() if z not in excluded), default=0.0)
     n = rule.get("ratchet_months", 0)
     ratchet = rule.get("ratchet_pct", 0) / 100 * max(history[-n:], default=0.0) if n else 0.0
+    if rule.get("ratchet_cap_cd"):
+        ratchet = min(ratchet, contract_demand_kva)
     bd = max(md_counted, ratchet, rule["cd_floor_pct"] / 100 * contract_demand_kva, rule.get("min_kva", 0.0))
     basis = {"billing_demand": bd, "recorded_md": md_all, "counted_md": md_counted}[rule.get("ratchet_basis", "billing_demand")]
     return bd, basis

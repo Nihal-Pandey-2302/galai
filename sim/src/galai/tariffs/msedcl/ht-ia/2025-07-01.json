@@ -120,21 +120,25 @@
   ],
   "ratchet_pct": 75,
   "ratchet_months": 11,
-  "ratchet_basis": "counted_md",
+  "ratchet_basis": "billing_demand",
+  "ratchet_cap_cd": true,
   "cd_floor_pct": 75
  },
  "not_modelled": [
   "prompt payment discount (1% if paid within 7 days)",
-  "load factor incentive (LF above 75%)",
   "bulk and incremental consumption rebates",
-  "PF incentive or penalty: kVAh billing already prices PF",
-  "charges for demand above contract demand"
+  "PF incentive or penalty: none for HT since kVAh billing from 1 Apr 2020 (MERC_M para 7.16.7-7.16.11 p.585-586)",
+  "charges for demand above contract demand",
+  "single-shift HT industry demand charge at 60% (MERC_M p.784)",
+  "bulk consumption rebate 7 to 11 ps/unit above 0.1 MU/month (MERC_M p.783)"
  ],
  "sources": {
   "BILL_DEC25": "MSEDCL sample HT-IA bill, tariff 155, Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)",
   "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
   "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
-  "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)"
+  "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
+  "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
+  "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)"
  },
  "provenance": {
   "effective_from": "MERC_F p.98-99: FY2025-26 rates apply from 1 Jul 2025",
@@ -144,8 +148,33 @@
   "wheeling": "BILL_DEC25 p.3: 'Wheeling Charge @ 0.74 Rs/U' = Rs 15,629.54 = 21,121 kVAh x 0.74; MERC_F p.99 (HT, billed separately)",
   "fac": "BILL_DEC25 p.3: 'FAC @ 10.00 Ps./U' = Rs 2,112.10 on kVAh. FAC is reset monthly; ASSUMPTION: Dec 2025 value held for the year",
   "tax_on_sale": "BILL_DEC25 p.3: 'Tax on Sale @ 27.90 Ps/U' = Rs 5,615.71 = 20,128 kWh x 0.279; CC354: 27.90 ps outside city areas (28.94 in city areas)",
-  "duty": "BILL_DEC25 p.3: electricity duty 7.50% on Rs 3,24,821.63 = demand + wheeling + energy + ToD + FAC",
-  "tod": "MERC_F Table 8 p.76-77 (zone A 0%, the -10% night rebate removed, para 18.13; zone C -15% Apr-Sep, -25% Oct-Mar; zone D +25% for HT industrial per note #, MERC_M Table 403 p.565). BILL_DEC25 p.2 confirms Oct-Mar: zone C 7,825 U, Rs -16,980.25; zone D 6,788 U, Rs 14,729.96; zones A and B Rs 0",
-  "billing_demand": "MERC_M Annexure I p.787-788: higher of (a) MD recorded 06:00-22:00, (b) 75% of the highest billing demand in the preceding eleven months, (c) 75% of CD (FY2025-26 to FY2029-30); MERC_M para 7.28.11 p.611 widens (a) to 06:00-24:00 once ToD meters are reprogrammed. BILL_DEC25 p.2 applies it as: max(recorded MD except A zone 123, 75% of highest demand of preceding 11 months 89, 75% of CD 210) = 210. The bill's 89 cannot be 75% of a billing demand (every month is at least 210 under the CD floor), so the ratchet is modelled on recorded MD as billed. ASSUMPTION: that MD excludes zone A, like row (a) it sits under on the bill; in a steady year the ratchet then never binds"
+  "duty": "BILL_DEC25 p.3: electricity duty 7.50% on Rs 3,24,821.63 = demand + wheeling + energy + ToD + FAC; CC329: 7.5% of consumption charges for Part F industrial",
+  "tod": "MERC_F Table 8 p.76-77 and paras 18.12-18.15: zone A 0% (the -10% night rebate removed, para 18.13 p.76); zone C -15% Apr-Sep, -25% Oct-Mar for FY2025-26 and FY2026-27, -20%/-30% from FY2027-28 (Table 8 note p.77). Zone D: Table 8 prints '+20%#' without the # note; the note '[For HT & LT Industrial & Commercial Categories = +25%]' is in MERC_M Table 403 p.565, kept in force by MERC_F para 25 p.87. BILL_DEC25 p.2 confirms Oct-Mar in practice: zone C 7,825 U, Rs -16,980.25 (-25%); zone D 6,788 U, Rs 14,729.96 (+25%); zones A and B Rs 0",
+  "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice",
+  "options": "CC354 (GoM notification 19 Dec 2025, w.e.f. 1 Dec 2025): tax on sale for industry 27.90 ps/unit in 'any other area', 28.94 ps in MSEDCL city areas (was 18.00 and 19.04). Default non_city: a Kolhapur MIDC or rural unit; BILL_DEC25 p.3 (rural) bills 27.90 on kWh",
+  "lf_incentive": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII only; needs no arrears, payment within 7 days, and no CD overrun that month. LF = monthly consumption / (CD kVA x unity PF x (hours in month - interruption hours)). ASSUMPTION: base is the energy charge line without ToD, and the incentive is credited after duty (the bill lists it with rebates)"
+ },
+ "options": {
+  "area": {
+   "default": "non_city",
+   "choices": {
+    "non_city": {
+     "tax_on_sale": 0.279
+    },
+    "city": {
+     "tax_on_sale": 0.2894
+    }
+   }
+  }
+ },
+ "lf_incentive": {
+  "from_pct": 75,
+  "step_pct": 85,
+  "rate_below_step": 0.75,
+  "rate_above_step": 1.0,
+  "cap_pct": 15,
+  "base": [
+   "energy"
+  ]
  }
 }

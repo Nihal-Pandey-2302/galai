@@ -1,6 +1,6 @@
 {
  "id": "msedcl/ht-ia/2024-04-01",
- "name": "MSEDCL HT-I(A) industry, FY2024-25 (pre-April-2025 ToD)",
+ "name": "MSEDCL HT-I(A) industry, FY2024-25 (pre-April-2025 ToD, in force to 30 Jun 2025)",
  "discom": "MSEDCL",
  "state": "Maharashtra",
  "category": "HT-I(A) Industry General, HT supply",
@@ -95,15 +95,17 @@
   "charges for demand above contract demand"
  ],
  "sources": {
-  "MERC_322": "MERC Case 322 of 2019, MSEDCL MYT order FY2020-21 to FY2024-25, 30 Mar 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/03/Order-322-of-2019.pdf)",
-  "MERC_226": "MERC Case 226 of 2022, MSEDCL mid-term review, 31 Mar 2023 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/04/Order-226-of2022-1.pdf)"
+  "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
+  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
+  "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)"
  },
  "provenance": {
-  "energy_charge": "MERC_226 p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh. Note: MERC_F p.99 lists 'existing FY2024-25' HT-I(A) as 8.98 (EHV), not traced",
-  "demand_charge": "MERC_226 p.621: 549 Rs/kVA/month",
-  "billing_unit": "MERC_226 p.621 (Rs/kVAh)",
-  "wheeling": "MERC_226 p.621: HT wheeling 0.60 per unit (header reads Rs/kWh; FY2023-24 reads Rs/kVAh)",
-  "tod": "MERC_322 HT-I schedule printed p.685-686, repeated unchanged in MERC_226 p.621: Rs/kVAh adders 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10",
-  "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone"
+  "energy_charge": "MERC_MTR p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh",
+  "demand_charge": "MERC_MTR p.621: 549 Rs/kVA/month",
+  "billing_unit": "MERC_MTR p.621 (Rs/kVAh)",
+  "wheeling": "MERC_MTR p.621: HT wheeling 0.60 per unit",
+  "tod": "MERC_MTR HT-I schedule p.621, 'ToD tariff (in addition to above base tariffs) (Rs/kVAh)': 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10, per kVAh. The same slots are the 'Existing ToD Slabs' in MERC_M Table 402 p.561",
+  "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone",
+  "effective_from": "MERC_MTR p.621 (FY2023-24 and FY2024-25); stayed in force for Apr-Jun 2025 while the MYT order was stayed (MERC_F para 1.2)"
  }
 }

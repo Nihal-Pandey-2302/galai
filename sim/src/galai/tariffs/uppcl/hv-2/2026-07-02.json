@@ -3,7 +3,7 @@
  "name": "UPPCL HV-2 industry, urban, 11 kV, FY2026-27 (Agra)",
  "discom": "UPPCL (DVVNL)",
  "state": "Uttar Pradesh",
- "category": "HV-2 Large and Heavy Power, urban schedule, supply up to 11 kV",
+ "category": "HV-2 Large and Heavy Power (names arc and induction furnaces), urban schedule, supply up to 11 kV",
  "effective_from": "2026-07-02",
  "billing_unit": "kVAh",
  "energy_charge": 7.1,
@@ -123,6 +123,7 @@
   "billing_unit": "UPERC_26 p.445 (Rs/kVAh); p.412 para 8(i): no PF surcharge on kVAh billing",
   "tod": "UPERC_26 p.446: Apr-Sep 05-10 -15%, 10-19 0%, 19-03 +15%, 03-05 0%; Oct-Mar 05-17 0%, 17-23 +15%, 23-05 -15% (unchanged since the 10 Oct 2024 order, p.43-44 para 3.2.25)",
   "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
-  "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)"
+  "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)",
+  "category": "UPERC_26 p.445: HV-2 covers arc and induction furnaces, with a minimum load of 400 kVA per tonne of furnace capacity (the archetype's 2 x 1 t needs 800 kVA; its CD is 1,500 kVA). No solar rebate: UPERC declined to align off-peak with solar hours (p.40-43, paras 3.2.16, 3.2.25)"
  }
 }
