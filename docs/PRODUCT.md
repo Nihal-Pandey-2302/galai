@@ -179,7 +179,9 @@ Sessions 1 and 2 can run in parallel worktrees; so can 7 and 8 once the API from
 
 ## 13. Submission: YouNoodle Phase 2 fields
 
-Team: Nihal Pandey, Anshika Srivastava. Deck (idea round): `Galai (2).pdf`, 12 slides; Phase 2 allows up to 15.
+Team: Nihal Pandey (builds the whole prototype), Anshika Srivastava (final presentation). Deck (idea round): `Galai (2).pdf`, 12 slides; Phase 2 allows up to 15.
+
+If a real foundry ever agrees to share one bill, onboarding must work from that bill alone (PDF upload, section 3.1). Nothing in the plan depends on it.
 
 | Field (* required) | Where it comes from |
 |---|---|
