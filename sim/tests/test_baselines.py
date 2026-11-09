@@ -4,6 +4,8 @@ These are the figures already in the deck (baseline Rs 10,219/t, legacy
 check Rs 9,422 vs Rs 10,516/t). They are scored against the v1 tariff values,
 frozen in tests/fixtures/v1, so any drift is in the code and not the tariff.
 Scheduler scenarios come from the MILP and are checked separately.
+The v1 baselines are the rows 1-2 even spacing (legacy=True), kept as a record;
+see test_planning.py for the rule-compliant baselines used since row 3.
 """
 
 import json
@@ -22,8 +24,8 @@ MSEDCL, MSEDCL_OLD, TNERC = (from_file(V1 / f"{n}.json") for n in ("msedcl", "ms
 REF = json.loads((Path(__file__).parents[2] / "data" / "results_v1_reference.json").read_text())
 SHOP = v1_shop()
 CASES = {
-    "B1": (as_moulds_come(SHOP, WINDOWS["legacy_night"]), WINDOWS["legacy_night"]),
-    "B2": (as_moulds_come(SHOP, WINDOWS["day_07_23"]), WINDOWS["day_07_23"]),
+    "B1": (as_moulds_come(SHOP, WINDOWS["legacy_night"], legacy=True), WINDOWS["legacy_night"]),
+    "B2": (as_moulds_come(SHOP, WINDOWS["day_07_23"], legacy=True), WINDOWS["day_07_23"]),
     "R1": (back_to_back(SHOP, 36), WINDOWS["day_07_23"]),
 }
 

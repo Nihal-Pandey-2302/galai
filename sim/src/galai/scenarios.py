@@ -13,6 +13,7 @@ from .baselines import as_moulds_come, back_to_back, block_slots
 from .evaluate import annualise, score
 from .milp import solve
 from .profile import ShopProfile, archetype
+from .rules import violations
 from .shop import WINDOWS, Shop, from_profile, shifted_window, window_slots, with_overrides
 from .tariff import load, mean_band_value, slot_hour
 
@@ -32,13 +33,16 @@ def naive_start(shop: Shop, tariff: dict, window) -> int:
     """Where the naive rule starts: the opening of the cheapest band that the
     back-to-back block still fits after, inside the shift (09:00 for MSEDCL,
     10:00 for TNERC, after its morning peak). If the block fits nowhere, the
-    shift's start."""
+    shift's start. Either way the first heat's lining re-heat starts inside the
+    shift; the rule ignores only the moulding line."""
     slots = window_slots(window)
     block = block_slots(shop)
-    opens = [j for j in range(len(slots) - block + 1)
-             if j == 0 or mean_band_value(tariff, slot_hour(slots[j])) != mean_band_value(tariff, slot_hour(slots[j - 1]))]
+    f0, g0 = shop.heat_list[0]
+    lead = shop.kinds[f0][g0].cold_extra          # the first heat's lining re-heat stays inside the shift
+    opens = [j for j in range(lead, len(slots) - block + 1)
+             if j == lead or mean_band_value(tariff, slot_hour(slots[j])) != mean_band_value(tariff, slot_hour(slots[j - 1]))]
     if not opens:
-        return slots[0]
+        return slots[lead]
     return slots[min(opens, key=lambda j: (mean_band_value(tariff, slot_hour(slots[j])), j))]
 
 
@@ -57,7 +61,8 @@ class Case:
 CASES = [
     Case("B1", "Legacy night pattern (12-20h & 22-06h), tuned for the pre-2025 tariff", "baseline", "legacy_night", rule="moulds"),
     Case("B2", "Two-shift day (07-23h), melt as moulds come", "baseline", "day_07_23", rule="moulds"),
-    Case("R1", "Naive rule: melt back-to-back when the cheap band opens, no optimiser", "rule", "day_07_23", rule="naive"),
+    Case("R1", "Naive rule: melt back-to-back when the cheap band opens, no optimiser; ignores the moulding line", "rule",
+         "day_07_23", rule="naive"),
     Case("I1", "Scheduler, existing shifts (07-23h)", "scheduler", "day_07_23"),
     Case("I2", "Scheduler + shifts re-timed", "scheduler", "shifted", shift_moved=True),
     Case("I2c", "Scheduler minimising CO2, shifts re-timed", "scheduler", "shifted", objective="co2", shift_moved=True),
@@ -83,8 +88,12 @@ def extra_cost_lakh(shop: Shop, case: Case, offset_h: int = 0) -> float:
 
 def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict | None = None,
                energy_charge: float | None = None, codes=None, shop_overrides: dict | None = None,
-               shift_offsets=SHIFT_OFFSETS_H, catalogue: list[dict] | None = None) -> list[dict]:
-    """Every case for one unit and tariff. Savings are against B2 under the same tariff."""
+               shift_offsets=SHIFT_OFFSETS_H, catalogue: list[dict] | None = None,
+               legacy_baseline: bool = False) -> list[dict]:
+    """Every case for one unit and tariff. Savings are against B2 under the same tariff.
+    Every row lists the shop-floor rules its schedule breaks (rules.violations):
+    none for the baselines and the scheduler, the moulding line for R1.
+    legacy_baseline=True keeps the rows 1-2 even spacing (the v1 fixture)."""
     profile = profile or archetype()
     tariff = tariff or TARIFFS[tariff_key]
     shops = {ecm: with_overrides(from_profile(profile, ecm=ecm, catalogue=catalogue), **(shop_overrides or {}))
@@ -119,7 +128,7 @@ def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict
             win = WINDOWS[case.window]
         proven, gap = True, 0.0
         if case.rule == "moulds":
-            sched = as_moulds_come(shop, win)
+            sched = as_moulds_come(shop, win, legacy=legacy_baseline)
         elif case.rule == "naive":
             sched = back_to_back(shop, naive_start(shop, tariff, win))
         else:
@@ -145,6 +154,7 @@ def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict
             "starts": [[h.furnace, h.start] for h in sched],
             "heats": [list(h) for h in sched],          # furnace, start slot, grade, wait slots
             "proven_optimal": proven, "mip_gap": gap,
+            "breaks_rules": sorted({v.code for v in violations(sched, shop, win)}),
             "load_kw": sc.load_kw,
             **annualise(sc, shop, tariff),
         }

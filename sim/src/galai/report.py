@@ -98,9 +98,13 @@ V1_KEYS = ("cost_t", "kwh_t", "co2_t", "annual_cost_lakh", "net_saving_lakh_vs_B
 
 
 def v1_fixture() -> list[dict]:
-    """The deck's v1 archetype on today's MSEDCL tariff, so every moved number can be traced."""
+    """The deck's v1 archetype on today's MSEDCL tariff, so every moved number can be traced.
+    Kept on the rows 1-2 baseline (even spacing alone), a historical record: its
+    B2 breaks the moulding line at 07:45 (the first heat taps before the line
+    has made a tonne of moulds)."""
     return [{"code": r["code"], **{k: r[k] for k in V1_KEYS}}
-            for r in run_tariff("msedcl", profile=archetype(params.ARCHETYPE_V1), catalogue=params.ECM_V1)]
+            for r in run_tariff("msedcl", profile=archetype(params.ARCHETYPE_V1), catalogue=params.ECM_V1,
+                                legacy_baseline=True)]
 
 
 def tariff_card(t: dict) -> dict:

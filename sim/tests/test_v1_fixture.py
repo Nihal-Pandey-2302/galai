@@ -1,6 +1,11 @@
 """The v1 archetype is a regression fixture: through the generalised model
 (ShopProfile, supplies, grades, holding, cold-start rule) it must reproduce
 the numbers row 1 left in results.json, to the rupee.
+
+It keeps the rows 1-2 baseline (heats evenly spaced, legacy_baseline=True), a
+historical record. That B2 breaks the moulding line at 07:45: its first heat
+taps before the line can have made a tonne of moulds. Since row 3 the
+archetype's baselines obey every rule the scheduler obeys.
 """
 
 import json
@@ -17,7 +22,8 @@ FROZEN = json.loads((Path(__file__).parent / "fixtures" / "v1_archetype_msedcl.j
 
 @pytest.fixture(scope="module")
 def rows():
-    return {r["code"]: r for r in run_tariff("msedcl", profile=archetype(params.ARCHETYPE_V1), catalogue=params.ECM_V1)}
+    return {r["code"]: r for r in run_tariff("msedcl", profile=archetype(params.ARCHETYPE_V1), catalogue=params.ECM_V1,
+                                                legacy_baseline=True)}
 
 
 @pytest.mark.parametrize("code", list(FROZEN))

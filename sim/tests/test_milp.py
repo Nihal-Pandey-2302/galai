@@ -55,7 +55,7 @@ def test_taps_inside_shift(plan):
 
 def test_scheduler_beats_baseline():
     win = WINDOWS["day_07_23"]
-    b2 = score(as_moulds_come(SHOP, win), SHOP, win, TARIFFS["msedcl"])
+    b2 = score(as_moulds_come(SHOP, win, legacy=True), SHOP, win, TARIFFS["msedcl"])   # the v1 record
     i1 = score(solve(SHOP, win, TARIFFS["msedcl"]).schedule, SHOP, win, TARIFFS["msedcl"])
     saving = 100 * (1 - i1.cost / b2.cost)
     assert 5 < saving < 14.5          # between the rigid line and the unconstrained naive rule
