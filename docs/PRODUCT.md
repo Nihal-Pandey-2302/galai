@@ -13,6 +13,15 @@ A planning layer for an induction foundry's electricity bill. Since April 2025 t
 
 No new sensors. A meter import is optional and only sharpens the model.
 
+### 1.1 Positioning (researched 2026-11-09)
+- **Not new as an idea.** Price-aware melt scheduling is published research (Hait and Artigues 2011, induction foundries; Castro, Hadera, Harjunkoski for steel), ABB sells a price-aware MILP scheduler for large plants, and Tata Power has a case study of a Pune unit shifting 9 furnaces to off-peak hours. Schneider's own Challenge 4 brief lists "production scheduling and load-shifting to off-peak tariffs" as an example idea, and other public Challenge 4 entries build ToD melt schedulers.
+- **Our claim:** no tool for Indian SME induction foundries that starts from the electricity bill, respects the moulding line and contract demand, uses the post-April-2025 ToD orders, and checks the saving against later bills.
+- **Our edge is depth of evidence**, shown first in the demo: the bill engine reproduces a real MSEDCL HT bill to the paisa; current tariff orders with page citations; calibration from the bill; savings measured from bills; plans stress-tested against disturbed days.
+- **Lead metric:** Challenge 4 asks for a quantified improvement in specific energy consumption (kWh/t) or emissions intensity with throughput kept. Every scenario reports kWh/t, Rs/t and tCO2/t side by side against a stated baseline.
+
+### 1.2 Evidence rule
+Every number and claim carries a source a reader can check (document and page) or an ASSUMPTION label, and is swept if it matters. Gaps stay visible as "not found"; nothing is filled with a guess. This is how we read the T&C clause on unauthorised AI-generated content.
+
 ## 2. Users and roles
 
 | Role | Logs in | Owns | Sees |
@@ -50,7 +59,7 @@ Outputs: phone view, A4 print, share via a `wa.me` link carrying the plan URL (n
 The owner enters the new bill. Galai reprices the unit's **baseline pattern** (calibrated from pre-Galai bills) at this month's tonnage and tariff, and compares it with the actual bill. This is whole-facility measurement from the bill, the same idea as IPMVP Option C. The card shows Rs per tonne, saving this month, the zone shift (D share down, C share up), and one recommended action.
 
 ### 3.4 Audit and DPR
-Benchmark against cluster norms, free-money flags (over-contracted demand, PF, zone-A demand), ECM ranking from the UNIDO table with capex and payback, and the ADEETIE pre-DPR as a printable page built from the unit's own profile.
+Benchmark against cluster norms, free-money flags (over-contracted demand, load factor, zone-A demand), ECM ranking with capex and payback, and a **pre-DPR for the auditor** as a printable page built from the unit's own profile. BEE-empanelled auditors write the actual DPR (BEE pays them for it). ADEETIE (Rs 1,000 crore, 60 clusters, PIB 15 Jul 2025) needs at least 10% *energy* savings, so the pre-DPR rests on the retrofit ranking plus bill-based M&V, not on the scheduler's rupee saving. ADEETIE's listed foundry clusters are Batala-Jalandhar-Ludhiana, Howrah, Rajkot, Belgaum and Coimbatore; Kolhapur and Sangli are not listed (a reported 200 km rule may cover them: unconfirmed).
 
 ## 4. Data model
 
@@ -69,7 +78,7 @@ Benchmark against cluster norms, free-money flags (over-contracted demand, PF, z
 Known from the bill: kVAh per zone, kWh, PF, zone MD. Known from the owner: tonnage, furnaces, shift times.
 Unknown: kWh per tonne melted, base load kW, how heats are spread over the day today.
 
-Method: base load runs only in shift hours (known), heat count follows from tonnage (known), so each zone's energy is base load in that zone plus melt energy in that zone. Four zone equations, two or three unknowns: a bounded least-squares fit (melt SEC 550 to 800 kWh/t, base load from cluster prior). The fitted melt share per zone **is** the baseline pattern. Residual and the fit's spread give the confidence shown on screen. Zone MD checks the result (a zone whose MD is near one furnace's kVA had melting in it).
+Method: base load runs only in shift hours (known), heat count follows from tonnage (known), so each zone's energy is base load in that zone plus melt energy in that zone. Four zone equations, two or three unknowns: a bounded least-squares fit (melt SEC 550 to 700 kWh per tonne of liquid metal, casting yield 0.55 to 0.75, base load from cluster prior). The fitted melt share per zone **is** the baseline pattern. Residual and the fit's spread give the confidence shown on screen. Zone MD checks the result (a zone whose MD is near one furnace's kVA had melting in it).
 
 Prove it on the synthetic fleet: generate bills from known settings, recover them, and report the error.
 
@@ -77,7 +86,9 @@ Prove it on the synthetic fleet: generate bills from known settings, recover the
 
 `tariffs/<discom>/<category>/<effective_date>.json`: energy charge, unit (kVAh or kWh), wheeling, demand charge, ToD bands per season, billing-demand rule (floor %, ratchet months, zones excluded), FAC, duty, tax, and the source document with page.
 
-Prototype scope: MSEDCL HT-I, TNERC HT-I, GERC HT (Rajkot cluster), UPPCL HT (the deck's tech stack and roadmap name UPPCL and GERC), and KERC HT-2(a) for HESCOM (Belagavi is an ADEETIE foundry cluster; added 2026-11-09, pending Nihal's confirmation).
+Prototype scope: MSEDCL HT-I, TNERC HT-I, GERC HT (Rajkot cluster), UPPCL HT (the deck's tech stack and roadmap name UPPCL and GERC), and KERC HT-2(a) for HESCOM (Belagavi is an ADEETIE foundry cluster; confirmed by Nihal at merge, 2026-11-09).
+
+Only Maharashtra and Gujarat give a daytime solar rebate. Under TNERC, KERC and UPPCL the plan moves melting out of the peaks and toward night or early morning. The scheduler is tariff-agnostic, so replication means "works with any state's ToD order", not "daytime melting everywhere".
 
 Library (`sim/src/galai/tariffs/`), each value with its source document and page in `provenance`:
 
@@ -118,17 +129,62 @@ Every headline number (cost per tonne, saving, payback) must be regenerated afte
 
 ## 7. Model changes (sim)
 
-Keep the current archetype as a regression fixture: after each change it must still solve and its numbers may move only for a stated reason.
+Row 1 (tariff library) is merged. The v1 archetype stays as a regression fixture; every number that moves is explained in the commit.
 
-1. Tariff from JSON; billing-demand rule as in section 6.
-2. ShopProfile replaces `params.FOUNDRY` and `build_shop`; furnaces may differ (capacity, kW).
-3. Shift windows that wrap past midnight; more than one window per day.
-4. Demand limit in kVA (contract demand less base load) instead of the hard "one furnace draws at a time".
-5. Metal grades: per-heat kWh and, if needed, superheat time.
-6. Holding loss: kW drawn while molten metal waits for moulds.
-7. Heats as a range with a penalty for heats below target.
-8. Re-plan: fix heats before `now`, apply availability changes, solve the rest.
-9. Solve time target: under 3 s for a day (today about 1.6 s for the archetype).
+### 7.1 Archetype corrections (foundry research, 2026-11-09)
+The v1 archetype was too optimistic. Sources: SAMEEEKSHA Kolhapur cluster profile (SAM_KOL) and unit case studies (SAM_K1..K10, https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf), BEE/PwC Foundry Sector Energy Mapping 2021 (BEE_MAP), TERI 2014 induction furnace benchmarks, Pandit et al. 2025 green-sand study (Mgmt & Prod. Eng. Review 16(4)), MERC Case 217 of 2024, MSEDCL D5 reliability reports.
+
+| Item | v1 | Corrected | Source |
+|---|---|---|---|
+| Casting yield | 1.0 | 0.65 (sweep 0.55-0.75) | SAM_K5 p.2: ~3,040 t liquid for 1,976 t castings |
+| Melt energy | 650 kWh per good t | 600 kWh per liquid t (sweep 550-700), so ~920 per good t | BEE_MAP p.36; SAM_K5 |
+| Heats/day (2,880 t/yr) | 10 | ~15 one-tonne heats | derived |
+| Base load | 450 kWh per good t | ~230, so total SEC stays 1,100-1,200 | SAM_KOL p.18-19 |
+| Furnace power | 1 MW per t | 0.7 MW per t (sweep 0.4-1.0); cycle 60-75 min | BEE_MAP; TERI |
+| Supply topology | one furnace draws at a time | per unit: one supply with changeover, or a shared supply feeding 2-3 crucibles under a kW cap | SAM_K5 (1,250 kW to 3 crucibles) |
+| Holding | none | optional, 3-6% of rated kW, max 30-45 min; SG iron pours right after Mg treatment | ASSUMPTION |
+| Mould wait | 6 h | 1 h (sweep 0.25-3 h) plus a cap on moulds waiting | Pandit et al. 2025 |
+| Cold start | flat 50 kWh | +20% energy and time on that heat (~+120-130 kWh, +1 slot) | TERI |
+| IGBT retrofit | Rs 16.5 lakh | ~Rs 7-8 lakh per 100 kW (Rs 70-100 lakh for 1 MW) | SAM_K cases |
+| VFD compressor | 10% of base | 5-8% of base | SAM_K cases |
+| Furnace lid | 3% melt saving | 3% (kept) | SAM_K cases |
+| Utilisation | implicit | explicit, swept; report savings vs spare melt capacity | derived |
+
+Expect headline savings and paybacks to fall. Report them as found; never tune toward a target.
+
+UNIDO/BEE Coimbatore compendium (UNIDO_CBE) could not be re-opened by our research; values that cite only it are marked unverified until a copy is read.
+
+### 7.2 Generalised model (row 2)
+1. ShopProfile replaces `params.FOUNDRY` and `build_shop`; furnaces may differ (capacity, kW); supply topology per 7.1.
+2. Shift windows that wrap past midnight; more than one window per day.
+3. kW/kVA cap per supply and contract demand instead of the hard "one furnace draws at a time".
+4. Metal grades: per-heat kWh and superheat time; SG iron cannot hold.
+5. Holding loss and cold start as in 7.1, so scheduling's kWh effect (fewer cold starts, less holding) is explicit.
+6. Every scenario reports kWh/t, Rs/t and tCO2/t (flat CEA factor for claims, hourly profile as upside).
+
+### 7.3 Planning and robustness (rows 3 and 5)
+1. Heats as a range with a penalty for heats below target.
+2. Re-plan: fix heats before `now`, apply availability changes, solve the rest; under 3 s.
+3. **Stochastic shop simulator (P3)**: heat time x0.85-1.3; feeder outages 0.5-2 per month, 10-60 min (MSEDCL D5; 0 for dedicated 33 kV feeders); forced reline every 100-350 heats; furnace trips and mould-line stops are ASSUMPTION. Plans and re-plans are judged over 1,000 disturbed days; savings are reported as a distribution.
+4. **"Why this time" (P6)**: for each heat, the cost of moving it one slot earlier or later, from re-evaluation.
+
+### 7.4 Upgrades accepted 2026-11-09
+
+| Id | Upgrade | Row |
+|---|---|---|
+| P1 | Bill engine reproduces a real MSEDCL bill to the paisa | 1 (done, `sim/tests/test_tariff.py`) |
+| P2 | Bill PDF to calibrated unit model in under a minute, with uncertainty | 4 |
+| P3 | Stochastic robustness over 1,000 disturbed days | 3, 5 |
+| P4 | Software-in-the-loop meter rig (section 7.5) | 5b |
+| P5 | Cluster and grid view: shiftable MW, evening-peak relief, hourly CO2 | 9 |
+| P6 | "Why this time" per heat | 3, 8 |
+
+### 7.5 Software-in-the-loop rig (P4, no physical hardware)
+- A virtual meter serves Modbus TCP (pymodbus, version pinned; optional RTU over a socat virtual serial pair) with the register layout of the Schneider EasyLogic EM6400NG, taken from Schneider's published register list ("PM2100/PM2200/EM6400NG register list", se.com; EM6400 register map via se.com/in FAQ FA349907).
+- The stochastic shop simulator executes the plan and drives the meter's power, energy and PF registers.
+- A gateway process polls the meter over Modbus as the field gateway would and writes MeterSeries.
+- The dashboard shows plan vs metered actual, priced with the real tariff, at 60x time compression. Fault buttons (furnace trip, power cut, mould line stop) trigger a live re-plan.
+- Claim, word for word: "simulated meter, real protocol and Schneider's published register map; a real EM6400NG connects by changing the address". Never present it as a physical meter.
 
 ## 8. Backend
 
@@ -163,14 +219,18 @@ Simple by default; detail opens on request.
 - **Auditor**: unit list with Rs/t and status, then the workbench, what-if and DPR.
 - Languages: UI in English, Hindi, Marathi (strings only in locale files). Demo video in Hindi or English.
 - Every modelled number carries a "model" marker until it is measured from a bill.
+- **Meter panel (row 5b, shown in rows 8 and 9)**: large live readings (kW, kVA, PF, kVAh, current ToD zone) labelled on screen "Simulated meter · EM6400NG register map · Modbus TCP"; a "Raw registers" toggle lists address, raw value and decoded value. No Schneider logo and no copy of the device faceplate.
+- **"Why this time"**: tap a heat to see what moving it would cost.
 
 ## 10. Data without a real foundry
 
 No foundry will share bills or load data, so we do not plan on any. Instead:
 
 - **Public sources**: BEE, UNIDO and SAMEEEKSHA audit reports for norms; SERC orders and public MSEDCL sample bills for tariffs and bill layout.
-- **Synthetic fleet**: 4 to 5 archetype units across the SAMEEEKSHA size bands and three states (for example a 500 kg single-furnace unit, the current 2 x 1 t unit, a 3-furnace unit, a TNERC Coimbatore unit, a GERC Rajkot unit). Each gets 12 months of bills and 15-minute load profiles generated from known settings plus noise. Labelled "synthetic" everywhere they appear.
-- **Validation**: calibration recovers the known settings; put the main uncertainty (moulding line flexibility) to the Challenge 4 expert at the webinar.
+- **Synthetic fleet**: 5 archetype units across size bands and the tariff library: Kolhapur (MSEDCL) 2 x 1 t on one supply; Kolhapur small 500 kg single furnace; Rajkot (GERC) shared supply with 3 crucibles; Belagavi (KERC/HESCOM); Agra (UPPCL). Coimbatore only as a footnote (about 10% of its units melt by induction, BEE_MAP p.29). Each gets 12 months of bills and 15-minute load profiles generated from known settings plus noise. Labelled "synthetic" everywhere they appear.
+- **Validation**: calibration recovers the known settings; put the main uncertainties (moulding line flexibility, mould wait, spare melt capacity) to the Challenge 4 expert at the webinar.
+- **Cluster scale**: bottom-up from the fleet with ranges (Kolhapur-Sangli 250-400 units, 0.6-0.8 Mt/yr). The 2012 cluster figures (1,185 GWh, Rs 870 crore) are internally inconsistent and are not used. Kolhapur's induction share conflicts between sources (SAM_KOL ~70% vs BEE_MAP ~25%); say so.
+- **Claims we do not make**: that night shifts were set up because of the night tariff (no source; the proxy is MERC Case 217/2024 p.562, 34% of HT-industrial energy in the night zone); that foundries have already moved to daytime melting.
 
 ## 11. Constraints
 
@@ -184,19 +244,20 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | # | Session | Done when |
 |---|---|---|
 | 0 | Spec (this file), push to GitHub | done when pushed |
-| 1 | Tariff library as JSON, bill-verified MSEDCL values, GERC and UPPCL | archetype re-run; changed numbers explained |
-| 2 | ShopProfile and generalised model (section 7, items 2 to 6) | archetype fixture passes; a test per new constraint |
-| 3 | Planning modes: weekly, daily, re-plan, heats range | re-plan under 3 s with a valid plan |
+| 1 | Tariff library as JSON, bill-verified MSEDCL values, GERC, UPPCL, KERC | **done** (merged a77f980): bill reconciles to the paisa, 58 tests |
+| 2 | Archetype corrections (7.1) and generalised model (7.2) | v1 fixture still reproducible; a test per new constraint; every moved number explained |
+| 3 | Planning modes (weekly, daily, re-plan, heats range), "why this time" (P6) | re-plan under 3 s with a valid plan |
 | 4 | Bill calibration, baseline, monthly savings | settings recovered from synthetic bills within stated error |
-| 5 | Synthetic fleet; meter CSV import | every fleet unit onboards and calibrates end to end |
+| 5 | Synthetic fleet, stochastic shop simulator (P3), meter CSV import | every fleet unit onboards and calibrates; savings reported as a distribution over 1,000 disturbed days |
+| 5b | Software-in-the-loop rig (7.5) | gateway reads the virtual EM6400NG over Modbus; a fault triggers a re-plan live |
 | 6 | FastAPI backend, persistence, auth, share links | API tests green; OpenAPI complete |
 | 7 | Web: app shell, API client, auditor portfolio, onboarding wizard | a new unit can be onboarded in the browser |
 | 8 | Web: supervisor (plan tomorrow, something changed, tap, print, share) | works on a phone and on A4, three languages |
-| 9 | Web: owner monthly card from bills, auditor workbench, DPR, what-if | no view reads the static `results.json` |
+| 9 | Web: owner monthly card from bills, auditor workbench, pre-DPR, what-if, cluster and grid view (P5), meter panel | no view reads the static `results.json` |
 | 10 | Deploy, end-to-end tests, translation fixes, performance | public URL works on a low-end phone |
 | 11 | Submission: demo script, numbers synced into deck and form, video support | submitted by 5 Dec |
 
-Sessions 1 and 2 can run in parallel worktrees; so can 7 and 8 once the API from session 6 is fixed.
+Rows 7 and 8 can run in parallel worktrees once the API from row 6 is fixed. Coordination between sessions happens outside the repo.
 
 ## 13. Submission: YouNoodle Phase 2 fields
 
@@ -209,20 +270,20 @@ If a real foundry ever agrees to share one bill, onboarding must work from that 
 | Prototype stage * | Working prototype, simulated data (state it plainly) |
 | What it does, key features built * | Flows in section 3 that actually shipped |
 | Architecture or flow diagram * (image/PDF) | Mermaid diagram exported with mmdc, session 11 |
-| Technologies * | Python, uv, PuLP + HiGHS, FastAPI, SQLModel, Postgres, React, Vite, TypeScript, free hosts |
-| Third-party integrations | Free hosts and DB only; no paid APIs; Tesseract if OCR ships |
+| Technologies * | Python, uv, PuLP + HiGHS, FastAPI, SQLModel, Postgres, pymodbus, React, Vite, TypeScript, free hosts; no hardware (software-in-the-loop meter) |
+| Third-party integrations | Free hosts and DB only; no paid APIs; Modbus TCP (EM6400NG register map); Tesseract if OCR ships |
 | Data used: real, sample or simulated | Public sources (BEE, UNIDO, SAMEEEKSHA, SERC orders, public MSEDCL sample bill) + synthetic fleet, all labelled simulated |
 | Demo video 3 to 5 min * | Hindi or English, Nihal records |
 | Live demo link | Session 10 URL |
 | Source repo * | https://github.com/Nihal-Pandey-2302/galai (public) |
 | Deck PDF, max 15 slides * | The Phase 1 deck, unchanged (team decision) |
 | Screenshots (zip) | Generated in session 11 |
-| Problem today, with numbers * | Slides 2 and 3, refreshed numbers |
-| Results and how measured * | Simulation on the synthetic fleet + calibration recovery test; say "simulation" |
-| Key success metric and improvement * | Energy cost per tonne vs the unit's own baseline |
+| Problem today, with numbers * | MERC orders (tariff change, national ToD rule of 14 Jun 2023), bottom-up cluster ranges; not the 2012 Rs 870 crore figure |
+| Results and how measured * | Simulation on the synthetic fleet, savings as a distribution over disturbed days, calibration recovery test, paisa-exact bill test; say "simulation" |
+| Key success metric and improvement * | kWh/t and tCO2/t (Challenge 4's measure) with Rs/t beside them, vs the unit's own baseline at equal throughput |
 | Cost to build and to scale * | Prototype Rs 0 (free tiers); scale: gateway Rs 5,000 to 8,000 per unit, hosting per unit per month |
 | Business model | Slide 10 |
-| Next steps: users and rollout * | ADEETIE auditors, KEA, COINDIA; first pilot |
+| Next steps: users and rollout * | ADEETIE-empanelled auditors in the listed foundry clusters (Rajkot, Belgaum, Coimbatore, Howrah, Ludhiana); Kolhapur through its Energy Management Centre and associations; first pilot |
 | Broader impact | kWh and CO2 per tonne, cluster totals |
 | Schneider Talent Community registration * | Both team members register (manual) |
 
@@ -239,8 +300,10 @@ The deck stays as submitted. The prototype is built to deliver the deck's roadma
 | Run the plan for one week and log furnace operation | A simulated week on a synthetic unit with the tap log |
 | "We will demo a plan for one real foundry" | Not possible without field data. The demo unit is synthetic, calibrated from the public MSEDCL bill format; the form's "Data used" field says so. |
 
-Numbers: the deck's figures (7 to 14 percent, Rs 41 to 61 crore, the old ToD row on slide 2) come from the earlier model. The Phase 2 text fields use the regenerated numbers and say once why they moved: the MSEDCL tariff values were corrected from a real HT bill. This makes a stronger story than hiding the change.
+Numbers: the deck's figures (7 to 14 percent, Rs 41 to 61 crore, retrofit payback 0.85 yr, the old ToD row on slide 2) come from the earlier model; the retrofit payback in particular was far too optimistic (IGBT cost). The Phase 2 text fields use the regenerated numbers and say once why they moved: tariff values corrected from a real HT bill and the current MERC order, and the foundry model corrected from published audits (casting yield, furnace power, mould wait, retrofit cost). This makes a stronger story than hiding the change.
 
 ## 14. Open questions
 
-- Rooftop solar: many units are adding it (MSEDCL also publishes a solar bill sample). Out of scope unless time allows.
+- Rooftop and open-access solar: larger Kolhapur units are adopting it, but 2026 grid-support charges and banking limits squeeze it (Down To Earth, 29 Jun 2026). Out of scope unless time allows.
+- UNIDO Coimbatore compendium: needs a manual download to verify the values that cite it.
+- ADEETIE 200 km rule for units near a listed cluster: unconfirmed.
