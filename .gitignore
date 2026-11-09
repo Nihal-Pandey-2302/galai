@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+
+# private notes, not for the public repo
+galai_designer_pack/foundry_conversation_sheet.md

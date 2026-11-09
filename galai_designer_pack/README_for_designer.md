@@ -20,8 +20,6 @@ You are building an 8 to 12 slide deck for the Schneider Yuva Yodha 2026 idea ro
 
 5. **params.py** (skim, 5 min). Every assumption with its source. If a judge could ask "where does that number come from", the answer is on a line in this file. Use the source names for slide footers: SAMEEEKSHA Kolhapur cluster profile, UNIDO Coimbatore compendium, MERC MYT order March 2025, CEA CO2 baseline v21.
 
-6. **foundry_conversation_sheet.md** (optional). The questions we are asking a foundry owner. If Nihal gets a quote, it goes on slide 2.
-
 ## How to work
 
 - Build slides 2, 5, 6 and 7 first. Send them to Nihal as images before doing anything else. They carry 40 percent of the score and are where design matters most.
