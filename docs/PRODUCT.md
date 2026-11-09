@@ -154,6 +154,12 @@ The v1 archetype was too optimistic. Sources: SAMEEEKSHA Kolhapur cluster profil
 
 Expect headline savings and paybacks to fall. Report them as found; never tune toward a target.
 
+**Result after row 2 (MSEDCL FY2026-27, archetype):** scheduling saves 4.1% of energy cost with existing shifts (Rs 15.1 lakh/yr) and 5.9% with the shift one hour earlier (Rs 20.8 lakh/yr), with kWh/t essentially unchanged; the retrofit package cuts kWh/t by 10.4% (clears ADEETIE's 10% energy test) at a 3.1-year payback. Savings scale with spare melt capacity.
+
+**How we tell it:** the scheduler cuts the bill by 4 to 6% with no capital; the retrofit plan cuts energy per tonne by about 10%; Galai measures both from the bill. Show the naive rule next to Galai: "melt from 09:00" saves 9.4% on energy but runs both furnaces together and lifts billed demand to 1,619 kVA, netting Rs 2.6 lakh/yr against Galai's Rs 15.1 lakh. Hourly CO2 (about 2.8% lower for scheduling) is upside, never the claim; the claim uses the CEA flat factor. The decisive uncertainty is moulding-line flexibility under a 1 h mould wait: ask the Challenge 4 expert at the webinar.
+
+**Live solving (rows 3 and 6):** the archetype day takes about 5 s to prove optimal and hard cases up to minutes. The API warm-starts from the current plan with a 2 to 3 s limit and shows whether the plan is proven and its gap; `results.json` holds only proven runs. PuLP reports a HiGHS time-limit stop as "Optimal", so optimality is read from the solver status, never from PuLP's label.
+
 UNIDO/BEE/DESL Coimbatore compendium (UNIDO_CBE, Sept 2020) is verified from an archive copy (pages 1-50): p.17 retrofit ranges (lid Rs 2.5-4 lakh, VFD compressor 3-15, IGBT 8-25), p.19-20 "600-700 kWh per ton of molten metal", p.33 IGBT case (750 kg, 0.66 -> 0.60 kWh/kg, Rs 25 lakh). Citation in `params.SOURCES`.
 
 ### 7.2 Generalised model (row 2)
@@ -256,7 +262,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 |---|---|---|
 | 0 | Spec (this file), push to GitHub | done when pushed |
 | 1 | Tariff library as JSON, bill-verified MSEDCL values, GERC, UPPCL, KERC | **done** (merged a77f980): bill reconciles to the paisa, 58 tests |
-| 2 | Archetype corrections (7.1) and generalised model (7.2) | v1 fixture still reproducible; a test per new constraint; every moved number explained |
+| 2 | Archetype corrections (7.1) and generalised model (7.2) | **done** (merged c40bbd6): 90 tests, every plan proven optimal |
 | 3 | Planning modes (weekly, daily, re-plan, heats range), "why this time" (P6) | re-plan under 3 s with a valid plan |
 | 4 | Bill calibration, baseline, monthly savings | settings recovered from synthetic bills within stated error |
 | 5 | Synthetic fleet, stochastic shop simulator (P3), meter CSV import | every fleet unit onboards and calibrates; savings reported as a distribution over 1,000 disturbed days |

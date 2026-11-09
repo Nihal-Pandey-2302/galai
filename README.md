@@ -17,28 +17,32 @@ In April 2025 Maharashtra moved the cheap electricity hours from night to day. I
 | `docs/` | Screenshots and sample PDFs (heat plan in three languages, pre-DPR). |
 | `galai_designer_pack/` | Deck brief, source notes and parameter sheet. |
 
-## Results (model foundry: Kolhapur, 2,880 t/yr, two 1 t induction furnaces, MSEDCL HT-I(A) FY2026-27)
+## Results (model foundry: Kolhapur, 2,880 t/yr good castings, two 1 t induction furnaces on a 1,400 kW shared supply, MSEDCL HT-I(A) FY2026-27)
 
-Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,824 per tonne energy cost (every per-unit bill line: energy, ToD, wheeling, FAC, tax on sale and electricity duty).
+Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,839 per tonne energy cost (every per-unit bill line: energy, ToD, wheeling, FAC, tax on sale and electricity duty). Throughput is fixed in every scenario: 15 one-tonne heats a day at a 65% casting yield.
 
-| Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | Net saving / yr |
-|---|---|---|---|---|
-| Galai, existing shifts | −7.3% | −3.5% | −3.5% | Rs 27.0 L |
-| Galai, rigid moulding line (1.1×) | −6.6% | | | Rs 24.3 L |
-| Galai, shift moved one hour | −10.1% | −3.5% | −3.5% | Rs 36.4 L |
-| Galai + retrofit package (Rs 28.75 L capex) | −20.0% | −14.1% | −14.1% | Rs 78.8 L, payback 0.68 yr |
-| Same unit under the Tamil Nadu tariff, shift moved | −8.7% | | | |
+| Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) | Net saving / yr |
+|---|---|---|---|---|---|
+| Naive rule: melt from 09:00, no optimiser | −9.4% | 0% | 0% | −7.5% | Rs 2.6 L (both furnaces at once lift billed demand to 1,619 kVA) |
+| Galai, existing shifts | −4.1% | +0.2% | +0.2% | −2.8% | Rs 15.1 L |
+| Galai, shift moved one hour earlier | −5.9% | +0.3% | +0.3% | −1.8% | Rs 20.8 L |
+| Galai + retrofit package (Rs 116.75 L capex) | −16.2% | −10.4% | −10.4% | −12.3% | Rs 58.8 L, payback 3.1 yr |
+| Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.4% / −5.2% / −3.0% / −2.6% | | | | |
 
-Throughput is fixed in every scenario (10 heats a day). No live unit has been measured yet. Every figure comes from a model calibrated to BEE, SAMEEEKSHA and UNIDO audit data, with each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
+Scheduling saves money, not energy: it moves melting out of the dearest hours and keeps billed demand down. The energy-intensity cut comes from the retrofit package. How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / (melt kW x shift hours); 40% for this unit): about 4 to 5% of energy cost below 50% utilisation, about 2.4% at 70%, almost nothing at 80%. Every plan in `data/results.json` is proven optimal (`proven_optimal`, `mip_gap`).
 
-Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL, KERC), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`). The numbers moved from the first draft because the MSEDCL values were corrected from that bill and the FY2026-27 tariff order: energy charge 8.44 Rs/kVAh (was 7.48), demand charge Rs 650/kVA (was 555), no night rebate (was −10%), and FAC, tax on sale and duty are now on the bill.
+No live unit has been measured yet. Every figure comes from a model built on published sources, each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
+
+Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL, KERC), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`).
+
+Why the numbers moved from the first draft: the MSEDCL values were corrected from that bill and the FY2026-27 tariff order (energy 8.44 Rs/kVAh, demand Rs 650/kVA, no night rebate, FAC, tax on sale and duty on the bill), and the foundry model was corrected from published audits (casting yield 0.65 and 600 kWh per tonne of liquid metal, so 15 heats instead of 10; furnaces at 0.7 MW per tonne; moulds wait at most 1 h; cold starts cost 20% more energy; IGBT retrofit priced per kW of supply). The earlier model is kept as a regression fixture (`sim/tests/test_v1_fixture.py`).
 
 ## Run it
 
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 45 tests: v1 baselines reproduce exactly, the MSEDCL bill reconciles, plans respect the shop floor
+uv run pytest            # 90 tests: the MSEDCL bill reconciles to the paisa, the v1 model reproduces, every shop-floor constraint holds
 uv run galai simulate    # writes ../data/results.json; about 30 min on a 12-thread laptop, every plan proven optimal
 
 # dashboard (Node 24)
