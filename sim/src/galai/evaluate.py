@@ -199,3 +199,78 @@ def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
         "annual_tco2": sc.co2 * shop.operating_days / 1e3,
         "annual_tco2_flat": sc.co2_flat * shop.operating_days / 1e3,
     }
+
+
+# ---------------------------------------------------------------- realised and metered loads
+# The shop simulator (row 5) and the meter import price a load that was drawn,
+# not planned: 15-minute kW, however it came about. These are the same prices
+# and bill lines as above, so a realised day and a planned day compare like
+# for like.
+def score_load(kw: list[float], pf: float, tariff: dict, good_t: float, month: int | None = None,
+               cold_starts: int = 0, hold_slots: int = 0, kwh_cold_start: float = 0.0,
+               kwh_holding: float = 0.0) -> Score:
+    """A day's numbers from its 96 average-kW slots (clock slots from midnight).
+    Same energy pricing, CO2 and per-tonne basis as score(); the counts the
+    load cannot show (cold starts, holding) come from the caller."""
+    if len(kw) != SLOTS:
+        raise ValueError(f"score_load wants {SLOTS} slots, got {len(kw)}")
+    kwh = [k * SLOT_H for k in kw]
+    price = kwh_price(tariff, pf, None, month)
+    cost = sum(k * p for k, p in zip(kwh, price))
+    co2 = sum(k * c for k, c in zip(kwh, hourly_ci()))
+    total = sum(kwh)
+    t = good_t or float("nan")
+    return Score(
+        cost=cost, kwh=total, co2=co2, co2_flat=total * FLAT_CI, peak_kva=max(kw) / pf,
+        cold_starts=cold_starts, hold_slots=hold_slots, kwh_cold_start=kwh_cold_start, kwh_holding=kwh_holding,
+        cost_t=cost / t, kwh_t=total / t, co2_t=co2 / t, co2_flat_t=total * FLAT_CI / t, load_kw=list(kw),
+    )
+
+
+def month_bill(tariff: dict, month: str, days_kw: list[list[float]], pf: float, contract_demand_kva: float,
+               history: list[float] = (), tonnage: float | None = None, calendar_days: int | None = None,
+               operating_days: int | None = None, synthetic: bool = True) -> tuple[dict, float]:
+    """A month's bill record (row 4's Bill dict) from the 15-minute kW of each
+    day the meter saw (96 slots each, clock slots; days off included, so the
+standby load is billed). `month` is "YYYY-MM";
+    history holds the earlier months' ratchet basis, oldest first. Returns the
+    record and this month's ratchet basis, to append to history.
+
+    Units per zone follow the tariff (kVAh or kWh); MD per zone is the
+    highest 15-minute kVA in that zone (ASSUMPTION: the DISCOM's demand
+    integration period is taken as one slot)."""
+    from .tariff import bill as tariff_bill, billing_demand, zones
+    m = int(month[5:7])
+    zone = zones(tariff, m)
+    kvah_unit = bills_kvah(tariff)
+    kwh = sum(sum(d) for d in days_kw) * SLOT_H
+    kvah = kwh / pf
+    units: dict[str, float] = {}
+    md: dict[str, float] = {}
+    for d in days_kw:
+        for z, k in zip(zone, d):
+            units[z] = units.get(z, 0.0) + k * SLOT_H * (1 / pf if kvah_unit else 1.0)
+            md[z] = max(md.get(z, 0.0), k / pf)
+    rule = tariff["billing_demand"]
+    bd, basis = billing_demand(tariff, md, contract_demand_kva, list(history))
+    n = rule.get("ratchet_months", 0)
+    ratchet = rule.get("ratchet_pct", 0) / 100 * max(list(history)[-n:], default=0.0) if n else 0.0
+    excluded = set(rule.get("md_excluded_zones", []))
+    if calendar_days is None:
+        import calendar
+        calendar_days = calendar.monthrange(int(month[:4]), m)[1]
+    charges = tariff_bill(tariff, m, units, kwh, bd, contract_demand_kva=contract_demand_kva,
+                          hours=24 * calendar_days)
+    rec = {
+        "month": month, "tariff_id": tariff.get("id"), "billing_unit": "kVAh" if kvah_unit else "kWh",
+        "kwh": kwh, "kvah": kvah, "rkvah_lag": (kvah ** 2 - kwh ** 2) ** 0.5, "rkvah_lead": 0.0,
+        "zone_units": units, "zone_md_kva": md, "md_kva": max(md.values(), default=0.0),
+        "billing_demand_kva": bd,
+        "billing_demand_inputs": {
+            "md_counted_kva": max((v for z, v in md.items() if z not in excluded), default=0.0),
+            "ratchet_kva": min(ratchet, contract_demand_kva) if rule.get("ratchet_cap_cd") else ratchet,
+            "cd_floor_kva": rule["cd_floor_pct"] / 100 * contract_demand_kva},
+        "contract_demand_kva": contract_demand_kva, "pf": pf, "charges": charges,
+        "tonnage": tonnage, "operating_days": len(days_kw) if operating_days is None else operating_days, "days": calendar_days, "synthetic": synthetic,
+    }
+    return rec, basis

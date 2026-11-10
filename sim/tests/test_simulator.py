@@ -1,0 +1,189 @@
+"""Stochastic shop simulator (P3, docs/PRODUCT.md 7.3) and the evaluator's
+realised-load pricing. An undisturbed simulated day must reproduce the
+evaluator's planned day exactly; a disturbed one must still run only what the
+shop floor allows."""
+
+import datetime as dt
+import math
+import random
+
+import pytest
+
+from galai.baselines import as_moulds_come
+from galai.evaluate import load_kw, month_bill, score, score_load
+from galai.planning import plan_day
+from galai.profile import archetype
+from galai.rules import on_timeline
+from galai.scenarios import TARIFFS
+from galai.shop import from_profile, window_of
+from galai.simulator import (POLICIES, DayDraw, Disturbances, _Day, _pending_from_plan, _pending_from_schedule,
+                             disturbed_days, draw_day, operating_dates, realised_draw, run_day, score_day,
+                             standing_plans, summarise, year)
+from galai.tariff import SLOTS, bill
+
+MSEDCL = TARIFFS["msedcl"]
+P = archetype()
+SHOP = from_profile(P)
+WIN = [tuple(w) for w in window_of(P.shifts)]
+CALM = Disturbances(heat_time=(1.0, 1.0), outages_per_month=(0, 0), trips_per_furnace_day=0,
+                    lining_heats=(1e12, 1e12), mould_stops_per_day=0)
+
+
+def calm_draw():
+    return DayDraw([[1.0] * 64 for _ in range(SHOP.n_furnaces)], [], [], [], [])
+
+
+@pytest.fixture(scope="module")
+def plan():
+    return plan_day(P, MSEDCL, None, {}, why=False, month=11)
+
+
+def test_realised_draw():
+    h = as_moulds_come(SHOP, WIN)[0]
+    k = SHOP.kind(h)
+    assert realised_draw(SHOP, h, 1.0, 0.27) == k.kw_slots
+    slow = realised_draw(SHOP, h, 1.3, 0.27)
+    assert sum(slow) * 0.25 == pytest.approx(k.kwh * (1 + 0.27 * 0.3))
+    assert len(slow) > k.power_slots and max(slow) <= k.kw + 1e-9
+    fast = realised_draw(SHOP, h, 0.85, 0.27)
+    assert max(fast) <= k.kw + 1e-9 and sum(fast) * 0.25 == pytest.approx(k.kwh * (1 - 0.27 * 0.15))
+
+
+def test_score_load_matches_score():
+    b2 = as_moulds_come(SHOP, WIN)
+    a = score(b2, SHOP, WIN, MSEDCL, month=11)
+    b = score_load(load_kw(b2, SHOP, WIN), SHOP.pf, MSEDCL, SHOP.good_t_day, 11)
+    assert b.cost == pytest.approx(a.cost) and b.kwh == pytest.approx(a.kwh) and b.peak_kva == pytest.approx(a.peak_kva)
+    assert b.co2 == pytest.approx(a.co2)
+
+
+def test_calm_day_reproduces_the_evaluator(plan):
+    """No disturbance: the usual day is B2 to the rupee, the plan is the plan."""
+    b2 = as_moulds_come(SHOP, WIN)
+    r = run_day(P, MSEDCL, "usual", calm_draw(), CALM, 11, schedule=b2)
+    assert r.tapped == r.target == SHOP.heats and r.cut == 0 and r.late_slots == 0
+    assert r.kw == pytest.approx(load_kw(b2, SHOP, WIN))
+    from galai.evaluate import kwh_breakdown
+    br = kwh_breakdown(b2, SHOP, WIN)
+    for c in ("melt", "cold_start", "holding"):
+        assert r.kwh_by_cause[c] == pytest.approx(br[c])
+    row = score_day(r, P, MSEDCL, 11)
+    assert row["energy_rs"] == pytest.approx(score(b2, SHOP, WIN, MSEDCL, month=11).cost)
+    for pol in ("plan", "replan"):
+        r = run_day(P, MSEDCL, pol, calm_draw(), CALM, 11, plan=plan)
+        assert r.replans == 0 and r.tapped == len(plan["heats"])
+        assert score_day(r, P, MSEDCL, 11)["energy_rs"] == pytest.approx(plan["numbers"]["energy_rs"])
+
+
+def test_draws_are_common_and_deterministic():
+    a = draw_day(random.Random("x"), SHOP, WIN, Disturbances(), [7.5, 7.5])
+    b = draw_day(random.Random("x"), SHOP, WIN, Disturbances(), [7.5, 7.5])
+    assert a == b
+    assert all(0.85 <= f <= 1.3 for fs in a.factors for f in fs)
+
+
+def _check_floor(d: _Day):
+    """What ran never overlaps on a furnace, never exceeds a supply, never draws in a cut."""
+    shop = d.shop
+    for f in range(shop.n_furnaces):
+        rs = sorted((r for r in d.ran if r.furnace == f), key=lambda r: r.first)
+        for a, b in zip(rs, rs[1:]):
+            assert b.first >= (a.free if a.cut is None else a.cut)
+    for t in range(d.o, d.horizon):
+        for s, (kind, cap) in enumerate(shop.supplies):
+            on = [r for r in d.ran if shop.supply_of[r.furnace] == s and r.kw.get(t, 0) > 0]
+            if kind == "shared":
+                assert sum(r.kw[t] for r in on) <= cap + 1e-6
+        if t in d.no_power:
+            assert all(r.kw.get(t, 0) == 0 for r in d.ran)
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_outage_cuts_and_remelts(policy, plan):
+    draw = calm_draw()
+    draw.outages = [(40, 44)]                    # 10:00-11:00
+    heats = (_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN) if policy == "usual"
+             else _pending_from_plan(plan, P))
+    d = _Day(P, SHOP, WIN, MSEDCL, 11, draw, CALM, policy, plan=plan)
+    r = d.run(heats)
+    _check_floor(d)
+    cut = [x for x in d.ran if x.cut is not None]
+    assert r.cut == len(cut) >= 1
+    assert all(x.cut == 40 and max(x.kw) < 40 for x in cut)
+    assert all(r.kw[s % SLOTS] == pytest.approx(0) for s in range(40, 44))   # no base load either
+    if policy == "replan":
+        assert r.replans >= 1
+    assert r.tapped >= r.target - 2
+
+
+def test_disturbed_days_keep_the_floor(plan):
+    """A week of real draws under every policy: the floor rules hold on what ran."""
+    hpf = [7.5, 7.5]
+    for k in range(6):
+        draw = draw_day(random.Random(f"floor{k}"), SHOP, WIN, Disturbances(trips_per_furnace_day=0.5,
+                                                                          mould_stops_per_day=1), hpf)
+        for pol in POLICIES:
+            heats = (_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN) if pol == "usual"
+                     else _pending_from_plan(plan, P))
+            d = _Day(P, SHOP, WIN, MSEDCL, 11, draw, Disturbances(), pol, plan=plan)
+            r = d.run(heats)
+            _check_floor(d)
+            assert r.tapped <= r.target + r.cut
+
+
+def test_disturbed_days_summary():
+    dates = [d for m in operating_dates(dt.date(2026, 10, 1), 2, 25) for d in m][:30]
+    plans = standing_plans(P, MSEDCL, [d.month for d in dates])
+    rows = disturbed_days(P, MSEDCL, dates, plans, seed=3)
+    s = summarise(rows, P, MSEDCL)
+    assert s["days"] == 30 and s["months"] == 2
+    u, rp = s["policies"]["usual"], s["policies"]["replan"]
+    assert u["energy_rs_t_saving_pct"]["mean"] == 0
+    assert rp["energy_rs_t_saving_pct"]["mean"] > 0          # the plan still saves on disturbed days
+    assert rp["replans_per_day"] > 0
+
+
+def test_operating_dates():
+    cal = operating_dates(dt.date(2026, 4, 1), 12, 25)
+    assert len(cal) == 12 and all(len(m) == 25 for m in cal if m[0].month != 2)
+    assert len(cal[10]) == 24                       # February 2027 has 24 days that are not Sundays
+    assert all(d.weekday() != 6 for m in cal for d in m)
+
+
+def test_month_bill_reconciles_with_tariff_bill():
+    """A month of identical B2 days billed through month_bill = tariff.bill on the same units."""
+    b2 = as_moulds_come(SHOP, WIN)
+    kw = load_kw(b2, SHOP, WIN)
+    rec, basis = month_bill(MSEDCL, "2026-11", [kw] * 25, SHOP.pf, P.contract_demand_kva, tonnage=200)
+    from galai.tariff import zones
+    z = zones(MSEDCL, 11)
+    units = {}
+    for zz, k in zip(z, kw):
+        units[zz] = units.get(zz, 0) + 25 * k * 0.25 / SHOP.pf
+    md = max(k for zz, k in zip(z, kw) if zz != "A") / SHOP.pf
+    assert rec["billing_demand_kva"] == pytest.approx(max(md, 0.75 * P.contract_demand_kva))
+    ref = bill(MSEDCL, 11, units, sum(kw) * 0.25 * 25, rec["billing_demand_kva"],
+               contract_demand_kva=P.contract_demand_kva, hours=24 * 30)
+    assert rec["charges"]["total"] == pytest.approx(ref["total"])
+    for key in ("month", "tariff_id", "kwh", "kvah", "zone_units", "billing_demand_kva", "contract_demand_kva"):
+        assert rec[key] is not None
+    assert rec["synthetic"] is True and rec["operating_days"] == 25
+
+
+def test_year_of_bills():
+    y = year(P, MSEDCL, start="2025-04", seed=2, standby_kw=20)
+    assert len(y["bills"]) == 12
+    assert len(y["series"]["kwh"]) == 365 * SLOTS
+    t = sum(b["tonnage"] for b in y["bills"])
+    assert 0.85 * 2880 < t < 1.1 * 2880
+    tr = y["truth"]
+    # 600 / 0.65 = 923 per tonne dispatched, plus ~2% from slow heats (elasticity) and a little from
+    # heats cut short whose metal never became castings
+    assert 923 < tr["melt_kwh_per_good_t"] < 923 * 1.04
+    assert tr["melt_kwh_per_good_t"] < tr["furnace_kwh_per_good_t"] < 1.15 * tr["melt_kwh_per_good_t"]
+    assert all(math.isclose(sum(m["pattern"].values()), 1.0) for m in tr["months"])
+    # a day off (a Sunday) is billed for the standby load only
+    sunday = 5 * SLOTS                               # 2025-04-06
+    assert sorted(y["series"]["kwh"][sunday:sunday + SLOTS])[48] == pytest.approx(20 * 0.25, rel=0.05)
+    # the ratchet history runs through the year
+    assert all(b["billing_demand_kva"] >= 0.75 * P.contract_demand_kva - 1e-6 for b in y["bills"])

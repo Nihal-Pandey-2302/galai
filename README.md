@@ -42,8 +42,9 @@ Why the numbers moved from the first draft: the MSEDCL values were corrected fro
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 214 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode, calibration recovers known settings from synthetic bills
+uv run pytest            # 249 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode, calibration recovers known settings from synthetic bills and from each synthetic fleet unit's year, the shop simulator matches the evaluator on a calm day, meter CSVs round-trip to the same bills
 uv run galai simulate    # writes ../data/results.json; about 6 min on a 12-thread laptop, every plan proven optimal
+uv run galai fleet       # writes ../data/fleet.json: five synthetic units, a year of bills each, calibration, 1,000 disturbed days per unit; about 9 min
 
 # dashboard (Node 24)
 cd web

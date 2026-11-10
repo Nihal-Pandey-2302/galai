@@ -417,7 +417,9 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
                 m += pulp.lpSum(var for _v, var in busy[f][t]) <= 1
 
     # ---- cold start: warm only if the furnace's previous heat ended (tap +
-    # recharge) less than cold_gap_slots before; the first heat of the day is cold.
+    # recharge) less than cold_gap_slots before. The day repeats (as in
+    # evaluate.cold_starts): yesterday's heats, a day earlier on the timeline,
+    # can keep the first heat warm when the shifts run round the clock.
     gap = shop.cold_gap_slots
     for f in F:
         ends: dict[int, list] = {}
@@ -425,10 +427,13 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
             ends.setdefault(foot[j][0].tap + K[f, j[1]].recharge_slots, []).append(x[j])
         for j in by_f[f]:
             i = j[2]
-            m += c[j] >= x[j] - pulp.lpSum(v for u in ends if i - gap < u <= i for v in ends[u])
-        # The day's first heat on a furnace is cold. Stated outright when the
-        # furnace is sure to run, it closes most of the root gap.
-        if lowest_heats.get(f, 0) >= 1:
+            m += c[j] >= x[j] - pulp.lpSum(v for u in ends if i - gap < u <= i or i - gap < u - SLOTS <= i
+                                           for v in ends[u])
+        # The day's first heat on a furnace is cold, unless yesterday's last
+        # heat can end within the gap of midnight-to-shift. Stated outright when
+        # the furnace is sure to run, it closes most of the root gap.
+        overnight = max(ends, default=0) - SLOTS > -gap
+        if lowest_heats.get(f, 0) >= 1 and not overnight:
             m += pulp.lpSum(c[j] for j in by_f[f]) >= 1
 
     # ---- moulds, in tonnes: a tap needs moulds finished by then; a mould

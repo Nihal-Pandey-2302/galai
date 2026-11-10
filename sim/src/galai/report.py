@@ -183,7 +183,24 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sim = sub.add_parser("simulate", help="run every scenario and write results.json")
     sim.add_argument("-o", "--out", default=str(ROOT / "data" / "results.json"))
+    fl = sub.add_parser("fleet", help="synthetic fleet: bills, calibration, disturbed days; writes fleet.json")
+    fl.add_argument("-o", "--out", default=str(ROOT / "data" / "fleet.json"))
+    fl.add_argument("--days", type=int, default=1000, help="disturbed days per unit")
+    fl.add_argument("--seed", type=int, default=0)
+    fl.add_argument("--units", nargs="*", help="fleet keys (default: all five)")
     args = ap.parse_args()
+
+    if args.cmd == "fleet":
+        from .fleet import build as build_fleet
+        res = build_fleet(n_days=args.days, seed=args.seed, keys=args.units, out_dir=Path(args.out).parent / "fleet")
+        Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
+        for k, u in res["units"].items():
+            r = u["disturbed_days"][u["headline_guard"]]["policies"]
+            print(f"{k:22} replan bill Rs/t saving {r['replan']['bill_rs_t_saving_pct']['mean']:5.2f}% "
+                  f"[p5 {r['replan']['bill_rs_t_saving_pct']['p5']:5.2f}, p95 {r['replan']['bill_rs_t_saving_pct']['p95']:5.2f}]  "
+                  f"plan only {r['plan']['bill_rs_t_saving_pct']['mean']:5.2f}%  calibration {u['calibration']['status']}")
+        print(f"wrote {args.out} in {res['generated_s']} s")
+        return
 
     if args.cmd == "simulate":
         res = build()
