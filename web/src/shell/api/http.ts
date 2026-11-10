@@ -2,7 +2,8 @@
 import { dateFor, staticResults, type Api, type Id } from './client'
 import { ApiError } from './types'
 
-export function httpApi(base: string, token: () => string | null): Api {
+/** onExpired: the server said the token is no longer good (401): sign the user out. */
+export function httpApi(base: string, token: () => string | null, onExpired?: () => void): Api {
   const root = base.replace(/\/$/, '')
 
   async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -29,6 +30,13 @@ export function httpApi(base: string, token: () => string | null): Api {
         code = j.code ?? code
         msg = typeof j.detail === 'string' ? j.detail : j.message ?? JSON.stringify(j.detail ?? msg)
       } catch { /* not JSON */ }
+      if (res.status === 401 && tk) {
+        onExpired?.()
+        throw new ApiError('expired', msg, 401)
+      }
+      if (res.status === 429) {
+        throw new ApiError('busy', msg, 429, Number(res.headers.get('Retry-After')) || undefined)
+      }
       throw new ApiError(code, msg, res.status)
     }
     return res.status === 204 ? (undefined as T) : res.json()
@@ -57,6 +65,12 @@ export function httpApi(base: string, token: () => string | null): Api {
           return call('POST', `${u(id)}/bills/pdf`, fd)
         },
         add: (id, entry) => call('POST', `${u(id)}/bills`, entry),
+      },
+      meter: (id, csv, stamp = 'end') => {
+        const fd = new FormData()
+        fd.append('file', csv)
+        fd.append('stamp', stamp)
+        return call('POST', `${u(id)}/meter`, fd)
       },
       calibrate: (id) => call('POST', `${u(id)}/calibrate`, {}),
       calibration: (id) => call('GET', `${u(id)}/calibration`),

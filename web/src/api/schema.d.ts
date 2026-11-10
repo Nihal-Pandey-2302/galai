@@ -276,6 +276,28 @@ export interface paths {
         patch: operations["patch_bill_units__unit_id__bills__bill_id__patch"];
         trace?: never;
     };
+    "/units/{unit_id}/meter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Meter
+         * @description Import a meter export (meter.read_csv): stored per unit; its month MD feeds every plan's
+         *     md_so_far_kva, and whole calendar months come back as Bill records (evaluate.month_bill) to review
+         *     and add as bills.
+         */
+        post: operations["upload_meter_units__unit_id__meter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/units/{unit_id}/calibrate": {
         parameters: {
             query?: never;
@@ -666,6 +688,7 @@ export interface paths {
         /**
          * Rig State
          * @description Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.
+         *     Adds md_alert from the meter's kVA when this API holds the rig unit's plan for the rig's date.
          */
         get: operations["rig_state_rig_state_get"];
         put?: never;
@@ -883,6 +906,20 @@ export interface components {
             tonnage?: number | null;
             /** Operating Days */
             operating_days?: number | null;
+        };
+        /** Body_upload_meter_units__unit_id__meter_post */
+        Body_upload_meter_units__unit_id__meter_post: {
+            /**
+             * File
+             * @description 15-min meter export, CSV (meter.read_csv formats)
+             */
+            file: string;
+            /**
+             * Stamp
+             * @description 'end' (meter convention) or 'start'
+             * @default end
+             */
+            stamp: string;
         };
         /** CalibrateIn */
         CalibrateIn: {
@@ -1141,6 +1178,38 @@ export interface components {
              * @description rules.py code if waiting breaks a rule (wait_min is then null)
              */
             wait_blocked: string | null;
+        };
+        /** MeterOut */
+        MeterOut: {
+            /** Id */
+            id: number;
+            /** Unit Id */
+            unit_id: number;
+            /**
+             * Start
+             * @description Start of the first 15-min interval
+             */
+            start: string;
+            /** Slots */
+            slots: number;
+            /** Has Kvah */
+            has_kvah: boolean;
+            /** Warnings */
+            warnings: string[];
+            /**
+             * Months
+             * @description Per calendar month in the series: {month, md_counted_kva}: the highest kVA in the zones the tariff counts, which every plan of that month takes as md_so_far_kva
+             */
+            months: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Bills
+             * @description Bill records for whole calendar months (not stored)
+             */
+            bills: {
+                [key: string]: unknown;
+            }[];
         };
         /** MonthStateIn */
         MonthStateIn: {
@@ -1410,7 +1479,7 @@ export interface components {
             wall_s: number;
             /** @description ToD bands for the plan's date, for the timeline background */
             tod: components["schemas"]["TodBlock"];
-            /** @description Set when starting the next heat now would lift the month's MD; null otherwise (and until the planner provides it, row 3b) */
+            /** @description For a plan of today: set when starting the next heat now would lift the month's MD (planning.md_alert, from the plan's load); null otherwise */
             md_alert?: components["schemas"]["MdAlert"] | null;
             plan: components["schemas"]["PlanBody"];
         };
@@ -1449,7 +1518,7 @@ export interface components {
             }[];
             /**
              * Moulds Ready
-             * @description Tonnes of metal the moulds made before `now` can take (supervisor input; used once the planner supports it, row 3b)
+             * @description Tonnes of metal the moulds made before `now` can take (supervisor input): sent to the planner as a {kind: moulds_ready, tonnes} change
              */
             moulds_ready?: number | null;
         };
@@ -2478,6 +2547,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_meter_units__unit_id__meter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_meter_units__unit_id__meter_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeterOut"];
                 };
             };
             /** @description Validation Error */

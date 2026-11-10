@@ -64,10 +64,11 @@ export function Empty({ children }: { children: ReactNode }) {
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n()
   const code = error instanceof ApiError ? error.code : 'error'
-  const known = ['needs_server', 'network', 'not_found', 'bad_login', 'read_only', 'zones_dont_add_up']
+  const known = ['needs_server', 'network', 'not_found', 'bad_login', 'read_only', 'zones_dont_add_up', 'expired', 'busy']
+  const wait = error instanceof ApiError ? error.retryAfter : undefined
   return (
     <div className="g-error" role="alert">
-      <p>{known.includes(code) ? t(`common.error.${code}`) : t('common.error.other')}</p>
+      <p>{known.includes(code) ? t(`common.error.${code}`, { s: wait ?? 60 }) : t('common.error.other')}</p>
       {error instanceof Error && <p className="g-tiny">{error.message}</p>}
       {onRetry && <Button variant="quiet" onClick={onRetry}>{t('common.retry')}</Button>}
     </div>

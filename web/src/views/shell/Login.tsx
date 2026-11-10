@@ -28,6 +28,7 @@ export function Login({ query, navigate }: ViewProps) {
 
   return (
     <Page title={t('auth.title')} sub={t('auth.sub')}>
+      {query.get('expired') && <p className="g-warn" role="status">{t('auth.expired')}</p>}
       <Card>
         <form onSubmit={submit} className="g-form">
           <div className="g-field">

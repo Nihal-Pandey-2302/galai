@@ -73,6 +73,29 @@ describe.skipIf(!URL)('live API', () => {
     expect(out.record.charges.total).toBeCloseTo(354798.96, 2)
   }, 60_000)
 
+  it('imports a meter CSV: whole months become bills', async () => {
+    token ??= (await api.auth.login('auditor@demo', PASSWORD)).token
+    const w = initialState()
+    w.unit.name = `Meter test ${Date.now()}`
+    w.furnaces.capacity_t = 1
+    w.output.good_t_month = 240
+    const unit = await api.units.create(toForm(w))
+    const csv = readFileSync(join(__dirname, '../../../data/fleet/kolhapur_medium_meter_2025-04.csv'))
+    const out = await api.units.meter(unit.id, new File([csv], 'meter.csv', { type: 'text/csv' }))
+    expect(out.slots).toBe(31 * 96)         // the sample holds 31 days: April and 1 May
+    expect(out.has_kvah).toBe(true)
+    // every month the readings touch is listed; only whole months are billed
+    expect(out.months.map((m) => (m as { month: string }).month)).toEqual(['2025-04', '2025-05'])
+    expect(out.bills.map((b) => (b as { month: string }).month)).toEqual(['2025-04'])
+  }, 60_000)
+
+  it('a token the server does not know signs the user out', async () => {
+    let expired = 0
+    const stale = httpApi(URL ?? '', () => 'not-a-token', () => { expired++ })
+    await expect(stale.units.list()).rejects.toMatchObject({ code: 'expired', status: 401 })
+    expect(expired).toBe(1)
+  })
+
   it('rejects a wrong password', async () => {
     await expect(api.auth.login('auditor@demo', 'nope')).rejects.toMatchObject({ status: 401 })
   })

@@ -28,6 +28,7 @@ export type SavingsOut = S['SavingsOut']
 export type AuditOut = S['AuditOut']
 export type WhatIfIn = S['WhatIfIn']
 export type WhatIfOut = S['WhatIfOut']
+export type MeterOut = S['MeterOut']
 
 /** "unknown" = the owner's "I don't know": the server takes the archetype default. */
 export type Maybe<T> = T | 'unknown'
@@ -81,9 +82,12 @@ export interface BillRecord {
 export class ApiError extends Error {
   code: string
   status: number
-  constructor(code: string, message: string, status = 0) {
+  /** seconds to wait before trying again (429) */
+  retryAfter?: number
+  constructor(code: string, message: string, status = 0, retryAfter?: number) {
     super(message)
     this.code = code
     this.status = status
+    this.retryAfter = retryAfter
   }
 }

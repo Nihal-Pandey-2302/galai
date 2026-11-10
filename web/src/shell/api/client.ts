@@ -3,7 +3,7 @@
 // data/results.json) and fixtures, so the app runs on a static host today.
 // Method names follow the API paths in web/src/api/openapi.json.
 import type {
-  AuditOut, BillIn, BillOut, Calibration, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
+  AuditOut, BillIn, BillOut, Calibration, MeterOut, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
   TapIn, TapOut, TariffSummary, Unit, UnitSummary, WhatIfIn, WhatIfOut,
 } from './types'
 
@@ -28,6 +28,8 @@ export interface Api {
       /** POST /units/{id}/bills: typed in, same fields as the printed bill */
       add(id: Id, entry: BillIn): Promise<BillOut>
     }
+    /** POST /units/{id}/meter: a 15-minute meter CSV (galai.meter.read_csv); whole months become bills */
+    meter(id: Id, csv: File, stamp?: 'end' | 'start'): Promise<MeterOut>
     /** POST /units/{id}/calibrate */
     calibrate(id: Id): Promise<Calibration>
     /** GET /units/{id}/calibration: the latest */

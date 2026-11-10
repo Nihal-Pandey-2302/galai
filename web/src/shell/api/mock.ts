@@ -184,6 +184,7 @@ export function mockApi(): Api {
           return out
         },
       },
+      meter: async () => { throw needsServer('Reading a meter export') },
       calibrate: async (id) => api.units.calibration(id),
       calibration: async (id) => {
         const r = await find(id)

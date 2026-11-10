@@ -20,6 +20,8 @@ export default {
     bad_login: 'Wrong username or password.',
     read_only: 'The demo units cannot be changed.',
     zones_dont_add_up: 'The zone units do not add up to the bill total.',
+    expired: 'Your session ended. Sign in again.',
+    busy: 'Many plans are being worked out right now. Try again in {s} seconds.',
     other: 'Something went wrong.',
   },
   zone: {

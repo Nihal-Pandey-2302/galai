@@ -24,8 +24,9 @@ function load(): Session | null {
   } catch { return null }
 }
 
-export function makeApi(token: () => string | null, base = import.meta.env.VITE_API_URL as string | undefined): Api {
-  return base ? httpApi(base, token) : mockApi()
+export function makeApi(token: () => string | null, onExpired?: () => void,
+  base = import.meta.env.VITE_API_URL as string | undefined): Api {
+  return base ? httpApi(base, token, onExpired) : mockApi()
 }
 
 /** The bearer token, outside React so API calls made right after sign-in carry it. */
@@ -37,7 +38,14 @@ export function SessionProvider({ children, api: given }: { children: ReactNode;
     holder.token = s?.token ?? null
     return s
   })
-  const api = useMemo(() => given ?? makeApi(() => holder.token), [given])
+  // a token the server no longer accepts: forget it and go to sign-in, then back here
+  const api = useMemo(() => given ?? makeApi(() => holder.token, () => {
+    holder.token = null
+    setSession(null)
+    try { localStorage.removeItem(KEY) } catch { /* ignore */ }
+    const here = location.hash.replace(/^#/, '').split('?')[0] || '/'
+    location.hash = `/login?next=${encodeURIComponent(here)}&expired=1`
+  }), [given])
   const value = useMemo<SessionCtx>(() => ({
     session,
     role: (session?.user.role as Role) ?? 'public',
