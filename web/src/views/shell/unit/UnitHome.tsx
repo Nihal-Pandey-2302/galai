@@ -8,6 +8,7 @@ import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Card, Empty, ErrorBox, LinkButton, Loading, Marker, Page, Stat } from '../../../shell/ui'
 import { CalibrationCard, ProvenanceList } from './parts'
+import { asReconcile, ReconcileCheck } from '../bills/Reconcile'
 
 export function UnitHome({ params }: ViewProps) {
   const { t, fmt } = useI18n()
@@ -45,7 +46,7 @@ export function UnitHome({ params }: ViewProps) {
 
       {shown ? <CalibrationCard cal={shown} /> : (
         <Card title={t('unit.calibration')}>
-          <p>{bills.data?.length ? t('unit.calibrateReady', { n: bills.data.length }) : t('unit.calibrateNeedsBill')}</p>
+          <p>{bills.data?.length === 1 ? t('unit.calibrateReady1') : bills.data?.length ? t('unit.calibrateReady', { n: bills.data.length }) : t('unit.calibrateNeedsBill')}</p>
         </Card>
       )}
       {calErr !== null && <ErrorBox error={calErr} />}
@@ -57,6 +58,11 @@ export function UnitHome({ params }: ViewProps) {
         {bills.loading && <Loading />}
         {bills.error && <ErrorBox error={bills.error} />}
         {bills.data && bills.data.length === 0 && <Empty>{t('unit.noBills')}</Empty>}
+        {(() => {
+          const last = [...(bills.data ?? [])].reverse().find((b) => asReconcile(b.reconcile))
+          const rec = last && asReconcile(last.reconcile)
+          return rec ? <><p className="g-help">{t('bill.rec.latest', { month: last.month })}</p><ReconcileCheck reconcile={rec} /></> : null
+        })()}
         {bills.data && bills.data.length > 0 && (
           <div className="g-scroll">
             <table className="g-table">
@@ -71,7 +77,8 @@ export function UnitHome({ params }: ViewProps) {
                       <td className="r">{fmt.num(r.kwh)}</td>
                       <td className="r">{total != null ? fmt.rs(total) : '-'}</td>
                       <td className="r">{total != null && r.tonnage ? fmt.num(total / r.tonnage) : '-'}</td>
-                      <td>{b.synthetic ? <Marker kind="synthetic" /> : <span className="g-tiny">{t(`unit.source.${b.source}`)}</span>}</td>
+                      <td>{b.synthetic ? <Marker kind="synthetic" /> : <span className="g-tiny">{t(`unit.source.${b.source}`)}</span>}
+                        {asReconcile(b.reconcile) && <> <ReconcileCheck reconcile={asReconcile(b.reconcile)!} compact /></>}</td>
                     </tr>
                   )
                 })}

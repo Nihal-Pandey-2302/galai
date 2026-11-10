@@ -71,6 +71,9 @@ describe.skipIf(!URL)('live API', () => {
     expect(out.record.kvah).toBe(21121)
     expect(out.record.zone_units).toEqual({ A: 3874, B: 2634, C: 7825, D: 6788 })
     expect(out.record.charges.total).toBeCloseTo(354798.96, 2)
+    const rec = out.reconcile as { ok: boolean; lines: Record<string, { diff: number }> }
+    expect(rec.ok).toBe(true)
+    expect(Object.values(rec.lines).every((l) => Math.abs(l.diff) <= 0.01)).toBe(true)
   }, 60_000)
 
   it('imports a meter CSV: whole months become bills', async () => {

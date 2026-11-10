@@ -1,0 +1,54 @@
+{
+ "source": "galai.bill.reconcile(read_bill('sim/tests/fixtures/bills/msedcl_ht-ia_2025-12.pdf')), public MSEDCL HT bill, Dec 2025",
+ "reconcile": {
+  "tariff_id": "msedcl/ht-ia/2025-07-01",
+  "ok": true,
+  "lines": {
+   "demand": {
+    "printed": 126000.0,
+    "model": 126000.0,
+    "diff": 0.0
+   },
+   "energy": {
+    "printed": 183330.28,
+    "model": 183330.28,
+    "diff": 0.0
+   },
+   "tod": {
+    "printed": -2250.29,
+    "model": -2250.29,
+    "diff": -0.0
+   },
+   "wheeling": {
+    "printed": 15629.54,
+    "model": 15629.54,
+    "diff": -0.0
+   },
+   "fac": {
+    "printed": 2112.1,
+    "model": 2112.1,
+    "diff": 0.0
+   },
+   "tax_on_sale": {
+    "printed": 5615.71,
+    "model": 5615.71,
+    "diff": 0.0
+   },
+   "duty": {
+    "printed": 24361.62,
+    "model": 24361.62,
+    "diff": 0.0
+   },
+   "lf_incentive": {
+    "printed": 0.0,
+    "model": -0.0,
+    "diff": -0.0
+   },
+   "total": {
+    "printed": 354798.96,
+    "model": 354798.96,
+    "diff": 0.0
+   }
+  }
+ }
+}

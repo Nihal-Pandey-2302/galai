@@ -345,3 +345,13 @@ tr.hl td { background: var(--galai-soft); }
 .g-prov-assumed { color: var(--warn); }
 .g-prov-raw { font-size: var(--text-xs); color: var(--ink-3); font-family: ui-monospace, monospace; }
 .g-low-why { margin: var(--s2) 0 0; }
+.g-rec { border-radius: var(--radius); padding: var(--s3) var(--s4); border: 1px solid var(--line); background: var(--surface); }
+.g-rec-ok-box { border-left: 4px solid var(--ok); }
+.g-rec-bad-box { border-left: 4px solid var(--warn); }
+.g-rec-head { margin: 0; font-weight: 700; font-size: var(--text-l); }
+.g-rec-ok-box .g-rec-head, .g-rec-ok { color: var(--ok); }
+.g-rec-bad-box .g-rec-head, .g-rec-bad { color: var(--warn); }
+.g-rec-ok, .g-rec-bad { font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.g-rec-off { margin: var(--s2) 0 0; padding-left: var(--s4); font-size: var(--text-s); }
+.g-rec-total th, .g-rec-total td { font-weight: 700; border-top: 2px solid var(--line); }
+.g-rec-table th[scope='row'] { white-space: normal; }

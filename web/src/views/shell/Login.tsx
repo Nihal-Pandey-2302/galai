@@ -1,5 +1,5 @@
 // Sign in (owner, auditor). Supervisors use the unit's share link instead.
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../shell/api/mock'
 import { useI18n } from '../../shell/i18n'
 import type { ViewProps } from '../../shell/router'
@@ -8,13 +8,15 @@ import { Button, Card, ErrorBox, Page } from '../../shell/ui'
 
 export function Login({ query, navigate }: ViewProps) {
   const { t } = useI18n()
-  const { login } = useSession()
+  const { login, session } = useSession()
   const api = useApi()
   const id = useId()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [err, setErr] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  // already signed in (another tab, a reload): carry on to where the user was going
+  useEffect(() => { if (session) navigate(query.get('next') ?? '/') }, [session, query, navigate])
 
   async function submit(e: FormEvent) {
     e.preventDefault()

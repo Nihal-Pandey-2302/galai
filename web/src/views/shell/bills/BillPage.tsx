@@ -8,6 +8,7 @@ import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Card, ErrorBox, LinkButton, Loading, Page } from '../../../shell/ui'
 import { BillForm, zoneName } from './BillForm'
+import { asReconcile, ReconcileCheck } from './Reconcile'
 
 export function BillPage({ params }: ViewProps) {
   const { t, fmt } = useI18n()
@@ -59,8 +60,10 @@ export function BillPage({ params }: ViewProps) {
 
   if (saved) {
     const r = saved.record
+    const rec = asReconcile(saved.reconcile)
     return (
       <Page title={t('bill.savedTitle', { month: saved.month })} sub={u.name}>
+        {rec && <ReconcileCheck reconcile={rec} />}
         <Card>
           <dl className="g-dl">
             <div><dt>kWh</dt><dd>{fmt.num(r.kwh)}</dd></div>

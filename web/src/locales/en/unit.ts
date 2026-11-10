@@ -27,6 +27,7 @@ export default {
   why: 'Why this confidence',
   calibrate: 'Calibrate from the bills',
   calibrating: 'Calibrating',
+  calibrateReady1: '1 bill in. Calibrate to fit the model to it.',
   calibrateReady: '{n} bills in. Calibrate to fit the model to them.',
   calibrateNeedsBill: 'Add a bill to calibrate this unit.',
   bills: 'Bills',
