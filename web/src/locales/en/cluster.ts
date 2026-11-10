@@ -12,7 +12,7 @@ export default {
   co2Hourly: 'tCO₂ per year with the hourly grid mix',
   upside: 'upside only',
   co2HourlyNote: 'Daytime power is cleaner than evening power. Shown as upside, never as the claim.',
-  provisional: 'Demand charges are left out until the plans watch the month’s highest demand.',
+  provisional: 'Energy charges only: demand charges are left out of the cluster figure.',
   scaleTitle: 'How big the cluster is',
   colItem: 'Item',
   low: 'Low',

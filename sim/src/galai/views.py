@@ -328,7 +328,7 @@ DEFINITIONS = {
                     "Base load is the same on both days, so the difference is melt load moved out of the peak. "
                     "Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
     "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline "
-                  "guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded until row 3b.",
+                  "guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded.",
     "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
     "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
     "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
@@ -399,13 +399,13 @@ def cluster(fleet: dict, shifts: dict[str, dict] | None = None, name: str = "Kol
         "tco2_yr_flat": {"low": kwh_lo * ci / 1e3 * ind_lo, "high": kwh_hi * ci / 1e3 * ind_hi},
         "tco2_yr_hourly_upside": {"low": hr_lo * ind_lo, "high": hr_hi * ind_hi},
         "units": rows, "definitions": DEFINITIONS, "sources": SOURCES,
-        "provisional": "energy lines only; whole-bill savings wait for row 3b's month-to-date demand fix",
+        "provisional": "energy charges only; demand charges are excluded from the cluster figure",
     }
 
 
 # ---------------------------------------------------------------- galai views -> data/views.json
-PROVISIONAL = ("pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill "
-               "savings can move when it lands; do not quote them as findings")
+PROVISIONAL = ("provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill "
+               "savings can still move; do not quote them as findings")
 
 
 def _unit_views(key: str, u: dict, month: str) -> dict:

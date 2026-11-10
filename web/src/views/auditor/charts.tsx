@@ -172,10 +172,12 @@ export function TableView({ label, head, rows }: { label: string; head: ReactNod
   return (
     <details className="r9-table">
       <summary>{label}</summary>
+      <div className="r9-scroll">
       <table>
         <thead><tr>{head.map((h, i) => <th key={i} className={i ? 'r' : ''}>{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? 'r' : ''}>{c}</td>)}</tr>)}</tbody>
       </table>
+      </div>
     </details>
   )
 }

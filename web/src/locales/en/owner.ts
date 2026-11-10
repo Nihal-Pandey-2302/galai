@@ -9,7 +9,7 @@ export default {
   costMoreThisMonth: 'Cost more this month than your usual pattern',
   ofBill: '{pct} of what the bill would have been.',
   range: 'Likely between {lo} and {hi}.',
-  provisional: 'Provisional: the plans do not yet watch the month’s highest demand, so this figure can still move.',
+  provisional: 'Provisional: the plans are still being hardened for days when things go wrong, so this figure can still move.',
   actionTitle: 'One thing to do next',
   compareTitle: 'This month against your usual pattern',
   rsT: 'Per tonne, whole bill',
