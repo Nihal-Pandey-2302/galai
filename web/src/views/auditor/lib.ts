@@ -1,0 +1,143 @@
+// Shared by the owner, auditor and cluster views (row 9). Every number comes from
+// the API (or the mock reading data/views.json, fleet.json, results.json); this file
+// only types and selects, it never derives a figure.
+
+export type Dist = { mean: number; p5: number; p25: number; p50: number; p75: number; p95: number; min: number; max: number; n: number }
+export type Range2 = [number, number]
+
+export type Savings = {
+  month: string
+  tariff_id: string
+  tonnage: number
+  actual_rs: number
+  baseline_rs: number
+  saving_rs: number
+  saving_pct: number
+  saving_range_rs: Range2
+  rs_t: { actual: number; baseline: number }
+  kwh_t: { actual: number; baseline: number }
+  tco2_t: { actual: number; baseline: number }
+  billing_demand_kva: { actual: number; baseline: number }
+  zones: Record<string, { actual_pct: number; baseline_pct: number; shift_pp: number; hours: string }>
+  normalised: string[]
+  not_normalised: string[]
+  confidence: string
+  action: { code: 'peak' | 'move_heats' | 'contract_demand' | 'keep'; params: Record<string, number | string>; text: string }
+}
+export type OwnerCard = {
+  unit: string
+  tariff_id: string
+  month: string
+  marker: 'synthetic' | 'measured'
+  provisional?: string
+  savings: Savings
+  benchmark: { kwh_per_good_t: { low: number; high: number; source: string } }
+  calibration: { confidence: string; reasons: string[]; months: number }
+}
+export type Flag = { code: string; applies: boolean; evidence: Record<string, number | string | string[] | null>; rule: string; source: string }
+export type Ecm = {
+  name: string
+  capex_lakh: number
+  capex_lakh_range: Range2
+  saving_lakh_yr: number
+  saving_lakh_yr_range: Range2
+  payback_yr: number | null
+  payback_yr_range: Range2 | null
+  kwh_t_cut_pct: number
+  kwh_t_cut_pct_range: Range2
+  effect: { model: number; range: Range2; of: string }
+  proven_optimal: boolean
+  sources: { capex: string; effect: string }
+}
+export type Audit = {
+  unit: string
+  tariff_id: string
+  synthetic: boolean
+  benchmark: {
+    kwh_per_good_t: { unit: number; low: number; high: number; source: string }
+    rs_per_good_t: { unit: number; source: string }
+    melt_kwh_per_t_liquid: { unit: number | null; unit_range: [number | null, number | null]; low: number; high: number; source: string }
+    furnace_kwh_per_kg: { thyristor: number; igbt: number; source: string }
+    months: number
+  }
+  utilisation: { melt_utilisation_pct: number; definition: string }
+  flags: Flag[]
+  scheduler: { saving_lakh_yr: number; capex_lakh: number; proven_optimal: boolean; basis: string }
+  ecm: Ecm[]
+  package: { capex_lakh: number; saving_lakh_yr: number; payback_yr: number | null; kwh_t_cut_pct: number; adeetie_energy_pct: number; passes_adeetie_energy_test: boolean; proven_optimal: boolean }
+  sources: Record<string, string>
+}
+export type Lo = { low: number; high: number }
+export type ClusterView = {
+  cluster: string
+  synthetic_units: string[]
+  scale: Record<'units' | 'good_t_yr' | 'induction_share', Lo & { source: string }> & { evening_peak_zone: string }
+  induction_good_t_yr: Lo
+  rs_cr_yr: Lo
+  evening_peak_mw: Lo & { zone: string }
+  tco2_yr_flat: Lo
+  tco2_yr_hourly_upside: Lo
+  units: Record<string, { name: string; rs_t_saving: number; rs_t_saving_pct: Dist; kwh_t_saving: number; mw_per_mt_yr: number; shift: { zone: string; zone_hours: string; shifted_mw: number; usual_kw_in_zone: number; plan_kw_in_zone: number } }>
+  definitions: Record<string, string>
+  sources: Record<string, string>
+  provisional: string
+}
+export type Views = { synthetic: boolean; month: string; provisional: string; units: Record<string, { owner: OwnerCard; audit: Audit }>; cluster: ClusterView; definitions: Record<string, string>; sources: Record<string, string> }
+
+export type Policy = {
+  energy_rs_t_saving_pct: Dist
+  kwh_t_saving_pct: Dist
+  bill_rs_t_saving_pct: Dist
+  days_short_pct: number
+  replans_per_day: number
+  replan_failure_share_pct: number
+  late_min_per_day: number
+  rs_t: number
+  kwh_t: number
+}
+export type FleetUnit = {
+  name: string
+  cluster: string
+  tariff_id: string
+  synthetic: boolean
+  profile: {
+    good_t_month: number
+    operating_days: number
+    furnaces: { id: string; capacity_t: number; rated_kw: number; type: string; has_lid: boolean; supply: string }[]
+    shifts: [string, string][]
+    contract_demand_kva: number
+    pf: number
+    supplies: { id: string; kind: string; kw: number | null }[]
+  }
+  shop: { heats: number; melt_utilisation_pct: number; good_t_day: number }
+  calibration: {
+    status: string
+    confidence: string
+    reasons: string[]
+    residual_pct: number
+    fitted: Record<string, { value: number; low?: number; high?: number }>
+  }
+  disturbed_days: Record<'guard' | 'no_guard', { days: number; months: number; policies: Record<'usual' | 'plan' | 'replan', Policy> }>
+  headline_guard: 'guard' | 'no_guard'
+}
+export type Fleet = { synthetic: boolean; n_days: number; units: Record<string, FleetUnit> }
+
+/** Owner card from GET /units/{id}/savings: the API returns calibrate.savings at the top
+ *  level plus the whole card under `card`; older mocks returned the card itself. */
+export function ownerCardOf(resp: unknown): OwnerCard | null {
+  const r = resp as { card?: OwnerCard; savings?: Savings }
+  if (r?.card) return r.card
+  if (r?.savings) return r as OwnerCard
+  return null
+}
+
+/** A signed money string from the shell's formatter: "−Rs 0.4 L", never "Rs -0.4 L". */
+export const signed = (v: number, fn: (x: number) => string) => (v < 0 ? `−${fn(-v)}` : fn(v))
+
+/** Years with one decimal, or a dot when there is no payback. */
+export const yrs = (num: (v: number, d?: number) => string, v: number | null | undefined, d = 1) => (v == null ? '·' : num(v, d))
+
+/** results.json key of the tariff a unit runs on (the archetype's rows for that tariff). */
+export function tariffKey(results: { tariffs: Record<string, { id: string }> }, tariffId: string): string | undefined {
+  return Object.entries(results.tariffs).find(([, v]) => v.id === tariffId)?.[0]
+}

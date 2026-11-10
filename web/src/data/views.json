@@ -1,0 +1,2192 @@
+{
+ "synthetic": true,
+ "month": "2026-04",
+ "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+ "units": {
+  "kolhapur_medium": {
+   "owner": {
+    "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+    "tariff_id": "msedcl/ht-ia/2026-04-01",
+    "month": "2026-04",
+    "marker": "synthetic",
+    "savings": {
+     "month": "2026-04",
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "tonnage": 243.1,
+     "operating_days": 25,
+     "actual_rs": 4022137.65400128,
+     "baseline_rs": 4305543.8348894855,
+     "saving_rs": 283406.1808882053,
+     "saving_pct": 6.582355023113585,
+     "saving_range_rs": [
+      131028.75974855805,
+      472534.50717571983
+     ],
+     "rs_t": {
+      "actual": 16545.198083098643,
+      "baseline": 17710.998909459013
+     },
+     "kwh_t": {
+      "actual": 1202.6284024563317,
+      "baseline": 1199.9936340433667
+     },
+     "tco2_t": {
+      "actual": 0.8538661657439954,
+      "baseline": 0.8519954801707903
+     },
+     "billing_demand_kva": {
+      "actual": 1311.5519837372924,
+      "baseline": 1540.419044390719
+     },
+     "zones": {
+      "A": {
+       "actual_pct": 0.0,
+       "baseline_pct": 0.005616403488670366,
+       "hours": "00:00-06:00",
+       "shift_pp": -0.005616403488670366
+      },
+      "B": {
+       "actual_pct": 14.127065874198452,
+       "baseline_pct": 14.185385475510792,
+       "hours": "06:00-09:00",
+       "shift_pp": -0.058319601312339486
+      },
+      "C": {
+       "actual_pct": 59.25530201449371,
+       "baseline_pct": 49.05257761383397,
+       "hours": "09:00-17:00",
+       "shift_pp": 10.20272440065974
+      },
+      "D": {
+       "actual_pct": 26.617632111307834,
+       "baseline_pct": 36.75642050716656,
+       "hours": "17:00-24:00",
+       "shift_pp": -10.138788395858725
+      }
+     },
+     "baseline_bill": {
+      "demand": 1001272.38,
+      "energy": 2600204.35,
+      "tod": 47615.42,
+      "wheeling": 249545.68,
+      "fac": 30808.11,
+      "tax_on_sale": 81389.45,
+      "duty": 294708.45,
+      "lf_incentive": -0.0,
+      "total": 4305543.83
+     },
+     "normalised": [
+      "tonnage (good castings)",
+      "operating days",
+      "tariff and printed rates of this month",
+      "ToD season",
+      "ratchet and contract-demand floor (the same history for both)",
+      "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"
+     ],
+     "not_normalised": [
+      "product and grade mix",
+      "casting yield changes",
+      "new or removed equipment",
+      "power factor (a better PF lowers kVAh and counts as saving)",
+      "the month's mix of heavy and light days"
+     ],
+     "confidence": "low",
+     "pf": {
+      "actual": 0.9521166895613933,
+      "baseline": 0.9468885536083657,
+      "effect_rs": 17873.4273154105
+     },
+     "action": {
+      "code": "keep",
+      "params": {},
+      "text": "Keep to the plan: this bill shows the shift is holding."
+     }
+    },
+    "benchmark": {
+     "kwh_per_good_t": {
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     }
+    },
+    "calibration": {
+     "confidence": "low",
+     "reasons": [
+      "melt kWh per good tonne known to +/-27% from 12 bill(s)",
+      "tonnage per day varies 14% across the bills, against a 5% tolerance on reported tonnage: the monthly totals cannot separate base load from melt; the point values lean on the cluster prior"
+     ],
+     "months": 12
+    },
+    "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+    "bill": {
+     "month": "2026-04",
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "billing_unit": "kVAh",
+     "kwh": 292358.9646371342,
+     "kvah": 307062.11522435735,
+     "rkvah_lag": 93879.59523964408,
+     "rkvah_lead": 0.0,
+     "zone_units": {
+      "A": 0.0,
+      "B": 43378.86729245211,
+      "C": 181950.58374828557,
+      "D": 81732.66418361959
+     },
+     "zone_md_kva": {
+      "A": 0.0,
+      "B": 1122.783444812453,
+      "C": 1311.5519837372924,
+      "D": 1219.3520166684552
+     },
+     "md_kva": 1311.5519837372924,
+     "billing_demand_kva": 1311.5519837372924,
+     "billing_demand_inputs": {
+      "md_counted_kva": 1311.5519837372924,
+      "ratchet_kva": 1251.473471725783,
+      "cd_floor_kva": 1237.5
+     },
+     "contract_demand_kva": 1650,
+     "pf": 0.9521166895613933,
+     "charges": {
+      "demand": 852508.78942924,
+      "energy": 2591604.252493575,
+      "tod": -57893.51759789215,
+      "wheeling": 248720.3133317294,
+      "fac": 30706.21152243573,
+      "tax_on_sale": 81568.15113376046,
+      "duty": 274923.4536884316,
+      "lf_incentive": -0.0,
+      "total": 4022137.65400128
+     },
+     "tonnage": 243.1,
+     "operating_days": 25,
+     "days": 30,
+     "synthetic": true,
+     "policy": "replan"
+    }
+   },
+   "audit": {
+    "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+    "tariff_id": "msedcl/ht-ia/2026-04-01",
+    "synthetic": true,
+    "benchmark": {
+     "kwh_per_good_t": {
+      "unit": 1203.122590989105,
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     },
+     "rs_per_good_t": {
+      "unit": 17713.698182619755,
+      "source": "the unit's bills: total charges / good tonnes"
+     },
+     "melt_kwh_per_t_liquid": {
+      "unit": 608.8452655309402,
+      "unit_range": [
+       550.0,
+       700.0
+      ],
+      "low": 600,
+      "high": 700,
+      "source": "UNIDO_CBE p.19-20; BEE_MAP p.36"
+     },
+     "furnace_kwh_per_kg": {
+      "thyristor": 0.66,
+      "igbt": 0.6,
+      "source": "UNIDO_CBE p.33 Table 12"
+     },
+     "months": 12
+    },
+    "utilisation": {
+     "melt_utilisation_pct": 40.17857142857143,
+     "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"
+    },
+    "flags": [
+     {
+      "code": "contract_demand",
+      "applies": false,
+      "evidence": {
+       "months_at_floor": 0,
+       "months": 12,
+       "contract_demand_kva": 1650,
+       "floor_pct": 75,
+       "floor_kva": 1237.5,
+       "max_md_kva": 1668.6312956343772,
+       "new_contract_demand_kva": 2480,
+       "rs_month_before_duty": 0.0
+      },
+      "rule": "billed demand is at least 75% of contract demand (msedcl/ht-ia/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+     },
+     {
+      "code": "load_factor",
+      "applies": false,
+      "evidence": {
+       "lf_pct_mean": 25.28229118394238,
+       "lf_pct_max": 28.047894592005466,
+       "incentive_from_pct": 75,
+       "incentive_cap_pct": 15
+      },
+      "rule": "LF incentive on energy charges from 75% LF (MERC_MYT p.784-785); 'applies' within 10 points of it (ASSUMPTION)",
+      "source": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII onl"
+     },
+     {
+      "code": "contract_demand_exceeded",
+      "applies": true,
+      "evidence": {
+       "months_over": 3,
+       "months": 12,
+       "contract_demand_kva": 1650,
+       "max_md_kva": 1668.6312956343772
+      },
+      "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power together, or raise CD. The extra charge is listed under the tariff's not_modelled",
+      "source": "msedcl/ht-ia/2026-04-01"
+     },
+     {
+      "code": "zone_a_demand",
+      "applies": false,
+      "evidence": {
+       "excluded_zones": [
+        "A"
+       ],
+       "excluded_hours": "00:00-06:00",
+       "shift_hours_in_excluded_zones": 0.0
+      },
+      "rule": "MD in the excluded zones does not count toward billing demand, so heats placed there do not raise the demand charge; it applies when the unit's shifts reach those hours",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+     },
+     {
+      "code": "power_factor",
+      "applies": true,
+      "evidence": {
+       "pf_mean": 0.9468885536083657,
+       "target": 0.95,
+       "billing_unit": "kVAh"
+      },
+      "rule": "kVAh billing: units = kWh / PF, so raising PF to 0.95 cuts billed units by 0.3% (target ASSUMPTION)",
+      "source": "msedcl/ht-ia/2026-04-01"
+     }
+    ],
+    "scheduler": {
+     "saving_lakh_yr": 14.634513000000007,
+     "capex_lakh": 0.0,
+     "proven_optimal": true,
+     "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"
+    },
+    "ecm": [
+     {
+      "name": "Furnace lid mechanism",
+      "capex_lakh": 3.25,
+      "capex_lakh_range": [
+       2.5,
+       4.0
+      ],
+      "saving_lakh_yr": 8.514834821052617,
+      "saving_lakh_yr_range": [
+       8.51483482105261,
+       14.191391368421016
+      ],
+      "payback_yr": 0.3816867934965097,
+      "payback_yr_range": [
+       0.17616313545992768,
+       0.46976836122647386
+      ],
+      "kwh_t_cut_pct": 2.4163969795037765,
+      "kwh_t_cut_pct_range": [
+       2.4163969795037743,
+       4.027328299172957
+      ],
+      "effect": {
+       "model": 0.030000000000000027,
+       "range": [
+        0.03,
+        0.05
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
+       "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      }
+     },
+     {
+      "name": "VFD screw compressor + air network",
+      "capex_lakh": 8.5,
+      "capex_lakh_range": [
+       3.0,
+       15.0
+      ],
+      "saving_lakh_yr": 4.649863878947392,
+      "saving_lakh_yr_range": [
+       3.576818368421074,
+       5.722909389473718
+      ],
+      "payback_yr": 1.8280105012287324,
+      "payback_yr_range": [
+       0.5242088937347096,
+       4.193671149877677
+      ],
+      "kwh_t_cut_pct": 1.2510869209898412,
+      "kwh_t_cut_pct_range": [
+       0.962374554607571,
+       1.5397992873721134
+      ],
+      "effect": {
+       "model": 0.06499999999999995,
+       "range": [
+        0.05,
+        0.08
+       ],
+       "of": "base load"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
+       "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      }
+     },
+     {
+      "name": "Thyristor -> IGBT induction furnace",
+      "capex_lakh": 105.0,
+      "capex_lakh_range": [
+       98.00000000000001,
+       112.0
+      ],
+      "saving_lakh_yr": 25.80252976076561,
+      "saving_lakh_yr_range": [
+       14.19139136842108,
+       42.57417410526324
+      ],
+      "payback_yr": 4.06936842912431,
+      "payback_yr_range": [
+       2.301864970009712,
+       7.892108468604725
+      ],
+      "kwh_t_cut_pct": 7.322415089405398,
+      "kwh_t_cut_pct_range": [
+       4.027328299172968,
+       12.081984897518902
+      ],
+      "effect": {
+       "model": 0.09090909090909094,
+       "range": [
+        0.05,
+        0.15
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
+       "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      }
+     }
+    ],
+    "package": {
+     "capex_lakh": 116.75,
+     "saving_lakh_yr": 38.19315256794268,
+     "payback_yr": 3.056830665976335,
+     "kwh_t_cut_pct": 10.770226537216853,
+     "adeetie_energy_pct": 10,
+     "passes_adeetie_energy_test": true,
+     "proven_optimal": true
+    },
+    "sources": {
+     "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+     "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+     "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+     "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+     "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+     "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+    }
+   },
+   "shift": {
+    "zone": "D",
+    "zone_hours": "17:00-24:00",
+    "usual_kw_in_zone": 582.5714285714286,
+    "plan_kw_in_zone": 413.39285714285717,
+    "shifted_mw": 0.1691785714285714,
+    "good_t_yr": 2880.0,
+    "mw_per_mt_yr": 58.74255952380952,
+    "tco2_t": {
+     "usual": 0.8466750000000001,
+     "plan": 0.8484222656249999
+    },
+    "tco2_t_hourly": {
+     "usual": 0.7729113115691703,
+     "plan": 0.7575350485058207
+    },
+    "kwh_t": {
+     "usual": 1192.5,
+     "plan": 1194.9609375
+    },
+    "proven_optimal": true
+   }
+  },
+  "kolhapur_small": {
+   "owner": {
+    "unit": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+    "tariff_id": "msedcl/ht-ia/2026-04-01",
+    "month": "2026-04",
+    "marker": "synthetic",
+    "savings": {
+     "month": "2026-04",
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "tonnage": 60.77500000000002,
+     "operating_days": 25,
+     "actual_rs": 1099291.3863221067,
+     "baseline_rs": 1119496.5828707211,
+     "saving_rs": 20205.196548614418,
+     "saving_pct": 1.8048466478390048,
+     "saving_range_rs": [
+      -20644.488566707354,
+      62425.27882534824
+     ],
+     "rs_t": {
+      "actual": 18087.887886830216,
+      "baseline": 18420.34690038208
+     },
+     "kwh_t": {
+      "actual": 1268.7028137913392,
+      "baseline": 1268.041284803464
+     },
+     "tco2_t": {
+      "actual": 0.9007789977918509,
+      "baseline": 0.9003093122104594
+     },
+     "billing_demand_kva": {
+      "actual": 426.80545441097007,
+      "baseline": 424.97415271780915
+     },
+     "zones": {
+      "A": {
+       "actual_pct": 2.3343979666761596,
+       "baseline_pct": 2.3357170648046237,
+       "hours": "00:00-06:00",
+       "shift_pp": -0.0013190981284640912
+      },
+      "B": {
+       "actual_pct": 9.954830356171119,
+       "baseline_pct": 12.493912873537514,
+       "hours": "06:00-09:00",
+       "shift_pp": -2.5390825173663956
+      },
+      "C": {
+       "actual_pct": 69.04467921604902,
+       "baseline_pct": 59.26567094856411,
+       "hours": "09:00-17:00",
+       "shift_pp": 9.779008267484912
+      },
+      "D": {
+       "actual_pct": 18.666092461103705,
+       "baseline_pct": 25.90469911309375,
+       "hours": "17:00-24:00",
+       "shift_pp": -7.238606651990043
+      }
+     },
+     "baseline_bill": {
+      "demand": 276233.2,
+      "energy": 687615.99,
+      "tod": -16596.82,
+      "wheeling": 65991.58,
+      "fac": 8147.11,
+      "tax_on_sale": 21501.19,
+      "duty": 76604.33,
+      "lf_incentive": -0.0,
+      "total": 1119496.58
+     },
+     "normalised": [
+      "tonnage (good castings)",
+      "operating days",
+      "tariff and printed rates of this month",
+      "ToD season",
+      "ratchet and contract-demand floor (the same history for both)",
+      "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"
+     ],
+     "not_normalised": [
+      "product and grade mix",
+      "casting yield changes",
+      "new or removed equipment",
+      "power factor (a better PF lowers kVAh and counts as saving)",
+      "the month's mix of heavy and light days"
+     ],
+     "confidence": "low",
+     "pf": {
+      "actual": 0.9431079997991134,
+      "baseline": 0.9459209401412524,
+      "effect_rs": -2563.017654643657
+     },
+     "action": {
+      "code": "peak",
+      "params": {
+       "billing_demand_kva": 426.80545441097007
+      },
+      "text": "Billed demand rose to 427 kVA, set by this month's peak: keep the furnaces from drawing full power together."
+     }
+    },
+    "benchmark": {
+     "kwh_per_good_t": {
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     }
+    },
+    "calibration": {
+     "confidence": "low",
+     "reasons": [
+      "melt kWh per good tonne known to +/-26% from 12 bill(s)"
+     ],
+     "months": 12
+    },
+    "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+    "bill": {
+     "month": "2026-04",
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "billing_unit": "kVAh",
+     "kwh": 77105.41350816867,
+     "kvah": 81756.71664813839,
+     "rkvah_lag": 27183.008016375043,
+     "rkvah_lead": 0.0,
+     "zone_units": {
+      "A": 1908.5271310553323,
+      "B": 8138.74244709769,
+      "C": 56448.66274728131,
+      "D": 15260.784322704083
+     },
+     "zone_md_kva": {
+      "A": 10.76574185746631,
+      "B": 423.82803510564173,
+      "C": 426.62343692441823,
+      "D": 426.80545441097007
+     },
+     "md_kva": 426.80545441097007,
+     "billing_demand_kva": 426.80545441097007,
+     "billing_demand_inputs": {
+      "md_counted_kva": 426.80545441097007,
+      "ratchet_kva": 324.784547164007,
+      "cd_floor_kva": 337.5
+     },
+     "contract_demand_kva": 450,
+     "pf": 0.9431079997991133,
+     "charges": {
+      "demand": 277423.54536713054,
+      "energy": 690026.6885102883,
+      "tod": -39263.752117152515,
+      "wheeling": 66222.94048499213,
+      "fac": 8175.671664813843,
+      "tax_on_sale": 21512.41036877906,
+      "duty": 75193.88204325542,
+      "lf_incentive": -0.0,
+      "total": 1099291.3863221067
+     },
+     "tonnage": 60.77500000000002,
+     "operating_days": 25,
+     "days": 30,
+     "synthetic": true,
+     "policy": "replan"
+    }
+   },
+   "audit": {
+    "unit": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+    "tariff_id": "msedcl/ht-ia/2026-04-01",
+    "synthetic": true,
+    "benchmark": {
+     "kwh_per_good_t": {
+      "unit": 1261.6390866748925,
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     },
+     "rs_per_good_t": {
+      "unit": 17868.496302944666,
+      "source": "the unit's bills: total charges / good tonnes"
+     },
+     "melt_kwh_per_t_liquid": {
+      "unit": 618.1679705717993,
+      "unit_range": [
+       550.0,
+       700.0
+      ],
+      "low": 600,
+      "high": 700,
+      "source": "UNIDO_CBE p.19-20; BEE_MAP p.36"
+     },
+     "furnace_kwh_per_kg": {
+      "thyristor": 0.66,
+      "igbt": 0.6,
+      "source": "UNIDO_CBE p.33 Table 12"
+     },
+     "months": 12
+    },
+    "utilisation": {
+     "melt_utilisation_pct": 57.14285714285714,
+     "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"
+    },
+    "flags": [
+     {
+      "code": "contract_demand",
+      "applies": false,
+      "evidence": {
+       "months_at_floor": 0,
+       "months": 12,
+       "contract_demand_kva": 450,
+       "floor_pct": 75,
+       "floor_kva": 337.5,
+       "max_md_kva": 433.0460628853427,
+       "new_contract_demand_kva": 650,
+       "rs_month_before_duty": 0.0
+      },
+      "rule": "billed demand is at least 75% of contract demand (msedcl/ht-ia/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+     },
+     {
+      "code": "load_factor",
+      "applies": false,
+      "evidence": {
+       "lf_pct_mean": 25.29554182724002,
+       "lf_pct_max": 27.041688463301792,
+       "incentive_from_pct": 75,
+       "incentive_cap_pct": 15
+      },
+      "rule": "LF incentive on energy charges from 75% LF (MERC_MYT p.784-785); 'applies' within 10 points of it (ASSUMPTION)",
+      "source": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII onl"
+     },
+     {
+      "code": "contract_demand_exceeded",
+      "applies": false,
+      "evidence": {
+       "months_over": 0,
+       "months": 12,
+       "contract_demand_kva": 450,
+       "max_md_kva": 433.0460628853427
+      },
+      "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power together, or raise CD. The extra charge is listed under the tariff's not_modelled",
+      "source": "msedcl/ht-ia/2026-04-01"
+     },
+     {
+      "code": "zone_a_demand",
+      "applies": false,
+      "evidence": {
+       "excluded_zones": [
+        "A"
+       ],
+       "excluded_hours": "00:00-06:00",
+       "shift_hours_in_excluded_zones": 0.0
+      },
+      "rule": "MD in the excluded zones does not count toward billing demand, so heats placed there do not raise the demand charge; it applies when the unit's shifts reach those hours",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+     },
+     {
+      "code": "power_factor",
+      "applies": true,
+      "evidence": {
+       "pf_mean": 0.9459209401412524,
+       "target": 0.95,
+       "billing_unit": "kVAh"
+      },
+      "rule": "kVAh billing: units = kWh / PF, so raising PF to 0.95 cuts billed units by 0.4% (target ASSUMPTION)",
+      "source": "msedcl/ht-ia/2026-04-01"
+     }
+    ],
+    "scheduler": {
+     "saving_lakh_yr": 4.387273026315779,
+     "capex_lakh": 0.0,
+     "proven_optimal": true,
+     "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"
+    },
+    "ecm": [
+     {
+      "name": "Furnace lid mechanism",
+      "capex_lakh": 3.25,
+      "capex_lakh_range": [
+       2.5,
+       4.0
+      ],
+      "saving_lakh_yr": 2.2237359157894607,
+      "saving_lakh_yr_range": [
+       2.223735915789459,
+       3.7062265263157648
+      ],
+      "payback_yr": 1.4615044785325597,
+      "payback_yr_range": [
+       0.6745405285534897,
+       1.7987747428093057
+      ],
+      "kwh_t_cut_pct": 2.3563218390804552,
+      "kwh_t_cut_pct_range": [
+       2.356321839080453,
+       3.9272030651340883
+      ],
+      "effect": {
+       "model": 0.030000000000000027,
+       "range": [
+        0.03,
+        0.05
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
+       "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      }
+     },
+     {
+      "name": "Thyristor -> IGBT induction furnace",
+      "capex_lakh": 26.25,
+      "capex_lakh_range": [
+       24.500000000000004,
+       28.0
+      ],
+      "saving_lakh_yr": 6.738593684210523,
+      "saving_lakh_yr_range": [
+       3.7062265263157865,
+       11.11867957894736
+      ],
+      "payback_yr": 3.895471552396379,
+      "payback_yr_range": [
+       2.203499059941387,
+       7.55485391979904
+      ],
+      "kwh_t_cut_pct": 7.140369209334729,
+      "kwh_t_cut_pct_range": [
+       3.9272030651340994,
+       11.781609195402298
+      ],
+      "effect": {
+       "model": 0.09090909090909094,
+       "range": [
+        0.05,
+        0.15
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
+       "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      }
+     },
+     {
+      "name": "VFD screw compressor + air network",
+      "capex_lakh": 8.5,
+      "capex_lakh_range": [
+       3.0,
+       15.0
+      ],
+      "saving_lakh_yr": 1.3599799405263184,
+      "saving_lakh_yr_range": [
+       1.0461384157894766,
+       1.6738214652631624
+      ],
+      "payback_yr": 6.2500921864409715,
+      "payback_yr_range": [
+       1.7923058475823361,
+       14.338446780658687
+      ],
+      "kwh_t_cut_pct": 1.145593869731809,
+      "kwh_t_cut_pct_range": [
+       0.881226053639854,
+       1.4099616858237662
+      ],
+      "effect": {
+       "model": 0.06499999999999995,
+       "range": [
+        0.05,
+        0.08
+       ],
+       "of": "base load"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
+       "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      }
+     }
+    ],
+    "package": {
+     "capex_lakh": 38.0,
+     "saving_lakh_yr": 10.120151730000012,
+     "payback_yr": 3.754884414168754,
+     "kwh_t_cut_pct": 10.428073841866958,
+     "adeetie_energy_pct": 10,
+     "passes_adeetie_energy_test": true,
+     "proven_optimal": true
+    },
+    "sources": {
+     "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+     "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+     "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+     "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+     "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+     "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+    }
+   },
+   "shift": {
+    "zone": "D",
+    "zone_hours": "17:00-24:00",
+    "usual_kw_in_zone": 111.14285714285714,
+    "plan_kw_in_zone": 73.64285714285714,
+    "shifted_mw": 0.0375,
+    "good_t_yr": 720.0,
+    "mw_per_mt_yr": 52.08333333333333,
+    "tco2_t": {
+     "usual": 0.92655,
+     "plan": 0.92655
+    },
+    "tco2_t_hourly": {
+     "usual": 0.814191759983581,
+     "plan": 0.7962875055183218
+    },
+    "kwh_t": {
+     "usual": 1305.0,
+     "plan": 1305.0
+    },
+    "proven_optimal": true
+   }
+  },
+  "rajkot_shared3": {
+   "owner": {
+    "unit": "Rajkot unit, 3 x 500 kg on one shared supply (synthetic)",
+    "tariff_id": "gerc/htp-i/2026-04-01",
+    "month": "2026-04",
+    "marker": "synthetic",
+    "savings": {
+     "month": "2026-04",
+     "tariff_id": "gerc/htp-i/2026-04-01",
+     "tonnage": 129.67500000000004,
+     "operating_days": 25,
+     "actual_rs": 966182.1840383124,
+     "baseline_rs": 1009235.8156636421,
+     "saving_rs": 43053.63162532973,
+     "saving_pct": 4.265963509927459,
+     "saving_range_rs": [
+      10460.54086244537,
+      81824.63292593567
+     ],
+     "rs_t": {
+      "actual": 7450.797640549929,
+      "baseline": 7782.8094518113885
+     },
+     "kwh_t": {
+      "actual": 1237.159779858075,
+      "baseline": 1265.111227985705
+     },
+     "tco2_t": {
+      "actual": 0.8783834436992332,
+      "baseline": 0.8982289718698505
+     },
+     "billing_demand_kva": {
+      "actual": 936.109675070841,
+      "baseline": 892.5
+     },
+     "zones": {
+      "normal": {
+       "actual_pct": 16.72580869182235,
+       "baseline_pct": 13.989632274413307,
+       "hours": "00:00-07:00, 17:00-18:00, 22:00-24:00",
+       "shift_pp": 2.7361764174090446
+      },
+      "peak": {
+       "actual_pct": 35.550963468160944,
+       "baseline_pct": 50.14253224300685,
+       "hours": "07:00-11:00, 18:00-22:00",
+       "shift_pp": -14.591568774845904
+      },
+      "solar": {
+       "actual_pct": 47.72322784001669,
+       "baseline_pct": 35.86783548257985,
+       "hours": "11:00-17:00",
+       "shift_pp": 11.855392357436841
+      }
+     },
+     "baseline_bill": {
+      "demand": 177050.0,
+      "energy": 689023.85,
+      "tod": 34615.99,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 108545.98,
+      "lf_incentive": 0.0,
+      "total": 1009235.82
+     },
+     "normalised": [
+      "tonnage (good castings)",
+      "operating days",
+      "tariff and printed rates of this month",
+      "ToD season",
+      "ratchet and contract-demand floor (the same history for both)",
+      "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"
+     ],
+     "not_normalised": [
+      "product and grade mix",
+      "casting yield changes",
+      "new or removed equipment",
+      "power factor (a better PF lowers kVAh and counts as saving)",
+      "the month's mix of heavy and light days"
+     ],
+     "confidence": "low",
+     "action": {
+      "code": "peak",
+      "params": {
+       "billing_demand_kva": 936.109675070841
+      },
+      "text": "Billed demand rose to 936 kVA, set by this month's peak: keep the furnaces from drawing full power together."
+     }
+    },
+    "benchmark": {
+     "kwh_per_good_t": {
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     }
+    },
+    "calibration": {
+     "confidence": "low",
+     "reasons": [
+      "melt kWh per good tonne known to +/-30% from 12 bill(s)",
+      "tonnage per day varies 14% across the bills, against a 5% tolerance on reported tonnage: the monthly totals cannot separate base load from melt; the point values lean on the cluster prior"
+     ],
+     "months": 12
+    },
+    "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+    "bill": {
+     "month": "2026-04",
+     "tariff_id": "gerc/htp-i/2026-04-01",
+     "billing_unit": "kWh",
+     "kwh": 160428.6944530959,
+     "kvah": 167121.44827762488,
+     "rkvah_lag": 46821.06866023075,
+     "rkvah_lead": 0.0,
+     "zone_units": {
+      "normal": 26832.99652101305,
+      "peak": 57033.946557467694,
+      "solar": 76561.75137461521
+     },
+     "zone_md_kva": {
+      "normal": 810.5417550237585,
+      "peak": 907.1982370608021,
+      "solar": 936.109675070841
+     },
+     "md_kva": 936.109675070841,
+     "billing_demand_kva": 936.109675070841,
+     "billing_demand_inputs": {
+      "md_counted_kva": 936.109675070841,
+      "ratchet_kva": 0.0,
+      "cd_floor_kva": 892.5
+     },
+     "contract_demand_kva": 1050,
+     "pf": 0.9599527535603277,
+     "charges": {
+      "demand": 188388.5155184187,
+      "energy": 673800.5167030031,
+      "tod": 2541.803749078412,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 101451.34806781223,
+      "lf_incentive": 0.0,
+      "total": 966182.1840383124
+     },
+     "tonnage": 129.67500000000004,
+     "operating_days": 25,
+     "days": 30,
+     "synthetic": true,
+     "policy": "replan"
+    }
+   },
+   "audit": {
+    "unit": "Rajkot unit, 3 x 500 kg on one shared supply (synthetic)",
+    "tariff_id": "gerc/htp-i/2026-04-01",
+    "synthetic": true,
+    "benchmark": {
+     "kwh_per_good_t": {
+      "unit": 1260.9727633682635,
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     },
+     "rs_per_good_t": {
+      "unit": 7809.897797973005,
+      "source": "the unit's bills: total charges / good tonnes"
+     },
+     "melt_kwh_per_t_liquid": {
+      "unit": 569.5785993155612,
+      "unit_range": [
+       550.0,
+       700.0
+      ],
+      "low": 600,
+      "high": 700,
+      "source": "UNIDO_CBE p.19-20; BEE_MAP p.36"
+     },
+     "furnace_kwh_per_kg": {
+      "thyristor": 0.66,
+      "igbt": 0.6,
+      "source": "UNIDO_CBE p.33 Table 12"
+     },
+     "months": 12
+    },
+    "utilisation": {
+     "melt_utilisation_pct": 33.33333333333333,
+     "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"
+    },
+    "flags": [
+     {
+      "code": "contract_demand",
+      "applies": false,
+      "evidence": {
+       "months_at_floor": 0,
+       "months": 12,
+       "contract_demand_kva": 1050,
+       "floor_pct": 85,
+       "floor_kva": 892.5,
+       "max_md_kva": 1017.9655611156866,
+       "new_contract_demand_kva": 1340,
+       "rs_month_before_duty": 0.0
+      },
+      "rule": "billed demand is at least 85% of contract demand (gerc/htp-i/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
+      "source": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded"
+     },
+     {
+      "code": "load_factor",
+      "applies": false,
+      "evidence": {
+       "lf_pct_mean": 21.392825785608434,
+       "lf_pct_max": 23.024120120121232,
+       "incentive_from_pct": null,
+       "incentive_cap_pct": null
+      },
+      "rule": "this tariff has no load-factor incentive",
+      "source": "gerc/htp-i/2026-04-01"
+     },
+     {
+      "code": "contract_demand_exceeded",
+      "applies": false,
+      "evidence": {
+       "months_over": 0,
+       "months": 12,
+       "contract_demand_kva": 1050,
+       "max_md_kva": 1017.9655611156866
+      },
+      "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power together, or raise CD. The extra charge is listed under the tariff's not_modelled",
+      "source": "gerc/htp-i/2026-04-01"
+     },
+     {
+      "code": "zone_a_demand",
+      "applies": false,
+      "evidence": {
+       "excluded_zones": [],
+       "excluded_hours": "",
+       "shift_hours_in_excluded_zones": 0.0
+      },
+      "rule": "every hour's MD counts in this tariff",
+      "source": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded"
+     },
+     {
+      "code": "power_factor",
+      "applies": true,
+      "evidence": {
+       "pf_mean": 0.948488701766879,
+       "target": 0.95,
+       "billing_unit": "kWh"
+      },
+      "rule": "kWh billing with a PF penalty below 0.90 (see the tariff's not_modelled list)",
+      "source": "gerc/htp-i/2026-04-01"
+     }
+    ],
+    "scheduler": {
+     "saving_lakh_yr": 4.223770312500026,
+     "capex_lakh": 0.0,
+     "proven_optimal": true,
+     "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"
+    },
+    "ecm": [
+     {
+      "name": "Furnace lid mechanism",
+      "capex_lakh": 3.25,
+      "capex_lakh_range": [
+       2.5,
+       4.0
+      ],
+      "saving_lakh_yr": 2.145554999999993,
+      "saving_lakh_yr_range": [
+       2.1455549999999914,
+       3.5759249999999856
+      ],
+      "payback_yr": 1.5147595843499748,
+      "payback_yr_range": [
+       0.6991198081615274,
+       1.86431948843074
+      ],
+      "kwh_t_cut_pct": 2.3843913338387313,
+      "kwh_t_cut_pct_range": [
+       2.384391333838729,
+       3.973985556397882
+      ],
+      "effect": {
+       "model": 0.030000000000000027,
+       "range": [
+        0.03,
+        0.05
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
+       "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      }
+     },
+     {
+      "name": "VFD screw compressor + air network",
+      "capex_lakh": 8.5,
+      "capex_lakh_range": [
+       3.0,
+       15.0
+      ],
+      "saving_lakh_yr": 1.1347050000000019,
+      "saving_lakh_yr_range": [
+       0.8728500000000022,
+       1.3965600000000034
+      ],
+      "payback_yr": 7.490933766926193,
+      "payback_yr_range": [
+       2.1481354184567745,
+       17.185083347654192
+      ],
+      "kwh_t_cut_pct": 1.192993655986918,
+      "kwh_t_cut_pct_range": [
+       0.9176874276822455,
+       1.4682998842915926
+      ],
+      "effect": {
+       "model": 0.06499999999999995,
+       "range": [
+        0.05,
+        0.08
+       ],
+       "of": "base load"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
+       "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      }
+     },
+     {
+      "name": "Thyristor -> IGBT induction furnace",
+      "capex_lakh": 67.5,
+      "capex_lakh_range": [
+       63.00000000000001,
+       72.0
+      ],
+      "saving_lakh_yr": 6.501681818181816,
+      "saving_lakh_yr_range": [
+       3.5759249999999976,
+       10.727774999999992
+      ],
+      "payback_yr": 10.381929151198644,
+      "payback_yr_range": [
+       5.872606388556812,
+       20.134650475051924
+      ],
+      "kwh_t_cut_pct": 7.225428284359792,
+      "kwh_t_cut_pct_range": [
+       3.973985556397884,
+       11.921956669193653
+      ],
+      "effect": {
+       "model": 0.09090909090909094,
+       "range": [
+        0.05,
+        0.15
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
+       "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      }
+     }
+    ],
+    "package": {
+     "capex_lakh": 79.25,
+     "saving_lakh_yr": 9.586891363636365,
+     "payback_yr": 8.266496092841924,
+     "kwh_t_cut_pct": 10.586050425654625,
+     "adeetie_energy_pct": 10,
+     "passes_adeetie_energy_test": true,
+     "proven_optimal": true
+    },
+    "sources": {
+     "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+     "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+     "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+     "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+     "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+     "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+    }
+   },
+   "shift": null
+  },
+  "belagavi_changeover": {
+   "owner": {
+    "unit": "Belagavi unit, 2 x 500 kg on a changeover supply (synthetic)",
+    "tariff_id": "kerc/ht-2a/2026-04-01",
+    "month": "2026-04",
+    "marker": "synthetic",
+    "savings": {
+     "month": "2026-04",
+     "tariff_id": "kerc/ht-2a/2026-04-01",
+     "tonnage": 127.72500000000005,
+     "operating_days": 25,
+     "actual_rs": 1275046.8240822102,
+     "baseline_rs": 1288290.7155578635,
+     "saving_rs": 13243.891475653276,
+     "saving_pct": 1.0280204084152176,
+     "saving_range_rs": [
+      -37342.46393637359,
+      72906.555144015
+     ],
+     "rs_t": {
+      "actual": 9982.75062894664,
+      "baseline": 10086.441304034943
+     },
+     "kwh_t": {
+      "actual": 1196.4282984900428,
+      "baseline": 1195.9392382379071
+     },
+     "tco2_t": {
+      "actual": 0.8494640919279304,
+      "baseline": 0.8491168591489141
+     },
+     "billing_demand_kva": {
+      "actual": 673.6370462768339,
+      "baseline": 665.7422978195067
+     },
+     "zones": {
+      "night": {
+       "actual_pct": 6.822536703019741,
+       "baseline_pct": 7.189030620855739,
+       "hours": "00:00-06:00, 22:00-24:00",
+       "shift_pp": -0.3664939178359985
+      },
+      "normal": {
+       "actual_pct": 66.26331981910928,
+       "baseline_pct": 54.773061870773056,
+       "hours": "09:00-18:00",
+       "shift_pp": 11.490257948336229
+      },
+      "peak": {
+       "actual_pct": 26.91414347787099,
+       "baseline_pct": 38.03790750837119,
+       "hours": "06:00-09:00, 18:00-22:00",
+       "shift_pp": -11.123764030500201
+      }
+     },
+     "baseline_bill": {
+      "demand": 233009.8,
+      "energy": 1008158.84,
+      "tod": 47122.07,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 0.0,
+      "lf_incentive": 0.0,
+      "total": 1288290.72
+     },
+     "normalised": [
+      "tonnage (good castings)",
+      "operating days",
+      "tariff and printed rates of this month",
+      "ToD season",
+      "ratchet and contract-demand floor (the same history for both)",
+      "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"
+     ],
+     "not_normalised": [
+      "product and grade mix",
+      "casting yield changes",
+      "new or removed equipment",
+      "power factor (a better PF lowers kVAh and counts as saving)",
+      "the month's mix of heavy and light days"
+     ],
+     "confidence": "low",
+     "action": {
+      "code": "peak",
+      "params": {
+       "billing_demand_kva": 673.6370462768339
+      },
+      "text": "Billed demand rose to 674 kVA, set by this month's peak: keep the furnaces from drawing full power together."
+     }
+    },
+    "benchmark": {
+     "kwh_per_good_t": {
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     }
+    },
+    "calibration": {
+     "confidence": "low",
+     "reasons": [
+      "melt kWh per good tonne known to +/-27% from 12 bill(s)"
+     ],
+     "months": 12
+    },
+    "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+    "bill": {
+     "month": "2026-04",
+     "tariff_id": "kerc/ht-2a/2026-04-01",
+     "billing_unit": "kWh",
+     "kwh": 152813.80442464078,
+     "kvah": 162841.54243237228,
+     "rkvah_lag": 56261.079966720725,
+     "rkvah_lead": 0.0,
+     "zone_units": {
+      "night": 10425.777894151923,
+      "peak": 41128.526576840995,
+      "normal": 101259.4999536479
+     },
+     "zone_md_kva": {
+      "night": 670.0472707252959,
+      "peak": 673.0001911941189,
+      "normal": 673.6370462768339
+     },
+     "md_kva": 673.6370462768339,
+     "billing_demand_kva": 673.6370462768339,
+     "billing_demand_inputs": {
+      "md_counted_kva": 673.6370462768339,
+      "ratchet_kva": 0.0,
+      "cd_floor_kva": 630.0
+     },
+     "contract_demand_kva": 700,
+     "pf": 0.9384202712775458,
+     "charges": {
+      "demand": 235772.96619689185,
+      "energy": 1008571.1092026293,
+      "tod": 30702.748682689074,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 0.0,
+      "lf_incentive": 0.0,
+      "total": 1275046.8240822102
+     },
+     "tonnage": 127.72500000000005,
+     "operating_days": 25,
+     "days": 30,
+     "synthetic": true,
+     "policy": "replan with peak guard"
+    }
+   },
+   "audit": {
+    "unit": "Belagavi unit, 2 x 500 kg on a changeover supply (synthetic)",
+    "tariff_id": "kerc/ht-2a/2026-04-01",
+    "synthetic": true,
+    "benchmark": {
+     "kwh_per_good_t": {
+      "unit": 1201.2580481632178,
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     },
+     "rs_per_good_t": {
+      "unit": 10006.322047253785,
+      "source": "the unit's bills: total charges / good tonnes"
+     },
+     "melt_kwh_per_t_liquid": {
+      "unit": 599.3875201438276,
+      "unit_range": [
+       550.0,
+       700.0
+      ],
+      "low": 600,
+      "high": 700,
+      "source": "UNIDO_CBE p.19-20; BEE_MAP p.36"
+     },
+     "furnace_kwh_per_kg": {
+      "thyristor": 0.66,
+      "igbt": 0.6,
+      "source": "UNIDO_CBE p.33 Table 12"
+     },
+     "months": 12
+    },
+    "utilisation": {
+     "melt_utilisation_pct": 54.54545454545454,
+     "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"
+    },
+    "flags": [
+     {
+      "code": "contract_demand",
+      "applies": false,
+      "evidence": {
+       "months_at_floor": 0,
+       "months": 12,
+       "contract_demand_kva": 700,
+       "floor_pct": 90,
+       "floor_kva": 630.0,
+       "max_md_kva": 682.1600432679276,
+       "new_contract_demand_kva": 850,
+       "rs_month_before_duty": 0.0
+      },
+      "rule": "billed demand is at least 90% of contract demand (kerc/ht-2a/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
+      "source": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded"
+     },
+     {
+      "code": "load_factor",
+      "applies": false,
+      "evidence": {
+       "lf_pct_mean": 29.42775059272722,
+       "lf_pct_max": 32.13599062737388,
+       "incentive_from_pct": null,
+       "incentive_cap_pct": null
+      },
+      "rule": "this tariff has no load-factor incentive",
+      "source": "kerc/ht-2a/2026-04-01"
+     },
+     {
+      "code": "contract_demand_exceeded",
+      "applies": false,
+      "evidence": {
+       "months_over": 0,
+       "months": 12,
+       "contract_demand_kva": 700,
+       "max_md_kva": 682.1600432679276
+      },
+      "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power together, or raise CD. The extra charge is listed under the tariff's not_modelled",
+      "source": "kerc/ht-2a/2026-04-01"
+     },
+     {
+      "code": "zone_a_demand",
+      "applies": false,
+      "evidence": {
+       "excluded_zones": [],
+       "excluded_hours": "",
+       "shift_hours_in_excluded_zones": 0.0
+      },
+      "rule": "every hour's MD counts in this tariff",
+      "source": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded"
+     },
+     {
+      "code": "power_factor",
+      "applies": true,
+      "evidence": {
+       "pf_mean": 0.9481268280005013,
+       "target": 0.95,
+       "billing_unit": "kWh"
+      },
+      "rule": "kWh billing with a PF penalty below 0.90 (see the tariff's not_modelled list)",
+      "source": "kerc/ht-2a/2026-04-01"
+     }
+    ],
+    "scheduler": {
+     "saving_lakh_yr": 1.3037499999999855,
+     "capex_lakh": 0.0,
+     "proven_optimal": true,
+     "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"
+    },
+    "ecm": [
+     {
+      "name": "Furnace lid mechanism",
+      "capex_lakh": 3.25,
+      "capex_lakh_range": [
+       2.5,
+       4.0
+      ],
+      "saving_lakh_yr": 2.962905000000006,
+      "saving_lakh_yr_range": [
+       2.9629050000000032,
+       4.9381750000000055
+      ],
+      "payback_yr": 1.0968964580369582,
+      "payback_yr_range": [
+       0.5062599037093658,
+       1.3500264098916421
+      ],
+      "kwh_t_cut_pct": 2.4316309719934037,
+      "kwh_t_cut_pct_range": [
+       2.4316309719934015,
+       4.0527182866556695
+      ],
+      "effect": {
+       "model": 0.030000000000000027,
+       "range": [
+        0.03,
+        0.05
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
+       "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      }
+     },
+     {
+      "name": "Thyristor -> IGBT induction furnace",
+      "capex_lakh": 41.25,
+      "capex_lakh_range": [
+       38.50000000000001,
+       44.0
+      ],
+      "saving_lakh_yr": 10.15845482954548,
+      "saving_lakh_yr_range": [
+       5.587150156250012,
+       16.761450468750038
+      ],
+      "payback_yr": 4.060656929834047,
+      "payback_yr_range": [
+       2.296937253239462,
+       7.875213439678155
+      ],
+      "kwh_t_cut_pct": 7.266642953422197,
+      "kwh_t_cut_pct_range": [
+       3.996653624382207,
+       11.989960873146622
+      ],
+      "effect": {
+       "model": 0.09090909090909094,
+       "range": [
+        0.05,
+        0.15
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
+       "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      }
+     },
+     {
+      "name": "VFD screw compressor + air network",
+      "capex_lakh": 8.5,
+      "capex_lakh_range": [
+       3.0,
+       15.0
+      ],
+      "saving_lakh_yr": 1.727474958881583,
+      "saving_lakh_yr_range": [
+       1.3288268914473726,
+       2.126123026315796
+      ],
+      "payback_yr": 4.9204765350133615,
+      "payback_yr_range": [
+       1.4110190063641246,
+       11.288152050912995
+      ],
+      "kwh_t_cut_pct": 1.2314662273476107,
+      "kwh_t_cut_pct_range": [
+       0.9472817133443168,
+       1.5156507413509066
+      ],
+      "effect": {
+       "model": 0.06499999999999995,
+       "range": [
+        0.05,
+        0.08
+       ],
+       "of": "base load"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
+       "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      }
+     }
+    ],
+    "package": {
+     "capex_lakh": 53.0,
+     "saving_lakh_yr": 14.545593424790692,
+     "payback_yr": 3.643715209973474,
+     "kwh_t_cut_pct": 10.708682791672908,
+     "adeetie_energy_pct": 10,
+     "passes_adeetie_energy_test": true,
+     "proven_optimal": true
+    },
+    "sources": {
+     "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+     "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+     "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+     "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+     "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+     "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+    }
+   },
+   "shift": null
+  },
+  "agra_night": {
+   "owner": {
+    "unit": "Agra unit, 2 x 1 t on a shared supply, night and morning shifts (synthetic)",
+    "tariff_id": "uppcl/hv-2/2026-07-02",
+    "month": "2026-04",
+    "marker": "synthetic",
+    "savings": {
+     "month": "2026-04",
+     "tariff_id": "uppcl/hv-2/2026-07-02",
+     "tonnage": 254.80000000000007,
+     "operating_days": 25,
+     "actual_rs": 2915682.966220855,
+     "baseline_rs": 2970780.0141945425,
+     "saving_rs": 55097.04797368776,
+     "saving_pct": 1.8546323763601202,
+     "saving_range_rs": [
+      -149525.1392374644,
+      275905.14750337927
+     ],
+     "rs_t": {
+      "actual": 11443.025770097544,
+      "baseline": 11659.262222113586
+     },
+     "kwh_t": {
+      "actual": 1199.3610334564153,
+      "baseline": 1197.4997134488042
+     },
+     "tco2_t": {
+      "actual": 0.8515463337540548,
+      "baseline": 0.850224796548651
+     },
+     "billing_demand_kva": {
+      "actual": 1653.7212995613445,
+      "baseline": 1726.6217643738391
+     },
+     "zones": {
+      "normal": {
+       "actual_pct": 42.524651629027105,
+       "baseline_pct": 36.297326633786895,
+       "hours": "03:00-05:00, 10:00-19:00",
+       "shift_pp": 6.22732499524021
+      },
+      "offpeak": {
+       "actual_pct": 36.71986415594772,
+       "baseline_pct": 31.48983037249788,
+       "hours": "05:00-10:00",
+       "shift_pp": 5.230033783449837
+      },
+      "peak": {
+       "actual_pct": 20.755484215025174,
+       "baseline_pct": 32.21284299371524,
+       "hours": "00:00-03:00, 19:00-24:00",
+       "shift_pp": -11.457358778690068
+      }
+     },
+     "baseline_bill": {
+      "demand": 517986.53,
+      "energy": 2279196.53,
+      "tod": 2471.83,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 171125.13,
+      "lf_incentive": 0.0,
+      "total": 2970780.01
+     },
+     "normalised": [
+      "tonnage (good castings)",
+      "operating days",
+      "tariff and printed rates of this month",
+      "ToD season",
+      "ratchet and contract-demand floor (the same history for both)",
+      "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"
+     ],
+     "not_normalised": [
+      "product and grade mix",
+      "casting yield changes",
+      "new or removed equipment",
+      "power factor (a better PF lowers kVAh and counts as saving)",
+      "the month's mix of heavy and light days"
+     ],
+     "confidence": "low",
+     "pf": {
+      "actual": 0.9409188883819792,
+      "baseline": 0.9504984570910054,
+      "effect_rs": -24983.80175126825
+     },
+     "action": {
+      "code": "keep",
+      "params": {},
+      "text": "Keep to the plan: this bill shows the shift is holding."
+     }
+    },
+    "benchmark": {
+     "kwh_per_good_t": {
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     }
+    },
+    "calibration": {
+     "confidence": "low",
+     "reasons": [
+      "melt kWh per good tonne known to +/-26% from 12 bill(s)"
+     ],
+     "months": 12
+    },
+    "provisional": "pre-3b: daily plans do not yet see the month's maximum demand (row 3b), so whole-bill savings can move when it lands; do not quote them as findings",
+    "bill": {
+     "month": "2026-04",
+     "tariff_id": "uppcl/hv-2/2026-07-02",
+     "billing_unit": "kVAh",
+     "kwh": 305597.19132469466,
+     "kvah": 324785.9035439335,
+     "rkvah_lag": 109982.90683241306,
+     "rkvah_lead": 0.0,
+     "zone_units": {
+      "peak": 67410.88694268804,
+      "normal": 138114.0740222458,
+      "offpeak": 119260.94257899985
+     },
+     "zone_md_kva": {
+      "peak": 1147.1584328813824,
+      "normal": 1653.0609460794878,
+      "offpeak": 1653.7212995613445
+     },
+     "md_kva": 1653.7212995613445,
+     "billing_demand_kva": 1653.7212995613445,
+     "billing_demand_inputs": {
+      "md_counted_kva": 1653.7212995613445,
+      "ratchet_kva": 0.0,
+      "cd_floor_kva": 1237.5
+     },
+     "contract_demand_kva": 1650,
+     "pf": 0.9409188883819792,
+     "charges": {
+      "demand": 496116.3898684033,
+      "energy": 2305979.915161929,
+      "tod": -55220.30925267207,
+      "wheeling": 0.0,
+      "fac": 0.0,
+      "tax_on_sale": 0.0,
+      "duty": 168806.9704431943,
+      "lf_incentive": 0.0,
+      "total": 2915682.966220855
+     },
+     "tonnage": 254.80000000000007,
+     "operating_days": 25,
+     "days": 30,
+     "synthetic": true,
+     "policy": "replan with peak guard"
+    }
+   },
+   "audit": {
+    "unit": "Agra unit, 2 x 1 t on a shared supply, night and morning shifts (synthetic)",
+    "tariff_id": "uppcl/hv-2/2026-07-02",
+    "synthetic": true,
+    "benchmark": {
+     "kwh_per_good_t": {
+      "unit": 1198.7739728895929,
+      "low": 1000,
+      "high": 1200,
+      "source": "SAM_KOL p.19 (whole site, induction units)"
+     },
+     "rs_per_good_t": {
+      "unit": 11282.93964379745,
+      "source": "the unit's bills: total charges / good tonnes"
+     },
+     "melt_kwh_per_t_liquid": {
+      "unit": 613.2994363126273,
+      "unit_range": [
+       550.0,
+       700.0
+      ],
+      "low": 600,
+      "high": 700,
+      "source": "UNIDO_CBE p.19-20; BEE_MAP p.36"
+     },
+     "furnace_kwh_per_kg": {
+      "thyristor": 0.66,
+      "igbt": 0.6,
+      "source": "UNIDO_CBE p.33 Table 12"
+     },
+     "months": 12
+    },
+    "utilisation": {
+     "melt_utilisation_pct": 42.857142857142854,
+     "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"
+    },
+    "flags": [
+     {
+      "code": "contract_demand",
+      "applies": false,
+      "evidence": {
+       "months_at_floor": 0,
+       "months": 12,
+       "contract_demand_kva": 1650,
+       "floor_pct": 75,
+       "floor_kva": 1237.5,
+       "max_md_kva": 1673.1308172198317,
+       "new_contract_demand_kva": 2480,
+       "rs_month_before_duty": 0.0
+      },
+      "rule": "billed demand is at least 75% of contract demand (uppcl/hv-2/2026-07-02 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
+      "source": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded"
+     },
+     {
+      "code": "load_factor",
+      "applies": false,
+      "evidence": {
+       "lf_pct_mean": 26.499825379318306,
+       "lf_pct_max": 28.657386775640468,
+       "incentive_from_pct": null,
+       "incentive_cap_pct": null
+      },
+      "rule": "this tariff has no load-factor incentive",
+      "source": "uppcl/hv-2/2026-07-02"
+     },
+     {
+      "code": "contract_demand_exceeded",
+      "applies": true,
+      "evidence": {
+       "months_over": 1,
+       "months": 12,
+       "contract_demand_kva": 1650,
+       "max_md_kva": 1673.1308172198317
+      },
+      "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power together, or raise CD. The extra charge is listed under the tariff's not_modelled",
+      "source": "uppcl/hv-2/2026-07-02"
+     },
+     {
+      "code": "zone_a_demand",
+      "applies": false,
+      "evidence": {
+       "excluded_zones": [],
+       "excluded_hours": "",
+       "shift_hours_in_excluded_zones": 0.0
+      },
+      "rule": "every hour's MD counts in this tariff",
+      "source": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded"
+     },
+     {
+      "code": "power_factor",
+      "applies": false,
+      "evidence": {
+       "pf_mean": 0.9504984570910054,
+       "target": 0.95,
+       "billing_unit": "kVAh"
+      },
+      "rule": "kVAh billing: units = kWh / PF, so raising PF to 0.95 cuts billed units by 0.0% (target ASSUMPTION)",
+      "source": "uppcl/hv-2/2026-07-02"
+     }
+    ],
+    "scheduler": {
+     "saving_lakh_yr": 4.049242105263169,
+     "capex_lakh": 0.0,
+     "proven_optimal": true,
+     "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"
+    },
+    "ecm": [
+     {
+      "name": "Furnace lid mechanism",
+      "capex_lakh": 3.25,
+      "capex_lakh_range": [
+       2.5,
+       4.0
+      ],
+      "saving_lakh_yr": 6.854788421052638,
+      "saving_lakh_yr_range": [
+       6.854788421052632,
+       11.424647368421054
+      ],
+      "payback_yr": 0.47412112531708483,
+      "payback_yr_range": [
+       0.21882513476173165,
+       0.5835336926979511
+      ],
+      "kwh_t_cut_pct": 2.4316309719934037,
+      "kwh_t_cut_pct_range": [
+       2.4316309719934015,
+       4.0527182866556695
+      ],
+      "effect": {
+       "model": 0.030000000000000027,
+       "range": [
+        0.03,
+        0.05
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
+       "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      }
+     },
+     {
+      "name": "VFD screw compressor + air network",
+      "capex_lakh": 8.5,
+      "capex_lakh_range": [
+       3.0,
+       15.0
+      ],
+      "saving_lakh_yr": 3.518890059621699,
+      "saving_lakh_yr_range": [
+       2.7068385074013093,
+       4.3309416118420945
+      ],
+      "payback_yr": 2.4155344031730843,
+      "payback_yr_range": [
+       0.6926900126746339,
+       5.541520101397071
+      ],
+      "kwh_t_cut_pct": 1.2314662273476107,
+      "kwh_t_cut_pct_range": [
+       0.9472817133443168,
+       1.5156507413509066
+      ],
+      "effect": {
+       "model": 0.06499999999999995,
+       "range": [
+        0.05,
+        0.08
+       ],
+       "of": "base load"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
+       "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      }
+     },
+     {
+      "name": "Thyristor -> IGBT induction furnace",
+      "capex_lakh": 105.0,
+      "capex_lakh_range": [
+       98.00000000000001,
+       112.0
+      ],
+      "saving_lakh_yr": 20.772086124401934,
+      "saving_lakh_yr_range": [
+       11.42464736842106,
+       34.27394210526318
+      ],
+      "payback_yr": 5.054860612995997,
+      "payback_yr_range": [
+       2.859315094219959,
+       9.803366037325574
+      ],
+      "kwh_t_cut_pct": 7.368578703010343,
+      "kwh_t_cut_pct_range": [
+       4.052718286655687,
+       12.15815485996706
+      ],
+      "effect": {
+       "model": 0.09090909090909094,
+       "range": [
+        0.05,
+        0.15
+       ],
+       "of": "furnace energy"
+      },
+      "proven_optimal": true,
+      "sources": {
+       "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
+       "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      }
+     }
+    ],
+    "package": {
+     "capex_lakh": 116.75,
+     "saving_lakh_yr": 30.522602021344223,
+     "payback_yr": 3.825034311241146,
+     "kwh_t_cut_pct": 10.810618541261041,
+     "adeetie_energy_pct": 10,
+     "passes_adeetie_energy_test": true,
+     "proven_optimal": true
+    },
+    "sources": {
+     "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+     "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+     "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+     "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+     "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+     "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+    }
+   },
+   "shift": null
+  }
+ },
+ "cluster": {
+  "cluster": "Kolhapur-Sangli",
+  "synthetic_units": [
+   "kolhapur_medium",
+   "kolhapur_small"
+  ],
+  "scale": {
+   "name": "Kolhapur-Sangli",
+   "units": {
+    "low": 250,
+    "high": 400,
+    "source": "BEE_MAP p.26-27 (~250, 2021); SAM_KOL p.5-6 (300, c.2012); DTE26 (350-400, SECONDARY)"
+   },
+   "good_t_yr": {
+    "low": 600000,
+    "high": 800000,
+    "source": "SAM_KOL p.7 (0.6 Mt, c.2012); DTE26 (~0.8 Mt, SECONDARY)"
+   },
+   "induction_share": {
+    "low": 0.25,
+    "high": 0.7,
+    "source": "CONFLICT: BEE_MAP p.27 (cupola 75%, so induction ~25%) vs SAM_KOL p.8 (induction ~70%); both ends carried"
+   },
+   "evening_peak_zone": "D"
+  },
+  "induction_good_t_yr": {
+   "low": 150000.0,
+   "high": 560000.0
+  },
+  "rs_cr_yr": {
+   "low": 5.965119513206583,
+   "high": 29.774211020601506
+  },
+  "evening_peak_mw": {
+   "low": 7.812499999999999,
+   "high": 32.89583333333333,
+   "zone": "D"
+  },
+  "tco2_yr_flat": {
+   "low": 81.99220583250792,
+   "high": 1011.1273397303128
+  },
+  "tco2_yr_hourly_upside": {
+   "low": 2306.4394595024405,
+   "high": 10026.382500545105
+  },
+  "units": {
+   "kolhapur_medium": {
+    "name": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+    "rs_t_saving": 531.6823396535983,
+    "rs_t_saving_pct": {
+     "mean": 4.033668153667677,
+     "p5": 0.7887144301160334,
+     "p25": 3.405999971169263,
+     "p50": 3.8880405139437038,
+     "p75": 4.6193988238940085,
+     "p95": 7.163142941876892,
+     "min": -4.51345524111413,
+     "max": 13.072635707135888,
+     "n": 1000
+    },
+    "kwh_t_saving": 0.7698798669719054,
+    "mw_per_mt_yr": 58.74255952380952,
+    "shift": {
+     "zone": "D",
+     "zone_hours": "17:00-24:00",
+     "usual_kw_in_zone": 582.5714285714286,
+     "plan_kw_in_zone": 413.39285714285717,
+     "shifted_mw": 0.1691785714285714,
+     "good_t_yr": 2880.0,
+     "mw_per_mt_yr": 58.74255952380952,
+     "tco2_t": {
+      "usual": 0.8466750000000001,
+      "plan": 0.8484222656249999
+     },
+     "tco2_t_hourly": {
+      "usual": 0.7729113115691703,
+      "plan": 0.7575350485058207
+     },
+     "kwh_t": {
+      "usual": 1192.5,
+      "plan": 1194.9609375
+     },
+     "proven_optimal": true
+    }
+   },
+   "kolhapur_small": {
+    "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+    "rs_t_saving": 397.67463421377215,
+    "rs_t_saving_pct": {
+     "mean": 2.822383784766985,
+     "p5": 0.0179253790602403,
+     "p25": 1.3615569578104463,
+     "p50": 2.647184755760232,
+     "p75": 3.933832447241813,
+     "p95": 6.171619319455485,
+     "min": -14.261897203382452,
+     "max": 13.712254408163083,
+     "n": 1000
+    },
+    "kwh_t_saving": 2.5430768101869035,
+    "mw_per_mt_yr": 52.08333333333333,
+    "shift": {
+     "zone": "D",
+     "zone_hours": "17:00-24:00",
+     "usual_kw_in_zone": 111.14285714285714,
+     "plan_kw_in_zone": 73.64285714285714,
+     "shifted_mw": 0.0375,
+     "good_t_yr": 720.0,
+     "mw_per_mt_yr": 52.08333333333333,
+     "tco2_t": {
+      "usual": 0.92655,
+      "plan": 0.92655
+     },
+     "tco2_t_hourly": {
+      "usual": 0.814191759983581,
+      "plan": 0.7962875055183218
+     },
+     "kwh_t": {
+      "usual": 1305.0,
+      "plan": 1305.0
+     },
+     "proven_optimal": true
+    }
+   }
+  },
+  "definitions": {
+   "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
+   "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded until row 3b.",
+   "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
+   "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
+   "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."
+  },
+  "sources": {
+   "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+   "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+   "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+   "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+   "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+   "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+   "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+   "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+   "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+  },
+  "provisional": "energy lines only; whole-bill savings wait for row 3b's month-to-date demand fix"
+ },
+ "definitions": {
+  "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
+  "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded until row 3b.",
+  "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
+  "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
+  "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."
+ },
+ "sources": {
+  "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
+  "SAM_K": "SAMEEEKSHA Kolhapur foundry case studies K1, K3, K5, K10 (params.SOURCES)",
+  "SAM_KOL": "SAMEEEKSHA/SIDBI cluster profile, Kolhapur foundry cluster, c.2012, p.5-8, p.19",
+  "BEE_MAP": "BEE/PwC Foundry Sector Energy Mapping 2021, p.26-27, p.52, p.93, p.105",
+  "DTE26": "Down To Earth 2026, quoting IIF Kolhapur chapter (SECONDARY)",
+  "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
+  "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
+  "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
+  "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
+ },
+ "generated_s": 81.5
+}
