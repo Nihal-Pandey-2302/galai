@@ -51,6 +51,7 @@ from .schemas import (BillIn, BillPatch, CalibrateIn, LoginIn, MonthStateIn, Onb
 
 LIVE_BUDGET_S = float(os.environ.get("GALAI_LIVE_BUDGET_S", "2.8"))   # the whole call, under the 3 s target
 MIN_SOLVE_S = 0.3
+MARGIN_START_S = 1.0          # a unit's first live call: room for everything around the solve
 REPO = Path(__file__).resolve().parents[4]
 FLEET_JSON = REPO / "data" / "fleet.json"
 IST = ZoneInfo("Asia/Kolkata")
@@ -476,16 +477,18 @@ def _accepts(fn, name: str) -> bool:
 
 
 def _live(unit_id: int, t_call: float, call):
-    """Run a solve inside the call's deadline: the solver gets what is left after the unit's learned margin."""
+    """Run a solve inside the call's deadline. The solver gets what is left of LIVE_BUDGET_S after a
+    per-unit margin for everything around it (model build, the greedy reserve, why-this-time, a loaded
+    machine). After each call the margin moves by how far the call's wall time missed or beat the budget."""
     with _margin_lock:
-        margin = _margin.get(unit_id, 0.5)
+        margin = _margin.get(unit_id, MARGIN_START_S)
     limit = max(MIN_SOLVE_S, LIVE_BUDGET_S - margin - (time.perf_counter() - t_call))
-    t0 = time.perf_counter()
     out = call(limit)
-    over = (time.perf_counter() - t0) - limit
-    if out.get("solver", {}).get("proven_optimal") is False or over > 0:
-        with _margin_lock:      # learn how far past its limit this unit's solve runs (build, greedy reserve, why)
-            _margin[unit_id] = min(1.5, max(0.3, 0.7 * _margin.get(unit_id, 0.5) + 0.3 * (over + 0.1)))
+    wall = time.perf_counter() - t_call
+    with _margin_lock:
+        m = _margin.get(unit_id, MARGIN_START_S)
+        m = m + 0.9 * (wall - LIVE_BUDGET_S) if wall > LIVE_BUDGET_S else m - 0.2 * (LIVE_BUDGET_S - wall)
+        _margin[unit_id] = min(2.5, max(0.2, m))
     return out
 
 

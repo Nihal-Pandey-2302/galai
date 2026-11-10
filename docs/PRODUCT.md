@@ -304,26 +304,27 @@ How to read it (re-plans stop at the 3 s limit, so a rerun moves these by up to 
 
 ## 8. Backend
 
-FastAPI + SQLModel. SQLite locally; on a free host SQLite is lost on redeploy, so production uses a free Postgres (Neon or Supabase). The solver runs in the request (no queue) while it stays under 3 s.
+FastAPI + SQLModel (`sim/src/galai/api/`, row 6). SQLite locally; on a free host SQLite is lost on redeploy, so production uses a free Postgres (Neon or Supabase) through `DATABASE_URL`. Docker image: `docker build -f sim/Dockerfile -t galai-api .` (poppler-utils inside for the bill reader; 380 MB). Run locally: `cd sim && uv run galai-api` (demo seeded on an empty database; Swagger at /docs). The contract the web types from is `web/src/api/openapi.json` (`uv run python -m galai.api.openapi`).
+
+- Live calls (plan, re-plan, what-if) run in the request under one wall-clock budget for the whole call (2.8 s): the solver gets what is left after a per-unit margin that moves with each call's wall time, and every plan says whether it is proven and its gap. Standing plans and the full audit (row 9) run in a one-worker process pool, never in the request.
+- One HiGHS thread per solve and per process (a default-thread solve anywhere in the process breaks every later one-thread solve).
+- The month's highest demand so far is stored per unit and month and passed to the planner as `md_so_far_kva` (row 3b).
+- Every number the API returns comes from the evaluator or the bill engine; every synthetic record says so.
 
 ```
-POST /auth/login                      owner | auditor
-GET  /units                           portfolio
-POST /units                           create
-GET  /units/{id}  PUT /units/{id}/profile
-POST /units/{id}/bills                add a bill
-POST /units/{id}/calibrate            fit profile + baseline from bills
-POST /units/{id}/meter                CSV import
-GET  /tariffs   GET /tariffs/{id}
-POST /units/{id}/plans                {date | weekday, inputs} -> plan
-POST /plans/{id}/replan               {now, change} -> plan
-POST /plans/{id}/taps                 tap log
-GET  /units/{id}/savings?month=       monthly check
-GET  /units/{id}/audit                benchmark, flags, ECM ranking
-GET  /units/{id}/dpr                  printable pre-DPR
-POST /whatif                          profile + overrides -> scenarios
-GET  /share/{token}                   supervisor view, no login
+POST /auth/login  GET /auth/me  GET /health
+GET  /units  POST /units (the wizard's form)  GET /units/{id}  PUT /units/{id}/profile
+POST /units/{id}/share  GET|PUT /units/{id}/month/{YYYY-MM}           md so far
+GET  /tariffs  GET /tariffs/{id}
+POST /bills/read (preview)  GET|POST /units/{id}/bills  POST /units/{id}/bills/pdf  PATCH /units/{id}/bills/{bill}
+POST /units/{id}/calibrate  GET /units/{id}/calibration
+POST|GET /units/{id}/plans  GET /plans/{id}  POST /plans/{id}/replan  POST|GET /plans/{id}/taps
+POST|GET /units/{id}/standing  GET /jobs/{id}                           proven offline
+GET  /units/{id}/savings?month=  GET /units/{id}/audit  GET /units/{id}/dpr  POST /whatif
+GET  /share/{token}  POST /share/{token}/plans  POST /share/{token}/plans/{id}/replan|taps
+GET  /fleet  GET /fleet/{key}  GET /cluster  GET /rig/state|registers  POST /rig/fault
 ```
+Meter CSV import (`meter.py`, row 5) has no endpoint yet.
 
 ## 9. UX
 
@@ -367,7 +368,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | 5 | Synthetic fleet, stochastic shop simulator (P3), meter CSV import | **done** (`s5-fleet`, on `s4-calibration`): five units onboard through the wizard's answers and calibrate inside every range; three policies over 1,000 disturbed days per unit, savings as distributions in `data/fleet.json` (7.7); 249 tests |
 | 5b | Software-in-the-loop rig (7.5) | **done** (`s5b-rig`): the gateway process reads the virtual EM6400NG over Modbus TCP or RTU, every 15-minute interval within 1 Wh of the meter on all five fleet units; a live fault re-plans in under 1 s; 265 tests |
 | 3b | Planning correctness: the month so far, moulds made before now, evaluator-priced fallback, one HiGHS thread, load-proof tests, MD alert | **done** (`s3b-month`): no re-plan fails on Kolhapur medium (was 18%), fleet bills re-reported with the fair guard (7.7), `results.json` unchanged, 287 tests |
-| 6 | FastAPI backend, persistence, auth, share links | API tests green; OpenAPI complete |
+| 6 | FastAPI backend, persistence, auth, share links | **done** (`s6-api`): every endpoint tested, e2e on the public bill PDF, OpenAPI published for the web |
 | 7 | Web: app shell, API client, auditor portfolio, onboarding wizard | a new unit can be onboarded in the browser |
 | 8 | Web: supervisor (plan tomorrow, something changed, tap, print, share) | works on a phone and on A4, three languages |
 | 9 | Web: owner monthly card from bills, auditor workbench, pre-DPR, what-if, cluster and grid view (P5), meter panel | no view reads the static `results.json` |

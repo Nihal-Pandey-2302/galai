@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "highspy>=1.15.1",
+    "psycopg[binary]>=3.2",
     "pulp>=3,<4",
     "pymodbus[serial]==3.16.2",
     "python-multipart>=0.0.12",
