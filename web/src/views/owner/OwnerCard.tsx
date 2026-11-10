@@ -17,7 +17,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
   if (!c) return <ErrorBox error={new Error(t('owner.noCard'))} />
   const s = c.savings
   const zones = Object.keys(s.zones)
-  const month = new Date(`${s.month}-01T00:00`).toLocaleDateString({ en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { month: 'long', year: 'numeric' })
+  const month = new Date(`${s.month}-01T00:00`).toLocaleDateString({ en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { month: 'long', year: 'numeric', numberingSystem: 'latn' })
   const lakh = (v: number) => signed(v / 1e5, (x) => fmt.lakh(x, 2))
   const name = unit.data?.name ?? c.unit
   return (
