@@ -15,7 +15,8 @@ export interface paths {
         put?: never;
         /**
          * Login
-         * @description Owner or auditor login. Demo accounts: auditor@demo, owner@demo (password in the handoff).
+         * @description Owner or auditor login. Demo accounts: auditor@demo and owner@demo (password: GALAI_DEMO_PASSWORD,
+         *     default 'galai-demo').
          */
         post: operations["login_auth_login_post"];
         delete?: never;
@@ -382,7 +383,7 @@ export interface paths {
         put?: never;
         /**
          * Add Tap
-         * @description Log a heat's actual start (the tap log).
+         * @description Log a heat's actual start (the tap log). It does not re-plan: send {kind: actual} to re-plan from the log.
          */
         post: operations["add_tap_plans__plan_id__taps_post"];
         delete?: never;
@@ -441,7 +442,8 @@ export interface paths {
         };
         /**
          * Get Savings
-         * @description Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea).
+         * @description Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea). With row 9's
+         *     views.owner_card, the response also carries the owner card (`card`).
          */
         get: operations["get_savings_units__unit_id__savings_get"];
         put?: never;
@@ -461,7 +463,11 @@ export interface paths {
         };
         /**
          * Get Audit
-         * @description Benchmark, free-money flags and the retrofit ranking for this unit.
+         * @description Benchmark, free-money flags and the retrofit ranking for this unit (evaluator on the unit's profile).
+         *
+         *     With row 9's views.audit (five plan_day solves, up to ~30 s) the full audit runs once per profile
+         *     version in the background worker; until it is done this returns the quick evaluator audit with
+         *     status "computing", then the full one with status "done".
          */
         get: operations["get_audit_units__unit_id__audit_get"];
         put?: never;
@@ -521,7 +527,7 @@ export interface paths {
         };
         /**
          * Share View
-         * @description Supervisor: the unit, today's and tomorrow's plans.
+         * @description Supervisor: the unit, today's and tomorrow's plans (the latest of each).
          */
         get: operations["share_view_share__token__get"];
         put?: never;
@@ -592,6 +598,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cluster": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cluster
+         * @description Cluster and grid view (P5) from row 9's views: data/views.json["cluster"] (precomputed: each unit's
+         *     shift is two solves), else views.cluster(fleet.json); a placeholder before row 9 merges.
+         */
+        get: operations["cluster_cluster_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fleet": {
         parameters: {
             query?: never;
@@ -601,7 +628,7 @@ export interface paths {
         };
         /**
          * Fleet Summary
-         * @description data/fleet.json without the bulky per-day arrays (synthetic).
+         * @description data/fleet.json without the year of bills and meter rows (synthetic).
          */
         get: operations["fleet_summary_fleet_get"];
         put?: never;
@@ -638,7 +665,7 @@ export interface paths {
         };
         /**
          * Rig State
-         * @description Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state.
+         * @description Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.
          */
         get: operations["rig_state_rig_state_get"];
         put?: never;
@@ -687,10 +714,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AuditOut */
+        /**
+         * AuditOut
+         * @description With row 9's views.audit: the full audit (ranges, sources, scheduler, package, ADEETIE test) once
+         *     computed in the background; until then the quick evaluator audit.
+         */
         AuditOut: {
             /** Unit Id */
             unit_id: number;
+            /**
+             * Status
+             * @description quick: views.audit not available; computing: the full audit is running (poll again); done
+             * @enum {string}
+             */
+            status: "quick" | "computing" | "done";
             /**
              * Benchmark
              * @description kWh/t, Rs/t, tCO2/t on the usual day against the cluster range
@@ -916,6 +953,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ClusterOut
+         * @description Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only.
+         */
+        ClusterOut: {
+            /** Synthetic */
+            synthetic: boolean;
+        } & {
+            [key: string]: unknown;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1055,6 +1102,45 @@ export interface components {
              */
             token: string;
             user: components["schemas"]["UserOut"];
+        };
+        /**
+         * MdAlert
+         * @description Starting the next planned heat now would lift the month's billed demand (row 8).
+         */
+        MdAlert: {
+            /** Heat Id */
+            heat_id: string;
+            /** Furnace */
+            furnace: string;
+            /** Planned Start */
+            planned_start: string;
+            /** Now Kva */
+            now_kva: number;
+            /** Md So Far Kva */
+            md_so_far_kva: number;
+            /** Floor Kva */
+            floor_kva: number;
+            /** Start Now Kva */
+            start_now_kva: number;
+            /**
+             * Rs Month
+             * @description Demand charge this month if started now, minus as is (duty included)
+             */
+            rs_month: number;
+            /** Wait Min */
+            wait_min: number | null;
+            /** Start At */
+            start_at: string | null;
+            /**
+             * Wait Rs
+             * @description Evaluator's cost today of waiting wait_min
+             */
+            wait_rs: number | null;
+            /**
+             * Wait Blocked
+             * @description rules.py code if waiting breaks a rule (wait_min is then null)
+             */
+            wait_blocked: string | null;
         };
         /** MonthStateIn */
         MonthStateIn: {
@@ -1322,6 +1408,10 @@ export interface components {
              * @description Whole API call, seconds (the live budget covers this)
              */
             wall_s: number;
+            /** @description ToD bands for the plan's date, for the timeline background */
+            tod: components["schemas"]["TodBlock"];
+            /** @description Set when starting the next heat now would lift the month's MD; null otherwise (and until the planner provides it, row 3b) */
+            md_alert?: components["schemas"]["MdAlert"] | null;
             plan: components["schemas"]["PlanBody"];
         };
         /** ProfileIn */
@@ -1357,6 +1447,11 @@ export interface components {
             changes: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Moulds Ready
+             * @description Tonnes of metal the moulds made before `now` can take (supervisor input; used once the planner supports it, row 3b)
+             */
+            moulds_ready?: number | null;
         };
         /** RigFaultIn */
         RigFaultIn: {
@@ -1416,10 +1511,10 @@ export interface components {
             };
             /**
              * Action
-             * @description {code: peak|move_heats|contract_demand|keep, text}
+             * @description {code: peak|move_heats|contract_demand|keep, text, params}: params fill a localised text (peak: billing_demand_kva; move_heats: dear_zone, dear_hours, dear_pct, cheap_zone, cheap_hours; contract_demand: floor_pct, contract_demand_kva, md_kva, new_contract_demand_kva, rs_month_before_duty; keep: none). params arrive with row 9's calibrate change
              */
             action: {
-                [key: string]: string;
+                [key: string]: unknown;
             };
             /** Normalised */
             normalised: string[];
@@ -1598,6 +1693,59 @@ export interface components {
              * @enum {string}
              */
             billing_unit: "kVAh" | "kWh";
+        };
+        /** TodBand */
+        TodBand: {
+            /**
+             * Zone
+             * @description The tariff's zone label, as in heats[].zone ('C', 'solar', 'night')
+             */
+            zone: string;
+            /** Start H */
+            start_h: number;
+            /** End H */
+            end_h: number;
+            /**
+             * Value
+             * @description As in the tariff: a fraction of the energy charge (pct) or Rs (rs)
+             */
+            value: number;
+            /**
+             * Adder Rs
+             * @description Rs per billed unit this band adds to the energy charge (negative: rebate)
+             */
+            adder_rs: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cheap" | "normal" | "dear";
+        };
+        /**
+         * TodBlock
+         * @description The ToD bands in force on the plan's date (seasons differ: MSEDCL zone C is -15% Apr-Sep, -25% Oct-Mar).
+         */
+        TodBlock: {
+            /** Tariff Id */
+            tariff_id: string;
+            /** Name */
+            name: string;
+            /** Month */
+            month: number;
+            /**
+             * Tod Kind
+             * @enum {string}
+             */
+            tod_kind: "pct" | "rs";
+            /** Energy Charge */
+            energy_charge: number;
+            /**
+             * Billing Unit
+             * @enum {string}
+             */
+            billing_unit: "kVAh" | "kWh";
+            /** Bands */
+            bands: components["schemas"]["TodBand"][];
         };
         /** UnitOut */
         UnitOut: {
@@ -2972,6 +3120,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cluster_cluster_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClusterOut"];
                 };
             };
         };

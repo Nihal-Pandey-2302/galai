@@ -2,8 +2,8 @@
 export default {
   addBill: 'Add a bill',
   tonnage: 'Good castings',
-  rsT: 'Bill per tonne',
-  rsTNote: 'latest bill',
+  rsT: 'Whole bill per tonne',
+  rsTNote: 'latest bill, demand charge included',
   kwhT: 'Electricity per tonne',
   util: 'Melt capacity used',
   utilNote: 'share of the shift the tonnage needs',
@@ -41,4 +41,51 @@ export default {
   shareOpen: 'Open the supervisor view',
   shareWhatsapp: 'Send on WhatsApp',
   shareText: 'Heat plan for {name}:',
+  raise: 'Bills from months with different tonnage, or a meter export, would narrow these ranges.',
+  prov: {
+    kind: {
+      entered: 'you entered it',
+      synthetic: 'set for this synthetic unit',
+      source: 'from a published source',
+      derived: 'worked out from other answers',
+      assumed: 'assumed, not found in a source',
+    },
+    f: {
+      output: {
+        good_t_month: 'Good castings per month',
+        operating_days: 'Working days a year',
+      },
+      shop_floor: {
+        shifts: 'Shifts',
+        grades: 'Metal grades',
+        mould_buffer_h: 'Longest mould wait',
+        mould_cap_factor: 'Moulding line pace headroom',
+        mould_max_waiting_heats: 'Moulds the floor can hold',
+      },
+      furnaces: {
+        list: 'Furnaces',
+        type: 'Furnace panel type',
+        rated_kw: 'Furnace rated power',
+      },
+      supplies: 'Power supply layout',
+      bill: {
+        pf: 'Power factor',
+        contract_demand_kva: 'Contract demand',
+      },
+      priors: {
+        melt_kwh_per_t_liquid: 'Melting energy per tonne of liquid metal',
+        casting_yield: 'Casting yield',
+        base_kwh_per_good_t: 'Base load per good tonne',
+        off_shift_kw: 'Load outside the shift',
+        cold_start_frac: 'Extra energy on a cold start',
+        cold_gap_h: 'Idle time before a furnace is cold',
+        holding_frac: 'Holding power',
+        max_hold_min: 'Longest metal may wait in the furnace',
+        tap_recharge_min: 'Tap and recharge time',
+      },
+      unit: {
+        tariff_id: 'Tariff',
+      },
+    },
+  },
 }

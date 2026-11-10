@@ -17,7 +17,7 @@ type Json = Record<string, any>
 const fixtures = import.meta.glob<Json>('../../fixtures/**/*.json', { import: 'default' })
 const optional = import.meta.glob<Json>('../../data/views.json', { import: 'default' })
 
-export const DEMO_PASSWORD = 'demo'
+export const DEMO_PASSWORD = 'galai-demo'   // row 6's seed (GALAI_DEMO_PASSWORD)
 export const DEMO_ACCOUNTS: Record<string, { id: number; name: string; role: 'owner' | 'auditor' }> = {
   'auditor@demo': { id: 1, name: 'Demo auditor', role: 'auditor' },
   'owner@demo': { id: 2, name: 'Demo owner', role: 'owner' },
@@ -62,7 +62,7 @@ function fleetSummary(id: number, key: string, u: Json): UnitSummary {
     kwh_t: last?.tonnage ? last.kwh / last.tonnage : null,
     melt_utilisation_pct: u.shop?.melt_utilisation_pct ?? null,
     calibration_confidence: u.calibration?.confidence ?? null, bills: bills.length,
-    status: u.calibration?.status === 'done' ? 'calibrated' : bills.length ? 'bills' : 'new',
+    status: u.calibration?.status === 'done' ? 'calibrated' : 'needs bills',
   }
 }
 
@@ -72,7 +72,7 @@ function storedSummary(s: Stored): UnitSummary {
     synthetic: false, owner_id: null, auditor_id: 1, planning_mode: s.form.planning_mode ?? 'daily',
     furnaces: furnacesLabel(null, s.form), good_t_month: s.form.output.good_t_month, rs_t: null, kwh_t: null,
     melt_utilisation_pct: null, calibration_confidence: null, bills: s.bills.length,
-    status: s.bills.length ? 'bills' : 'new',
+    status: 'needs bills',
   }
 }
 
@@ -195,14 +195,15 @@ export function mockApi(): Api {
       },
       savings: async (id) => {
         const { s } = await find(id)
-        const v = await views()
-        if (v?.[s.fleet_key ?? '']?.owner) return v[s.fleet_key!].owner
+        // GET /units/{id}/savings: calibrate.savings at the top level, row 9's owner card under `card`
+        const owner = (await views())?.units?.[s.fleet_key ?? '']?.owner
+        if (owner) return { ...owner.savings, card: owner }
         throw needsServer('The monthly check')
       },
       audit: async (id) => {
         const { s } = await find(id)
-        const v = await views()
-        if (v?.[s.fleet_key ?? '']?.audit) return v[s.fleet_key!].audit
+        const audit = (await views())?.units?.[s.fleet_key ?? '']?.audit
+        if (audit) return audit
         throw needsServer('The audit')
       },
     },

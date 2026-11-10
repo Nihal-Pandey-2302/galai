@@ -333,3 +333,15 @@ tr.hl td { background: var(--galai-soft); }
 .g-table th[scope='row'] { text-transform: none; letter-spacing: 0; font-size: var(--text-s); color: var(--ink); font-weight: 600; }
 .g-range { display: block; font-size: var(--text-xs); color: var(--ink-3); font-weight: 400; }
 .g-scroll .g-table th, .g-scroll .g-table td { white-space: nowrap; }
+.g-reasons ul, .g-prov-summary { margin: 0; padding-left: var(--s4); font-size: var(--text-s); }
+.g-prov-summary { list-style: none; padding: 0; display: grid; gap: 2px; }
+.g-prov { list-style: none; padding: 0; margin: var(--s2) 0 0; display: grid; gap: var(--s2); }
+.g-prov li { display: grid; gap: 2px; border-bottom: 1px solid var(--line); padding-bottom: var(--s2); overflow-wrap: anywhere; }
+.g-prov-label { font-weight: 600; }
+.g-prov-kind { font-size: var(--text-s); }
+.g-prov-entered, .g-prov-synthetic { color: var(--ink-2); }
+.g-prov-source { color: var(--ok); }
+.g-prov-derived { color: var(--base); }
+.g-prov-assumed { color: var(--warn); }
+.g-prov-raw { font-size: var(--text-xs); color: var(--ink-3); font-family: ui-monospace, monospace; }
+.g-low-why { margin: var(--s2) 0 0; }

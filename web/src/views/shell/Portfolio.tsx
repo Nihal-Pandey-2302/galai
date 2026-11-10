@@ -39,10 +39,11 @@ export function Portfolio(_p: ViewProps) {
                 <div><dt>{t('portfolio.rsT')}</dt><dd>{u.rs_t != null ? fmt.rsT(u.rs_t) : '-'}</dd></div>
                 <div><dt>{t('portfolio.util')}</dt><dd>{u.melt_utilisation_pct != null ? fmt.pct(u.melt_utilisation_pct, 0) : '-'}</dd></div>
                 <div><dt>{t('portfolio.status')}</dt><dd>
-                  {t(`portfolio.st.${u.status}`)}
+                  {t(`portfolio.st.${u.status.replace(/\s+/g, '_')}`)}
                   {u.calibration_confidence && <> · <span className={`g-conf g-conf-${u.calibration_confidence}`}>{t(`unit.conf.${u.calibration_confidence}`)}</span></>}
                 </dd></div>
               </dl>
+              {u.calibration_confidence === 'low' && <p className="g-tiny g-low-why">{t('portfolio.lowWhy')}</p>}
             </a>
           </li>
         ))}

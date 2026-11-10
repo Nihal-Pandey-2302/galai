@@ -5,6 +5,7 @@ import { LANGS, useI18n, type Lang } from './shell/i18n'
 import { fill, legacyRedirect, match, navigate, ROUTES, useHash, type RouteDef } from './shell/router'
 import { useSession } from './shell/session'
 import { Loading } from './shell/ui'
+import { DEMO_PASSWORD } from './shell/api/mock'
 import type { Role } from './shell/api/types'
 
 function allowed(r: RouteDef, role: Role) {
@@ -22,7 +23,7 @@ export default function App() {
   useEffect(() => {
     const legacy = legacyRedirect(location.hash)
     if (legacy) navigate(legacy)
-    else if (as && !session) void login(`${as}@demo`, 'demo').catch(() => navigate('/login'))
+    else if (as && !session) void login(`${as}@demo`, DEMO_PASSWORD).catch(() => navigate('/login'))
     else if (needsLogin) navigate(`/login?next=${encodeURIComponent(path)}`)
   }, [path, needsLogin, as, session, login])
 

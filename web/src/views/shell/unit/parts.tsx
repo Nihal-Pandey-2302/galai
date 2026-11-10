@@ -1,7 +1,9 @@
 // Pieces of a unit's page that the wizard's result screen also shows.
 import type { Calibration, Provenance } from '../../../shell/api/types'
 import { useI18n } from '../../../shell/i18n'
+import { useSession } from '../../../shell/session'
 import { Card, Marker } from '../../../shell/ui'
+import { KIND_ORDER, kindOf, type Kind } from './provenance'
 
 const FITTED: Array<{ key: string; unit: 'kwhT' | 'kw' }> = [
   { key: 'melt_kwh_per_good_t', unit: 'kwhT' },
@@ -35,37 +37,53 @@ export function CalibrationCard({ cal }: { cal: Calibration }) {
           })}
         </tbody>
       </table>
+      {conf !== 'high' && <p className="g-help">{t('unit.raise')}</p>}
       {cal.reasons?.length > 0 && (
-        <details className="g-details">
-          <summary>{t('unit.why')}</summary>
+        <div className="g-reasons">
+          <h3 className="g-h3">{t('unit.why')}</h3>
           <ul>{cal.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-        </details>
+        </div>
       )}
     </Card>
   )
 }
 
-/** Where each value of the unit's model came from: the owner, a source, or the archetype default. */
-export function ProvenanceList({ provenance, open = false }: { provenance: Provenance; open?: boolean }) {
+/** Where each value of the unit's model came from, in plain words; collapsed until asked. */
+export function ProvenanceList({ provenance, synthetic = false }: { provenance: Provenance; synthetic?: boolean }) {
   const { t } = useI18n()
-  const entries = Object.entries(provenance).sort(([a], [b]) => a.localeCompare(b))
-  const defaults = entries.filter(([, v]) => v.startsWith('default'))
+  const { role } = useSession()
+  const rows = Object.entries(provenance)
+    .map(([key, value]) => ({ key, value, kind: kindOf(key, value, synthetic), label: fieldLabel(t, key) }))
+    .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.label.localeCompare(b.label))
+  const count = (k: Kind) => rows.filter((r) => r.kind === k).length
   return (
     <>
-      <p>{t('unit.provenanceSummary', { owner: entries.length - defaults.length, defaults: defaults.length })}</p>
-      <details className="g-details" open={open}>
+      <ul className="g-prov-summary">
+        {KIND_ORDER.filter((k) => count(k) > 0).map((k) => (
+          <li key={k}><b>{count(k)}</b> {t(`unit.prov.kind.${k}`)}</li>
+        ))}
+      </ul>
+      <details className="g-details">
         <summary>{t('unit.provenanceShow')}</summary>
-        <table className="g-table">
-          <tbody>
-            {entries.map(([k, v]) => (
-              <tr key={k}>
-                <th scope="row"><code>{k}</code></th>
-                <td>{v.startsWith('default') || v.startsWith('derived') ? <Marker kind="assumption" /> : null} {v}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="g-prov">
+          {rows.map((r) => (
+            <li key={r.key}>
+              <span className="g-prov-label">{r.label}</span>
+              <span className={`g-prov-kind g-prov-${r.kind}`}>{t(`unit.prov.kind.${r.kind}`)}</span>
+              {role === 'auditor' && <span className="g-prov-raw">{r.key}: {r.value}</span>}
+            </li>
+          ))}
+        </ul>
       </details>
     </>
   )
+}
+
+/** A field's name from the locales; an unknown field shows its path. */
+function fieldLabel(t: (k: string) => string, key: string): string {
+  for (const k of [`unit.prov.f.${key}`, `unit.prov.f.${key}.list`]) {
+    const s = t(k)
+    if (s !== k) return s
+  }
+  return key
 }

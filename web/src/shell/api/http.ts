@@ -85,8 +85,6 @@ export function httpApi(base: string, token: () => string | null): Api {
     whatif: (body) => call('POST', '/whatif', body),
     results: () => staticResults(),
     fleet: () => call('GET', '/fleet'),
-    cluster: async () => {
-      throw new ApiError('not_available', 'The cluster view has no API endpoint yet.')
-    },
+    cluster: () => call('GET', '/cluster'),
   }
 }

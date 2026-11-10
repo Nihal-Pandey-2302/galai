@@ -7,7 +7,7 @@ import type { Calibration, OnboardingForm, Provenance, TariffSummary, Unit } fro
 import { useLoad } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
 import type { ViewProps } from '../../../shell/router'
-import { useApi, useSession } from '../../../shell/session'
+import { useApi } from '../../../shell/session'
 import { Button, Card, Drawer, ErrorBox, Page } from '../../../shell/ui'
 import { BillForm } from '../bills/BillForm'
 import { CalibrationCard, ProvenanceList } from '../unit/parts'
@@ -294,14 +294,13 @@ function Result({ unit, provenance, calibration, calError, billError, onOpen }: 
   unit: Unit; provenance: Provenance; calibration?: Calibration; calError?: unknown; billError?: unknown; onOpen: () => void
 }) {
   const { t } = useI18n()
-  const { role } = useSession()
   return (
     <Page title={t('wizard.doneTitle', { name: unit.name })} sub={t('wizard.doneSub')}>
       {billError !== undefined && <ErrorBox error={billError} />}
       {calibration && <CalibrationCard cal={calibration} />}
       {calError !== undefined && <Card title={t('unit.calibration')}><ErrorBox error={calError} /></Card>}
       {!calibration && calError === undefined && <Card title={t('unit.calibration')}><p>{t('wizard.noBillYet')}</p></Card>}
-      <Card title={t('unit.whereFrom')}><ProvenanceList provenance={provenance} open={role === 'auditor'} /></Card>
+      <Card title={t('unit.whereFrom')}><ProvenanceList provenance={provenance} synthetic={unit.synthetic} /></Card>
       <div className="g-wizard-nav"><Button onClick={onOpen}>{t('wizard.openUnit')}</Button></div>
     </Page>
   )

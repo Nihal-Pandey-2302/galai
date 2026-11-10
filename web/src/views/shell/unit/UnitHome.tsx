@@ -5,14 +5,13 @@ import type { BillOut, Calibration } from '../../../shell/api/types'
 import { useLoad, useUnit } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
 import type { ViewProps } from '../../../shell/router'
-import { useApi, useSession } from '../../../shell/session'
+import { useApi } from '../../../shell/session'
 import { Button, Card, Empty, ErrorBox, LinkButton, Loading, Marker, Page, Stat } from '../../../shell/ui'
 import { CalibrationCard, ProvenanceList } from './parts'
 
 export function UnitHome({ params }: ViewProps) {
   const { t, fmt } = useI18n()
   const api = useApi()
-  const { role } = useSession()
   const unit = useUnit(params.unit)
   const bills = useLoad<BillOut[]>(() => api.units.bills.list(params.unit), [api, params.unit])
   const saved = useLoad<Calibration | null>(() => api.units.calibration(params.unit).catch(() => null), [api, params.unit])
@@ -82,7 +81,7 @@ export function UnitHome({ params }: ViewProps) {
         )}
       </Card>
 
-      <Card title={t('unit.whereFrom')}><ProvenanceList provenance={u.provenance as Record<string, string>} open={role === 'auditor'} /></Card>
+      <Card title={t('unit.whereFrom')}><ProvenanceList provenance={u.provenance as Record<string, string>} synthetic={u.synthetic} /></Card>
 
       {share && (
         <Card title={t('unit.share')}>

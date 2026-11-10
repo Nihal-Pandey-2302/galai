@@ -1,8 +1,8 @@
 export default {
   addBill: 'बिल जोड़ें',
   tonnage: 'अच्छी कास्टिंग',
-  rsT: 'प्रति टन बिल',
-  rsTNote: 'सबसे नया बिल',
+  rsT: 'पूरा बिल प्रति टन',
+  rsTNote: 'सबसे नया बिल, डिमांड चार्ज सहित',
   kwhT: 'प्रति टन बिजली',
   util: 'मेल्ट क्षमता का उपयोग',
   utilNote: 'शिफ्ट का वह हिस्सा जो टनेज को चाहिए',
@@ -40,4 +40,51 @@ export default {
   shareOpen: 'सुपरवाइज़र व्यू खोलें',
   shareWhatsapp: 'WhatsApp पर भेजें',
   shareText: '{name} का हीट प्लान:',
+  raise: 'अलग टनेज वाले महीनों के बिल, या मीटर डेटा, इन दायरों को छोटा करेंगे।',
+  prov: {
+    kind: {
+      entered: 'आपने भरा',
+      synthetic: 'इस सिंथेटिक यूनिट के लिए तय',
+      source: 'प्रकाशित स्रोत से',
+      derived: 'बाकी जवाबों से निकाला',
+      assumed: 'अनुमान, स्रोत नहीं मिला',
+    },
+    f: {
+      output: {
+        good_t_month: 'हर महीने अच्छी कास्टिंग',
+        operating_days: 'साल में काम के दिन',
+      },
+      shop_floor: {
+        shifts: 'शिफ्ट',
+        grades: 'धातु ग्रेड',
+        mould_buffer_h: 'मोल्ड का सबसे लंबा इंतज़ार',
+        mould_cap_factor: 'मोल्डिंग लाइन की रफ़्तार की गुंजाइश',
+        mould_max_waiting_heats: 'फर्श पर कितने मोल्ड रह सकते हैं',
+      },
+      furnaces: {
+        list: 'फर्नेस',
+        type: 'फर्नेस पैनल का प्रकार',
+        rated_kw: 'फर्नेस की रेटेड पावर',
+      },
+      supplies: 'पावर सप्लाई की बनावट',
+      bill: {
+        pf: 'पावर फैक्टर',
+        contract_demand_kva: 'कॉन्ट्रैक्ट डिमांड',
+      },
+      priors: {
+        melt_kwh_per_t_liquid: 'प्रति टन पिघली धातु मेल्टिंग ऊर्जा',
+        casting_yield: 'कास्टिंग यील्ड',
+        base_kwh_per_good_t: 'प्रति अच्छा टन बेस लोड',
+        off_shift_kw: 'शिफ्ट के बाहर लोड',
+        cold_start_frac: 'ठंडे फर्नेस पर अतिरिक्त ऊर्जा',
+        cold_gap_h: 'फर्नेस ठंडा होने तक खाली समय',
+        holding_frac: 'होल्डिंग पावर',
+        max_hold_min: 'धातु फर्नेस में सबसे लंबा कितना रुक सकती है',
+        tap_recharge_min: 'टैप और रीचार्ज का समय',
+      },
+      unit: {
+        tariff_id: 'टैरिफ',
+      },
+    },
+  },
 }
