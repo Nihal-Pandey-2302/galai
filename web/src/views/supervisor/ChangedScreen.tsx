@@ -114,7 +114,8 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
           <div className="sv-flags"><SolverPill plan={res.plan} /></div>
           <p className="sv-big-line">
             {(() => {
-              const d = res.plan.vs_previous?.change_rs ?? res.plan.numbers.total_rs - today.plan.numbers.total_rs
+              const d = res.plan.vs_previous?.change_rs          // the planner's own comparison; never recomputed here
+              if (d == null) return t('supervisor.changed.changeNa')
               return Math.abs(d) < 1 ? t('supervisor.changed.sameCost')
                 : t('supervisor.changed.change', { v: fmt.rs(Math.abs(d)), dir: t(d > 0 ? 'supervisor.changed.more' : 'supervisor.changed.less') })
             })()} <Marker kind="model" />

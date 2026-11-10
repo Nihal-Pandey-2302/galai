@@ -48,7 +48,7 @@ export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undef
         {' '}<Marker kind="model" />
       </div>
       <div className="sv-alert-sub">
-        {t('supervisor.md.detail', { now: fmt.kva(alert.start_now_kva), md: fmt.kva(alert.threshold_kva ?? Math.max(alert.md_so_far_kva, alert.floor_kva)) })}
+        {t('supervisor.md.detail', { now: fmt.kva(alert.start_now_kva), md: fmt.kva(alert.threshold_kva ?? alert.md_so_far_kva) })}
         {alert.sample && <> · {t('supervisor.md.sample')}</>}
       </div>
       {alert.wait_blocked && onReplan && <Button variant="primary" className="sv-go" onClick={onReplan}>{t('supervisor.md.replan')}</Button>}
@@ -78,6 +78,7 @@ export function DayNumbers({ day }: { day: DayPlan }) {
         <div className="sv-k">{t('supervisor.numbers.cost')} <Marker kind="model" /></div>
         <div className="sv-v">{fmt.rs(n.total_rs)}</div>
         <div className="sv-s">{t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })}</div>
+        {n.energy_rs_t != null && <div className="sv-s">{t('supervisor.numbers.perTonneEnergy', { v: fmt.rs(n.energy_rs_t) })}</div>}
       </div>
       <div>
         <div className="sv-k">{t('supervisor.numbers.peak')}</div>

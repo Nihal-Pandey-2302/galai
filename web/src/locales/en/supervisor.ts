@@ -74,7 +74,8 @@ export default {
 
   numbers: {
     cost: 'Electricity cost of the day',
-    perTonne: '{v} per tonne',
+    perTonne: '{v} per tonne, with the day\'s share of the demand charge',
+    perTonneEnergy: 'energy charges only {v} per tonne',
     peak: 'Highest load',
     saving: '{v} less than the usual day',
     short: '{n} heats short of the target',
@@ -129,6 +130,7 @@ export default {
     more: 'more',
     less: 'less',
     sameCost: 'The day costs the same as the old plan',
+    changeNa: 'Change in cost not available',
     heatsNow: '{n} heats now, {old} before',
     lostHeat: 'Furnace {f}: the heat that began at {start} stopped at {stopped}. Its metal is melted again later.',
     short: '{n} heats will not fit today.',
