@@ -49,7 +49,8 @@ class Disturbances:
     """Rates for one unit. Each value carries its source or ASSUMPTION label."""
     heat_time: tuple[float, float] = (0.85, 1.3)
     # draw time x U(lo, hi): 50 vs 70 min per batch from charge quality [BEE_MAP p.137];
-    # cold-start cycle <= 120% [TERI14]; range from the foundry research pass
+    # cold-start cycle <= 120% [TERI14]; the 0.85-1.3 range is the one in docs/PRODUCT.md 7.3 (disturbance ranges;
+    # outages from MSEDCL D5 reports, below)
     heat_energy_elasticity: float = 0.27
     # DERIVED: BEE_MAP p.137, 50 -> 70 min (x1.40) came with SEC 652 -> 723 kWh/t (x1.109): 0.109 / 0.40
     outages_per_month: tuple[float, float] = (0.5, 2.1)

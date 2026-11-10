@@ -1,6 +1,11 @@
 **/.venv
 **/__pycache__
+**/.pytest_cache
 **/node_modules
 web
+# every top-level hidden entry (.git, local notes, editor folders): the image needs none of them
+.*
+# rig output written by `galai rig` (untracked); COPY data must not pick it up
+data/rig
 *.db
 sim/tests
