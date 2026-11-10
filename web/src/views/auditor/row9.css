@@ -12,6 +12,7 @@
 .r9-muted { color: var(--ink-3); font-size: 12px; }
 .r9-src { font-size: 11px; color: var(--ink-3); }
 .r9-hero { font-size: 40px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ink); }
+.r9-big { font-size: 26px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .r9-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .r9-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .r9-tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); }

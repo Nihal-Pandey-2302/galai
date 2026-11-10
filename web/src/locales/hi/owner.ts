@@ -4,6 +4,8 @@ export default {
   noUnit: '{unit} नाम की कोई इकाई नहीं',
   noCard: 'इस इकाई की मासिक जाँच अभी नहीं है: पहले एक बिल जोड़ें।',
   title: '{month} का आपका बिल',
+  titleBenefit: 'Galai इस इकाई का कितना बचाता है',
+  exampleTitle: 'एक कृत्रिम महीना (उदाहरण): {month}',
   savedThisMonth: 'आपके सामान्य तरीके की तुलना में इस महीने बचत',
   costMoreThisMonth: 'आपके सामान्य तरीके से इस महीने ज़्यादा खर्च',
   ofBill: 'जितना बिल बनता, उसका {pct}।',

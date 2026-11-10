@@ -152,6 +152,9 @@ export default {
   dprAssumption: 'Values with no published source are marked ASSUMPTION in the model and swept in its sensitivity runs.',
   benefit: {
     title: 'How much Galai helps this unit',
+    headline: 'Whole bill saved a month',
+    energyLine: 'Energy charges: {v} a day.',
+    source: '1,000 simulated disturbed days, work-limited re-plans.',
     level: { good: 'Good fit', moderate: 'Some benefit', low: 'Little benefit' },
     basis: 'From 1,000 simulated disturbed days with re-planning, against the usual day. The level thresholds are assumptions.',
     reason: {

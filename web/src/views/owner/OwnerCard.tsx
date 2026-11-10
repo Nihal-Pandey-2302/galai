@@ -22,12 +22,14 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
   const lakh = (v: number) => signed(v / 1e5, (x) => fmt.lakh(x, 2))
   const name = unit.data?.name ?? c.unit
   return (
-    <Page title={t('owner.title', { month })}
+    <Page title={c.benefit ? t('owner.titleBenefit') : t('owner.title', { month })}
       sub={<>{name} <Marker kind={c.marker} /></>}>
       <div className="r9">
-        <Card tone="galai">
+        {c.benefit && <BenefitCard b={c.benefit} t={t} fmt={fmt} />}
+
+        <Card tone={c.benefit ? undefined : 'galai'} title={c.benefit ? t('owner.exampleTitle', { month }) : undefined}>
           <div className="r9-muted">{s.saving_rs >= 0 ? t('owner.savedThisMonth') : t('owner.costMoreThisMonth')}</div>
-          <div className="r9-hero">{fmt.lakh(Math.abs(s.saving_rs) / 1e5, 2)}</div>
+          <div className={c.benefit ? 'r9-big' : 'r9-hero'}>{fmt.lakh(Math.abs(s.saving_rs) / 1e5, 2)}</div>
           <p className="r9-sub">
             {t('owner.ofBill', { pct: fmt.pct(Math.abs(s.saving_pct)) })}{' '}
             {t('owner.range', { lo: lakh(s.saving_range_rs[0]), hi: lakh(s.saving_range_rs[1]) })}
@@ -38,8 +40,6 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
         <Card title={t('owner.actionTitle')}>
           <p className="r9-action">{actionText(s, t, fmt)}</p>
         </Card>
-
-        {c.benefit && <BenefitCard b={c.benefit} t={t} fmt={fmt} />}
 
         <Card title={t('owner.compareTitle')}>
           <div className="r9-tiles">

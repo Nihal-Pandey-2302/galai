@@ -4,6 +4,8 @@ export default {
   noUnit: 'No unit called {unit}',
   noCard: 'No monthly check for this unit yet: add a bill first.',
   title: 'Your bill for {month}',
+  titleBenefit: 'What Galai saves this unit',
+  exampleTitle: 'One simulated month (example): {month}',
   savedThisMonth: 'Saved this month against your usual pattern',
   costMoreThisMonth: 'Cost more this month than your usual pattern',
   ofBill: '{pct} of what the bill would have been.',

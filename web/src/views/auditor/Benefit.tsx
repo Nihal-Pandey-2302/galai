@@ -6,8 +6,12 @@ import './row9.css'
  *  reason, worded from its code and numbers so it reads in en/hi/mr. */
 export function BenefitCard({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: Fmt; nodeLimit?: number | null }) {
   return (
-    <Card title={<>{t('auditor.benefit.title')} <Marker kind="synthetic" /></>}>
+    <Card tone="galai" title={<>{t('auditor.benefit.title')} <Marker kind="synthetic" /></>}>
       <p><span className={`r9-level ${b.level}`}>{t(`auditor.benefit.level.${b.level}`)}</span></p>
+      <div className="r9-muted">{t('auditor.benefit.headline')}</div>
+      <div className="r9-hero">{spct(b.bill_saving_pct, fmt)}</div>
+      <p className="r9-sub">{t('auditor.benefit.energyLine', { v: spct(b.energy_saving_pct, fmt) })}{' '}
+        <span className="r9-muted">{t('auditor.benefit.source')}</span></p>
       <ul className="r9-reasons">{b.reasons.map((r, i) => <li key={i}>{reasonText(r, t, fmt)}</li>)}</ul>
       <p className="r9-muted">
         {t('auditor.benefit.basis')}{' '}
