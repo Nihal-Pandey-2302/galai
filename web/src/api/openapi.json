@@ -788,6 +788,64 @@
     }
    }
   },
+  "/units/{unit_id}/meter": {
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Upload Meter",
+    "description": "Import a meter export (meter.read_csv): stored per unit; its month MD feeds every plan's\nmd_so_far_kva, and whole calendar months come back as Bill records (evaluate.month_bill) to review\nand add as bills.",
+    "operationId": "upload_meter_units__unit_id__meter_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_meter_units__unit_id__meter_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/units/{unit_id}/calibrate": {
    "post": {
     "tags": [
@@ -1901,7 +1959,7 @@
      "rig"
     ],
     "summary": "Rig State",
-    "description": "Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.",
+    "description": "Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.\nAdds md_alert from the meter's kVA when this API holds the rig unit's plan for the rig's date.",
     "operationId": "rig_state_rig_state_get",
     "responses": {
      "200": {
@@ -2360,6 +2418,27 @@
      "file"
     ],
     "title": "Body_upload_bill_units__unit_id__bills_pdf_post"
+   },
+   "Body_upload_meter_units__unit_id__meter_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "15-min meter export, CSV (meter.read_csv formats)"
+     },
+     "stamp": {
+      "type": "string",
+      "title": "Stamp",
+      "description": "'end' (meter convention) or 'start'",
+      "default": "end"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_meter_units__unit_id__meter_post"
    },
    "CalibrateIn": {
     "properties": {
@@ -2872,6 +2951,68 @@
     "title": "MdAlert",
     "description": "Starting the next planned heat now would lift the month's billed demand (row 8)."
    },
+   "MeterOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "start": {
+      "type": "string",
+      "title": "Start",
+      "description": "Start of the first 15-min interval"
+     },
+     "slots": {
+      "type": "integer",
+      "title": "Slots"
+     },
+     "has_kvah": {
+      "type": "boolean",
+      "title": "Has Kvah"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "months": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Months",
+      "description": "Per calendar month in the series: {month, md_counted_kva}: the highest kVA in the zones the tariff counts, which every plan of that month takes as md_so_far_kva"
+     },
+     "bills": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Bills",
+      "description": "Bill records for whole calendar months (not stored)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "start",
+     "slots",
+     "has_kvah",
+     "warnings",
+     "months",
+     "bills"
+    ],
+    "title": "MeterOut"
+   },
    "MonthStateIn": {
     "properties": {
      "md_so_far_kva": {
@@ -3380,7 +3521,7 @@
         "type": "null"
        }
       ],
-      "description": "Set when starting the next heat now would lift the month's MD; null otherwise (and until the planner provides it, row 3b)"
+      "description": "For a plan of today: set when starting the next heat now would lift the month's MD (planning.md_alert, from the plan's load); null otherwise"
      },
      "plan": {
       "$ref": "#/components/schemas/PlanBody"
@@ -3485,7 +3626,7 @@
        }
       ],
       "title": "Moulds Ready",
-      "description": "Tonnes of metal the moulds made before `now` can take (supervisor input; used once the planner supports it, row 3b)"
+      "description": "Tonnes of metal the moulds made before `now` can take (supervisor input): sent to the planner as a {kind: moulds_ready, tonnes} change"
      }
     },
     "type": "object",

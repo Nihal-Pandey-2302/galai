@@ -116,6 +116,14 @@ class MonthState(SQLModel, table=True):
     updated: dt.datetime = Field(default_factory=now)
 
 
+class MeterSeries(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    unit_id: int = Field(foreign_key="unit.id", index=True)
+    series: dict[str, Any] = J({})              # meter.read_csv output
+    filename: str | None = None
+    created: dt.datetime = Field(default_factory=now)
+
+
 class Job(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     unit_id: int = Field(foreign_key="unit.id", index=True)
@@ -143,5 +151,5 @@ def engine_for(url: str | None):
     return eng
 
 
-__all__ = ["AuthToken", "Bill", "Calibration", "Job", "MonthState", "Plan", "Session", "ShareToken", "Tap", "Unit",
+__all__ = ["AuthToken", "Bill", "Calibration", "Job", "MeterSeries", "MonthState", "Plan", "Session", "ShareToken", "Tap", "Unit",
            "User", "engine_for", "now"]

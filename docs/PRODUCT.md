@@ -308,7 +308,7 @@ FastAPI + SQLModel (`sim/src/galai/api/`, row 6). SQLite locally; on a free host
 
 - Live calls (plan, re-plan, what-if) run in the request under one wall-clock budget for the whole call (2.8 s): the solver gets what is left after a per-unit margin that moves with each call's wall time, and every plan says whether it is proven and its gap. Standing plans and the full audit (row 9) run in a one-worker process pool, never in the request.
 - One HiGHS thread per solve and per process (a default-thread solve anywhere in the process breaks every later one-thread solve).
-- The month's highest demand so far is stored per unit and month and passed to the planner as `md_so_far_kva` (row 3b).
+- The month's highest counted demand so far goes to every dated plan and re-plan as `md_so_far_kva` (row 3b): from the unit's meter series when one covers the month (`POST /units/{id}/meter`), else the stored month state. A plan of today carries `md_alert` (planning.md_alert); `GET /rig/state` adds it from the meter's kVA when the API holds the rig unit's plan.
 - Every number the API returns comes from the evaluator or the bill engine; every synthetic record says so.
 
 ```
@@ -317,6 +317,7 @@ GET  /units  POST /units (the wizard's form)  GET /units/{id}  PUT /units/{id}/p
 POST /units/{id}/share  GET|PUT /units/{id}/month/{YYYY-MM}           md so far
 GET  /tariffs  GET /tariffs/{id}
 POST /bills/read (preview)  GET|POST /units/{id}/bills  POST /units/{id}/bills/pdf  PATCH /units/{id}/bills/{bill}
+POST /units/{id}/meter                                                  meter CSV -> month MD, monthly bills
 POST /units/{id}/calibrate  GET /units/{id}/calibration
 POST|GET /units/{id}/plans  GET /plans/{id}  POST /plans/{id}/replan  POST|GET /plans/{id}/taps
 POST|GET /units/{id}/standing  GET /jobs/{id}                           proven offline
@@ -324,7 +325,6 @@ GET  /units/{id}/savings?month=  GET /units/{id}/audit  GET /units/{id}/dpr  POS
 GET  /share/{token}  POST /share/{token}/plans  POST /share/{token}/plans/{id}/replan|taps
 GET  /fleet  GET /fleet/{key}  GET /cluster  GET /rig/state|registers  POST /rig/fault
 ```
-Meter CSV import (`meter.py`, row 5) has no endpoint yet.
 
 ## 9. UX
 

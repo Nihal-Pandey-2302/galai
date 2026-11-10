@@ -18,7 +18,6 @@ import atexit
 import datetime as dt
 import hashlib
 import hmac
-import inspect
 import json
 import os
 import secrets
@@ -45,7 +44,7 @@ from ..calibrate import calibrate, savings
 from ..profile import ShopProfile, validate, with_ecm
 from ..shop import from_profile, window_of
 from . import db, jobs
-from .db import AuthToken, Bill, Calibration, Job, MonthState, Plan, ShareToken, Tap, Unit, User
+from .db import AuthToken, Bill, Calibration, Job, MeterSeries, MonthState, Plan, ShareToken, Tap, Unit, User
 from .schemas import (BillIn, BillPatch, CalibrateIn, LoginIn, MonthStateIn, OnboardIn, PlanIn, ProfileIn, ReplanIn,
                       RigFaultIn, StandingIn, TapIn, WhatIfIn)
 
@@ -488,6 +487,40 @@ def patch_bill(unit_id: int, bill_id: int, body: BillPatch, user: CurrentUser, s
     return _bill_out(b)
 
 
+# ---------------------------------------------------------------- meter series
+def upload_meter(unit_id: int, user: CurrentUser, s: S,
+                 file: Annotated[UploadFile, File(description="15-min meter export, CSV (meter.read_csv formats)")],
+                 stamp: Annotated[str, Form(description="'end' (meter convention) or 'start'")] = "end"):
+    """Import a meter export (meter.read_csv): stored per unit; its month MD feeds every plan's
+    md_so_far_kva, and whole calendar months come back as Bill records (evaluate.month_bill) to review
+    and add as bills."""
+    from ..meter import monthly_bills, read_csv
+    u = _unit(s, unit_id, user)
+    try:
+        series = read_csv(file.file.read().decode("utf-8-sig"), stamp=stamp)
+    except (ValueError, UnicodeDecodeError) as e:
+        raise HTTPException(422, f"meter CSV: {e}") from None
+    ms = MeterSeries(unit_id=u.id, series=series, filename=file.filename)
+    s.add(ms)
+    s.commit()
+    s.refresh(ms)
+    t, p = tariff(u.tariff_id), _profile(u)
+    start = dt.datetime.fromisoformat(series["start"])
+    end = start + dt.timedelta(minutes=15 * len(series["kwh"]))
+    months, m = [], dt.date(start.year, start.month, 1)
+    while m <= end.date():
+        key = m.strftime("%Y-%m")
+        months.append({"month": key, "md_counted_kva": counted_md(series, t, key, pf=p.pf)})
+        m = (m.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    try:
+        bills = monthly_bills(series, t, p.contract_demand_kva, pf=p.pf)
+    except ValueError as e:
+        bills, series["warnings"] = [], series.get("warnings", []) + [str(e)]
+    return {"id": ms.id, "unit_id": u.id, "start": series["start"], "slots": len(series["kwh"]),
+            "has_kvah": series.get("kvah") is not None, "warnings": series.get("warnings", []),
+            "months": months, "bills": bills}
+
+
 # ---------------------------------------------------------------- calibration
 def _cal_out(c: Calibration) -> dict:
     r = {k: v for k, v in c.result.items() if k not in ("baseline", "profile")}
@@ -529,10 +562,6 @@ def get_calibration(unit_id: int, user: CurrentUser, s: S):
 
 
 # ---------------------------------------------------------------- plans (live)
-def _accepts(fn, name: str) -> bool:
-    return name in inspect.signature(fn).parameters
-
-
 def _live(unit_id: int, t_call: float, call):
     """Run a solve inside the call's deadline. The solver gets what is left of LIVE_BUDGET_S after a
     per-unit margin for everything around it (model build, the greedy reserve, why-this-time, a loaded
@@ -550,12 +579,40 @@ def _live(unit_id: int, t_call: float, call):
 
 
 def _md_so_far(s: Session, unit_id: int, date: str | None, given: float | None) -> float | None:
+    """The month's highest counted demand before `date`: the caller's value, else the unit's meter
+    series when one covers that month, else the stored month state."""
     if given is not None:
         return given
     if not date:
         return None
+    u = s.get(Unit, unit_id)
+    for ms in s.exec(select(MeterSeries).where(MeterSeries.unit_id == unit_id).order_by(MeterSeries.id.desc())):
+        md = counted_md(ms.series, tariff(u.tariff_id), date[:7], before=date, pf=_profile(u).pf)
+        if md is not None:
+            return md
     m = _month_state(s, unit_id, date[:7])
     return m.md_so_far_kva if m else None
+
+
+def counted_md(series: dict, t: dict, month: str, before: str | None = None, pf: float = 0.95) -> float | None:
+    """Highest kVA over the month's 15-min slots in zones the tariff counts for billing demand (zone A
+    is not counted on MSEDCL), up to `before` (YYYY-MM-DD, exclusive). None if the series has no slot
+    in that month."""
+    start = dt.datetime.fromisoformat(series["start"])
+    zl = tariffs.zones(t, int(month[5:]))
+    excl = set(t["billing_demand"].get("md_excluded_zones", []))
+    kv = series.get("kvah")
+    stop = dt.datetime.fromisoformat(before) if before else None
+    best = None
+    for i, kwh in enumerate(series["kwh"]):
+        ts = start + dt.timedelta(minutes=15 * i)
+        if ts.strftime("%Y-%m") != month or (stop and ts >= stop) or kwh != kwh:     # kwh != kwh: a gap (NaN)
+            continue
+        if zl[(ts.hour * 60 + ts.minute) // 15] in excl:
+            continue
+        kva = 4 * (kv[i] if kv is not None and kv[i] == kv[i] else kwh / pf)
+        best = kva if best is None else max(best, kva)
+    return best
 
 
 def _plan_out(p: Plan, t: dict | None = None) -> dict:
@@ -567,15 +624,15 @@ def _plan_out(p: Plan, t: dict | None = None) -> dict:
             "plan": body}
 
 
-def _md_alert(p: Plan) -> dict | None:
-    """planning.md_alert (row 3b) when the planner has it, for a plan of today."""
-    fn = getattr(planning, "md_alert", None)
-    md = p.body.get("md_so_far_kva")
-    if fn is None or md is None or p.date != today().isoformat():
+def _md_alert(p: Plan, now: str | None = None, meter_kva: float | None = None) -> dict | None:
+    """planning.md_alert (row 3b) for a plan of today: would starting the next heat now lift the month's
+    billed demand? From the plan's own load at `now` (default: the clock), or the meter's reading."""
+    if p.date != today().isoformat():
         return None
-    now = p.body.get("now") or dt.datetime.now(IST).strftime("%H:%M")
+    now = now or p.body.get("now") or dt.datetime.now(IST).strftime("%H:%M")
     try:
-        return fn(p.body, now, None, md)
+        return planning.md_alert(p.body, now, meter_kva, p.body.get("md_so_far_kva"),
+                                 tariff=tariff(p.body.get("tariff_id")))
     except Exception:                  # noqa: BLE001 (an alert must never fail the plan)
         return None
 
@@ -585,7 +642,7 @@ def _make_plan(s: Session, u: Unit, body: PlanIn, t_call: float) -> dict:
     t = tariff(u.tariff_id)
     kw: dict[str, Any] = {}
     md = _md_so_far(s, u.id, date, body.md_so_far_kva)
-    if md is not None and _accepts(planning.plan_day, "md_so_far_kva"):
+    if md is not None:
         kw["md_so_far_kva"] = md
     try:
         out = _live(u.id, t_call, lambda lim: planning.plan_day(u.profile, t, date, body.inputs, time_limit=lim, **kw))
@@ -637,17 +694,20 @@ def _replan(s: Session, u: Unit, parent: Plan, body: ReplanIn, t_call: float) ->
     t = tariff(parent.body.get("tariff_id") or u.tariff_id)
     kw: dict[str, Any] = {}
     md = _md_so_far(s, u.id, parent.date, None)
-    if md is not None and _accepts(planning.replan, "md_so_far_kva"):
+    if md is not None:
         kw["md_so_far_kva"] = md
-    if body.moulds_ready is not None and _accepts(planning.replan, "moulds_ready"):
-        kw["moulds_ready"] = body.moulds_ready
+    changes = list(body.changes)
+    if body.moulds_ready is not None:      # row 3b: a change kind, credited to the heats already started
+        changes.append({"kind": "moulds_ready", "tonnes": body.moulds_ready})
     try:
-        out = _live(u.id, t_call, lambda lim: planning.replan(parent.body, body.now, body.changes, tariff=t,
+        out = _live(u.id, t_call, lambda lim: planning.replan(parent.body, body.now, changes, tariff=t,
                                                                time_limit=lim, **kw))
     except (ValueError, KeyError) as e:
         raise HTTPException(422, f"re-plan: {e}") from None
     except RuntimeError as e:
         raise HTTPException(409, f"no plan: {e}") from None
+    if md is not None:
+        out["md_so_far_kva"] = md
     p = Plan(unit_id=u.id, date=parent.date, kind="live", parent_id=parent.id, body=out, synthetic=u.synthetic,
              wall_s=round(time.perf_counter() - t_call, 3))
     s.add(p)
@@ -1017,9 +1077,17 @@ def _rig(path: str, body: dict | None = None):
         raise HTTPException(503, "no rig running (start one with: uv run galai rig)") from None
 
 
-def rig_state():
-    """Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs."""
-    return _rig("/state")
+def rig_state(s: S):
+    """Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.
+    Adds md_alert from the meter's kVA when this API holds the rig unit's plan for the rig's date."""
+    st = _rig("/state")
+    if "md_alert" not in st:
+        st["md_alert"] = None
+        u = s.exec(select(Unit).where(Unit.fleet_key == st.get("unit"))).first() if st.get("unit") else None
+        p = _latest_plan(s, u.id, st.get("date")) if u and st.get("date") else None
+        if p is not None and st.get("date") == today().isoformat():
+            st["md_alert"] = _md_alert(p, st.get("clock"), (st.get("meter") or {}).get("kva"))
+    return st
 
 
 def rig_registers():

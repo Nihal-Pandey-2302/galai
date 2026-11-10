@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import routes
-from .schemas import (AuditOut, BillIn, ClusterOut, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
+from .schemas import (AuditOut, BillIn, ClusterOut, MeterOut, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
                       LoginOut, MonthStateIn, MonthStateOut, OnboardIn, PlanIn, PlanOut, ProfileIn, ReplanIn,
                       RigFaultIn, SavingsOut, ShareOut, StandingIn, TapIn, TapOut, TariffOut, TariffSummary,
                       UnitOut, UnitSummary, UserOut, WhatIfIn, WhatIfOut)
@@ -68,6 +68,9 @@ def create_app(database_url: str | None = None, seed: bool | None = None, reset:
     app.post("/units/{unit_id}/bills", response_model=BillOut, status_code=201, tags=["bills"])(routes.add_bill)
     app.post("/units/{unit_id}/bills/pdf", response_model=BillOut, status_code=201, tags=["bills"])(routes.upload_bill)
     app.patch("/units/{unit_id}/bills/{bill_id}", response_model=BillOut, tags=["bills"])(routes.patch_bill)
+
+    # ---- meter
+    app.post("/units/{unit_id}/meter", response_model=MeterOut, status_code=201, tags=["bills"])(routes.upload_meter)
 
     # ---- calibration
     app.post("/units/{unit_id}/calibrate", response_model=CalibrationOut, tags=["calibration"], dependencies=limit)(routes.calibrate_unit)

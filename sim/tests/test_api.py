@@ -276,7 +276,7 @@ def test_rig_proxy(c, monkeypatch):
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         monkeypatch.setattr(routes, "RIG_URL", f"http://127.0.0.1:{srv.server_port}")
-        assert c.get("/rig/state").json() == {"label": "Simulated meter", "path": "/state"}
+        assert c.get("/rig/state").json() == {"label": "Simulated meter", "path": "/state", "md_alert": None}
         assert c.get("/rig/registers").json()["path"] == "/registers"
         assert c.post("/rig/fault", json={"kind": "power_cut", "minutes": 20}).json() == {
             "injected": {"kind": "power_cut", "minutes": 20}}
@@ -401,3 +401,73 @@ def test_rate_limit_ignores_forged_forwarded_for(c, A, monkeypatch):
     assert plan("7.7.7.7, 198.51.100.1, 10.0.0.2") == 201
     assert plan("8.8.8.8, 198.51.100.1, 10.0.0.3") == 429
     routes._rate.clear()                                                # noqa: SLF001
+
+
+# ---------------------------------------------------------------- month so far, meter, moulds ready, MD alert (row 3b)
+def test_month_md_reaches_the_planner(c, A, monkeypatch):
+    from galai import planning
+    seen = {}
+    real_day, real_re = planning.plan_day, planning.replan
+
+    def spy_day(*a, **kw):
+        seen["plan_day"] = kw.get("md_so_far_kva")
+        return real_day(*a, **kw)
+
+    def spy_re(*a, **kw):
+        seen["replan"] = kw.get("md_so_far_kva")
+        seen["changes"] = a[2]
+        return real_re(*a, **kw)
+
+    monkeypatch.setattr(planning, "plan_day", spy_day)
+    monkeypatch.setattr(planning, "replan", spy_re)
+    uid = unit_id(c, A, "kolhapur_small")
+    c.put(f"/units/{uid}/month/2026-12", json={"md_so_far_kva": 333, "source": "manual"}, headers=A)
+    p = c.post(f"/units/{uid}/plans", json={"date": "2026-12-03"}, headers=A).json()
+    assert seen["plan_day"] == 333 and p["plan"]["md_so_far_kva"] == 333
+    r = c.post(f"/plans/{p['id']}/replan", json={"now": "10:00", "changes": [], "moulds_ready": 0.5}, headers=A)
+    assert r.status_code == 201, r.text
+    assert seen["replan"] == 333 and {"kind": "moulds_ready", "tonnes": 0.5} in seen["changes"]
+    assert r.json()["plan"]["md_so_far_kva"] == 333
+
+
+def test_meter_series_sets_the_month_md(c, A):
+    """A meter export covering the month wins over the stored month state."""
+    uid = unit_id(c, A, "kolhapur_small")
+    c.put(f"/units/{uid}/month/2027-01", json={"md_so_far_kva": 999, "source": "manual"}, headers=A)
+    rows = ["timestamp,kwh,kvah"]
+    import datetime as dt
+    t = dt.datetime(2027, 1, 1, 0, 15)
+    for i in range(96 * 2):                                   # two days, end-stamped
+        kwh = 100.0 if (t.hour == 10 and t.minute == 0 and t.day == 1) else 10.0
+        rows.append(f"{t:%Y-%m-%d %H:%M},{kwh},{kwh / 0.95:.4f}")
+        t += dt.timedelta(minutes=15)
+    r = c.post(f"/units/{uid}/meter", files={"file": ("m.csv", "\n".join(rows) + "\n", "text/csv")}, headers=A)
+    assert r.status_code == 201, r.text
+    m = r.json()
+    assert m["slots"] == 192 and m["has_kvah"]
+    jan = next(x for x in m["months"] if x["month"] == "2027-01")
+    assert jan["md_counted_kva"] == pytest.approx(4 * 100 / 0.95, rel=1e-3)     # the 09:45-10:00 interval, zone C
+    p = c.post(f"/units/{uid}/plans", json={"date": "2027-01-03"}, headers=A).json()
+    assert p["plan"]["md_so_far_kva"] == pytest.approx(jan["md_counted_kva"], rel=1e-3)
+    bad = c.post(f"/units/{uid}/meter", files={"file": ("m.csv", "x\n", "text/csv")}, headers=A)
+    assert bad.status_code == 422
+
+
+def test_todays_plan_carries_the_md_alert(c, A, monkeypatch):
+    from galai import planning
+    monkeypatch.setattr(routes, "today", lambda: __import__("datetime").date(2026, 11, 12))
+    got = {}
+
+    def fake(plan, now, meter_kva=None, md_so_far_kva=None, **kw):
+        got.update(now=now, meter=meter_kva, md=md_so_far_kva)
+        return {"heat_id": "H1", "furnace": "A", "planned_start": "10:00", "now_kva": 100.0,
+                "md_so_far_kva": md_so_far_kva, "floor_kva": 300.0, "start_now_kva": 500.0, "rs_month": 1234.0,
+                "wait_min": 15, "start_at": "10:15", "wait_rs": 12.0, "wait_blocked": None}
+
+    monkeypatch.setattr(planning, "md_alert", fake)
+    uid = unit_id(c, A, "kolhapur_small")
+    c.put(f"/units/{uid}/month/2026-11", json={"md_so_far_kva": 250, "source": "manual"}, headers=A)
+    p = c.post(f"/units/{uid}/plans", json={"date": "2026-11-12"}, headers=A).json()
+    assert p["md_alert"]["rs_month"] == 1234.0 and got["md"] == 250 and got["meter"] is None
+    other = c.post(f"/units/{uid}/plans", json={"date": "2026-11-13"}, headers=A).json()
+    assert other["md_alert"] is None                                    # not today

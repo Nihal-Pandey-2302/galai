@@ -170,6 +170,19 @@ class BillPatch(BaseModel):
     zone_md_kva: dict[str, float | None] | None = None
 
 
+class MeterOut(BaseModel):
+    id: int
+    unit_id: int
+    start: str = Field(description="Start of the first 15-min interval")
+    slots: int
+    has_kvah: bool
+    warnings: list[str]
+    months: list[dict[str, Any]] = Field(
+        description="Per calendar month in the series: {month, md_counted_kva}: the highest kVA in the zones the "
+                    "tariff counts, which every plan of that month takes as md_so_far_kva")
+    bills: list[dict[str, Any]] = Field(description="Bill records for whole calendar months (not stored)")
+
+
 # ---------------------------------------------------------------- calibration
 class Range(BaseModel):
     value: float | None
@@ -322,8 +335,8 @@ class PlanOut(BaseModel):
     wall_s: float = Field(description="Whole API call, seconds (the live budget covers this)")
     tod: TodBlock = Field(description="ToD bands for the plan's date, for the timeline background")
     md_alert: MdAlert | None = Field(
-        None, description="Set when starting the next heat now would lift the month's MD; null otherwise "
-                          "(and until the planner provides it, row 3b)")
+        None, description="For a plan of today: set when starting the next heat now would lift the month's MD "
+                          "(planning.md_alert, from the plan's load); null otherwise")
     plan: PlanBody
 
 
@@ -334,8 +347,8 @@ class ReplanIn(BaseModel):
                     "{kind: mould_line_stop, from, until} | {kind: extra_heats, n, grade?} | {kind: heats, heats} | "
                     "{kind: actual, heats: [{furnace, start, grade?, hold_min?}]}")
     moulds_ready: float | None = Field(
-        None, description="Tonnes of metal the moulds made before `now` can take (supervisor input; used once "
-                          "the planner supports it, row 3b)")
+        None, description="Tonnes of metal the moulds made before `now` can take (supervisor input): sent to the "
+                          "planner as a {kind: moulds_ready, tonnes} change")
 
 
 class TapIn(BaseModel):
