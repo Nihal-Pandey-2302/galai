@@ -15,7 +15,7 @@ flowchart LR
         subgraph METER["Meter path (optional)"]
             EM["Energy meter, EM6400NG register map<br/>(simulated in the demo, pymodbus)"]:::sim
             GW["Gateway<br/>polls Modbus TCP or RTU,<br/>closes 15-min intervals"]:::input
-            CSV["Meter CSV import"]:::input
+            CSV["Meter CSV upload<br/>(15-min kWh and kVAh rows)"]:::input
         end
     end
 
@@ -25,9 +25,9 @@ flowchart LR
         BE["Bill engine<br/>reproduces a public MSEDCL bill to the paisa"]:::model
         CAL["Calibration<br/>melt kWh/t, casting yield, base load,<br/>usual heat pattern, with confidence"]:::model
         SHOP["Shop model<br/>ShopProfile: furnaces, supplies,<br/>grades, shifts, moulds, contract demand"]:::model
-        PLAN["MILP planner (PuLP + HiGHS)<br/>daily, weekly standing, re-plan from now,<br/>month-to-date maximum demand"]:::core
+        PLAN["MILP planner (PuLP + HiGHS)<br/>daily, weekly standing, re-plan from now,<br/>month-to-date maximum demand,<br/>demand alert before a heat lifts the month's bill"]:::core
         EVAL["Evaluator<br/>the only source of numbers:<br/>Rs, kWh/t, tCO2/t, billed demand"]:::core
-        SIM["Shop simulator<br/>disturbed days: heat time, outages,<br/>furnace trips, line stops"]:::sim
+        SIM["Shop simulator and demo rig<br/>disturbed days: heat time, outages,<br/>furnace trips, line stops;<br/>labelled scripted day for the demo"]:::sim
         VIEWS["Views<br/>owner card, audit and ECM ranking,<br/>pre-DPR, cluster ranges"]:::model
     end
 
@@ -36,7 +36,7 @@ flowchart LR
     end
 
     subgraph WEB["Web (React, Vite, TypeScript; English, Hindi, Marathi)"]
-        SUP["Supervisor<br/>today and tomorrow, something changed,<br/>tap log, live meter panel, print"]:::web
+        SUP["Supervisor<br/>today and tomorrow, something changed,<br/>demand alert, tap log, print,<br/>live meter panel (fault buttons on the demo rig)"]:::web
         OWN["Owner<br/>monthly card from the bill"]:::web
         AUD["Auditor<br/>portfolio, onboarding, workbench,<br/>pre-DPR, what-if, cluster view"]:::web
     end
@@ -53,6 +53,7 @@ flowchart LR
     EM -->|"Modbus"| GW
     GW --> CAL
     CSV --> CAL
+    GW -. "live meter state" .-> API
     SHOP --> PLAN
     TL --> PLAN
     PLAN --> EVAL
@@ -69,3 +70,4 @@ flowchart LR
     API --> AUD
     API --> SHARE
     SHARE --> SUP
+    SUP -. "demo faults" .-> SIM
