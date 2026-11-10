@@ -64,6 +64,7 @@ from .tariff import SLOT_H, SLOTS
 MELT_KWH_T_LIQUID = (550.0, 700.0)    # BEE_MAP p.36, p.92; UNIDO_CBE p.19-20; SAM_K K5 550
 CASTING_YIELD = (0.55, 0.75)          # SAM_K K5 p.2 (0.65), spec 7.1 sweep
 TOLERANCE = 0.015                     # ASSUMPTION: a bill's kWh is matched within 1.5% (meter class 0.5S, tonnage as reported, furnace kWh/t drifting ~1% with tonnage)
+TONNAGE_TOLERANCE = 0.05             # ASSUMPTION: a month's good tonnage as reported is within 5% of what its melting made (rejections, stock, whole heats)
 ZONE_TOLERANCE = 0.03                 # ASSUMPTION: a zone's kWh within 3% of itself (one PF for every zone, day-to-day spread)
 # Point estimate = least squares with these standard deviations (a Gaussian
 # posterior mean): data rows against the zone noise, the hint as a prior.
@@ -74,6 +75,7 @@ SD = {
     "b0": 0.5,         # ASSUMPTION: standby load, in units of the base-load prior (the off-shift zones fix it)
     "share": 0.10,     # ASSUMPTION: melt share per clock block within 10 points of the usual day's
 }
+OVERTIME_SLOTS = 4                    # ASSUMPTION: late heats may run up to 1 h past a shift's end
 CONFIDENCE = ((0.05, "high"), (0.15, "medium"))   # half-width of the melt kWh/t range
 
 
@@ -94,13 +96,32 @@ def _default_days(profile: ShopProfile, month: str) -> float:
     return profile.operating_days * calendar.monthrange(y, m)[1] / (366 if calendar.isleap(y) else 365)
 
 
+def _overtime(window) -> list[int]:
+    """The hour after each shift ends, outside every shift: late heats run into it."""
+    inside = set(window_slots(window))
+    out = []
+    for _a, b in window:
+        out += [s % SLOTS for s in range(b, b + OVERTIME_SLOTS) if s % SLOTS not in inside and s % SLOTS not in out]
+    return out
+
+
+def _standby_hours(z: list[str], inside: set[int], d: float, days: float) -> dict[str, float]:
+    """Standby hours per zone in the month, per operating day: outside the shifts on
+    operating days, all day on days off (lighting, security, idle auxiliaries)."""
+    labels = sorted(set(z))
+    off = max(0.0, days - d)
+    return {zl: SLOT_H * (d * sum(1 for s in range(SLOTS) if s not in inside and z[s] == zl)
+                          + off * sum(1 for s in range(SLOTS) if z[s] == zl)) / d for zl in labels}
+
+
 def _rows(profile: ShopProfile, bills: list[dict], tonnage, operating_days):
-    """Per bill: zone kWh, hours in and out of the shifts per zone, and which
-    zone each clock block falls in. Blocks are the shift's slots grouped by
-    their zone in every bill."""
+    """Per bill: zone kWh, base-load and standby hours per zone, and which
+    zone each clock block falls in. Blocks are the slots heats may melt in
+    (the shifts and the hour after each) grouped by their zone in every bill."""
     window = window_of(profile.shifts)
     shift = window_slots(window)
     inside = set(shift)
+    over = _overtime(window)
     zs = []
     rows = []
     for i, b in enumerate(bills):
@@ -113,22 +134,25 @@ def _rows(profile: ShopProfile, bills: list[dict], tonnage, operating_days):
             raise ValueError(f"bill {b['month']}: tonnage (good castings in the month) is needed")
         d = (operating_days[i] if operating_days and operating_days[i] is not None else b.get("operating_days")) \
             or _default_days(profile, b["month"])
+        days = b.get("days") or _days_in(b["month"])
         E, kwh, pf = _zone_kwh(b, t, profile.pf)
         labels = sorted(E)
         rows.append({
-            "month": b["month"], "tariff_id": b["tariff_id"], "T": float(T), "d": float(d), "pf": pf,
-            "kwh": kwh, "E": E,
+            "month": b["month"], "tariff_id": b["tariff_id"], "T": float(T), "d": float(d), "days": float(days),
+            "pf": pf, "kwh": kwh, "E": E,
             "h": {zl: SLOT_H * sum(1 for s in shift if z[s] == zl) for zl in labels},
-            "o": {zl: SLOT_H * sum(1 for s in range(SLOTS) if s not in inside and z[s] == zl) for zl in labels},
+            "o": _standby_hours(z, inside, d, days),
+            "ot": {zl: sum(1 for s in over if z[s] == zl) / max(1, len(over)) for zl in labels},
             "md": {zl: v for zl, v in (b.get("zone_md_kva") or {}).items() if v is not None},
             "billing_demand_kva": b.get("billing_demand_kva"),
             "md_counted_kva": (b.get("billing_demand_inputs") or {}).get("md_counted_kva"),
             "contract_demand_kva": b.get("contract_demand_kva"),
         })
     blocks: dict[tuple, list[int]] = {}
-    for s in shift:
-        blocks.setdefault(tuple(z[s] for z in zs), []).append(s)
-    blist = [{"slots": sl, "zones": list(sig), "label": _label(sl)} for sig, sl in blocks.items()]
+    for s in shift + over:
+        blocks.setdefault((s in inside,) + tuple(z[s] for z in zs), []).append(s)
+    blist = [{"slots": sl, "zones": list(sig[1:]), "overtime": not sig[0],
+              "label": _label(sl) + ("" if sig[0] else " (overtime)")} for sig, sl in blocks.items()]
     for r, z in zip(rows, zs):
         r["block_zone"] = [z[bk["slots"][0]] for bk in blist]
     return rows, blist, window
@@ -223,7 +247,7 @@ class _Fit:
 # the usual day spaces 13 heats differently from 17), but the furnace kWh per
 # good tonne, sum_k m{i}_{k}, is the same in every bill.
 def _names(fit: dict) -> list[str]:
-    return ["b", "b0"] + [f"m{i}_{k}" for i in range(len(fit["rows"])) for k in range(fit["n_blocks"])]
+    return ["b", "b0", "ot"] + [f"m{i}_{k}" for i in range(len(fit["rows"])) for k in range(fit["n_blocks"])]
 
 
 def _K(fit: dict, i: int = 0) -> dict[str, float]:
@@ -238,7 +262,7 @@ def _mean_mu(fit: dict, k: int) -> dict[str, float]:
 def _coeffs(fit: dict, i: int, z: str) -> dict[str, float]:
     """Bill i's kWh in zone z, as coefficients on the variables."""
     r = fit["rows"][i]
-    a = {"b": r["d"] * r["h"][z], "b0": r["d"] * r["o"][z]}
+    a = {"b": r["d"] * r["h"][z], "b0": r["d"] * r["o"][z], "ot": r["d"] * r["ot"][z]}
     for k in range(fit["n_blocks"]):
         if r["block_zone"][k] == z:
             a[f"m{i}_{k}"] = r["T"] + r["d"] * fit["cold_t_day"]
@@ -261,6 +285,8 @@ def _bounds(fit: dict) -> list[tuple[dict, float | None, float | None]]:
         rows.append(({"b0": 1.0}, None, fit["b0_max"]))
     if not any(r["o"][z] for r in fit["rows"] for z in r["o"]):
         rows.append(({"b0": 1.0}, None, 0.0))
+    # non-melt load in the overtime hour (base load kept on for a late heat): at most the base load all hour
+    rows.append(({"ot": 1.0, "b": -fit["ot_h"]}, None, 0.0))
     return rows
 
 
@@ -278,44 +304,66 @@ def _zone_scale(r: dict, z: str) -> float:
     return max(r["E"][z], 0.02 * r["kwh"])
 
 
+def _slack(fit: dict, i: int, z: str | None = None) -> dict[str, float]:
+    """The tonnage tolerance x the reported tonnes x melt kWh/t in zone z (all zones if None):
+    what an error in the month's tonnage moves that energy by."""
+    r = fit["rows"][i]
+    return {f"m{i}_{k}": fit["tonnage_tolerance"] * r["T"] for k in range(fit["n_blocks"])
+            if z is None or r["block_zone"][k] == z}
+
+
+def _minus(a: dict, b: dict, sign: float) -> dict:
+    out = dict(a)
+    for n, c in b.items():
+        out[n] = out.get(n, 0.0) + sign * c
+    return out
+
+
+def _band(a: dict, slack: dict, lo: float, hi: float) -> list[tuple[dict, float | None, float | None]]:
+    """lo - slack.x <= a.x <= hi + slack.x, as two rows."""
+    return [(_minus(a, slack, -1.0), None, hi), (_minus(a, slack, +1.0), lo, None)]
+
+
 def _feasible(fit: dict) -> _Fit:
-    """Every fit within eps_total of each bill's kWh and eps_zone of each zone's, inside the bounds."""
+    """Every fit within eps_total of each bill's kWh and eps_zone of each
+    zone's (plus what a tonnage error could move), inside the bounds."""
     rows = _bounds(fit)
     for i, r in enumerate(fit["rows"]):
         tot = sum(r["E"].values())
-        rows.append((_total(fit, i), tot * (1 - fit["eps_total"]), tot * (1 + fit["eps_total"])))
+        rows += _band(_total(fit, i), _slack(fit, i), tot * (1 - fit["eps_total"]), tot * (1 + fit["eps_total"]))
         for z, e in r["E"].items():
             tol = fit["eps_zone"] * _zone_scale(r, z)
-            rows.append((_coeffs(fit, i, z), e - tol, e + tol))
+            rows += _band(_coeffs(fit, i, z), _slack(fit, i, z), e - tol, e + tol)
     return _Fit(_names(fit), rows)
 
 
 def _best_rho(fit: dict, stage: str) -> float:
-    """Smallest max relative residual: "total" over each bill's kWh; "zone"
-    over each zone's kWh, with the totals held within eps_total."""
+    """Smallest max relative residual (beyond what a tonnage error explains):
+    "total" over each bill's kWh; "zone" over each zone's kWh, with the
+    totals held within eps_total."""
     prob = pulp.LpProblem("cheb", pulp.LpMinimize)
     x = {n: pulp.LpVariable(n, lowBound=0) for n in _names(fit)}
     rho = pulp.LpVariable("rho", lowBound=0)
+    lin = lambda a: pulp.lpSum(c * x[n] for n, c in a.items())
     for k, (a, lo, hi) in enumerate(_bounds(fit)):
-        e = pulp.lpSum(c * x[n] for n, c in a.items())
         if lo is not None:
-            prob += e >= lo, f"blo{k}"
+            prob += lin(a) >= lo, f"blo{k}"
         if hi is not None:
-            prob += e <= hi, f"bhi{k}"
+            prob += lin(a) <= hi, f"bhi{k}"
     for i, r in enumerate(fit["rows"]):
         tot = sum(r["E"].values())
-        m = pulp.lpSum(c * x[n] for n, c in _total(fit, i).items())
+        m, sl = lin(_total(fit, i)), lin(_slack(fit, i))
         if stage == "total":
-            prob += (m - tot) / tot <= rho, f"tp{i}"
-            prob += (tot - m) / tot <= rho, f"tn{i}"
+            prob += m - sl - tot <= rho * tot, f"tp{i}"
+            prob += tot - m - sl <= rho * tot, f"tn{i}"
             continue
-        prob += m <= tot * (1 + fit["eps_total"]), f"th{i}"
-        prob += m >= tot * (1 - fit["eps_total"]), f"tl{i}"
+        prob += m - sl <= tot * (1 + fit["eps_total"]), f"th{i}"
+        prob += m + sl >= tot * (1 - fit["eps_total"]), f"tl{i}"
         for z, e in r["E"].items():
-            m = pulp.lpSum(c * x[n] for n, c in _coeffs(fit, i, z).items())
+            m, sl = lin(_coeffs(fit, i, z)), lin(_slack(fit, i, z))
             sc = _zone_scale(r, z)
-            prob += (m - e) / sc <= rho, f"p{i}{z}"
-            prob += (e - m) / sc <= rho, f"n{i}{z}"
+            prob += m - sl - e <= rho * sc, f"p{i}{z}"
+            prob += e - m - sl <= rho * sc, f"n{i}{z}"
     prob += rho
     status = prob.solve(_lp_solver())
     if pulp.LpStatus[status] != "Optimal":
@@ -332,13 +380,17 @@ def _point(fit: dict, prior: dict) -> dict[str, float]:
     ls: list[tuple[dict, float, float]] = []          # (coeffs, target, weight): rows in standard deviations
     for i, r in enumerate(fit["rows"]):
         for z, e in r["E"].items():
-            sd = SD["zone"] * _zone_scale(r, z)        # each zone against its own kWh, so a small zone still counts
+            # each zone against its own kWh, so a small zone still counts; a tonnage
+            # error moves the zone's melt share of it too
+            melt_part = min(1.0, prior["K"] * r["T"] / max(r["kwh"], 1.0)) * r["E"][z]
+            sd = math.hypot(SD["zone"] * _zone_scale(r, z), fit["tonnage_tolerance"] / 2 * melt_part)
             ls.append(({n: c / sd for n, c in _coeffs(fit, i, z).items()}, e / sd, 1.0))
     bs = max(prior["b"], 1.0)
     Kp = prior["K"]
     ls.append(({n: 1 / (SD["K"] * Kp) for n in _K(fit)}, 1 / SD["K"], 1.0))
     ls.append(({"b": 1 / (SD["b"] * bs)}, prior["b"] / (SD["b"] * bs), 1.0))
     ls.append(({"b0": 1 / (SD["b0"] * bs)}, 0.0, 1.0))
+    ls.append(({"ot": 1 / (SD["b0"] * bs * max(fit["ot_h"], SLOT_H))}, 0.0, 1.0))
     for i in range(nr):       # melt spread over the shift as the usual day spreads it
         for k in range(nb):
             a = {f"m{i}_{j}": -prior["share"][k] / (SD["share"] * Kp) for j in range(nb)}
@@ -346,7 +398,7 @@ def _point(fit: dict, prior: dict) -> dict[str, float]:
             ls.append((a, 0.0, 1.0))
     idx = {n: j for j, n in enumerate(names)}
     # in scaled variables (each about 1), so the system is well conditioned
-    sc = np.array([bs, bs] + [Kp] * (nr * nb))
+    sc = np.array([bs, bs, bs * max(fit["ot_h"], SLOT_H)] + [Kp] * (nr * nb))
     Q = np.zeros((len(names), len(names)))
     c = np.zeros(len(names))
     for a, tgt, wt in ls:
@@ -404,7 +456,8 @@ def _project(feas: _Fit, target: dict[str, float], sc, idx) -> dict[str, float]:
 # ---------------------------------------------------------------- calibrate
 def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[float] | None = None,
               operating_days: list[float] | None = None, yield_known: bool = False,
-              tolerance: float = TOLERANCE, zone_tolerance: float = ZONE_TOLERANCE) -> dict:
+              tolerance: float = TOLERANCE, zone_tolerance: float = ZONE_TOLERANCE,
+              tonnage_tolerance: float = TONNAGE_TOLERANCE) -> dict:
     """Fit the unit from 1-12 pre-Galai bills. See the module docstring.
 
     profile: the owner's hint (furnaces, supplies, shifts, grades, yield);
@@ -412,6 +465,8 @@ def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[floa
     tonnage / operating_days: per bill, override the bills' own fields.
     yield_known: the owner knows the casting yield, so melt kWh per liquid
     tonne is bounded directly (550-700) and not through the yield range.
+    tonnage_tolerance: how far a month's reported good tonnage may be from
+    what its melting made (default 5%; 1-2% if tonnage is weighed per heat).
     """
     t0 = time.perf_counter()
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
@@ -429,7 +484,8 @@ def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[floa
     b_max = min((r["md"][z] + 0.5 for r in rows for z in r["md"] if r["h"].get(z)), default=None)
     b0_max = min((r["md"][z] + 0.5 for r in rows for z in r["md"] if r["o"].get(z)), default=None)
     fit = {"rows": rows, "n_blocks": len(blocks), "block_slots": [bk["slots"] for bk in blocks],
-           "cold_t_day": mf["cold_t_day"],
+           "cold_t_day": mf["cold_t_day"], "tonnage_tolerance": tonnage_tolerance,
+           "ot_h": len(_overtime(window)) * SLOT_H,
            "K_lo": K_lo, "K_hi": K_hi, "b_max": b_max, "b0_max": b0_max}
     rho_t = _best_rho(fit, "total")
     fit["eps_total"] = max(tolerance, 1.25 * rho_t)
@@ -458,6 +514,7 @@ def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[floa
         "melt_kwh_per_good_t": rng(mu, value=K),
         "base_kw": rng({"b": 1.0}, value=x["b"]),
         "off_shift_kw": rng({"b0": 1.0}, value=x["b0"]),
+        "overtime_kwh_day": rng({"ot": 1.0}, value=x["ot"]),
         "base_kwh_per_good_t": rng(base_obj, value=sum(c * x[n] for n, c in base_obj.items())),
     }
     kr = fitted["melt_kwh_per_good_t"]
@@ -497,6 +554,11 @@ def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[floa
     half = (kr["high"] - kr["low"]) / 2 / K
     reasons = [f"melt kWh per good tonne known to +/-{100 * half:.0f}% from {len(rows)} bill(s)"]
     level = next((name for lim, name in CONFIDENCE if half <= lim), "low")
+    spread = max(r["T"] / r["d"] for r in rows) / min(r["T"] / r["d"] for r in rows) - 1
+    if len(rows) > 1 and level == "low" and spread < 4 * tonnage_tolerance:
+        reasons.append(f"tonnage per day varies {100 * spread:.0f}% across the bills, against a "
+                       f"{100 * tonnage_tolerance:.0f}% tolerance on reported tonnage: the monthly totals cannot "
+                       f"separate base load from melt; the point values lean on the cluster prior")
     if len({round(r["T"] / r["d"], 3) for r in rows}) < 2:
         reasons.append("one tonnage level only, so base load and furnace kWh cannot be told apart from the bills; "
                        "add bills from months with different tonnage")
@@ -609,11 +671,13 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
     inside = set(window_slots(window))
     labels = sorted(set(zl))
     h = {z: SLOT_H * sum(1 for s in inside if zl[s] == z) for z in labels}
-    o = {z: SLOT_H * sum(1 for s in range(SLOTS) if s not in inside and zl[s] == z) for z in labels}
+    o = _standby_hours(zl, inside, d, bill.get("days") or _days_in(bill["month"]))
     blocks = base["blocks"]
 
+    over = _overtime(window)
+
     def coeffs(z):     # this month's kWh in zone z, linear in the fit's variables
-        a = {"b": d * h[z], "b0": d * o[z]}
+        a = {"b": d * h[z], "b0": d * o[z], "ot": d * sum(1 for s in over if zl[s] == z) / max(1, len(over))}
         for k, bk in enumerate(blocks):
             frac = sum(1 for s in bk["slots"] if zl[s] == z) / len(bk["slots"])
             if frac:

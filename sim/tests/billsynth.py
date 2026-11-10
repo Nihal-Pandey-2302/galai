@@ -20,6 +20,7 @@ from galai.bill import bill_record
 from galai.evaluate import energy_profile, kwh_breakdown, load_kw
 from galai.profile import ShopProfile
 from galai.shop import from_profile, window_of, window_slots
+from galai.tariff import SLOTS
 
 
 def day_shop(p: ShopProfile, heats: int):
@@ -68,6 +69,8 @@ def synth_bill(p: ShopProfile, tariff_id: str, month: str, good_t: float, noise:
         furnace_kwh += n * (br["melt"] + br["cold_start"] + br["holding"])
         melt_kwh += n * br["melt"]
         good += n * heats * cap / p.metal_per_good_t
+    for s in range(SLOTS):         # standby runs on days off too
+        E[zl[s]] = E.get(zl[s], 0.0) + (ndays - d) * p.off_shift_kw * 0.25
     for z in sorted(set(zl)):
         E.setdefault(z, 0.0)
         md.setdefault(z, 0.0)

@@ -7,14 +7,15 @@ truth: its hint is the cluster archetype (600 kWh/t liquid, yield 0.65, base
 0.62, base 260 kWh/t, with 0-25 kW of standby load.
 
 Declared tolerance (docs/PRODUCT.md 7.6), over 5 shops x 5 noise draws:
-    one bill:            warm melt kWh per good t within 3%, base load within 8%
+    one bill:            warm melt kWh per good t within 4%, base load within 8%
     three bills, tonnage spread 15-30%:
-                         melt kWh/t within 10%, base load within 35%
+                         melt kWh/t within 7%, base load within 12%
     every case:          standby load within 1 kW, melt share per ToD zone within 2 points,
-                         and the reported ranges hold the truth in at least 4 of 5 draws.
-More bills at different tonnages separate base load from melt through the
-monthly totals; one bill leans on the zone structure and the usual day's
-spread (see calibrate.py).
+                         and the reported ranges hold the truth in at least 4 of 5 draws
+                         (a 10-draw sweep: every case).
+With the default 5% tolerance on reported tonnage, the monthly totals cannot
+separate base load from melt by themselves; the zone structure and the
+cluster prior carry the point values, and the ranges are wide (see calibrate.py).
 """
 
 import sys
@@ -57,7 +58,7 @@ SHOPS = {
                      (0.85, 1.0, 1.15)),
 }
 SEEDS = range(5)
-TOL = {1: {"K": 0.03, "b": 0.08}, 3: {"K": 0.10, "b": 0.35}}
+TOL = {1: {"K": 0.04, "b": 0.08}, 3: {"K": 0.07, "b": 0.12}}
 
 
 def _bills(name, factors, seed):
