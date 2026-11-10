@@ -1,7 +1,7 @@
 {
  "synthetic": true,
  "month": "2026-04",
- "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+ "simulated": "simulated: synthetic units, bills made by the shop simulator and priced by the tariff engine; model output, not a measured result",
  "units": {
   "kolhapur_medium": {
    "owner": {
@@ -12,27 +12,27 @@
     "savings": {
      "month": "2026-04",
      "tariff_id": "msedcl/ht-ia/2026-04-01",
-     "tonnage": 243.1,
+     "tonnage": 243.75,
      "operating_days": 25,
-     "actual_rs": 3995006.7170250225,
-     "baseline_rs": 4314738.143909169,
-     "saving_rs": 319731.4268841469,
-     "saving_pct": 7.410216245347138,
+     "actual_rs": 3999882.084667681,
+     "baseline_rs": 4321475.932651838,
+     "saving_rs": 321593.8479841575,
+     "saving_pct": 7.441759551506147,
      "saving_range_rs": [
-      -43741.02217480866,
-      575638.3622645703
+      -42691.82087181369,
+      578966.2901861332
      ],
      "rs_t": {
-      "actual": 16433.594064274053,
-      "baseline": 17748.820007853432
+      "actual": 16409.772655046894,
+      "baseline": 17729.132031392157
      },
      "kwh_t": {
-      "actual": 1200.229224335335,
-      "baseline": 1199.9936340433667
+      "actual": 1197.9821458324052,
+      "baseline": 1199.2914777496342
      },
      "tco2_t": {
-      "actual": 0.8521627492780878,
-      "baseline": 0.8519954801707903
+      "actual": 0.8505673235410076,
+      "baseline": 0.8514969492022403
      },
      "billing_demand_kva": {
       "actual": 1251.473471725783,
@@ -41,39 +41,39 @@
      "zones": {
       "A": {
        "actual_pct": 0.0,
-       "baseline_pct": 0.005616403488670366,
+       "baseline_pct": 0.00560470591304101,
        "hours": "00:00-06:00",
-       "shift_pp": -0.005616403488670366
+       "shift_pp": -0.00560470591304101
       },
       "B": {
-       "actual_pct": 14.155304936097675,
-       "baseline_pct": 14.185385475510792,
+       "actual_pct": 14.144038034450494,
+       "baseline_pct": 14.186277918189816,
        "hours": "06:00-09:00",
-       "shift_pp": -0.030080539413116725
+       "shift_pp": -0.04223988373932208
       },
       "C": {
-       "actual_pct": 57.34543560307278,
-       "baseline_pct": 49.05257761383397,
+       "actual_pct": 57.13778868728506,
+       "baseline_pct": 49.05218967989362,
        "hours": "09:00-17:00",
-       "shift_pp": 8.292857989238811
+       "shift_pp": 8.085599007391437
       },
       "D": {
-       "actual_pct": 28.499259460829535,
-       "baseline_pct": 36.75642050716656,
+       "actual_pct": 28.71817327826446,
+       "baseline_pct": 36.75592769600352,
        "hours": "17:00-24:00",
-       "shift_pp": -8.257161046337025
+       "shift_pp": -8.037754417739059
       }
      },
      "baseline_bill": {
       "demand": 1009825.22,
-      "energy": 2600204.35,
-      "tod": 47615.42,
-      "wheeling": 249545.68,
-      "fac": 30808.11,
-      "tax_on_sale": 81389.45,
-      "duty": 295349.91,
+      "energy": 2605631.24,
+      "tod": 47713.11,
+      "wheeling": 250066.5,
+      "fac": 30872.41,
+      "tax_on_sale": 81559.32,
+      "duty": 295808.14,
       "lf_incentive": -0.0,
-      "total": 4314738.14
+      "total": 4321475.93
      },
      "normalised": [
       "tonnage (good castings)",
@@ -94,7 +94,7 @@
      "pf": {
       "actual": 0.9521166895613933,
       "baseline": 0.9468885536083657,
-      "effect_rs": 17837.77080199839
+      "effect_rs": 17851.980068741126
      },
      "action": {
       "code": "keep",
@@ -117,26 +117,43 @@
      ],
      "months": 12
     },
-    "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+    "benefit": {
+     "level": "good",
+     "reasons": [
+      {
+       "code": "savings",
+       "params": {
+        "energy_pct": 3.32,
+        "bill_pct": 3.31,
+        "reading": "guard",
+        "other_bill_pct": 5.05,
+        "other_reading": "no_guard"
+       },
+       "text": "energy lines 3.3% a day; whole bill 3.3% a month (guard reading; 5.0% with no guard)"
+      }
+     ],
+     "bill_saving_pct": 3.3051556741682244,
+     "energy_saving_pct": 3.3205678153989853
+    },
     "bill": {
      "month": "2026-04",
      "tariff_id": "msedcl/ht-ia/2026-04-01",
      "billing_unit": "kVAh",
-     "kwh": 291775.7244359199,
-     "kvah": 306449.5430390268,
-     "rkvah_lag": 93692.31056347398,
+     "kwh": 292008.14804664877,
+     "kvah": 306693.6555656499,
+     "rkvah_lag": 93766.94427455739,
      "rkvah_lead": 0.0,
      "zone_units": {
       "A": 0.0,
       "B": 43378.86729245211,
-      "C": 175734.82535935586,
-      "D": 87335.85038721868
+      "C": 175237.97283441087,
+      "D": 88076.81543878689
      },
      "zone_md_kva": {
       "A": 0.0,
       "B": 1122.783444812453,
       "C": 1241.311445637846,
-      "D": 1198.3722409154855
+      "D": 1214.105775669016
      },
      "md_kva": 1241.311445637846,
      "billing_demand_kva": 1251.473471725783,
@@ -149,22 +166,22 @@
      "pf": 0.9521166895613933,
      "charges": {
       "demand": 813457.7566217589,
-      "energy": 2586434.143249385,
-      "tod": -38201.64458791309,
-      "wheeling": 248224.1298616116,
-      "fac": 30644.95430390267,
-      "tax_on_sale": 81405.42711762166,
-      "duty": 273041.9504586559,
+      "energy": 2588494.4529740848,
+      "tod": -36009.19303252382,
+      "wheeling": 248421.8610081764,
+      "fac": 30669.365556564986,
+      "tax_on_sale": 81470.27330501501,
+      "duty": 273377.5682346046,
       "lf_incentive": -0.0,
-      "total": 3995006.7170250225
+      "total": 3999882.084667681
      },
-     "tonnage": 243.1,
+     "tonnage": 243.75,
      "operating_days": 25,
      "days": 30,
      "synthetic": true,
      "policy": "replan with peak guard",
      "replans": {
-      "count": 27,
+      "count": 26,
       "unproven": 0,
       "failures": 0,
       "time_limit_s": 300.0
@@ -424,7 +441,7 @@
     },
     "tco2_t_hourly": {
      "usual": 0.7729113115691703,
-     "plan": 0.7575350485058207
+     "plan": 0.756240988957859
     },
     "kwh_t": {
      "usual": 1192.5,
@@ -548,7 +565,36 @@
      ],
      "months": 12
     },
-    "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+    "benefit": {
+     "level": "good",
+     "reasons": [
+      {
+       "code": "savings",
+       "params": {
+        "energy_pct": 2.79,
+        "bill_pct": 2.12,
+        "reading": "guard",
+        "other_bill_pct": 2.12,
+        "other_reading": "no_guard"
+       },
+       "text": "energy lines 2.8% a day; whole bill 2.1% a month (guard reading; 2.1% with no guard)"
+      },
+      {
+       "code": "one_crucible",
+       "params": {},
+       "text": "one crucible draws at a time, so there is little room to move heats"
+      },
+      {
+       "code": "high_melt_use",
+       "params": {
+        "melt_use_pct": 57
+       },
+       "text": "melt use 57%: little spare furnace time to move heats into"
+      }
+     ],
+     "bill_saving_pct": 2.115313799686329,
+     "energy_saving_pct": 2.7873648127105257
+    },
     "bill": {
      "month": "2026-04",
      "tariff_id": "msedcl/ht-ia/2026-04-01",
@@ -873,27 +919,27 @@
     "savings": {
      "month": "2026-04",
      "tariff_id": "gerc/htp-i/2026-04-01",
-     "tonnage": 129.67500000000004,
+     "tonnage": 130.00000000000003,
      "operating_days": 25,
-     "actual_rs": 953766.7265208751,
-     "baseline_rs": 1009235.8156636421,
-     "saving_rs": 55469.089142767014,
-     "saving_pct": 5.496147509023177,
+     "actual_rs": 956651.206119378,
+     "baseline_rs": 1010685.1839486472,
+     "saving_rs": 54033.97782926925,
+     "saving_pct": 5.346271884402602,
      "saving_range_rs": [
-      22875.998379882658,
-      94240.09044337296
+      21199.58405265282,
+      93086.33151880756
      ],
      "rs_t": {
-      "actual": 7355.054763993637,
-      "baseline": 7782.8094518113885
+      "actual": 7358.855431687522,
+      "baseline": 7774.501414989592
      },
      "kwh_t": {
-      "actual": 1234.412678378219,
-      "baseline": 1265.111227985705
+      "actual": 1235.7989003606574,
+      "baseline": 1264.1391368361851
      },
      "tco2_t": {
-      "actual": 0.8764330016485353,
-      "baseline": 0.8982289718698505
+      "actual": 0.8774172192560666,
+      "baseline": 0.8975387871536914
      },
      "billing_demand_kva": {
       "actual": 892.5,
@@ -901,34 +947,34 @@
      },
      "zones": {
       "normal": {
-       "actual_pct": 17.168699162234475,
-       "baseline_pct": 13.989632274413307,
+       "actual_pct": 17.267755980119137,
+       "baseline_pct": 13.982957938178714,
        "hours": "00:00-07:00, 17:00-18:00, 22:00-24:00",
-       "shift_pp": 3.1790668878211683
+       "shift_pp": 3.284798041940423
       },
       "peak": {
-       "actual_pct": 35.61126932306015,
-       "baseline_pct": 50.14253224300685,
+       "actual_pct": 35.59394555971278,
+       "baseline_pct": 50.14702023580154,
        "hours": "07:00-11:00, 18:00-22:00",
-       "shift_pp": -14.531262919946698
+       "shift_pp": -14.553074676088762
       },
       "solar": {
-       "actual_pct": 47.22003151470538,
-       "baseline_pct": 35.86783548257985,
+       "actual_pct": 47.13829846016807,
+       "baseline_pct": 35.87002182601975,
        "hours": "11:00-17:00",
-       "shift_pp": 11.352196032125534
+       "shift_pp": 11.268276634148322
       }
      },
      "baseline_bill": {
       "demand": 177050.0,
-      "energy": 689023.85,
-      "tod": 34615.99,
+      "energy": 690219.97,
+      "tod": 34680.19,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
-      "duty": 108545.98,
+      "duty": 108735.02,
       "lf_incentive": 0.0,
-      "total": 1009235.82
+      "total": 1010685.18
      },
      "normalised": [
       "tonnage (good castings)",
@@ -967,29 +1013,46 @@
      ],
      "months": 12
     },
-    "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+    "benefit": {
+     "level": "good",
+     "reasons": [
+      {
+       "code": "savings",
+       "params": {
+        "energy_pct": 4.69,
+        "bill_pct": 3.87,
+        "reading": "guard",
+        "other_bill_pct": 3.0,
+        "other_reading": "no_guard"
+       },
+       "text": "energy lines 4.7% a day; whole bill 3.9% a month (guard reading; 3.0% with no guard)"
+      }
+     ],
+     "bill_saving_pct": 3.8721177438599192,
+     "energy_saving_pct": 4.689953871637424
+    },
     "bill": {
      "month": "2026-04",
      "tariff_id": "gerc/htp-i/2026-04-01",
      "billing_unit": "kWh",
-     "kwh": 160072.46406869558,
-     "kvah": 166750.35669725377,
-     "rkvah_lag": 46717.102924277395,
+     "kwh": 160653.8570468855,
+     "kvah": 167356.00418983464,
+     "rkvah_lag": 46886.78229892544,
      "rkvah_lead": 0.0,
      "zone_units": {
-      "normal": 27482.359797530225,
-      "peak": 57003.83629156188,
-      "solar": 75586.26797960352
+      "normal": 27741.316007505637,
+      "peak": 57183.04641684725,
+      "solar": 75729.49462253269
      },
      "zone_md_kva": {
       "normal": 810.5417550237585,
-      "peak": 810.9117279417841,
-      "solar": 812.8424117929261
+      "peak": 809.2709852231966,
+      "solar": 817.8252065589639
      },
-     "md_kva": 812.8424117929261,
+     "md_kva": 817.8252065589639,
      "billing_demand_kva": 892.5,
      "billing_demand_inputs": {
-      "md_counted_kva": 812.8424117929261,
+      "md_counted_kva": 817.8252065589639,
       "ratchet_kva": 0.0,
       "cd_floor_kva": 892.5
      },
@@ -997,22 +1060,22 @@
      "pf": 0.9599527535603277,
      "charges": {
       "demand": 177050.0,
-      "energy": 672304.3490885216,
-      "tod": 3101.500060065482,
+      "energy": 674746.1995969195,
+      "tod": 3167.8926808005563,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
-      "duty": 101310.87737228806,
+      "duty": 101687.11384165799,
       "lf_incentive": 0.0,
-      "total": 953766.7265208751
+      "total": 956651.206119378
      },
-     "tonnage": 129.67500000000004,
+     "tonnage": 130.00000000000003,
      "operating_days": 25,
      "days": 30,
      "synthetic": true,
      "policy": "replan with peak guard",
      "replans": {
-      "count": 12,
+      "count": 13,
       "unproven": 0,
       "failures": 0,
       "time_limit_s": 300.0
@@ -1267,27 +1330,27 @@
     "savings": {
      "month": "2026-04",
      "tariff_id": "kerc/ht-2a/2026-04-01",
-     "tonnage": 127.72500000000005,
+     "tonnage": 128.70000000000005,
      "operating_days": 25,
-     "actual_rs": 1275111.5416845162,
-     "baseline_rs": 1289022.6782148986,
-     "saving_rs": 13911.136530382326,
-     "saving_pct": 1.0792002937952299,
+     "actual_rs": 1281577.3045326532,
+     "baseline_rs": 1295246.9951195573,
+     "saving_rs": 13669.690586904064,
+     "saving_pct": 1.0553732715390156,
      "saving_range_rs": [
-      -40432.14465497411,
-      78588.04844865622
+      -41430.039614367764,
+      79359.46035209624
      ],
      "rs_t": {
-      "actual": 9983.257323816917,
-      "baseline": 10092.172074495189
+      "actual": 9957.865614084325,
+      "baseline": 10064.079216158172
      },
      "kwh_t": {
-      "actual": 1196.3492117700414,
-      "baseline": 1195.9392382379071
+      "actual": 1195.542757221937,
+      "baseline": 1193.8649610268253
      },
      "tco2_t": {
-      "actual": 0.8494079403567293,
-      "baseline": 0.8491168591489141
+      "actual": 0.8488353576275753,
+      "baseline": 0.847644122329046
      },
      "billing_demand_kva": {
       "actual": 673.6370462768339,
@@ -1295,34 +1358,34 @@
      },
      "zones": {
       "night": {
-       "actual_pct": 6.8215529591683906,
-       "baseline_pct": 7.189030620855739,
+       "actual_pct": 7.2977444806156,
+       "baseline_pct": 7.183530924280647,
        "hours": "00:00-06:00, 22:00-24:00",
-       "shift_pp": -0.3674776616873485
+       "shift_pp": 0.11421355633495356
       },
       "normal": {
-       "actual_pct": 66.17797525738663,
-       "baseline_pct": 54.773061870773056,
+       "actual_pct": 65.72092919358786,
+       "baseline_pct": 54.775584894030224,
        "hours": "09:00-18:00",
-       "shift_pp": 11.404913386613579
+       "shift_pp": 10.94534429955764
       },
       "peak": {
-       "actual_pct": 27.000471783444983,
-       "baseline_pct": 38.03790750837119,
+       "actual_pct": 26.981326325796537,
+       "baseline_pct": 38.04088418168914,
        "hours": "06:00-09:00, 18:00-22:00",
-       "shift_pp": -11.037435724926208
+       "shift_pp": -11.0595578558926
       }
      },
      "baseline_bill": {
       "demand": 233741.77,
-      "energy": 1008158.84,
-      "tod": 47122.07,
+      "energy": 1014092.78,
+      "tod": 47412.45,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
       "duty": 0.0,
       "lf_incentive": 0.0,
-      "total": 1289022.68
+      "total": 1295247.0
      },
      "normalised": [
       "tonnage (good castings)",
@@ -1362,23 +1425,59 @@
      ],
      "months": 12
     },
-    "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+    "benefit": {
+     "level": "moderate",
+     "reasons": [
+      {
+       "code": "savings",
+       "params": {
+        "energy_pct": 1.12,
+        "bill_pct": 0.88,
+        "reading": "guard",
+        "other_bill_pct": 0.88,
+        "other_reading": "no_guard"
+       },
+       "text": "energy lines 1.1% a day; whole bill 0.9% a month (guard reading; 0.9% with no guard)"
+      },
+      {
+       "code": "heats_lost",
+       "params": {
+        "extra_per_day": 0.03
+       },
+       "text": "0.03 more heats a day are not melted than on the usual day"
+      },
+      {
+       "code": "one_crucible",
+       "params": {},
+       "text": "one crucible draws at a time, so there is little room to move heats"
+      },
+      {
+       "code": "high_melt_use",
+       "params": {
+        "melt_use_pct": 55
+       },
+       "text": "melt use 55%: little spare furnace time to move heats into"
+      }
+     ],
+     "bill_saving_pct": 0.8793173318744246,
+     "energy_saving_pct": 1.1203313906670653
+    },
     "bill": {
      "month": "2026-04",
      "tariff_id": "kerc/ht-2a/2026-04-01",
      "billing_unit": "kWh",
-     "kwh": 152803.7030733286,
-     "kvah": 162830.7782240305,
-     "rkvah_lag": 56257.36097722179,
+     "kwh": 153866.35285446336,
+     "kvah": 163963.15975249864,
+     "rkvah_lag": 56648.59411573393,
      "rkvah_lead": 0.0,
      "zone_units": {
-      "night": 10423.585528717527,
-      "peak": 41257.72073237314,
+      "night": 11228.773272961123,
+      "peak": 41515.18276926431,
       "normal": 101122.39681223793
      },
      "zone_md_kva": {
       "night": 670.0472707252959,
-      "peak": 670.8389541891689,
+      "peak": 673.0001911941189,
       "normal": 673.6370462768339
      },
      "md_kva": 673.6370462768339,
@@ -1392,22 +1491,22 @@
      "pf": 0.9384202712775458,
      "charges": {
       "demand": 235772.96619689185,
-      "energy": 1008504.4402839687,
-      "tod": 30834.135203655613,
+      "energy": 1015517.9288394582,
+      "tod": 30286.40949630319,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
       "duty": 0.0,
       "lf_incentive": 0.0,
-      "total": 1275111.5416845162
+      "total": 1281577.3045326532
      },
-     "tonnage": 127.72500000000005,
+     "tonnage": 128.70000000000005,
      "operating_days": 25,
      "days": 30,
      "synthetic": true,
      "policy": "replan with peak guard",
      "replans": {
-      "count": 21,
+      "count": 19,
       "unproven": 0,
       "failures": 0,
       "time_limit_s": 300.0
@@ -1662,62 +1761,62 @@
     "savings": {
      "month": "2026-04",
      "tariff_id": "uppcl/hv-2/2026-07-02",
-     "tonnage": 255.45000000000007,
+     "tonnage": 256.1000000000001,
      "operating_days": 25,
-     "actual_rs": 2925240.484330826,
-     "baseline_rs": 2950901.732997497,
-     "saving_rs": 25661.248666671105,
-     "saving_pct": 0.869607021464746,
+     "actual_rs": 2932523.593956493,
+     "baseline_rs": 2955832.7639561524,
+     "saving_rs": 23309.169999659527,
+     "saving_pct": 0.7885821648604373,
      "saving_range_rs": [
-      -179317.6162733715,
-      248877.82948007016
+      -181337.6106368946,
+      248245.47006437462
      ],
      "rs_t": {
-      "actual": 11451.323093876787,
-      "baseline": 11551.77816792913
+      "actual": 11450.697360236205,
+      "baseline": 11541.713252464473
      },
      "kwh_t": {
-      "actual": 1200.6107053686071,
-      "baseline": 1196.8534994052375
+      "actual": 1200.201863367389,
+      "baseline": 1196.2105656360038
      },
      "tco2_t": {
-      "actual": 0.852433600811711,
-      "baseline": 0.8497659845777185
+      "actual": 0.852143322990846,
+      "baseline": 0.8493095016015626
      },
      "billing_demand_kva": {
-      "actual": 1654.0693972776085,
+      "actual": 1655.852215032352,
       "baseline": 1643.9240571881724
      },
      "zones": {
       "normal": {
-       "actual_pct": 42.888205933207104,
-       "baseline_pct": 36.29663735913946,
+       "actual_pct": 43.07040640476278,
+       "baseline_pct": 36.29595084429231,
        "hours": "03:00-05:00, 10:00-19:00",
-       "shift_pp": 6.591568574067644
+       "shift_pp": 6.7744555604704715
       },
       "offpeak": {
-       "actual_pct": 36.43716537985884,
-       "baseline_pct": 31.490053201797505,
+       "actual_pct": 36.15932538323336,
+       "baseline_pct": 31.490275138906537,
        "hours": "05:00-10:00",
-       "shift_pp": 4.947112178061335
+       "shift_pp": 4.669050244326822
       },
       "peak": {
-       "actual_pct": 20.674628686934057,
-       "baseline_pct": 32.213309439063046,
+       "actual_pct": 20.770268212003863,
+       "baseline_pct": 32.21377401680117,
        "hours": "00:00-03:00, 19:00-24:00",
-       "shift_pp": -11.53868075212899
+       "shift_pp": -11.443505804797304
       }
      },
      "baseline_bill": {
       "demand": 493177.22,
-      "energy": 2283777.73,
-      "tod": 2477.63,
+      "energy": 2288358.93,
+      "tod": 2483.44,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
-      "duty": 171469.15,
+      "duty": 171813.18,
       "lf_incentive": 0.0,
-      "total": 2950901.73
+      "total": 2955832.76
      },
      "normalised": [
       "tonnage (good castings)",
@@ -1736,16 +1835,16 @@
      ],
      "confidence": "low",
      "pf": {
-      "actual": 0.9409188883819793,
+      "actual": 0.9409188883819792,
       "baseline": 0.9504984570910054,
-      "effect_rs": -25073.634171100908
+      "effect_rs": -25128.87475738079
      },
      "action": {
       "code": "peak",
       "params": {
-       "billing_demand_kva": 1654.0693972776085
+       "billing_demand_kva": 1655.852215032352
       },
-      "text": "Billed demand rose to 1654 kVA, set by this month's peak: keep the furnaces from drawing full power together."
+      "text": "Billed demand rose to 1656 kVA, set by this month's peak: keep the furnaces from drawing full power together."
      }
     },
     "benchmark": {
@@ -1762,52 +1861,84 @@
      ],
      "months": 12
     },
-    "provisional": "provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill savings can still move; do not quote them as findings",
+    "benefit": {
+     "level": "low",
+     "reasons": [
+      {
+       "code": "savings",
+       "params": {
+        "energy_pct": 2.1,
+        "bill_pct": -0.68,
+        "reading": "guard",
+        "other_bill_pct": 2.11,
+        "other_reading": "no_guard"
+       },
+       "text": "energy lines 2.1% a day; whole bill -0.7% a month (guard reading; 2.1% with no guard)"
+      },
+      {
+       "code": "md_rise",
+       "params": {
+        "usual_kva": 1287,
+        "galai_kva": 1516
+       },
+       "text": "on disturbed days the month's billed demand rises: 1,287 kVA on the usual day against 1,516 kVA with Galai"
+      },
+      {
+       "code": "heats_lost",
+       "params": {
+        "extra_per_day": 0.03
+       },
+       "text": "0.03 more heats a day are not melted than on the usual day"
+      }
+     ],
+     "bill_saving_pct": -0.6784658841080412,
+     "energy_saving_pct": 2.0985011927934942
+    },
     "bill": {
      "month": "2026-04",
      "tariff_id": "uppcl/hv-2/2026-07-02",
      "billing_unit": "kVAh",
-     "kwh": 306696.0046864108,
-     "kvah": 325953.7123479481,
-     "rkvah_lag": 110378.3642875813,
+     "kwh": 307371.6972083884,
+     "kvah": 326671.832188373,
+     "rkvah_lag": 110621.5426602944,
      "rkvah_lead": 0.0,
      "zone_units": {
-      "peak": 67389.71971921546,
-      "normal": 139795.69939872163,
-      "offpeak": 118768.29323001133
+      "peak": 67850.6157185923,
+      "normal": 140698.88573341703,
+      "offpeak": 118122.33073636395
      },
      "zone_md_kva": {
-      "peak": 1146.3750567538566,
-      "normal": 1654.0693972776085,
-      "offpeak": 1652.6440560676251
+      "peak": 1136.7712853152252,
+      "normal": 1648.8680825184636,
+      "offpeak": 1655.852215032352
      },
-     "md_kva": 1654.0693972776085,
-     "billing_demand_kva": 1654.0693972776085,
+     "md_kva": 1655.852215032352,
+     "billing_demand_kva": 1655.852215032352,
      "billing_demand_inputs": {
-      "md_counted_kva": 1654.0693972776085,
+      "md_counted_kva": 1655.852215032352,
       "ratchet_kva": 0.0,
       "cd_floor_kva": 1237.5
      },
      "contract_demand_kva": 1650,
      "pf": 0.9409188883819792,
      "charges": {
-      "demand": 496220.81918328255,
-      "energy": 2314271.3576704334,
-      "tod": -54718.180788997604,
+      "demand": 496755.6645097056,
+      "energy": 2319370.00853745,
+      "tod": -53539.3764939268,
       "wheeling": 0.0,
       "fac": 0.0,
       "tax_on_sale": 0.0,
-      "duty": 169466.48826610768,
+      "duty": 169937.29740326424,
       "lf_incentive": 0.0,
-      "total": 2925240.484330826
+      "total": 2932523.593956493
      },
-     "tonnage": 255.45000000000007,
+     "tonnage": 256.1000000000001,
      "operating_days": 25,
      "days": 30,
      "synthetic": true,
      "policy": "replan with peak guard",
      "replans": {
-      "count": 64,
+      "count": 45,
       "unproven": 0,
       "failures": 0,
       "time_limit_s": 300.0
@@ -2084,8 +2215,8 @@
    "high": 560000.0
   },
   "rs_cr_yr": {
-   "low": 5.949913886039313,
-   "high": 25.777217579554986
+   "low": 5.892051092888332,
+   "high": 24.544166213531295
   },
   "evening_peak_mw": {
    "low": 7.812499999999999,
@@ -2093,29 +2224,29 @@
    "zone": "D"
   },
   "tco2_yr_flat": {
-   "low": 49.657938827941734,
-   "high": 1131.2364637465896
+   "low": 104.7910969477923,
+   "high": 1059.3414957850075
   },
   "tco2_yr_hourly_upside": {
-   "low": 2306.4394595024405,
+   "low": 2500.548391696694,
    "high": 10026.382500545105
   },
   "units": {
    "kolhapur_medium": {
     "name": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
-    "rs_t_saving": 460.3074567777676,
+    "rs_t_saving": 438.2886823844874,
     "rs_t_saving_pct": {
-     "mean": 3.488273420114877,
-     "p5": 0.1340567057801367,
-     "p25": 2.820815303292046,
-     "p50": 3.4750682702603717,
-     "p75": 4.47609291688687,
-     "p95": 6.645140243548204,
-     "min": -8.256727400468106,
-     "max": 10.784679930256896,
+     "mean": 3.3205678153989853,
+     "p5": 0.023180836379718347,
+     "p25": 2.7453472677015025,
+     "p50": 3.3501789650983604,
+     "p75": 4.064304760961214,
+     "p95": 6.509504617501776,
+     "min": -5.545739754999475,
+     "max": 10.646797163955565,
      "n": 1000
     },
-    "kwh_t_saving": 0.46627172608395995,
+    "kwh_t_saving": 0.9839539619511015,
     "mw_per_mt_yr": 58.74255952380952,
     "shift": {
      "zone": "D",
@@ -2131,7 +2262,7 @@
      },
      "tco2_t_hourly": {
       "usual": 0.7729113115691703,
-      "plan": 0.7575350485058207
+      "plan": 0.756240988957859
      },
      "kwh_t": {
       "usual": 1192.5,
@@ -2142,19 +2273,19 @@
    },
    "kolhapur_small": {
     "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
-    "rs_t_saving": 396.66092573595415,
+    "rs_t_saving": 392.8034061925555,
     "rs_t_saving_pct": {
-     "mean": 2.8144028044113885,
-     "p5": 0.31661214046495034,
-     "p25": 1.3615569578104463,
-     "p50": 2.647184755760232,
-     "p75": 3.927128431281343,
-     "p95": 6.006176953012219,
+     "mean": 2.7873648127105257,
+     "p5": 0.04014957971409445,
+     "p25": 1.360692811914509,
+     "p50": 2.646356097310801,
+     "p75": 3.92380326273776,
+     "p95": 5.924710677148439,
      "min": -14.261897203382452,
      "max": 13.712254408163083,
      "n": 1000
     },
-    "kwh_t_saving": 2.8451621321594303,
+    "kwh_t_saving": 2.664339778131307,
     "mw_per_mt_yr": 52.08333333333333,
     "shift": {
      "zone": "D",
@@ -2182,7 +2313,7 @@
   },
   "definitions": {
    "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
-   "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded.",
+   "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction tonnage. Demand charges excluded.",
    "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
    "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
    "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."
@@ -2198,11 +2329,12 @@
    "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
    "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
   },
-  "provisional": "energy charges only; demand charges are excluded from the cluster figure"
+  "basis": "energy charges only; demand charges are excluded from the cluster figure",
+  "replan_node_limit": 100
  },
  "definitions": {
   "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
-  "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded.",
+  "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction tonnage. Demand charges excluded.",
   "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
   "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
   "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."

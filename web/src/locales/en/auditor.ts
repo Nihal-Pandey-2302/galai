@@ -82,7 +82,6 @@ export default {
   colKwhDays: 'kWh per tonne cut (mean)',
   colShort: 'Days a heat was short',
   colReplans: 'Re-plans per day',
-  provisionalTag: 'provisional',
   billLine: 'Whole bill, demand charges included: {mean} on average over {months} months.',
 
   calTitle: 'What the bills tell us',
@@ -151,4 +150,17 @@ export default {
   mvNot: 'Not adjusted for',
   dprSources: 'Sources and assumptions',
   dprAssumption: 'Values with no published source are marked ASSUMPTION in the model and swept in its sensitivity runs.',
+  benefit: {
+    title: 'How much Galai helps this unit',
+    level: { good: 'Good fit', moderate: 'Some benefit', low: 'Little benefit' },
+    basis: 'From 1,000 simulated disturbed days with re-planning, against the usual day. The level thresholds are assumptions.',
+    reason: {
+      savings: 'Saving with re-planning: {energy} on energy charges a day and {bill} on the whole bill a month when {reading}; {other} on the whole bill when {otherReading}.',
+      md_rise: 'Billed demand rises from {usual} kVA on the usual pattern to {galai} kVA with the plan, which costs more than the energy saved.',
+      heats_lost: '{n} more heats a day are left unmelted than on the usual day.',
+      one_crucible: 'One furnace, or one supply switched between crucibles, leaves little room to move heats.',
+      high_melt_use: 'The furnaces already melt for {pct} of the shift, so there is little spare time to move heats into.',
+    },
+  },
+  workLimit: 'Re-plans solved to a fixed work limit ({n} branch-and-bound nodes), so the numbers repeat exactly.',
 }

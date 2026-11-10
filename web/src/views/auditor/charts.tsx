@@ -64,7 +64,10 @@ export function PairBars({ cats, series, fmt }: {
   fmt: (v: number) => string
 }) {
   const [ref, W] = useWidth()
-  const H = 220, B = 44, T = 14
+  // sub-labels (zone hours) may list several windows: one window per line
+  const subLines = (sub?: string) => (sub ? sub.split(', ') : [])
+  const maxLines = Math.max(0, ...cats.map((c) => subLines(c.sub).length))
+  const T = 14, B = 30 + 13 * maxLines, H = 176 + B
   const max = Math.max(1, ...series.flatMap((s) => cats.map((c) => s.values[c.key] ?? 0)))
   const ticks = niceTicks(0, max, 4)
   const top = ticks[ticks.length - 1]
@@ -96,7 +99,9 @@ export function PairBars({ cats, series, fmt }: {
                 )
               })}
               <text x={cx} y={H - B + 18} className="r9-label" textAnchor="middle">{c.label}</text>
-              {c.sub && <text x={cx} y={H - B + 34} className="r9-tick" textAnchor="middle">{c.sub}</text>}
+              {subLines(c.sub).map((line, j) => (
+                <text key={j} x={cx} y={H - B + 32 + 13 * j} className="r9-tick" textAnchor="middle">{line}</text>
+              ))}
             </g>
           )
         })}

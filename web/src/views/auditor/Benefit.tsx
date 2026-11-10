@@ -1,0 +1,41 @@
+import { Card, Marker, type Fmt, type T } from '../../shell'
+import type { Benefit, BenefitReason } from './lib'
+import './row9.css'
+
+/** How much Galai helps this unit (fleet.json benefit, row 3c): the level and every
+ *  reason, worded from its code and numbers so it reads in en/hi/mr. */
+export function BenefitCard({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: Fmt; nodeLimit?: number | null }) {
+  return (
+    <Card title={<>{t('auditor.benefit.title')} <Marker kind="synthetic" /></>}>
+      <p><span className={`r9-level ${b.level}`}>{t(`auditor.benefit.level.${b.level}`)}</span></p>
+      <ul className="r9-reasons">{b.reasons.map((r, i) => <li key={i}>{reasonText(r, t, fmt)}</li>)}</ul>
+      <p className="r9-muted">
+        {t('auditor.benefit.basis')}{' '}
+        {nodeLimit ? t('auditor.workLimit', { n: fmt.num(nodeLimit) }) : null}
+      </p>
+    </Card>
+  )
+}
+
+/** A saving that can be negative: "−0.7%", never "-0.7%". */
+const spct = (v: number, fmt: Fmt) => (v < 0 ? `−${fmt.pct(-v)}` : fmt.pct(v))
+
+function reasonText(r: BenefitReason, t: T, fmt: Fmt): string {
+  switch (r.code) {
+    case 'savings':
+      return t('auditor.benefit.reason.savings', {
+        energy: spct(r.params.energy_pct, fmt), bill: spct(r.params.bill_pct, fmt), reading: t(`auditor.guard.${r.params.reading}`),
+        other: spct(r.params.other_bill_pct, fmt), otherReading: t(`auditor.guard.${r.params.other_reading}`),
+      })
+    case 'md_rise':
+      return t('auditor.benefit.reason.md_rise', { usual: fmt.num(r.params.usual_kva), galai: fmt.num(r.params.galai_kva) })
+    case 'heats_lost':
+      return t('auditor.benefit.reason.heats_lost', { n: fmt.num(r.params.extra_per_day, 2) })
+    case 'one_crucible':
+      return t('auditor.benefit.reason.one_crucible')
+    case 'high_melt_use':
+      return t('auditor.benefit.reason.high_melt_use', { pct: fmt.pct(r.params.melt_use_pct, 0) })
+    default:
+      return (r as { text: string }).text
+  }
+}

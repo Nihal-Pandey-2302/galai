@@ -1,5 +1,6 @@
 import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useUnit, type Fmt, type T, type ViewProps } from '../../shell'
 import { PairBars, TableView } from '../auditor/charts'
+import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
 import '../auditor/row9.css'
 
@@ -22,7 +23,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
   const name = unit.data?.name ?? c.unit
   return (
     <Page title={t('owner.title', { month })}
-      sub={<>{name} <Marker kind={c.marker} />{c.provisional && <> <span className="r9-tag warn">{t('owner.provisionalTag')}</span></>}</>}>
+      sub={<>{name} <Marker kind={c.marker} /></>}>
       <div className="r9">
         <Card tone="galai">
           <div className="r9-muted">{s.saving_rs >= 0 ? t('owner.savedThisMonth') : t('owner.costMoreThisMonth')}</div>
@@ -31,12 +32,14 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
             {t('owner.ofBill', { pct: fmt.pct(Math.abs(s.saving_pct)) })}{' '}
             {t('owner.range', { lo: lakh(s.saving_range_rs[0]), hi: lakh(s.saving_range_rs[1]) })}
           </p>
-          {c.provisional && <p className="r9-muted">{t('owner.provisional')}</p>}
+          {c.marker === 'synthetic' && <p className="r9-muted">{t('owner.simulated')}</p>}
         </Card>
 
         <Card title={t('owner.actionTitle')}>
           <p className="r9-action">{actionText(s, t, fmt)}</p>
         </Card>
+
+        {c.benefit && <BenefitCard b={c.benefit} t={t} fmt={fmt} />}
 
         <Card title={t('owner.compareTitle')}>
           <div className="r9-tiles">

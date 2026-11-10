@@ -25,6 +25,12 @@
 .r9-flag .ic { font-weight: 700; }
 .r9-flag.on .ic { color: var(--warn); }
 .r9-flag.off .ic { color: var(--ok); }
+.r9-level { display: inline-block; font-weight: 700; font-size: 15px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.r9-level.good { border-color: var(--ok); color: var(--ok); }
+.r9-level.moderate { border-color: var(--ink-3); color: var(--ink-2); }
+.r9-level.low { border-color: var(--warn); color: var(--warn); }
+.r9-reasons { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+.r9-reasons li { margin: 4px 0; }
 .r9-action { border-left: 4px solid var(--galai); padding: 8px 12px; background: var(--surface-2); border-radius: 4px; font-size: 16px; margin: 0; }
 .r9-links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .r9-links a { color: var(--galai); }

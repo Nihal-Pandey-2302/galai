@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useUnit, type ViewProps } from '../../shell'
 import { SweepLine, TableView } from './charts'
-import { tariffKey, yrs } from './lib'
+import { signed, tariffKey, yrs } from './lib'
 import './row9.css'
 
 type Row = { code: string; cost_t_vs_B2_pct: number; net_saving_lakh_vs_B2: number; billing_demand_kva: number; peak_kva: number; breaks_rules: string[] }
@@ -64,11 +64,11 @@ export function WhatIfView({ params, navigate }: ViewProps) {
             points={sweep.map((x) => ({ x: x.util_pct, y: x.I1_cost_pct,
               tip: t('auditor.utilTip', { util: fmt.pct(x.util_pct, 0), kw: fmt.num(x.kw_per_t), i1: fmt.pct(x.I1_cost_pct), i2: fmt.pct(x.I2_cost_pct), lakh: fmt.lakh(x.I1_net_lakh) }) }))}
             xLabel={t('auditor.utilX')} yLabel={t('auditor.utilY')}
-            fmtX={(v) => fmt.pct(v, 0)} fmtY={(v) => fmt.pct(v, 0)} marker={r.shop.melt_utilisation_pct} />
+            fmtX={(v) => fmt.pct(v, 0)} fmtY={(v) => signed(v, (x) => fmt.pct(x, 0))} marker={r.shop.melt_utilisation_pct} />
           <p className="r9-muted">{t('auditor.utilMarker', { util: fmt.pct(r.shop.melt_utilisation_pct, 0) })}</p>
           <TableView label={t('auditor.table')}
             head={[t('auditor.utilX'), 'kW/t', t('auditor.colI1'), t('auditor.colI2'), t('auditor.colR1'), t('auditor.colNet')]}
-            rows={sweep.map((x) => [fmt.pct(x.util_pct, 0), fmt.num(x.kw_per_t), fmt.pct(x.I1_cost_pct), fmt.pct(x.I2_cost_pct), fmt.pct(x.R1_cost_pct), fmt.lakh(x.I1_net_lakh)])} />
+            rows={sweep.map((x) => [fmt.pct(x.util_pct, 0), fmt.num(x.kw_per_t), signed(x.I1_cost_pct, fmt.pct), signed(x.I2_cost_pct, fmt.pct), signed(x.R1_cost_pct, fmt.pct), signed(x.I1_net_lakh, fmt.lakh)])} />
           <p className="r9-src">{r.definitions.utilisation_power}</p>
         </Card>
 
@@ -82,7 +82,7 @@ export function WhatIfView({ params, navigate }: ViewProps) {
                 <tr key={x.case}>
                   <td>{x.case}</td>
                   {x.feasible ? <>
-                    <td className="r">{fmt.pct(x.I1_cost_pct)}</td><td className="r">{fmt.pct(x.I2_cost_pct)}</td><td className="r">{fmt.pct(x.I3_cost_pct)}</td>
+                    <td className="r">{signed(x.I1_cost_pct, fmt.pct)}</td><td className="r">{signed(x.I2_cost_pct, fmt.pct)}</td><td className="r">{signed(x.I3_cost_pct, fmt.pct)}</td>
                     <td className="r">{fmt.pct(x.I3_kwh_pct)}</td><td className="r">{t('auditor.yrs', { v: yrs(fmt.num, x.I3_payback_yr) })}</td>
                   </> : <td className="r" colSpan={5}>{t('auditor.infeasible')}</td>}
                 </tr>

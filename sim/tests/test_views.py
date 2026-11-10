@@ -44,6 +44,12 @@ def test_galai_month_is_a_billed_synthetic_month(month):
     assert b["replans"]["unproven"] == 0 and b["replans"]["time_limit_s"] == views.OFFLINE_REPLAN_S
 
 
+def test_owner_card_carries_the_fleet_benefit():
+    b = U["benefit"]
+    c = views.owner_card(U["profile"], U["tariff_id"], U["year"]["bills"], U["year"]["bills"][-1], benefit=b)
+    assert c["benefit"] == b and c["benefit"]["reasons"][0]["code"] == "savings"
+
+
 def test_owner_card_is_savings_on_that_bill(card, month):
     s = card["savings"]
     assert card["marker"] == "synthetic"
@@ -126,7 +132,7 @@ def test_cluster_scales_unit_figures_by_sourced_ends():
     rs = [r["rs_t_saving"] for r in c["units"].values()]
     assert c["rs_cr_yr"]["low"] == pytest.approx(min(rs) * lo_t / 1e7)
     assert c["rs_cr_yr"]["high"] == pytest.approx(max(rs) * hi_t / 1e7)
-    assert "shiftable_mw" in c["definitions"] and c["provisional"]
+    assert "shiftable_mw" in c["definitions"] and c["basis"] and c["replan_node_limit"] == FLEET["replan_node_limit"]
 
 
 def test_unit_shift_moves_load_out_of_the_peak():

@@ -24,12 +24,21 @@ export type Savings = {
   confidence: string
   action: { code: 'peak' | 'move_heats' | 'contract_demand' | 'keep'; params: Record<string, number | string>; text: string }
 }
+/** fleet.json units[k].benefit (row 3c): a level and coded reasons, each with its numbers. */
+export type BenefitReason =
+  | { code: 'savings'; params: { energy_pct: number; bill_pct: number; reading: 'guard' | 'no_guard'; other_bill_pct: number; other_reading: 'guard' | 'no_guard' }; text: string }
+  | { code: 'md_rise'; params: { usual_kva: number; galai_kva: number }; text: string }
+  | { code: 'heats_lost'; params: { extra_per_day: number }; text: string }
+  | { code: 'one_crucible'; params: Record<string, never>; text: string }
+  | { code: 'high_melt_use'; params: { melt_use_pct: number }; text: string }
+export type Benefit = { level: 'low' | 'moderate' | 'good'; reasons: BenefitReason[]; bill_saving_pct: number; energy_saving_pct: number }
+
 export type OwnerCard = {
   unit: string
   tariff_id: string
   month: string
   marker: 'synthetic' | 'measured'
-  provisional?: string
+  benefit?: Benefit | null
   savings: Savings
   benchmark: { kwh_per_good_t: { low: number; high: number; source: string } }
   calibration: { confidence: string; reasons: string[]; months: number }
@@ -80,9 +89,10 @@ export type ClusterView = {
   units: Record<string, { name: string; rs_t_saving: number; rs_t_saving_pct: Dist; kwh_t_saving: number; mw_per_mt_yr: number; shift: { zone: string; zone_hours: string; shifted_mw: number; usual_kw_in_zone: number; plan_kw_in_zone: number } }>
   definitions: Record<string, string>
   sources: Record<string, string>
-  provisional: string
+  basis: string
+  replan_node_limit: number | null
 }
-export type Views = { synthetic: boolean; month: string; provisional: string; units: Record<string, { owner: OwnerCard; audit: Audit }>; cluster: ClusterView; definitions: Record<string, string>; sources: Record<string, string> }
+export type Views = { synthetic: boolean; month: string; simulated: string; units: Record<string, { owner: OwnerCard; audit: Audit }>; cluster: ClusterView; definitions: Record<string, string>; sources: Record<string, string> }
 
 export type Policy = {
   energy_rs_t_saving_pct: Dist
@@ -119,8 +129,9 @@ export type FleetUnit = {
   }
   disturbed_days: Record<'guard' | 'no_guard', { days: number; months: number; policies: Record<'usual' | 'plan' | 'replan', Policy> }>
   headline_guard: 'guard' | 'no_guard'
+  benefit?: Benefit
 }
-export type Fleet = { synthetic: boolean; n_days: number; units: Record<string, FleetUnit> }
+export type Fleet = { synthetic: boolean; n_days: number; replan_node_limit?: number; units: Record<string, FleetUnit> }
 
 /** Owner card from GET /units/{id}/savings: the API returns calibrate.savings at the top
  *  level plus the whole card under `card`; older mocks returned the card itself. */

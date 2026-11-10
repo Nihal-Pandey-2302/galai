@@ -211,7 +211,7 @@ def main() -> None:
         Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
         for k, v in res["units"].items():
             s, a = v["owner"]["savings"], v["audit"]["package"]
-            print(f"{k:22} bill saving {s['saving_pct']:5.2f}% (provisional)  package kWh/t -{a['kwh_t_cut_pct']:.1f}% "
+            print(f"{k:22} bill saving {s['saving_pct']:5.2f}% (simulated)  package kWh/t -{a['kwh_t_cut_pct']:.1f}% "
                   f"payback {a['payback_yr'] or 0:.2f} yr")
         c = res["cluster"]
         print(f"{c['cluster']}: Rs {c['rs_cr_yr']['low']:.1f}-{c['rs_cr_yr']['high']:.1f} cr/yr, "

@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { Card, Drawer, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from '../auditor/charts'
-import type { ClusterView as CV } from '../auditor/lib'
+import { signed, type ClusterView as CV } from '../auditor/lib'
 import '../auditor/row9.css'
 
 /** Cluster and grid view (P5): bottom-up ranges from the synthetic Kolhapur units,
@@ -35,7 +35,7 @@ export function ClusterView({ navigate }: ViewProps) {
               <div className="v">{fmt.range(c.tco2_yr_hourly_upside.low, c.tco2_yr_hourly_upside.high, tonnes)}</div>
               <div className="s">{t('cluster.co2HourlyNote')}</div></div>
           </div>
-          <p className="r9-muted">{t('cluster.provisional')}</p>
+          <p className="r9-muted">{t('cluster.basis')}</p>
         </Card>
 
         <Card title={t('cluster.scaleTitle')}>
@@ -57,8 +57,9 @@ export function ClusterView({ navigate }: ViewProps) {
 
         <Card title={t('cluster.unitsTitle')}>
           <p className="r9-sub">{t('cluster.unitsSub')}</p>
+          {c.replan_node_limit ? <p className="r9-muted">{t('auditor.workLimit', { n: fmt.num(c.replan_node_limit) })}</p> : null}
           <RangeRows rows={Object.values(c.units).map((u) => ({ label: u.name.split(',')[0], dist: u.rs_t_saving_pct }))}
-            fmt={(v) => fmt.pct(v)} zeroLabel={t('cluster.zero')} />
+            fmt={(v) => signed(v, fmt.pct)} zeroLabel={t('cluster.zero')} />
           <TableView label={t('cluster.table')}
             head={[t('cluster.colUnit'), t('cluster.colRsT'), t('cluster.colKwhT'), t('cluster.colMw', { zone: c.evening_peak_mw.zone }), t('cluster.colMwMt')]}
             rows={Object.entries(c.units).map(([k, u]) => [

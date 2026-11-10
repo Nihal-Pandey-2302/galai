@@ -1,8 +1,9 @@
 import { Fragment, type MouseEvent } from 'react'
 import { Card, Drawer, ErrorBox, Loading, Marker, Page, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from './charts'
+import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
-import { yrs, type Audit, type FleetUnit } from './lib'
+import { signed, yrs, type Audit, type FleetUnit } from './lib'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -22,10 +23,11 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
           <a href={`#/u/${params.unit}/dpr`} onClick={go(`/u/${params.unit}/dpr`)}>{t('auditor.toDpr')}</a>
           <a href={`#/u/${params.unit}/card`} onClick={go(`/u/${params.unit}/card`)}>{t('auditor.toCard')}</a>
         </nav>
+        {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         <Benchmark a={a} t={t} fmt={fmt} />
         <Flags a={a} t={t} fmt={fmt} />
         <Retrofits a={a} t={t} fmt={fmt} />
-        {d.f && <Disturbed f={d.f} t={t} fmt={fmt} />}
+        {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         {d.f && <Calibration f={d.f} t={t} fmt={fmt} />}
         <Drawer title={t('auditor.sourcesTitle')}>
           <dl className="r9-kv">{Object.entries(a.sources).map(([k, s]) => <Fragment key={k}><dt>{k}</dt><dd className="r9-src">{s}</dd></Fragment>)}</dl>
@@ -139,21 +141,21 @@ export function Retrofits({ a, t, fmt, print }: P & { print?: boolean }) {
 
 type F = { f: FleetUnit; t: T; fmt: Fmt }
 
-export function Disturbed({ f, t, fmt }: F) {
+export function Disturbed({ f, t, fmt, nodeLimit }: F & { nodeLimit?: number | null }) {
   const d = f.disturbed_days[f.headline_guard]
   const pol = d.policies
   const keys = ['plan', 'replan'] as const
   return (
     <Card title={<>{t('auditor.distTitle')} <Marker kind="synthetic" /></>}>
       <p className="r9-sub">{t('auditor.distSub', { days: fmt.num(d.days), guard: t(`auditor.guard.${f.headline_guard}`) })}</p>
-      <RangeRows rows={keys.map((k) => ({ label: t(`auditor.policy.${k}`), dist: pol[k].energy_rs_t_saving_pct }))} fmt={(v) => fmt.pct(v)} zeroLabel={t('auditor.zero')} />
+      <RangeRows rows={keys.map((k) => ({ label: t(`auditor.policy.${k}`), dist: pol[k].energy_rs_t_saving_pct }))} fmt={(v) => signed(v, fmt.pct)} zeroLabel={t('auditor.zero')} />
       <TableView label={t('auditor.table')}
         head={[t('auditor.colPolicy'), 'p5', t('auditor.median'), 'p95', t('auditor.colKwhDays'), t('auditor.colShort'), t('auditor.colReplans')]}
-        rows={keys.map((k) => [t(`auditor.policy.${k}`), fmt.pct(pol[k].energy_rs_t_saving_pct.p5),
-          fmt.pct(pol[k].energy_rs_t_saving_pct.p50), fmt.pct(pol[k].energy_rs_t_saving_pct.p95), fmt.pct(pol[k].kwh_t_saving_pct.mean, 2),
+        rows={keys.map((k) => [t(`auditor.policy.${k}`), signed(pol[k].energy_rs_t_saving_pct.p5, fmt.pct),
+          signed(pol[k].energy_rs_t_saving_pct.p50, fmt.pct), signed(pol[k].energy_rs_t_saving_pct.p95, fmt.pct), signed(pol[k].kwh_t_saving_pct.mean, (x) => fmt.pct(x, 2)),
           fmt.pct(pol[k].days_short_pct), fmt.num(pol[k].replans_per_day, 2)])} />
-      <p className="r9-muted">{t('auditor.billLine', { mean: fmt.pct(pol.replan.bill_rs_t_saving_pct.mean), months: fmt.num(d.months) })}{' '}
-        <span className="r9-tag warn">{t('auditor.provisionalTag')}</span></p>
+      <p className="r9-muted">{t('auditor.billLine', { mean: signed(pol.replan.bill_rs_t_saving_pct.mean, fmt.pct), months: fmt.num(d.months) })}</p>
+      {nodeLimit ? <p className="r9-muted">{t('auditor.workLimit', { n: fmt.num(nodeLimit) })}</p> : null}
     </Card>
   )
 }

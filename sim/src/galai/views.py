@@ -96,10 +96,12 @@ def _units(b: dict) -> float:
 
 # ---------------------------------------------------------------- owner
 def owner_card(profile, tariff_id: str, baseline_bills: list[dict], bill: dict,
-               calibration: dict | None = None) -> dict:
+               calibration: dict | None = None, benefit: dict | None = None) -> dict:
     """The owner's monthly card (docs/PRODUCT.md 3.3): this bill against the
     baseline calibrated from the pre-Galai bills, with the cluster norm and
-    whether the numbers are measured (a real bill) or synthetic."""
+    whether the numbers are measured (a real bill) or simulated (a synthetic
+    unit's bill). `benefit` is the unit's fleet assessment (fleet.json
+    units[k].benefit: level and coded reasons), passed through when known."""
     p = _profile(profile)
     cal = calibration or calibrate(p, baseline_bills)
     s = savings(cal, bill, profile=cal.get("profile", p))
@@ -110,6 +112,7 @@ def owner_card(profile, tariff_id: str, baseline_bills: list[dict], bill: dict,
         "benchmark": {"kwh_per_good_t": BENCHMARK["kwh_per_good_t"]},
         "calibration": {"confidence": cal.get("confidence"), "reasons": cal.get("reasons"),
                         "months": len(baseline_bills)},
+        "benefit": benefit,
     }
 
 
@@ -344,7 +347,8 @@ DEFINITIONS = {
                     "Base load is the same on both days, so the difference is melt load moved out of the peak. "
                     "Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
     "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline "
-                  "guard: usual rs_t minus replan rs_t) x induction tonnage. Demand charges excluded.",
+                  "guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction "
+                  "tonnage. Demand charges excluded.",
     "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
     "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
     "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
@@ -415,19 +419,19 @@ def cluster(fleet: dict, shifts: dict[str, dict] | None = None, name: str = "Kol
         "tco2_yr_flat": {"low": kwh_lo * ci / 1e3 * ind_lo, "high": kwh_hi * ci / 1e3 * ind_hi},
         "tco2_yr_hourly_upside": {"low": hr_lo * ind_lo, "high": hr_hi * ind_hi},
         "units": rows, "definitions": DEFINITIONS, "sources": SOURCES,
-        "provisional": "energy charges only; demand charges are excluded from the cluster figure",
+        "basis": "energy charges only; demand charges are excluded from the cluster figure",
+        "replan_node_limit": fleet.get("replan_node_limit"),
     }
 
 
 # ---------------------------------------------------------------- galai views -> data/views.json
-PROVISIONAL = ("provisional until the standing plans are hardened for disturbed days (plan row 3c): whole-bill "
-               "savings can still move; do not quote them as findings")
+SIMULATED = ("simulated: synthetic units, bills made by the shop simulator and priced by the tariff engine; "
+             "model output, not a measured result")
 
 
 def _unit_views(key: str, u: dict, month: str) -> dict:
     gm = galai_month(key, month, guard=u["headline_guard"] == "guard", baseline_bills=u["year"]["bills"])
-    card = owner_card(u["profile"], u["tariff_id"], u["year"]["bills"], gm["bill"])
-    card["provisional"] = PROVISIONAL
+    card = owner_card(u["profile"], u["tariff_id"], u["year"]["bills"], gm["bill"], benefit=u.get("benefit"))
     card["bill"] = gm["bill"]
     shift = unit_shift(u["profile"], u["tariff_id"]) if u["cluster"] in CLUSTER_SCALE else None
     return {"owner": card, "audit": audit(u["profile"], u["tariff_id"], u["year"]["bills"], u["calibration"]),
@@ -444,7 +448,7 @@ def build(fleet: dict, month: str = "2026-04", keys: list[str] | None = None) ->
         jobs = {k: ex.submit(_unit_views, k, fleet["units"][k], month) for k in keys}
         units = {k: j.result() for k, j in jobs.items()}
     shifts = {k: v["shift"] for k, v in units.items() if v["shift"]}
-    out = {"synthetic": True, "month": month, "provisional": PROVISIONAL, "units": units,
+    out = {"synthetic": True, "month": month, "simulated": SIMULATED, "units": units,
            "cluster": cluster(fleet, shifts), "definitions": DEFINITIONS, "sources": SOURCES}
     # the run time is printed, not stored, so two runs give a byte-identical file
     out_seconds = round(time.time() - t0, 1)
