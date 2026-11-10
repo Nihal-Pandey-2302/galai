@@ -471,3 +471,24 @@ def test_todays_plan_carries_the_md_alert(c, A, monkeypatch):
     assert p["md_alert"]["rs_month"] == 1234.0 and got["md"] == 250 and got["meter"] is None
     other = c.post(f"/units/{uid}/plans", json={"date": "2026-11-13"}, headers=A).json()
     assert other["md_alert"] is None                                    # not today
+
+
+def test_owner_card_gets_the_fleet_benefit(c, A, monkeypatch):
+    """With row 9's views.owner_card, savings returns its card; a fleet unit's benefit block is passed."""
+    import types
+    got = {}
+
+    def owner_card(profile, tariff_id, baseline_bills, bill, calibration=None, benefit=None):
+        got.update(benefit=benefit, n=len(baseline_bills), cal=calibration is not None)
+        from galai.calibrate import savings
+        return {"savings": savings(calibration, bill), "benefit": benefit, "marker": "synthetic"}
+
+    monkeypatch.setattr(routes, "_views", lambda: types.SimpleNamespace(owner_card=owner_card))
+    routes._fleet.cache_clear()                                         # noqa: SLF001
+    real = routes._fleet()                                              # noqa: SLF001
+    fake = {**real, "units": {k: {**u, "benefit": {"level": "clear", "reasons": []}} for k, u in real["units"].items()}}
+    monkeypatch.setattr(routes, "_fleet", lambda: fake)
+    uid = unit_id(c, A, "rajkot_shared3")
+    s = c.get(f"/units/{uid}/savings", params={"month": "2026-03"}, headers=A).json()
+    assert got == {"benefit": {"level": "clear", "reasons": []}, "n": 12, "cal": True}
+    assert s["card"]["benefit"]["level"] == "clear" and s["saving_rs"] == s["card"]["savings"]["saving_rs"]

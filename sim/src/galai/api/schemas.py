@@ -408,6 +408,9 @@ class SavingsOut(Open):
     not_normalised: list[str]
     confidence: str
     measured: bool = Field(description="True: from a bill (measured); the web marks model numbers 'model'")
+    card: dict[str, Any] | None = Field(
+        None, description="Row 9's owner card (views.owner_card) when available; for fleet units it carries "
+                          "`benefit` {level, reasons[{code, params, text}], bill_saving_pct, energy_saving_pct}")
 
 
 class AuditOut(Open):

@@ -3759,6 +3759,19 @@
       "type": "boolean",
       "title": "Measured",
       "description": "True: from a bill (measured); the web marks model numbers 'model'"
+     },
+     "card": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Card",
+      "description": "Row 9's owner card (views.owner_card) when available; for fleet units it carries `benefit` {level, reasons[{code, params, text}], bill_saving_pct, energy_saving_pct}"
      }
     },
     "additionalProperties": true,

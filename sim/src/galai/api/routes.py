@@ -832,7 +832,10 @@ def get_savings(unit_id: int, user: CurrentUser, s: S, month: Annotated[str, Que
     try:
         if v is not None and hasattr(v, "owner_card"):
             base = [x.record for x in s.exec(select(Bill).where(Bill.id.in_(c.bill_ids))).all()]
-            card = v.owner_card(u.profile, u.tariff_id, base, b.record, calibration=c.result)
+            # row 9b: a fleet unit's benefit block (fleet.json) goes on its owner card; onboarded units have none
+            benefit = _fleet()["units"].get(u.fleet_key, {}).get("benefit") if u.fleet_key and FLEET_JSON.exists() \
+                else None
+            card = v.owner_card(u.profile, u.tariff_id, base, b.record, calibration=c.result, benefit=benefit)
             out = {**card["savings"], "card": card}
         else:
             out = savings(c.result, b.record)

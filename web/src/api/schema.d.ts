@@ -1596,6 +1596,13 @@ export interface components {
              * @description True: from a bill (measured); the web marks model numbers 'model'
              */
             measured: boolean;
+            /**
+             * Card
+             * @description Row 9's owner card (views.owner_card) when available; for fleet units it carries `benefit` {level, reasons[{code, params, text}], bill_saving_pct, energy_saving_pct}
+             */
+            card?: {
+                [key: string]: unknown;
+            } | null;
         } & {
             [key: string]: unknown;
         };
