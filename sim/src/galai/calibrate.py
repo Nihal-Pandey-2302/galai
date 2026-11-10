@@ -808,7 +808,8 @@ def _band_hours(t: dict, month: int, zone: str) -> str:
 
 
 def _action(out: dict, bill: dict, t: dict, month: int, bands: dict) -> dict:
-    """One recommended action, in plain words, with its code for the UI."""
+    """One recommended action, in plain words, with its code and the numbers in
+    the text as `params`, so the UI can word it in any language."""
     bdi = bill.get("billing_demand_inputs") or {}
     rule = t["billing_demand"]
     cd = bill.get("contract_demand_kva")
@@ -819,22 +820,28 @@ def _action(out: dict, bill: dict, t: dict, month: int, bands: dict) -> dict:
     cheap = min(bands, key=lambda z: bands[z]["value"])
     zd = out["zones"].get(dear, {})
     if md is not None and bd["actual"] > bd["baseline"] + 1 and md >= bd["actual"] - 0.5:
-        return {"code": "peak", "text": f"Billed demand rose to {bd['actual']:.0f} kVA, set by this month's peak: "
-                                        f"keep the furnaces from drawing full power together."}
+        return {"code": "peak", "params": {"billing_demand_kva": bd["actual"]},
+                "text": f"Billed demand rose to {bd['actual']:.0f} kVA, set by this month's peak: "
+                        f"keep the furnaces from drawing full power together."}
     if zd and zd["shift_pp"] > -1 and zd["actual_pct"] > 5:
-        return {"code": "move_heats", "text": f"Zone {dear} ({zd['hours']}) still carries {zd['actual_pct']:.0f}% of "
-                                              f"units: move the heats that melt then into zone {cheap} "
-                                              f"({_band_hours(t, month, cheap)})."}
+        return {"code": "move_heats",
+                "params": {"dear_zone": dear, "dear_hours": zd["hours"], "dear_pct": zd["actual_pct"],
+                           "cheap_zone": cheap, "cheap_hours": _band_hours(t, month, cheap)},
+                "text": f"Zone {dear} ({zd['hours']}) still carries {zd['actual_pct']:.0f}% of "
+                        f"units: move the heats that melt then into zone {cheap} "
+                        f"({_band_hours(t, month, cheap)})."}
     if cd and md is not None and rate and bd["actual"] <= rule["cd_floor_pct"] / 100 * cd + 0.5 \
             and md < rule["cd_floor_pct"] / 100 * cd * 0.9:
         new_cd = math.ceil(md / (rule["cd_floor_pct"] / 100) / 0.9 / 10) * 10
         per_month = (rule["cd_floor_pct"] / 100 * (cd - new_cd)) * rate
         if new_cd < cd:
             return {"code": "contract_demand",
+                    "params": {"floor_pct": rule["cd_floor_pct"], "contract_demand_kva": cd, "md_kva": md,
+                               "new_contract_demand_kva": new_cd, "rs_month_before_duty": per_month},
                     "text": f"Billed demand sits at {rule['cd_floor_pct']}% of the {cd:.0f} kVA contract demand while "
                             f"the peak was {md:.0f} kVA: ask the DISCOM to lower contract demand to about "
                             f"{new_cd:.0f} kVA (about Rs {per_month:,.0f} a month before duty)."}
-    return {"code": "keep", "text": "Keep to the plan: this bill shows the shift is holding."}
+    return {"code": "keep", "params": {}, "text": "Keep to the plan: this bill shows the shift is holding."}
 
 
 # ---------------------------------------------------------------- end to end

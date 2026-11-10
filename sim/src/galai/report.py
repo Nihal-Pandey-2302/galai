@@ -188,6 +188,11 @@ def main() -> None:
     fl.add_argument("--days", type=int, default=1000, help="disturbed days per unit")
     fl.add_argument("--seed", type=int, default=0)
     fl.add_argument("--units", nargs="*", help="fleet keys (default: all five)")
+    vw = sub.add_parser("views", help="owner card, audit and cluster data for the web views; writes views.json")
+    vw.add_argument("-o", "--out", default=str(ROOT / "data" / "views.json"))
+    vw.add_argument("--fleet", default=str(ROOT / "data" / "fleet.json"))
+    vw.add_argument("--month", default="2026-04", help="the simulated Galai month (YYYY-MM)")
+    vw.add_argument("--units", nargs="*", help="fleet keys (default: all)")
     from .rig.cli import add_parser as add_rig
     add_rig(sub)
     args = ap.parse_args()
@@ -195,6 +200,20 @@ def main() -> None:
     if args.cmd == "rig":
         from .rig.cli import main as rig_main
         rig_main(args)
+        return
+
+    if args.cmd == "views":
+        from .views import build as build_views
+        res = build_views(json.loads(Path(args.fleet).read_text()), month=args.month, keys=args.units)
+        Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
+        for k, v in res["units"].items():
+            s, a = v["owner"]["savings"], v["audit"]["package"]
+            print(f"{k:22} bill saving {s['saving_pct']:5.2f}% (provisional)  package kWh/t -{a['kwh_t_cut_pct']:.1f}% "
+                  f"payback {a['payback_yr'] or 0:.2f} yr")
+        c = res["cluster"]
+        print(f"{c['cluster']}: Rs {c['rs_cr_yr']['low']:.1f}-{c['rs_cr_yr']['high']:.1f} cr/yr, "
+              f"evening peak {c['evening_peak_mw']['low']:.1f}-{c['evening_peak_mw']['high']:.1f} MW")
+        print(f"wrote {args.out} in {res['generated_s']} s")
         return
 
     if args.cmd == "fleet":
