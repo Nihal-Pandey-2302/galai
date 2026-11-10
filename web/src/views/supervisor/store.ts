@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { api, mockToken, type Share } from './api'
+import { api, isMock, mockToken, type Share } from './api'
 import type { DayPlan } from './types'
 
 // The share (unit + today's and tomorrow's plans) per token, shared by every
@@ -44,13 +44,14 @@ export function setToday(token: string, day: DayPlan) {
   emit()
 }
 
-/** "Now" on the plan's timeline: the plan's own clock if it has one (a re-plan, a fixture), else the device clock on the plan's date. */
+/** "Now" on the plan's timeline. Live: the device clock, on today's plan only (a
+ * re-plan's own `now` is when it was made, stale a minute later). Fixtures (mock
+ * mode): the plan's own clock, so a sample day reads as of its "now". */
 export function nowSlot(day: DayPlan): number | null {
   const p = day.plan
-  if (p.now_slot != null) return p.now_slot
+  if (isMock && p.now_slot != null) return p.now_slot
+  if (day.day !== 'today') return null
   const d = new Date()
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  if (p.date !== iso && day.day !== 'today') return null
   let s = d.getHours() * 4 + d.getMinutes() / 15
   const [a, b] = [p.window[0][0], p.window[p.window.length - 1][1]]
   if (s < a && s + 96 <= b) s += 96
@@ -60,6 +61,12 @@ export function nowSlot(day: DayPlan): number | null {
 export const clockNow = () => {
   const d = new Date()
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** "Now" as HH:MM for a tap or a re-plan: the device clock, or the fixture day's own clock in mock mode. */
+export const nowClock = (day: DayPlan) => {
+  const s = isMock ? day.plan.now_slot : null
+  return s != null ? slotClock(s) : clockNow()
 }
 
 export const slotClock = (s: number) => `${String(Math.floor((s % 96) / 4)).padStart(2, '0')}:${String(Math.round((s % 4) * 15)).padStart(2, '0')}`

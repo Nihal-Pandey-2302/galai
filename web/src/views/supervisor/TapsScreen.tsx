@@ -4,7 +4,7 @@ import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { Button } from './shimui'
 import { useI18n } from './shim'
-import { clockNow, setToday, tokenOf, useShare } from './store'
+import { nowClock, setToday, tokenOf, useShare } from './store'
 import type { Heat, Tap, ViewProps } from './types'
 
 /** The tap log: one tap when a heat starts melting; how far each heat ran from the plan. */
@@ -38,7 +38,7 @@ export function TapsScreen({ params, navigate }: ViewProps) {
     setBusy(true)
     try {
       const actual = heats.filter((h) => byId.has(h.id)).map((h) => ({ furnace: h.furnace, start: byId.get(h.id)!.start, grade: h.grade, hold_min: h.hold_min }))
-      const r = await api.replan(token, today, clockNow(), [{ kind: 'actual', heats: actual }])
+      const r = await api.replan(token, today, nowClock(today), [{ kind: 'actual', heats: actual }])
       setToday(token, r)
       navigate(pathOf(base, 'today'))
     } finally {
@@ -75,7 +75,7 @@ export function TapsScreen({ params, navigate }: ViewProps) {
                   </div>
                 ) : (
                   <div className="sv-tap-edit">
-                    {!x && h.status !== 'tapped' && <Button variant="primary" onClick={() => log(h, clockNow())}>{t('supervisor.taps.tapNow')}</Button>}
+                    {!x && h.status !== 'tapped' && <Button variant="primary" onClick={() => log(h, nowClock(today))}>{t('supervisor.taps.tapNow')}</Button>}
                     <Button onClick={() => { setEditing(h.id); setTime(x?.start ?? h.start) }}>{t('supervisor.taps.edit')}</Button>
                   </div>
                 )}
