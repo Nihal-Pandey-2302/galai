@@ -42,9 +42,21 @@ SHORT = {"trip": "furnace_trip", "cut": "power_cut", "stop": "mould_line_stop"}
 def _driver(a, out: Path | None) -> Driver:
     from ..fleet import unit
     u = unit(a.unit)
+    scen = getattr(a, "scenario", None)
     return Driver(u["profile"], u["tariff_id"], a.date, unit=a.unit, policy=a.policy, disturb=a.disturb,
                   seed=a.seed, dist=u["disturbances"], standby_kw=u["standby_kw"], speed=a.speed, out_dir=out,
-                  start=a.start)
+                  start=a.start, scenario=scen, overrun_at=getattr(a, "overrun_at", "09:45"),
+                  trip_at=None if getattr(a, "trip_at", "13:05") in (None, "none") else getattr(a, "trip_at", "13:05"))
+
+
+def _scenario_line(d: Driver) -> str:
+    s = d.scenario
+    if not s:
+        return ""
+    o = s["overrun"]
+    trip = f"; furnace trip {s['trip']['furnace']} at {s['trip']['at']} for {s['trip']['minutes']} min" if s["trip"] else ""
+    return (f"  {s['label'].upper()}: heat {o['heat_id']} on {o['furnace']} runs {o['time_factor']:g}x long at full "
+            f"power, so {o['beside']} on {o['beside_furnace']} falls due beside it at {o['due']}{trip}\n")
 
 
 PTY_BAUD = 38400        # the meter's top rate (manual p.73); a pty pair has no line, only frame timing
@@ -91,12 +103,15 @@ def check(a) -> dict:
         g = Gateway(a.host, a.port, d.meter.cfg.unit_id)
     try:
         g.connect()
-        mode = a.faults or "script"
+        mode = a.faults or ("none" if getattr(a, "scenario", None) else "script")
         planned = d.schedule_faults(mode, a.seed)
         rng = random.Random(a.seed)
         g.poll()                                 # the first boundary, before the clock moves
+        alerts = []
         while not d.done:
             d.tick()
+            if d.T % 900 == 0 and d.alert and d.alert_slot == d.slot:
+                alerts.append(d.alert)
             if rng.random() < 0.25 or d.T % 900 == 0:
                 g.poll()
         g.poll()
@@ -115,7 +130,8 @@ def check(a) -> dict:
                 "simulator_book_kwh": sum(res.kw[s % 96] * 0.25 for s in truth),
                 "faults_mode": mode, "faults_planned": planned, "faults": list(d.faults),
                 "disturb": a.disturb, "heats": {"target": res.target, "tapped": res.tapped, "cut": res.cut},
-                "replans": res.replans, "replan_failures": res.replan_failures, "polls": g.polls}
+                "replans": res.replans, "replan_failures": res.replan_failures, "polls": g.polls,
+                "scenario": d.scenario, "md_alerts": alerts}
     finally:
         g.close()
         d.meter.stop()
@@ -232,7 +248,7 @@ def run(a) -> None:
     threading.Thread(target=http.serve_forever, daemon=True).start()
     stop = threading.Event()
     print(f"{d.label}\n  unit {a.unit}, {d.date}, tariff {d.tariff.get('id')}, {a.speed:g}x, policy {a.policy}, "
-          f"disturb {a.disturb}, faults {a.faults or 'none'} ({len(planned)} scheduled)\n"
+          f"disturb {d.disturb}, faults {a.faults or 'none'} ({len(d.schedule)} scheduled)\n{_scenario_line(d)}"
           f"  meter   modbus tcp://{a.host}:{a.port} unit {d.meter.cfg.unit_id}"
           f"{f', rtu {pair.a} (gateway reads {pair.b})' if pair else (f', rtu {a.rtu}' if a.rtu else '')}\n"
           f"  gateway pid {gw.pid}, writing {out}\n  web     http://{a.host}:{a.http}/state  POST /fault\n"
@@ -252,9 +268,17 @@ def run(a) -> None:
               f"keeps every quarter hour exact up to {g['max_speed']:,.0f}x", flush=True)
         threading.Thread(target=d.run, args=(stop,), daemon=True).start()
         threading.Thread(target=_console, args=(d, stop), daemon=True).start()
-        last = None
+        last, shown = None, None
         while not stop.is_set() and not d.done:
             time.sleep(min(0.5, 225 / a.speed))
+            al = d.alert if d.alert_slot == d.slot else None
+            if al and (al["heat_id"], al["now"]) != shown:
+                shown = (al["heat_id"], al["now"])
+                wait = (f"wait {al['wait_min']} min (start {al['start_at']}, Rs {al['wait_rs']:+,.0f} today)"
+                        if al["wait_min"] else f"waiting breaks a rule ({al['wait_blocked']}): re-plan")
+                print(f"  {al['now']} MD ALERT: starting {al['heat_id']} on {al['furnace']} now lifts billed demand "
+                      f"to {al['start_now_kva']:,.0f} kVA (MD so far {al['md_so_far_kva']:,.0f}, floor "
+                      f"{al['floor_kva']:,.0f}): Rs {al['rs_month']:,.0f} this month; {wait}", flush=True)
             if d.slot // 4 != last:              # one line per simulated hour
                 last = d.slot // 4
                 st = d.state()
@@ -323,6 +347,12 @@ def add_parser(sub) -> None:
                         "from row 5's rates (often none on a day); none. Default: script with --check, none live")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--start", help="clock time to start the day (default: 1 h before the shift)")
+    p.add_argument("--scenario", choices=("demo",),
+                   help="demo: a scripted day for the video, labelled 'scripted demo scenario' in /state and "
+                        "here: no random spread; one heat runs 30%% long at full power so the next heat on the "
+                        "other furnace falls due beside it (the MD alert fires); a furnace trip later")
+    p.add_argument("--overrun-at", default="09:45", help="demo: when the next heat falls due beside the overrun")
+    p.add_argument("--trip-at", default="13:05", help="demo: furnace trip time, or 'none'")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=5020, help="Modbus TCP port")
     p.add_argument("--http", type=int, default=8765, help="state/fault HTTP port")
@@ -340,6 +370,9 @@ def main(a) -> None:
         print(json.dumps(r, indent=1, default=str))
         print(f"faults: {r['faults_mode']} ({len(r['faults_planned'])} injected live); disturb: {r['disturb']}; "
               f"read over {r['transport']}")
+        if r["scenario"]:
+            print(f"{r['scenario']['label']}: {len(r['md_alerts'])} MD alert(s) at "
+                  f"{', '.join(x['now'] + ' ' + x['heat_id'] for x in r['md_alerts']) or 'none'}")
         # Pass: every interval within the INT64 registers' 1 Wh rounding at each end, and every
         # fault answered by the re-planner inside the 3 s live budget. An infeasible re-plan is an
         # answer (the shop keeps its plan); it is listed, not hidden.

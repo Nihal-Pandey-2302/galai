@@ -135,9 +135,17 @@ class Driver:
                  policy: str = "replan", disturb: str = "spread", seed: int = 0, plan: dict | None = None,
                  dist: Disturbances | None = None, standby_kw: float | None = None, meter: VirtualMeter | None = None,
                  start: str | int | None = None, tick_s: int = 60, speed: float = 60.0,
-                 live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None):
+                 live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None,
+                 scenario: str | None = None, overrun_at: str = "09:45", trip_at: str | None = "13:05"):
         if SLOT_S % tick_s:
             raise ValueError("tick_s must divide 900 s")
+        if scenario not in (None, "demo"):
+            raise ValueError(f"scenario is demo or none, not {scenario!r}")
+        if scenario == "demo":
+            # a scripted day for the video: no random spread, and the one overrunning heat draws full
+            # power for its extra time (a slow charge: wet or heavy scrap). ASSUMPTION, scripted on purpose
+            disturb = "none"
+            dist = replace(dist or Disturbances(), heat_energy_elasticity=1.0)
         self.profile, self.unit, self.policy, self.disturb, self.seed = profile, unit, policy, disturb, seed
         self.tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
         self.date = dt.date.fromisoformat(date) if isinstance(date, str) else date
@@ -179,6 +187,7 @@ class Driver:
         self.done = False
         self.result = None
         self.alert, self.alert_slot = None, None
+        self.scenario = self._demo(overrun_at, trip_at) if scenario == "demo" else None
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
         self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
@@ -250,6 +259,38 @@ class Driver:
                 if self.o <= t:
                     self.inject(f)
 
+    def _demo(self, overrun_at: str, trip_at: str | None, factor: float = 1.3, trip_min: int = 30) -> dict:
+        """The scripted demo day: the plan's heat that falls due at `overrun_at` on one furnace, and
+        the heat running beside it on another furnace runs `factor` x its time at full power, so the
+        due heat would start beside it (md_alert fires); optionally a furnace trip at `trip_at`.
+        Nothing is drawn at random, so every run of the scenario is the same day."""
+        s = _slot_of(overrun_at, self.o)
+        heats = self.plan0["heats"]
+        due = [h for h in heats if h["first_slot"] == s]
+        if not due:
+            raise ValueError(f"no planned heat falls due at {overrun_at}; due times: "
+                             f"{', '.join(sorted({h['first'] for h in heats}))}")
+        x = due[0]
+        beside = [h for h in heats if h["furnace"] != x["furnace"] and h["start_slot"] < s <= h["tap_slot"]]
+        if not beside:
+            raise ValueError(f"no heat on another furnace runs at {overrun_at}, beside {x['id']}")
+        y = max(beside, key=lambda h: h["start_slot"])
+        fy = next(i for i, f in enumerate(self.profile.furnaces) if f.id == y["furnace"])
+        n = sorted(h["start_slot"] for h in heats if h["furnace"] == y["furnace"]).index(y["start_slot"])
+        self.day.draw.factors[fy][n] = factor
+        out = {"name": "demo", "label": "scripted demo scenario",
+               "overrun": {"heat_id": y["id"], "furnace": y["furnace"], "planned_tap": y["tap"], "time_factor": factor,
+                           "beside": x["id"], "beside_furnace": x["furnace"], "due": overrun_at},
+               "trip": None,
+               "note": "scripted on purpose for the demo: one slow charge draws full power for 30% longer"}
+        if trip_at:
+            fid = self.profile.furnaces[0].id
+            T = _slot_of(trip_at, self.o) * SLOT_S + (int(trip_at[3:]) % 15) * 60
+            self.schedule = sorted(self.schedule + [(T, {"kind": "furnace_trip", "furnace": fid, "minutes": trip_min})],
+                                   key=lambda x_: x_[0])
+            out["trip"] = {"furnace": fid, "at": trip_at, "minutes": trip_min}
+        return out
+
     def schedule_faults(self, mode: str, seed: int = 0) -> list[dict]:
         """Faults to inject live (the same path as POST /fault) as the clock reaches them.
         script: a fixed day (trip on the first furnace at shift + 4 h 05, 45 min; power cut at
@@ -306,6 +347,7 @@ class Driver:
                 raise RuntimeError("the shift has not started")
             w0 = time.perf_counter()
             before = len(self.day.result.replan_log)
+            rs_before = self.day.plan["numbers"]["energy_rs"]
             changes = self.day.inject(t, fault)
             replanned, err = False, None
             if self.policy == "replan":
@@ -320,6 +362,13 @@ class Driver:
             rec = {"kind": fault["kind"], "furnace": fault.get("furnace"), "minutes": fault.get("minutes", 30),
                    "clock": self.clock().strftime("%H:%M"), "slot": t, "replanned": replanned,
                    "replan_wall_s": round(wall, 3), "error": err}
+            if replanned:
+                # the current plan's whole-day energy Rs before and after, as the evaluator priced each
+                # plan (the basis of the gateway's priced.current_plan_day_rs); the UI must not subtract
+                log = self.day.result.replan_log[-1]
+                after = self.day.plan["numbers"]["energy_rs"]
+                rec.update(proven=log["proven"], gap=log["gap"], plan_day_rs_before=rs_before,
+                           plan_day_rs_after=after, change_rs=after - rs_before)
             self.faults.append(rec)
             if replanned:
                 r = dict(self.day.result.replan_log[-1])
@@ -367,6 +416,7 @@ class Driver:
                 "faults": list(self.faults), "replans": list(self.replans),
                 "events": list(self.day.result.events),
                 "md_alert": self.alert if self.alert and self.alert_slot == t else None,
+                "scenario": self.scenario,
             }
 
     # ---- maximum demand alert

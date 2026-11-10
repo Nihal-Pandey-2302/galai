@@ -561,3 +561,40 @@ def test_md_alert_when_a_heat_overruns_beside_the_other_crucible(km):
     # once the day's metered MD has reached the overlap's peak, later overlaps lift nothing
     assert all(a["start_now_kva"] > a["md_so_far_kva"] for a, _ in alerts)
     assert len(alerts) < sum(1 for h in d.plan0["heats"] if h["furnace"] == b_id)
+
+
+def test_demo_scenario_alert_on_cue(km):
+    """--scenario demo: the same scripted day whatever the seed, labelled as such in /state; the MD
+    alert fires at the set time for the heat due beside the overrun, and the scripted trip re-plans."""
+    runs = []
+    for seed in (0, 7):
+        d = Driver(km["profile"], km["tariff_id"], DATE, seed=seed, scenario="demo")
+        st = d.state()
+        assert st["scenario"]["label"] == "scripted demo scenario" and st["disturb"] == "none"
+        alerts = [a for a, _ in _alerts(d)]
+        runs.append(([(a["now"], a["heat_id"], round(a["start_now_kva"], 3)) for a in alerts],
+                     [(f["clock"], f["kind"], f["replanned"]) for f in d.faults], d.result.kw))
+    assert runs[0] == runs[1]
+    alerts, faults, _ = runs[0]
+    o = d.scenario["overrun"]
+    assert alerts[0][0] == "09:45" and alerts[0][1] == o["beside"]
+    assert faults == [("13:05", "furnace_trip", True)]
+    with pytest.raises(ValueError):
+        Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="03:00")
+
+
+def test_fault_record_carries_the_replan_result(km):
+    """For the supervisor's fault buttons: proven, gap and the plan's whole-day Rs before and after
+    (evaluator prices), with the change worked out here so the UI never subtracts."""
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    d.advance((d.o + 16) * 900 + 300)
+    before = d.day.plan["numbers"]["energy_rs"]
+    r = d.inject({"kind": "furnace_trip", "furnace": km["profile"].furnaces[0].id, "minutes": 45})
+    assert r["replanned"] and isinstance(r["proven"], bool)
+    assert r["proven"] == d.replans[-1]["proven"] and r["gap"] == d.replans[-1]["gap"]
+    assert r["plan_day_rs_before"] == before and r["plan_day_rs_after"] == d.day.plan["numbers"]["energy_rs"]
+    assert r["change_rs"] == pytest.approx(r["plan_day_rs_after"] - r["plan_day_rs_before"])
+    p = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan")
+    p.advance((p.o + 16) * 900)
+    r = p.inject({"kind": "power_cut", "minutes": 15})
+    assert not r["replanned"] and "change_rs" not in r
