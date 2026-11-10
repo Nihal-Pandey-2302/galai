@@ -204,7 +204,7 @@ def main() -> None:
 
     if args.cmd == "views":
         from .views import build as build_views
-        res = build_views(json.loads(Path(args.fleet).read_text()), month=args.month, keys=args.units)
+        res, secs = build_views(json.loads(Path(args.fleet).read_text()), month=args.month, keys=args.units)
         Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
         for k, v in res["units"].items():
             s, a = v["owner"]["savings"], v["audit"]["package"]
@@ -213,7 +213,7 @@ def main() -> None:
         c = res["cluster"]
         print(f"{c['cluster']}: Rs {c['rs_cr_yr']['low']:.1f}-{c['rs_cr_yr']['high']:.1f} cr/yr, "
               f"evening peak {c['evening_peak_mw']['low']:.1f}-{c['evening_peak_mw']['high']:.1f} MW")
-        print(f"wrote {args.out} in {res['generated_s']} s")
+        print(f"wrote {args.out} in {secs} s")
         return
 
     if args.cmd == "fleet":

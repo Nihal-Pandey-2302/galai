@@ -40,6 +40,8 @@ def test_galai_month_is_a_billed_synthetic_month(month):
     assert b["synthetic"] and b["month"] == "2026-04" and b["tonnage"] > 0
     assert b["charges"]["total"] == pytest.approx(sum(v for k, v in b["charges"].items() if k != "total"))
     assert b["policy"].startswith("replan")
+    # every re-plan proven, so the month reproduces exactly
+    assert b["replans"]["unproven"] == 0 and b["replans"]["time_limit_s"] == views.OFFLINE_REPLAN_S
 
 
 def test_owner_card_is_savings_on_that_bill(card, month):

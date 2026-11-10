@@ -113,12 +113,22 @@ def owner_card(profile, tariff_id: str, baseline_bills: list[dict], bill: dict,
     }
 
 
+# Re-plans in the simulated Galai month are solved to proof, not inside the API's 3 s
+# budget: with HiGHS on one thread a proven solve is the same every run, so the
+# published month does not depend on how busy the machine was (a 3 s limit gave
+# Rajkot 5.30% and 5.46% on two identical runs).
+OFFLINE_REPLAN_S = 300.0
+
+
 def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = False,
-                baseline_bills: list[dict] | None = None) -> dict:
+                baseline_bills: list[dict] | None = None, replan_limit_s: float = OFFLINE_REPLAN_S) -> dict:
     """A synthetic bill for one month a fleet unit runs Galai (replan policy),
     billed like its pre-Galai year (simulator.year): same disturbances, PF draw,
     meter noise, standby on days off, and the ratchet history of that year.
-    baseline_bills: that year's bills if already at hand (fleet.json), else simulated again."""
+    baseline_bills: that year's bills if already at hand (fleet.json), else simulated again.
+    replan_limit_s: the solver limit for each re-plan (OFFLINE_REPLAN_S by default, so
+    every re-plan is proven and the month reproduces exactly); the bill records how
+    many re-plans ran and how many were not proven."""
     import random
     from .fleet import _year_job, unit
     from .planning import plan_day
@@ -135,11 +145,16 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
     rng = random.Random(f"galai-month|{p.name}|{t['id']}|{month}|{seed}")
     pf = min(0.995, rng.gauss(p.pf, 0.01))                # as simulator.year
     days_kw, good_t = [], 0.0
+    replans = {"count": 0, "unproven": 0, "failures": 0, "time_limit_s": replan_limit_s}
     for d in range(1, _days(month) + 1):
         date = dt.date(y, m, d)
         if date in op:
             draw = draw_day(_rng("day", p.name, seed, date), shop, window, u["disturbances"], _heats_per_furnace(shop))
-            res = run_day(p, t, "replan", draw, u["disturbances"], m, plan=plan, standby_kw=u["standby_kw"], guard=guard)
+            res = run_day(p, t, "replan", draw, u["disturbances"], m, plan=plan, standby_kw=u["standby_kw"], guard=guard,
+                          live_limit=replan_limit_s)
+            replans["count"] += res.replans
+            replans["failures"] += res.replan_failures
+            replans["unproven"] += sum(1 for r in res.replan_log if not r["proven"])
             good_t += res.tonnes / p.metal_per_good_t
             kw = res.kw
         else:
@@ -152,6 +167,7 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
                 "recorded_md": b["md_kva"]}[basis_key] for b in year_bills]
     rec, _ = month_bill(t, month, days_kw, pf, p.contract_demand_kva, history, tonnage=good_t, operating_days=len(op))
     rec["policy"] = "replan" + (" with peak guard" if guard else "")
+    rec["replans"] = replans
     return {"bill": rec, "baseline_bills": year_bills}
 
 
@@ -429,6 +445,7 @@ def build(fleet: dict, month: str = "2026-04", keys: list[str] | None = None) ->
         units = {k: j.result() for k, j in jobs.items()}
     shifts = {k: v["shift"] for k, v in units.items() if v["shift"]}
     out = {"synthetic": True, "month": month, "provisional": PROVISIONAL, "units": units,
-           "cluster": cluster(fleet, shifts), "definitions": DEFINITIONS, "sources": SOURCES,
-           "generated_s": round(time.time() - t0, 1)}
-    return out
+           "cluster": cluster(fleet, shifts), "definitions": DEFINITIONS, "sources": SOURCES}
+    # the run time is printed, not stored, so two runs give a byte-identical file
+    out_seconds = round(time.time() - t0, 1)
+    return out, out_seconds
