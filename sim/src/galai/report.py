@@ -188,7 +188,14 @@ def main() -> None:
     fl.add_argument("--days", type=int, default=1000, help="disturbed days per unit")
     fl.add_argument("--seed", type=int, default=0)
     fl.add_argument("--units", nargs="*", help="fleet keys (default: all five)")
+    from .rig.cli import add_parser as add_rig
+    add_rig(sub)
     args = ap.parse_args()
+
+    if args.cmd == "rig":
+        from .rig.cli import main as rig_main
+        rig_main(args)
+        return
 
     if args.cmd == "fleet":
         from .fleet import build as build_fleet

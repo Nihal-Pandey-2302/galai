@@ -1,0 +1,393 @@
+"""Row 5b: software-in-the-loop rig (docs/PRODUCT.md 7.5).
+
+Register encode/decode against the published list's types, the meter over
+real Modbus TCP, the gateway's 15-minute intervals against the energy the
+meter integrated, the live day against the simulator's own day, and a fault
+re-planning inside the 3 s live budget.
+"""
+
+import datetime as dt
+import json
+import math
+import random
+import socket
+import struct
+import threading
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from galai import meter as meter_csv
+from galai.evaluate import score_load
+from galai.fleet import unit
+from galai.rig import registers as rg
+from galai.rig.cli import _Handler
+from galai.rig.driver import Driver, LiveDay, _draw
+from galai.rig.gateway import Gateway, IdentityError
+from galai.rig.meter import LABEL, MeterConfig, VirtualMeter
+from galai.shop import from_profile, window_of
+from galai.simulator import _pending_from_plan, run_day
+from galai import tariff as tariffs
+
+DATE = "2026-11-10"
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def km():
+    return unit("kolhapur_medium")
+
+
+# ---------------------------------------------------------------- the register map
+def test_map_follows_the_list():
+    sizes = {"FLOAT32": 2, "4Q_FP_PF": 2, "INT64": 4, "INT32U": 2, "INT16U": 1}
+    seen = set()
+    for r in rg.MAP:
+        assert r.address == r.register - 1
+        assert r.xls_row > 0 and r.name
+        if r.dtype in sizes:
+            assert r.size == sizes[r.dtype], r
+        for a in range(r.address, r.address + r.size):
+            assert a not in seen, f"overlap at {a}"
+            seen.add(a)
+    for name in rg.BLOCKS:
+        a, n = rg.block_span(name)          # raises on a gap
+        assert n <= 125                     # one Modbus read
+    # the registers the brief names: V, I, kW, kVA, PF, kWh, kVAh, Hz
+    for k, reg in {"v_ll": 3026, "i_avg": 3010, "kw": 3060, "kva": 3076, "pf": 3084, "wh_del": 3204,
+                   "vah_del": 3236, "hz": 3110, "kwh_del_f": 2700, "kvah_del_f": 2716}.items():
+        assert rg.BY_KEY[k].register == reg
+
+
+def test_encode_decode_round_trip():
+    kw = rg.BY_KEY["kw"]
+    assert rg.encode(kw, 838.0) == [0x4451, 0x8000]          # IEEE 754 0x44518000, high word first
+    assert rg.decode(kw, [0x4451, 0x8000]) == 838.0
+    assert rg.encode(kw, None) == [0xFFC0, 0x0000]           # the list's FLOAT32 N/A value
+    assert rg.decode(kw, [0xFFC0, 0x0000]) is None
+    wh = rg.BY_KEY["wh_del"]
+    for v in (0, 1, 726_199, 2**40 + 12345, 9_876_543_210_123):
+        w = rg.encode(wh, v)
+        assert len(w) == 4 and rg.decode(wh, w) == v
+        assert struct.unpack(">q", struct.pack(">HHHH", *w))[0] == v
+    assert rg.encode(rg.BY_KEY["product_id"], 15511) == [0x3C97]
+    for s in ("EM6400NG-SIM", "Galai simulation", ""):
+        assert rg.decode(rg.BY_KEY["meter_model"], rg.encode(rg.BY_KEY["meter_model"], s)) == s
+    for k in ("v_ll", "i_avg", "kva", "hz", "kwh_del_f"):
+        for v in (0.0, 49.98, 11_000.0, 1_618.9473):
+            got = rg.decode(rg.BY_KEY[k], rg.encode(rg.BY_KEY[k], v))
+            assert got == pytest.approx(v, rel=1e-7)         # float32: 24-bit mantissa
+
+
+def test_power_factor_quadrants():
+    pf = rg.BY_KEY["pf"]
+    # Q1 (import, lagging): register = PF; a foundry's case
+    assert rg.decode(pf, rg.encode(pf, 0.95)) == pytest.approx(0.95, rel=1e-7)
+    assert rg.pf_from_register(0.95)[1] == "lagging"
+    # Q4 (import, leading): register = 2 - PF (both the list and the manual p.63)
+    assert rg.pf_to_register(0.9, leading=True) == pytest.approx(1.1)
+    assert rg.pf_from_register(1.1) == (pytest.approx(0.9), "leading")
+    assert rg.pf_from_register(1.0)[1] == "unity"
+
+
+# ---------------------------------------------------------------- the meter
+def test_meter_integrates_energy():
+    m = VirtualMeter()
+    t = dt.datetime(2026, 11, 10, 7)
+    m.start(t, 1200.0, 0.95)
+    m.step(t + dt.timedelta(minutes=15), 300.0, 0.95)
+    m.step(t + dt.timedelta(minutes=30), 300.0, 0.95)
+    v = m.values()
+    assert v["wh_del"] == 300_000 + 75_000
+    assert v["vah_del"] == math.floor(375_000 / 0.95)
+    assert v["kw"] == 300.0 and v["kva"] == pytest.approx(300 / 0.95)
+    assert v["i_avg"] == pytest.approx(300 / 0.95 * 1e3 / (math.sqrt(3) * 11_000))
+    m.step(t + dt.timedelta(minutes=45), 0.0, 0.95, powered=False)      # power cut: V = 0, Hz and PF N/A
+    v = m.values()
+    assert v["v_ll"] == 0 and v["hz"] is None and v["pf"] is None and v["wh_del"] == 450_000
+    with pytest.raises(ValueError):
+        m.step(t, 1.0, 0.95)
+
+
+def test_meter_over_modbus_tcp():
+    from pymodbus.client import ModbusTcpClient
+    port = free_port()
+    m = VirtualMeter(MeterConfig.for_contract_demand(1500))
+    m.start(dt.datetime(2026, 11, 10, 9, 15), 838.0, 0.95)
+    m.serve_tcp(port=port)
+    c = ModbusTcpClient("127.0.0.1", port=port)
+    try:
+        assert c.connect()
+        for name in rg.BLOCKS:
+            a, n = rg.block_span(name)
+            r = c.read_holding_registers(a, count=n, device_id=1)
+            assert not r.isError(), name
+            assert r.registers == m.words(a, n)
+        r = c.read_holding_registers(3033, count=2, device_id=1)          # register 3034 is not in the list
+        assert r.isError() and r.exception_code == 2
+        r = c.write_register(3059, 1, device_id=1)                       # read only
+        assert r.isError() and r.exception_code == 1
+        a, n = rg.block_span("power")
+        assert rg.decode_block("power", c.read_holding_registers(a, count=n, device_id=1).registers)["kw"] == 838.0
+    finally:
+        c.close()
+        m.stop()
+
+
+def test_gateway_refuses_another_map():
+    port = free_port()
+    m = VirtualMeter(MeterConfig(product_id=15520))                       # a PM2210's id
+    m.start(dt.datetime(2026, 11, 10, 9), 100.0, 0.95)
+    m.serve_tcp(port=port)
+    g = Gateway(port=port)
+    try:
+        with pytest.raises(IdentityError):
+            g.connect()
+    finally:
+        g.close()
+        m.stop()
+
+
+# ---------------------------------------------------------------- the live day
+def test_live_day_is_the_simulators_day(km):
+    """Stepped slot by slot with no faults, the live day is run_day's day, kW for kW."""
+    p, tid = km["profile"], km["tariff_id"]
+    t = tariffs.load(tid)
+    d = Driver(p, t, DATE, disturb="spread", seed=3)
+    d.advance(10**7)
+    shop = from_profile(p)
+    window = [tuple(w) for w in window_of(p.shifts)]
+    ref = run_day(p, t, "replan", _draw(shop, window, d.dist, "spread", 3, d.date), d.dist, month=d.month, plan=d.plan0)
+    assert d.result.tapped == ref.tapped and d.result.cold_starts == ref.cold_starts
+    assert d.result.kw == pytest.approx(ref.kw)
+    # what the meter integrated is the simulator's book, slot for slot (no mid-slot faults)
+    for s, (kwh, _kvah) in d.truth_series().items():
+        assert kwh == pytest.approx(d.result.kw[s % 96] * 0.25, abs=1e-9)
+
+
+@pytest.mark.parametrize("key", ["kolhapur_medium", "agra_night"])
+def test_gateway_reads_equal_simulator_truth(key):
+    """Every 15-minute interval the gateway reads over Modbus equals the energy the meter
+    integrated, within the INT64 registers' 1 Wh at each end; the series reads back through
+    meter.py's CSV importer unchanged."""
+    u = unit(key)
+    port = free_port()
+    d = Driver(u["profile"], u["tariff_id"], DATE, disturb="spread", seed=1, standby_kw=u["standby_kw"])
+    d.meter.serve_tcp(port=port)
+    g = Gateway(port=port)
+    rng = random.Random(7)
+    try:
+        g.connect()
+        while not d.done:
+            d.tick()
+            if rng.random() < 0.3 or d.T % 900 == 0:
+                g.poll()
+            if d.slot == d.o + 20 and d.T % 900 == 420:
+                assert d.inject({"kind": "power_cut", "minutes": 20})["replan_wall_s"] < 3
+        g.poll()
+    finally:
+        g.close()
+        d.meter.stop()
+    truth = d.truth_series()
+    day0 = dt.datetime.fromisoformat(DATE)
+    iv = g.intervals()
+    assert len(iv) == len(truth) - 1                  # every quarter hour after the first boundary
+    for r in iv:
+        kwh, kvah = truth[int((r["start"] - day0).total_seconds() // 900)]
+        assert r["exact"]
+        assert abs(r["kwh"] - kwh) <= 0.002 and abs(r["kvah"] - kvah) <= 0.002
+    back = meter_csv.read_csv(_tmp_csv(g.csv()))
+    got = [x for x in back["kwh"] if not math.isnan(x)]
+    assert got == pytest.approx([round(r["kwh"], 3) for r in iv], abs=1e-9)
+    s = g.series()
+    assert s["synthetic"] and s["source"] == LABEL and s["interval_min"] == 15
+
+
+def _tmp_csv(text):
+    import tempfile
+    f = tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False)
+    f.write(text)
+    f.close()
+    return f.name
+
+
+def test_gateway_interval_rules():
+    """A boundary read exactly is exact; one between polls <= 5 min apart is interpolated and
+    flagged; one with no poll near it leaves its intervals as gaps."""
+    g = Gateway()
+    t = dt.datetime(2026, 11, 10, 9, 0)
+    m = lambda x: t + dt.timedelta(minutes=x)     # noqa: E731
+    g._add(m(0), 0, 0, 0)
+    g._add(m(15), 100_000, 0, 105_000)            # exact
+    g._add(m(28), 230_000, 0, 240_000)
+    g._add(m(32), 270_000, 0, 280_000)            # 09:30 between 09:28 and 09:32: interpolated
+    g._add(m(50), 450_000, 0, 470_000)            # 09:45 bridged over 18 min: gap
+    g._add(m(60), 550_000, 0, 570_000)            # 10:00 exact
+    iv = {r["end"].strftime("%H:%M"): r for r in g.intervals()}
+    assert iv["09:15"]["kwh"] == 100.0 and iv["09:15"]["exact"]
+    assert iv["09:30"]["kwh"] == pytest.approx(150.0) and not iv["09:30"]["exact"]
+    assert "09:45" not in iv and "10:00" not in iv
+    s = g.series()
+    assert sum(1 for x in s["kwh"] if not math.isnan(x)) == 2
+
+
+def test_metered_day_priced_by_the_evaluator(km):
+    """Plan vs metered Rs: a day run exactly as planned (no disturbance) meters the plan's
+    energy and costs what the evaluator says the plan costs."""
+    port = free_port()
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    d.meter.serve_tcp(port=port)
+    g = Gateway(port=port)
+    try:
+        g.connect()
+        while not d.done:
+            d.tick()
+            if d.T % 900 == 0:
+                g.poll()
+    finally:
+        g.close()
+        d.meter.stop()
+    plan = {"tariff_id": km["tariff_id"], "month": d.month, "date": DATE, "pf": d.pf,
+            "original": {"load_kw": d.plan0["numbers"]["load_kw"], "energy_rs": d.plan0["numbers"]["energy_rs"]},
+            "current": {"load_kw": d.day.plan["numbers"]["load_kw"], "energy_rs": d.day.plan["numbers"]["energy_rs"]}}
+    p = g.prices(plan)
+    kw = [0.0] * 96
+    for s, (kwh, _) in d.truth_series().items():
+        if s >= d.o - 3:                           # the gateway's first interval starts one slot after the meter
+            kw[s % 96] = kwh / 0.25
+    assert p["actual_rs"] == pytest.approx(score_load(kw, d.pf, tariffs.load(km["tariff_id"]), 1.0, d.month).cost, rel=1e-6)
+    # the standing plan, run undisturbed: metered = planned over the shift (the plan's energy_rs
+    # also counts the hour of standby before the shift, which this run does not meter)
+    assert p["metered_kwh"] == pytest.approx(p["original_plan_kwh"], rel=1e-6)
+    assert p["actual_rs"] == pytest.approx(p["original_plan_rs"], rel=1e-6)
+
+
+# ---------------------------------------------------------------- faults
+def test_fault_replans_within_3s(km):
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    d.advance((d.o + 16) * 900 + 300)             # 11:05
+    fid = km["profile"].furnaces[0].id
+    r = d.inject({"kind": "furnace_trip", "furnace": fid, "minutes": 45})
+    assert r["replanned"] and r["replan_wall_s"] < 3 and r["error"] is None
+    t, n = r["slot"], 3
+    cur = d.state()["plan_current"]
+    assert not [h for h in cur["heats"] if h["furnace"] == fid and h["status"] == "planned" and h["first_slot"] < t + n]
+    assert d.state()["furnaces"][0]["down"]
+    d.advance((d.o + 30) * 900)
+    r = d.inject({"kind": "power_cut", "minutes": 30})
+    assert r["replanned"] and r["replan_wall_s"] < 3
+    assert d.kw_now == 0.0 and d.meter.values()["v_ll"] == 0.0
+    d.advance((d.o + 40) * 900)
+    r = d.inject({"kind": "mould_line_stop", "minutes": 30})
+    assert r["replan_wall_s"] < 3                 # answered; may be infeasible until row 3b credits moulds made
+    assert len(d.state()["faults"]) == 3
+    with pytest.raises(ValueError):
+        d.inject({"kind": "furnace_trip", "furnace": "Z"})
+    with pytest.raises(ValueError):
+        d.inject({"kind": "earthquake"})
+    d.advance(10**7)
+    assert d.result.tapped >= d.result.target - 1
+
+
+def test_http_state_and_fault(km):
+    import tempfile
+    from pathlib import Path
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    d.advance((d.o + 10) * 900)
+    _Handler.rig = (d, Path(tempfile.mkdtemp()))
+    port = free_port()
+    http = ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        st = json.load(urllib.request.urlopen(f"{base}/state"))
+        assert st["label"] == LABEL and st["synthetic"] and st["gateway"] is None
+        req = urllib.request.Request(f"{base}/fault", data=json.dumps({"kind": "power_cut", "minutes": 15}).encode(),
+                                     method="POST", headers={"Content-Type": "application/json"})
+        r = json.load(urllib.request.urlopen(req))
+        assert r["replanned"] and r["replan_wall_s"] < 3
+        regs = json.load(urllib.request.urlopen(f"{base}/registers"))
+        row = next(x for x in regs["registers"] if x["register"] == 3060)
+        assert row["address"] == 3059 and row["value"] == 0.0 and row["words"] == ["0x0000", "0x0000"]
+        assert "v1050_6" in regs["source"]
+    finally:
+        http.shutdown()
+
+
+def test_rtu_over_a_virtual_serial_cable():
+    """The same registers over Modbus RTU, through two joined ptys (what socat would make).
+    Parity N: Linux ptys refuse the parity flag; a real RS-485 line uses the meter's 8E1."""
+    from galai.rig.ptypair import PtyPair
+    pair = PtyPair()
+    m = VirtualMeter()
+    t = dt.datetime(2026, 11, 10, 9)
+    m.start(t, 838.0, 0.95)
+    m.step(t + dt.timedelta(minutes=15), 838.0, 0.95)
+    m.serve_rtu(pair.a, parity="N")
+    g = Gateway(rtu=pair.b, parity="N")
+    try:
+        assert g.connect()["product_id"] == 15511
+        assert g.poll() == t + dt.timedelta(minutes=15)
+        assert g.last["kw"] == 838.0 and g.last["wh"] == 209_500
+        assert g.label.endswith("Modbus RTU")
+    finally:
+        g.close()
+        m.stop()
+        pair.close()
+
+
+def test_gateway_process_in_real_time(km, tmp_path):
+    """The deployment path: driver ticking in real time (120x here, 60x in the demo) and the
+    gateway as its own process, reading over Modbus TCP and writing its files."""
+    import subprocess
+    import sys
+    import time
+    port = free_port()
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", speed=120, start="09:00", out_dir=tmp_path)
+    d.meter.serve_tcp(port=port)
+    gw = subprocess.Popen([sys.executable, "-m", "galai.rig.gateway", "--port", str(port), "--out", str(tmp_path),
+                           "--speed", "120"])
+    stop = threading.Event()
+    th = threading.Thread(target=d.run, args=(stop,), daemon=True)
+    try:
+        time.sleep(1.0)                            # the gateway connects before the first boundary
+        th.start()
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline and d.T < 9 * 3600 + 3 * 900 + 120:
+            time.sleep(0.5)
+        time.sleep(1.5)
+    finally:
+        stop.set()
+        th.join(5)
+        gw.terminate()
+        gw.wait(5)
+        d.meter.stop()
+    st = json.loads((tmp_path / "gateway.json").read_text())
+    assert st["online"] and st["identity"]["product_id"] == 15511 and st["label"] == LABEL
+    assert st["priced"]["intervals"] >= 2 and "error" not in st["priced"]
+    truth = d.truth_series()
+    for r in st["intervals"]:
+        h, m = map(int, r["end"].split(":"))
+        kwh, _ = truth[(h * 60 + m) // 15 - 1]
+        assert abs(r["kwh"] - kwh) <= (0.002 if r["exact"] else 0.05 * kwh)
+    assert sum(r["exact"] for r in st["intervals"]) >= 1
+    rows = meter_csv.read_csv(str(tmp_path / "meter.csv"))
+    assert sum(1 for x in rows["kwh"] if not math.isnan(x)) == len(st["intervals"])
+
+
+def test_usual_policy_runs_the_usual_day(km):
+    """--policy usual: the shop's usual day (B2), the same as the simulator's usual day."""
+    p, t = km["profile"], tariffs.load(km["tariff_id"])
+    d = Driver(p, t, DATE, policy="usual", disturb="spread", seed=2)
+    d.advance(10**7)
+    shop = from_profile(p)
+    window = [tuple(w) for w in window_of(p.shifts)]
+    ref = run_day(p, t, "usual", _draw(shop, window, d.dist, "spread", 2, d.date), d.dist, month=d.month)
+    assert d.result.tapped == ref.tapped and d.result.kw == pytest.approx(ref.kw)
+    assert not d.replans                       # nobody re-plans the usual day

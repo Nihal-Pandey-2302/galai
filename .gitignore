@@ -7,3 +7,6 @@ dist/
 
 # private notes, not for the public repo
 galai_designer_pack/foundry_conversation_sheet.md
+
+# software-in-the-loop rig output (galai rig)
+data/rig/

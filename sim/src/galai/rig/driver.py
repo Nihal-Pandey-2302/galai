@@ -1,0 +1,348 @@
+"""The driver: the row 5 shop simulator runs today's plan live and drives the meter.
+
+The simulator's day (simulator._Day) normally runs a whole day in one call.
+LiveDay runs the same per-slot body one 15-minute slot at a time, so the day
+can unfold against a clock (60x by default: a slot every 15 s), and a fault
+can arrive at any moment: furnace trip, power cut, moulding line stop. Under
+the "replan" policy each fault calls planning.replan at once, exactly as the
+simulator's own re-planner does on a disturbed day.
+
+The meter sees the shop minute by minute: each tick the driver tells it the
+kW the shop draws now (base load or standby, every running heat's draw and
+holding), and the meter integrates energy. A fault takes effect on the meter
+at the minute it is injected; the simulator's 15-minute book counts it from
+the start of that slot (its resolution). The meter, not the book, is what the
+gateway reads and what gets priced.
+"""
+
+import datetime as dt
+import json
+import math
+import threading
+import time
+from dataclasses import replace
+from pathlib import Path
+
+from .. import tariff as tariffs
+from ..planning import LIVE_LIMIT_S, clock as hhmm, plan_day
+from ..profile import ShopProfile
+from ..shop import from_profile, window_of
+from ..baselines import as_moulds_come
+from ..simulator import (DayDraw, Disturbances, _Day, _heats_per_furnace, _pending_from_plan,
+                         _pending_from_schedule, _rng, draw_day)
+from ..tariff import SLOTS, zones
+from .meter import LABEL, MeterConfig, VirtualMeter
+
+SLOT_S = 900
+FAULTS = ("furnace_trip", "power_cut", "mould_line_stop")
+
+
+class LiveDay(_Day):
+    """simulator._Day, one slot at a time, with faults injected from outside."""
+
+    def begin(self, heats, guard_kw: float | None = None) -> None:
+        self.guard_kw = guard_kw
+        self.pending = list(heats)
+        self.result.target = len(heats)
+        self._t0 = time.perf_counter()
+
+    def step(self, t: int) -> None:
+        """Slot t, as in _Day.run: what happens, re-plan if needed, start what can start."""
+        changes = self._events(t)
+        if self.policy == "replan":
+            late = [p for p in self.pending if not p.remelt and (p.id, p.first) not in self.triggered
+                    and t - p.first >= self.dist.replan_late_min / 15]
+            for p in late:
+                self.triggered.add((p.id, p.first))
+            if changes or late:
+                if not changes:
+                    self.result.events.append(f"late {late[0].id} at {t}")
+                self._replan(t, changes)
+        self.start_ready(t)
+        self.pending = [p for p in self.pending
+                        if t + 1 + (self.shop.kinds[p.furnace][p.grade].power_slots
+                                    if self.shop.kinds[p.furnace][p.grade] else 0) + p.hold <= self.last]
+
+    def start_ready(self, t: int) -> None:
+        nf = self.shop.n_furnaces
+        for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
+            order = [p.furnace]
+            if self.policy != "replan" and (t in self.off[p.furnace]):
+                order += [f for f in range(nf) if f != p.furnace]
+            for f in order:
+                ok, r = self._fits(p, f, t)
+                if ok:
+                    self._start(r, p)
+                    self.pending.remove(p)
+                    break
+
+    def inject(self, t: int, fault: dict) -> list[dict]:
+        """Apply a fault at slot t (already stepped); return the changes for the re-planner.
+        Only the new event is applied: the day's other draws are left alone."""
+        n = max(1, math.ceil(float(fault.get("minutes", 30)) / 15))
+        kind = fault["kind"]
+        ev = replace(self.draw, outages=[], trips=[], reline=[], mould_stops=[])
+        if kind == "power_cut":
+            ev.outages = [(t, t + n)]
+        elif kind == "furnace_trip":
+            ids = [f.id for f in self.profile.furnaces]
+            fid = fault.get("furnace") or ids[0]
+            if fid not in ids:
+                raise ValueError(f"no furnace {fid!r}; furnaces are {ids}")
+            ev.trips = [(ids.index(fid), t, t + n)]
+        elif kind == "mould_line_stop":
+            ev.mould_stops = [(t, t + n)]
+        else:
+            raise ValueError(f"unknown fault {kind!r}; faults are {FAULTS}")
+        keep, self.draw = self.draw, ev
+        try:
+            changes = self._events(t)
+        finally:
+            self.draw = keep
+        self.draw.outages += ev.outages
+        self.draw.trips += ev.trips
+        self.draw.mould_stops += ev.mould_stops
+        return changes
+
+    def close(self):
+        return self._close(time.perf_counter() - self._t0)
+
+
+def _draw(shop, window, dist: Disturbances, disturb: str, seed, date) -> DayDraw:
+    """none: heats run exactly as planned; spread: heat times vary (simulator's
+    heat_time range); all: the day's random outages, trips, relines and line
+    stops too (row 5's disturbance rates). Live faults come on top."""
+    nf = shop.n_furnaces
+    if disturb == "all":
+        return draw_day(_rng("rig", seed, date), shop, window, dist, _heats_per_furnace(shop))
+    if disturb == "spread":
+        rng = _rng("rig", seed, date)
+        return DayDraw([[rng.uniform(*dist.heat_time) for _ in range(64)] for _ in range(nf)], [], [], [], [])
+    if disturb == "none":
+        return DayDraw([[1.0] * 64 for _ in range(nf)], [], [], [], [])
+    raise ValueError(f"disturb is none, spread or all, not {disturb!r}")
+
+
+class Driver:
+    """Runs one unit's day against a clock and keeps the virtual meter in step.
+
+    Time is the plan's timeline in seconds from midnight of `date` (slot =
+    seconds // 900; past 96 after the next midnight). tick() advances
+    `tick_s` simulated seconds; run() calls it in real time at `speed`.
+    """
+
+    def __init__(self, profile: ShopProfile, tariff: dict | str, date: str | dt.date, unit: str = "unit",
+                 policy: str = "replan", disturb: str = "spread", seed: int = 0, plan: dict | None = None,
+                 dist: Disturbances | None = None, standby_kw: float | None = None, meter: VirtualMeter | None = None,
+                 start: str | int | None = None, tick_s: int = 60, speed: float = 60.0,
+                 live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None):
+        if SLOT_S % tick_s:
+            raise ValueError("tick_s must divide 900 s")
+        self.profile, self.unit, self.policy, self.disturb, self.seed = profile, unit, policy, disturb, seed
+        self.tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
+        self.date = dt.date.fromisoformat(date) if isinstance(date, str) else date
+        self.month = self.date.month
+        self.zone = zones(self.tariff, self.month)
+        self.dist = dist or Disturbances()
+        self.tick_s, self.speed = tick_s, speed
+        self.shop = from_profile(profile)
+        self.window = [tuple(w) for w in window_of(profile.shifts)]
+        t0 = time.perf_counter()
+        self.plan0 = plan or plan_day(profile, self.tariff, self.date, {}, time_limit=plan_limit)
+        self.plan_s = time.perf_counter() - t0
+        draw = _draw(self.shop, self.window, self.dist, disturb, seed, self.date)
+        # a live demo takes more faults than the simulator's 10 re-plans a day
+        self.day = LiveDay(profile, self.shop, self.window, self.tariff, self.month, draw, self.dist, policy,
+                           standby_kw, self.plan0, live_limit, max_replans=1000)
+        if policy == "usual":           # the shop's usual day (B2), run as the supervisor runs it today
+            heats = _pending_from_schedule(as_moulds_come(self.shop, self.window), self.shop, self.window)
+        elif policy in ("plan", "replan"):
+            heats = _pending_from_plan(self.plan0, profile)
+        else:
+            raise ValueError(f"policy is usual, plan or replan, not {policy!r}")
+        self.day.begin(heats)
+        self.o, self.end_slot = self.day.o, min(self.day.horizon, self.day.o + SLOTS)
+        s0 = self.o - 4 if start is None else (start if isinstance(start, int) else _slot_of(start, self.o))
+        self.T = s0 * SLOT_S
+        self.next_slot = min(s0, self.o)      # a late start runs the morning's slots first (the meter starts at 0)
+        self.meter = meter or VirtualMeter(MeterConfig.for_contract_demand(profile.contract_demand_kva))
+        self.truth_wh: dict[int, float] = {}          # slot -> Wh the meter integrated (ground truth)
+        self.truth_vah: dict[int, float] = {}
+        self.faults: list[dict] = []
+        self.replans: list[dict] = []
+        self.lock = threading.RLock()
+        self.out = Path(out_dir) if out_dir else None
+        self.done = False
+        self.result = None
+        self._process_slots(s0)
+        self.kw_now = self.kw_at(s0)
+        self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
+        self._write_plan()
+
+    # ---- time
+    @property
+    def slot(self) -> int:
+        return self.T // SLOT_S
+
+    @property
+    def pf(self) -> float:
+        return self.profile.pf
+
+    def clock(self, T: int | None = None) -> dt.datetime:
+        return dt.datetime.combine(self.date, dt.time()) + dt.timedelta(seconds=self.T if T is None else T)
+
+    def powered(self, t: int) -> bool:
+        return t not in self.day.no_power
+
+    def kw_at(self, t: int) -> float:
+        """What the shop draws in slot t, as far as the day has gone (simulator._Day._close's rule, live:
+        base load in the shift and while a started heat has still to tap after it; standby otherwise)."""
+        d = self.day
+        if t in d.no_power:
+            return 0.0
+        furnaces = sum(r.kw.get(t, 0.0) for r in d.ran)
+        working = t in d.in_shift or (t >= d.end and any(r.cut is None and r.tap > t for r in d.ran))
+        return furnaces + (d.base if working else d.standby_kw)
+
+    def _process_slots(self, upto: int) -> None:
+        while self.next_slot <= upto:
+            t = self.next_slot
+            if self.o <= t < self.day.horizon:
+                self.day.step(t)
+                self._sync_plan()
+            self.next_slot += 1
+
+    def _sync_plan(self) -> None:
+        """Log re-plans the day made on its own (a heat 30 min late, random disturbances)."""
+        log = self.day.result.replan_log
+        while len(self.replans) < len(log):
+            r = dict(log[len(self.replans)])
+            r.update({"cause": "late heat or disturbance", "clock": hhmm(r["t"])})
+            self.replans.append(r)
+            self._write_plan()
+
+    def tick(self) -> None:
+        """Advance one tick: the meter integrates the power that held, then reads the new power."""
+        with self.lock:
+            if self.done:
+                return
+            s = self.slot
+            wh = self.kw_now * 1e3 * self.tick_s / 3600
+            self.truth_wh[s] = self.truth_wh.get(s, 0.0) + wh
+            self.truth_vah[s] = self.truth_vah.get(s, 0.0) + (wh / self.pf if self.kw_now > 0 else 0.0)
+            self.T += self.tick_s
+            t = self.slot
+            self._process_slots(t)
+            self.kw_now = self.kw_at(t)
+            self.meter.step(self.clock(), self.kw_now, self.pf, self.powered(t))
+            if t >= self.end_slot:
+                self.done = True
+                self.result = self.day.close()
+
+    def advance(self, until_T: int) -> None:
+        while self.T < until_T and not self.done:
+            self.tick()
+
+    def run(self, stop: threading.Event | None = None) -> None:
+        """Tick in real time at `speed` until the day is done or `stop` is set."""
+        stop = stop or threading.Event()
+        period = self.tick_s / self.speed
+        nxt = time.monotonic()
+        while not self.done and not stop.is_set():
+            nxt += period
+            stop.wait(max(0.0, nxt - time.monotonic()))
+            if not stop.is_set():
+                self.tick()
+
+    # ---- faults
+    def inject(self, fault: dict) -> dict:
+        """A fault now. Under "replan", planning.replan runs at once; returns what happened and how long it took."""
+        with self.lock:
+            if self.done:
+                raise RuntimeError("the day is over")
+            t = self.slot
+            if t < self.o:
+                raise RuntimeError("the shift has not started")
+            w0 = time.perf_counter()
+            before = len(self.day.result.replan_log)
+            changes = self.day.inject(t, fault)
+            replanned, err = False, None
+            if self.policy == "replan":
+                fails = self.day.result.replan_failures
+                self.day._replan(t + 1, changes)        # heats placed from the next slot boundary
+                replanned = len(self.day.result.replan_log) > before
+                if self.day.result.replan_failures > fails:
+                    err = self.day.result.events[-1]
+            wall = time.perf_counter() - w0
+            self.kw_now = self.kw_at(t)
+            self.meter.step(self.clock(), self.kw_now, self.pf, self.powered(t))
+            rec = {"kind": fault["kind"], "furnace": fault.get("furnace"), "minutes": fault.get("minutes", 30),
+                   "clock": self.clock().strftime("%H:%M"), "slot": t, "replanned": replanned,
+                   "replan_wall_s": round(wall, 3), "error": err}
+            self.faults.append(rec)
+            if replanned:
+                r = dict(self.day.result.replan_log[-1])
+                r.update({"cause": fault["kind"], "clock": hhmm(r["t"]), "wall_s": round(wall, 3)})
+                self.replans.append(r)
+                self._write_plan()
+            return rec
+
+    # ---- outputs
+    def _write_plan(self) -> None:
+        if self.out:
+            self.out.mkdir(parents=True, exist_ok=True)
+            tmp = self.out / "plan.json.tmp"
+            tmp.write_text(json.dumps({"unit": self.unit, "date": self.date.isoformat(), "tariff_id": self.tariff.get("id"),
+                                       "pf": self.pf, "month": self.month, "original": _plan_view(self.plan0),
+                                       "current": _plan_view(self.day.plan), "replans": len(self.replans)}))
+            tmp.replace(self.out / "plan.json")
+
+    def heats_actual(self) -> list[dict]:
+        p = self.profile
+        return [{"id": r.id, "furnace": p.furnaces[r.furnace].id, "grade": p.grades[r.grade].name,
+                 "first": hhmm(r.first), "start": hhmm(r.start), "tap": hhmm(r.tap),
+                 "status": "cut" if r.cut is not None else ("tapped" if r.tap <= self.slot else "running"),
+                 "cut": hhmm(r.cut) if r.cut is not None else None, "cold": r.cold}
+                for r in sorted(self.day.ran, key=lambda r: (r.first, r.furnace))]
+
+    def state(self) -> dict:
+        with self.lock:
+            v = self.meter.values()
+            t = self.slot
+            return {
+                "label": LABEL, "synthetic": True, "unit": self.unit, "date": self.date.isoformat(),
+                "tariff_id": self.tariff.get("id"), "policy": self.policy, "disturb": self.disturb,
+                "clock": self.clock().strftime("%H:%M"), "slot": t, "speed": self.speed, "done": self.done,
+                "zone": self.zone[t % SLOTS],
+                "meter": {k: v.get(k) for k in ("kw", "kva", "kvar", "pf", "v_ll", "i_avg", "hz",
+                                                "kwh_del_f", "kvah_del_f")},
+                "furnaces": [{"id": f.id, "down": t in self.day.off[i], "busy": any(
+                    r.furnace == i and r.cut is None and r.first <= t < r.tap for r in self.day.ran)}
+                    for i, f in enumerate(self.profile.furnaces)],
+                "power_cut": t in self.day.no_power,
+                "heats_actual": self.heats_actual(),
+                "plan_original": _plan_view(self.plan0),
+                "plan_current": _plan_view(self.day.plan),
+                "faults": list(self.faults), "replans": list(self.replans),
+                "events": list(self.day.result.events),
+            }
+
+    def truth_series(self) -> dict:
+        """The energy the meter integrated, per slot (kWh, kVAh), keyed by timeline slot."""
+        return {s: (w / 1e3, self.truth_vah.get(s, 0.0) / 1e3) for s, w in sorted(self.truth_wh.items())}
+
+
+def _plan_view(plan: dict) -> dict:
+    n = plan["numbers"]
+    return {"heats": [{k: h.get(k) for k in ("id", "furnace", "grade", "first", "start", "tap", "status", "zone",
+                                              "first_slot", "start_slot", "tap_slot", "hold_min", "cold")}
+                      for h in plan["heats"]],
+            "now": plan.get("now"), "shortfall": plan.get("shortfall"),
+            "energy_rs": n["energy_rs"], "kwh": n["kwh"], "peak_kva": n["peak_kva"], "load_kw": n["load_kw"],
+            "solver": plan.get("solver"), "lost": plan.get("lost", [])}
+
+
+def _slot_of(hhmm_: str, o: int) -> int:
+    h, m = map(int, hhmm_.split(":"))
+    s = (h * 60 + m) // 15
+    return s + SLOTS if s < o - SLOTS // 2 else s
