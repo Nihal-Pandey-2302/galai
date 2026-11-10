@@ -1,0 +1,117 @@
+{
+ "kolhapur_medium": {
+  "unit": {
+   "key": "kolhapur_medium",
+   "name": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "cluster": "Kolhapur",
+   "tariff_id": "msedcl/ht-ia/2026-04-01",
+   "synthetic": true,
+   "furnaces": [
+    "A",
+    "B"
+   ]
+  },
+  "files": {
+   "today": "kolhapur_medium.today.json",
+   "tomorrow": "kolhapur_medium.tomorrow.json",
+   "changed": {
+    "furnace_down": "kolhapur_medium.changed.furnace_down.json",
+    "power_cut": "kolhapur_medium.changed.power_cut.json",
+    "mould_line_stop": "kolhapur_medium.changed.mould_line_stop.json",
+    "extra_heats": "kolhapur_medium.changed.extra_heats.json"
+   }
+  }
+ },
+ "kolhapur_small": {
+  "unit": {
+   "key": "kolhapur_small",
+   "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+   "cluster": "Kolhapur",
+   "tariff_id": "msedcl/ht-ia/2026-04-01",
+   "synthetic": true,
+   "furnaces": [
+    "A"
+   ]
+  },
+  "files": {
+   "today": "kolhapur_small.today.json",
+   "tomorrow": "kolhapur_small.tomorrow.json",
+   "changed": {
+    "furnace_down": "kolhapur_small.changed.furnace_down.json",
+    "power_cut": "kolhapur_small.changed.power_cut.json",
+    "mould_line_stop": "kolhapur_small.changed.mould_line_stop.json",
+    "extra_heats": "kolhapur_small.changed.extra_heats.json"
+   }
+  }
+ },
+ "rajkot_shared3": {
+  "unit": {
+   "key": "rajkot_shared3",
+   "name": "Rajkot unit, 3 x 500 kg on one shared supply (synthetic)",
+   "cluster": "Rajkot",
+   "tariff_id": "gerc/htp-i/2026-04-01",
+   "synthetic": true,
+   "furnaces": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "files": {
+   "today": "rajkot_shared3.today.json",
+   "tomorrow": "rajkot_shared3.tomorrow.json",
+   "changed": {
+    "furnace_down": "rajkot_shared3.changed.furnace_down.json",
+    "power_cut": "rajkot_shared3.changed.power_cut.json",
+    "mould_line_stop": "rajkot_shared3.changed.mould_line_stop.json",
+    "extra_heats": "rajkot_shared3.changed.extra_heats.json"
+   }
+  }
+ },
+ "belagavi_changeover": {
+  "unit": {
+   "key": "belagavi_changeover",
+   "name": "Belagavi unit, 2 x 500 kg on a changeover supply (synthetic)",
+   "cluster": "Belagavi",
+   "tariff_id": "kerc/ht-2a/2026-04-01",
+   "synthetic": true,
+   "furnaces": [
+    "A",
+    "B"
+   ]
+  },
+  "files": {
+   "today": "belagavi_changeover.today.json",
+   "tomorrow": "belagavi_changeover.tomorrow.json",
+   "changed": {
+    "furnace_down": "belagavi_changeover.changed.furnace_down.json",
+    "power_cut": "belagavi_changeover.changed.power_cut.json",
+    "mould_line_stop": "belagavi_changeover.changed.mould_line_stop.json",
+    "extra_heats": "belagavi_changeover.changed.extra_heats.json"
+   }
+  }
+ },
+ "agra_night": {
+  "unit": {
+   "key": "agra_night",
+   "name": "Agra unit, 2 x 1 t on a shared supply, night and morning shifts (synthetic)",
+   "cluster": "Agra",
+   "tariff_id": "uppcl/hv-2/2026-07-02",
+   "synthetic": true,
+   "furnaces": [
+    "A",
+    "B"
+   ]
+  },
+  "files": {
+   "today": "agra_night.today.json",
+   "tomorrow": "agra_night.tomorrow.json",
+   "changed": {
+    "furnace_down": "agra_night.changed.furnace_down.json",
+    "power_cut": "agra_night.changed.power_cut.json",
+    "mould_line_stop": "agra_night.changed.mould_line_stop.json",
+    "extra_heats": "agra_night.changed.extra_heats.json"
+   }
+  }
+ }
+}

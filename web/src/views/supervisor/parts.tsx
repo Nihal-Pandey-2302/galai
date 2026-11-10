@@ -1,0 +1,203 @@
+import { useEffect, useRef } from 'react'
+import { Button, Marker } from './shimui'
+import { useI18n } from './shim'
+import type { DayPlan, Heat, MdAlert, Move, Plan, Tod } from './types'
+
+/** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
+export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
+  const { t } = useI18n()
+  const at = now ?? -Infinity
+  const running = plan.heats.find((h) => h.status === 'running' || (h.status !== 'tapped' && h.first_slot <= at && at < h.tap_slot))
+  const next = plan.heats.filter((h) => h.status === 'planned' && h.first_slot >= at - 0.01).sort((a, b) => a.first_slot - b.first_slot)[0]
+  const mins = next && now != null ? Math.round((next.first_slot - now) * 15) : null
+  return (
+    <section className="sv-next" aria-live="polite">
+      <div className="sv-next-k">{t('supervisor.next.title')}</div>
+      {next ? (
+        <>
+          <div className="sv-next-big">
+            <span className="sv-big-time">{next.cold ? next.first : next.start}</span>
+            <span>{next.cold ? t('supervisor.next.reheat', { time: next.first }) : t('supervisor.next.switchOn', { f: next.furnace })}</span>
+          </div>
+          <div className="sv-next-sub">
+            {next.cold && <>{t('supervisor.next.switchOn', { f: next.furnace })} {t('supervisor.next.at', { time: next.start })} · </>}
+            {t('supervisor.heat', { id: next.id })} · {t('supervisor.tonnes', { t: next.tonnes })} {next.grade}
+            {mins != null && mins >= 0 && <> · {t('supervisor.next.in', { min: mins })}</>}
+          </div>
+        </>
+      ) : <div className="sv-next-big">{t('supervisor.next.none')}</div>}
+      {running && <div className="sv-next-run">{t('supervisor.next.running', { f: running.furnace, time: running.tap })}</div>}
+    </section>
+  )
+}
+
+/** "Wait N min or start now: +Rs X this month". Every number is the API's (planning, row 3b). */
+export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undefined; onReplan?: () => void }) {
+  const { t, fmt } = useI18n()
+  if (!alert) return null
+  return (
+    <section className="sv-alert" role="alert">
+      <div className="sv-alert-k">{t('supervisor.md.title')}</div>
+      <div className="sv-alert-big">
+        {alert.wait_blocked
+          ? t('supervisor.md.blocked', { f: alert.furnace, rule: t(`supervisor.why.rule.${alert.wait_blocked}`), rs: fmt.rs(alert.rs_month) })
+          : alert.wait_min != null
+            ? t('supervisor.md.choice', { min: alert.wait_min, at: alert.start_at ?? '', f: alert.furnace,
+                                         wait: fmt.rs(alert.wait_rs ?? 0), rs: fmt.rs(alert.rs_month) })
+            : t('supervisor.md.noWait', { f: alert.furnace, rs: fmt.rs(alert.rs_month) })}
+        {' '}<Marker kind="model" />
+      </div>
+      <div className="sv-alert-sub">
+        {t('supervisor.md.detail', { now: fmt.kva(alert.start_now_kva), md: fmt.kva(alert.threshold_kva ?? Math.max(alert.md_so_far_kva, alert.floor_kva)) })}
+        {alert.sample && <> · {t('supervisor.md.sample')}</>}
+      </div>
+      {alert.wait_blocked && onReplan && <Button variant="primary" className="sv-go" onClick={onReplan}>{t('supervisor.md.replan')}</Button>}
+    </section>
+  )
+}
+
+export function SolverPill({ plan }: { plan: Plan }) {
+  const { t, fmt } = useI18n()
+  const s = plan.solver
+  const label = s.proven_optimal ? t('supervisor.solver.proven')
+    : s.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(s.mip_gap, 1) })
+  return (
+    <span className={`pill ${s.proven_optimal ? 'ok' : 'warn'}`} title={t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
+      {label}
+    </span>
+  )
+}
+
+export function DayNumbers({ day }: { day: DayPlan }) {
+  const { t, fmt } = useI18n()
+  const p = day.plan
+  const n = p.numbers
+  return (
+    <div className="sv-nums">
+      <div>
+        <div className="sv-k">{t('supervisor.numbers.cost')} <Marker kind="model" /></div>
+        <div className="sv-v">{fmt.rs(n.total_rs)}</div>
+        <div className="sv-s">{t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })}</div>
+      </div>
+      <div>
+        <div className="sv-k">{t('supervisor.numbers.peak')}</div>
+        <div className="sv-v">{fmt.kva(n.peak_kva)}</div>
+        <div className="sv-s">{t('supervisor.heats', { n: p.heats.length })}</div>
+      </div>
+      <div className="sv-flags">
+        <SolverPill plan={p} />
+        {p.vs_usual && p.vs_usual.saving_rs > 0 && <span className="pill ok">{t('supervisor.numbers.saving', { v: fmt.rs(p.vs_usual.saving_rs) })}</span>}
+        {p.shortfall > 0 && <span className="pill warn">{t('supervisor.numbers.short', { n: p.shortfall })}</span>}
+        {p.lost.length > 0 && <span className="pill warn">{t('supervisor.numbers.lost', { n: p.lost.length })}</span>}
+      </div>
+    </div>
+  )
+}
+
+/** A heat's ToD zone as the supervisor reads it: cheap, normal or dear, with the tariff's own zone name. */
+export function ZoneTag({ zone, tod }: { zone: string; tod: Tod }) {
+  const { t } = useI18n()
+  const kind = tod.bands.find((b) => b.zone === zone)?.kind ?? 'normal'
+  return <span className={`sv-zt ${kind}`}>{t(`supervisor.lanes.${kind}`)} ({zone})</span>
+}
+
+export function HeatList({ plan, tod, onPick }: { plan: Plan; tod: Tod; onPick?: (h: Heat) => void }) {
+  const { t } = useI18n()
+  const heats = [...plan.heats].sort((a, b) => a.first_slot - b.first_slot || a.furnace.localeCompare(b.furnace))
+  return (
+    <ol className="sv-list">
+      {heats.map((h) => (
+        <li key={h.id} className={h.status}>
+          <button type="button" onClick={onPick && (() => onPick(h))} disabled={!onPick}>
+            <span className="sv-l-time">{h.cold ? h.first : h.start}</span>
+            <span className="sv-l-f">{h.furnace}</span>
+            <span className="sv-l-main">
+              <b>{t('supervisor.heat', { id: h.id })}</b>
+              <span className="sv-l-sub">
+                {t('supervisor.list.colTap')} {h.tap}
+                {h.cold && <> · {t('supervisor.list.cold')}</>}
+                {h.hold_min > 0 && <> · {t('supervisor.list.wait', { min: h.hold_min })}</>}
+                {' · '}<ZoneTag zone={h.zone} tod={tod} />
+              </span>
+            </span>
+            <span className={`sv-l-st ${h.status}`}>{t(`supervisor.status.${h.status}`)}</span>
+          </button>
+        </li>
+      ))}
+      {plan.lost.map((l) => (
+        <li key={`lost-${l.furnace}-${l.start_slot}`} className="lost">
+          <button type="button" disabled>
+            <span className="sv-l-time">{l.start}</span>
+            <span className="sv-l-f">{l.furnace}</span>
+            <span className="sv-l-main"><span className="sv-l-sub">{l.start} → {l.stopped}</span></span>
+            <span className="sv-l-st lost">{t('supervisor.status.lost')}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function MoveRow({ name, move }: { name: 'earlier' | 'later'; move: Move | undefined }) {
+  const { t, fmt } = useI18n()
+  if (!move) return null
+  let body
+  if (!move.ok) {
+    body = <><b>{t('supervisor.why.blocked')}</b>: {t(`supervisor.why.rule.${move.rule}`)}{move.at && <> ({t('supervisor.why.at', { time: move.at })})</>}</>
+  } else if (Math.abs(move.rs) < 0.5) {
+    body = <b>{t('supervisor.why.same')}</b>
+  } else {
+    body = (
+      <>
+        <b className={move.rs > 0 ? 'dear' : 'cheap'}>
+          {move.rs > 0 ? t('supervisor.why.costs', { v: fmt.rs(move.rs) }) : t('supervisor.why.saves', { v: fmt.rs(-move.rs) })}
+        </b>
+        {Math.abs(move.demand_rs) >= 0.5 && <span className="sv-s"> · {t('supervisor.why.demand', { v: fmt.rs(move.demand_rs) })}</span>}
+      </>
+    )
+  }
+  return (
+    <div className="sv-move">
+      <div className="sv-move-k">{t(`supervisor.why.${name}`)}</div>
+      <div>{body}</div>
+    </div>
+  )
+}
+
+/** "Why this time": what moving this heat 15 min would do (planning.why_this_time, inside each heat). */
+export function WhySheet({ heat, tod, onClose }: { heat: Heat | null; tod: Tod; onClose: () => void }) {
+  const { t } = useI18n()
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (heat && !d.open) d.showModal()
+    if (!heat && d.open) d.close()
+  }, [heat])
+  return (
+    <dialog ref={ref} className="sv-sheet" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+      {heat && (
+        <div>
+          <h2>{t('supervisor.why.title', { time: heat.start })}</h2>
+          <p className="sv-s">
+            {t('supervisor.heat', { id: heat.id })} · {t('supervisor.furnace', { f: heat.furnace })} · {heat.grade} · {t('supervisor.tonnes', { t: heat.tonnes })}
+          </p>
+          <div className="sv-times">
+            {heat.cold && <div><span>{t('supervisor.lanes.legendReheat')}</span><b>{heat.first}</b></div>}
+            <div><span>{t('supervisor.list.colOn')}</span><b>{heat.start}</b></div>
+            <div><span>{t('supervisor.list.colTap')}</span><b>{heat.tap}</b></div>
+            <div><span>{t('supervisor.list.colZone')}</span><b><ZoneTag zone={heat.zone} tod={tod} /></b></div>
+          </div>
+          {heat.status !== 'planned' || !heat.why ? <p>{t('supervisor.why.started')}</p> : (
+            <>
+              <MoveRow name="earlier" move={heat.why.earlier} />
+              <MoveRow name="later" move={heat.why.later} />
+              <p className="sv-s">{t('supervisor.why.note')} <Marker kind="model" /></p>
+            </>
+          )}
+          <Button variant="primary" onClick={onClose} autoFocus>{t('supervisor.why.close')}</Button>
+        </div>
+      )}
+    </dialog>
+  )
+}

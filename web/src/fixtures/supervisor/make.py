@@ -1,0 +1,104 @@
+"""Fixtures for the supervisor views (row 8), until the API (row 6) serves them.
+
+Every plan is planning.plan_day / replan output, unchanged (why_this_time is
+inside each heat as "why"). Run from sim/:
+
+    uv run python ../web/src/fixtures/supervisor/make.py
+    PYTHONPATH=<a planning.py with md_alert> uv run python ../web/src/fixtures/supervisor/make.py --md-only
+
+The rig-*.json files are captured from a live `galai rig` run (spare ports
+15020/18765, --speed 600, --seed 3): GET /state mid-afternoon, GET /state after
+POST /fault furnace_trip A 30 min, and GET /registers.
+"""
+
+import json
+import sys
+import time
+from pathlib import Path
+
+from galai import fleet
+from galai import tariff as tariffs
+from galai.planning import plan_day, replan
+
+OUT = Path(__file__).resolve().parent
+TODAY, TOMORROW, NOW = "2026-11-11", "2026-11-12", "11:00"
+
+
+def unit_meta(u: dict) -> dict:
+    return {"key": u["key"], "name": u["profile"].name, "cluster": u["cluster"], "tariff_id": u["tariff_id"],
+            "synthetic": u["synthetic"], "furnaces": [f.id for f in u["profile"].furnaces]}
+
+
+def tod(tariff_id: str, month: int) -> dict:
+    """The month's ToD bands for the timeline background: what each band adds
+    to (or takes off) the energy charge, per billed unit, and whether that is
+    cheap, normal or dear. The API (row 6) is asked to serve the same block."""
+    t = tariffs.load(tariff_id)
+    ec = t["energy_charge"]
+    bands = []
+    for b in tariffs.season(t, month)["bands"]:
+        add = tariffs.tod_adder(t, b, ec)
+        bands.append({"zone": b["zone"], "start_h": b["start_h"], "end_h": b["end_h"], "value": b["value"],
+                      "adder_rs": round(add, 4), "kind": "cheap" if add < 0 else "dear" if add > 0 else "normal"})
+    return {"tariff_id": tariff_id, "name": t["name"], "month": month, "tod_kind": t["tod"]["kind"],
+            "energy_charge": ec, "billing_unit": t["billing_unit"], "bands": bands}
+
+
+def write(name: str, obj: dict) -> None:
+    (OUT / f"{name}.json").write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
+    print(f"{name}.json  {len(json.dumps(obj)) // 1024} kB", flush=True)
+
+
+def main(keys) -> None:
+    index = {}
+    for key in keys:
+        u = fleet.unit(key)
+        meta = unit_meta(u)
+        t0 = time.perf_counter()
+        day = plan_day(u["profile"], u["tariff_id"], TODAY)
+        today = replan(day, NOW, [])                 # the tap log so far: heats begun before 11:00 are fixed
+        tomorrow = plan_day(u["profile"], u["tariff_id"], TOMORROW)
+        bands = tod(u["tariff_id"], 11)
+        write(f"{key}.today", {"unit": meta, "day": "today", "tod": bands, "plan": today})
+        write(f"{key}.tomorrow", {"unit": meta, "day": "tomorrow", "tod": bands, "plan": tomorrow})
+        files = {"today": f"{key}.today.json", "tomorrow": f"{key}.tomorrow.json", "changed": {}}
+        f2 = meta["furnaces"][-1]
+        changes = {
+            "furnace_down": {"kind": "furnace_down", "furnace": f2, "until": "14:00"},
+            "power_cut": {"kind": "power_cut", "from": "12:00", "until": "13:30"},
+            "mould_line_stop": {"kind": "mould_line_stop", "from": "12:00", "until": "12:45"},
+            "extra_heats": {"kind": "extra_heats", "n": 2},
+        }
+        for kind, ch in changes.items():
+            try:
+                r = replan(today, "11:20", ch)
+            except RuntimeError as e:
+                print(f"  {key} {kind}: {e}")
+                continue
+            write(f"{key}.changed.{kind}", {"unit": meta, "day": "today", "tod": bands, "change": ch, "plan": r})
+            files["changed"][kind] = f"{key}.changed.{kind}.json"
+        index[key] = {"unit": meta, "files": files}
+        print(f"  {key}: {time.perf_counter() - t0:.1f} s", flush=True)
+    (OUT / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False))
+
+
+def md_samples() -> None:
+    """Two "demand alert" samples from planning.md_alert (row 3b): Kolhapur medium,
+    the heat on furnace A running long (meter 882 kVA) when furnace B's heat is
+    due. Needs a planning.py with md_alert: until 3b merges, run with
+    PYTHONPATH=<galai-s3b>/sim/src (only this function uses it; the plans above
+    come from main's planning)."""
+    from galai import planning
+    today = json.loads((OUT / "kolhapur_medium.today.json").read_text())
+    out = {}
+    for name, now in (("blocked", "11:30"), ("wait", "16:15")):
+        a = planning.md_alert(today["plan"], now, meter_kva=882.1)
+        out[name] = {**a, "sample": True} if a else None
+    write("kolhapur_medium.md_alert", {"unit": today["unit"], "source": "planning.md_alert (row 3b)", "meter_kva": 882.1, **out})
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--md-only"]:
+        md_samples()
+    else:
+        main(sys.argv[1:] or list(fleet.FORMS))

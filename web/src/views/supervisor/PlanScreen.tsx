@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'react'
+import { Frame, Status } from './Frame'
+import { baseOf, pathOf } from './paths'
+import { Lanes, LanesLegend } from './Lanes'
+import { DayNumbers, HeatList, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
+import { ShareButtons } from './share'
+import { Button, Marker } from './shimui'
+import { useI18n } from './shim'
+import { nowSlot, tokenOf, useShare } from './store'
+import type { DayPlan, Heat, ViewProps } from './types'
+
+
+const dayOf = (share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomorrow'): DayPlan | null =>
+  share ? (day === 'today' ? share.today : share.tomorrow) : null
+
+/** Today's or tomorrow's plan: the next action, the lanes, the heat list, "why this time". */
+export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
+  const { t } = useI18n()
+  const token = tokenOf(params)
+  const base = baseOf(params)
+  const { share, error } = useShare(token)
+  const [pick, setPick] = useState<Heat | null>(null)
+  const d = dayOf(share, day)
+  const now = d ? nowSlot(d) : null
+  const printPath = `${base}${day === 'today' ? (base.startsWith('/s/') ? '' : '/today') : '/tomorrow'}/print`
+
+  return (
+    <Frame share={share} tab={day} base={base} navigate={navigate}
+      actions={d && <>
+        <Button onClick={() => navigate(printPath)}>{t('supervisor.print.button')}</Button>
+        <ShareButtons share={share!} day={day} />
+      </>}>
+      <Status loading={!share && !error} error={error} />
+      {share && !d && <p className="sv-empty">{t('supervisor.noPlan')}</p>}
+      {d && (
+        <>
+          <div className="sv-dayline">
+            <h1>{t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}</h1>
+            {d.plan.now && day === 'today' && <span className="sv-s">{t('supervisor.changed.now')} {d.plan.now}</span>}
+          </div>
+          {day === 'today' && <NextCard plan={d.plan} now={now} />}
+          {day === 'today' && <MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />}
+          <section className="card sv-card">
+            <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} now={day === 'today' ? now : null} onPick={setPick} />
+            <p className="sv-hint only-touch">{t('supervisor.lanes.scroll')}</p>
+            <LanesLegend />
+          </section>
+          <DayNumbers day={d} />
+          <section className="card sv-card">
+            <h3>{t('supervisor.list.title')}</h3>
+            <p className="sv-s">{t('supervisor.list.tapHint')}</p>
+            <HeatList plan={d.plan} tod={d.tod} onPick={setPick} />
+          </section>
+          <WhySheet heat={pick} tod={d.tod} onClose={() => setPick(null)} />
+        </>
+      )}
+    </Frame>
+  )
+}
+
+/** A4: the lanes, every heat with a blank "actual" column, signatures. Prints on load with ?print=1. */
+export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
+  const { t } = useI18n()
+  const { share, error } = useShare(tokenOf(params))
+  const d = dayOf(share, day)
+  useEffect(() => {
+    if (d && query.get('print') === '1') setTimeout(() => window.print(), 300)
+  }, [d, query])
+  if (!d) return <div className="sv"><Status loading={!share && !error} error={error} /></div>
+  const heats = [...d.plan.heats].sort((a, b) => a.first_slot - b.first_slot)
+  return (
+    <div className="sv sv-print">
+      <div className="no-print sv-print-bar">
+        <Button variant="primary" onClick={() => window.print()}>{t('supervisor.print.button')}</Button>
+      </div>
+      <header className="sv-print-head">
+        <div>
+          <h1>{t('supervisor.title')} · {t(`supervisor.day.${day}`)} {d.plan.date ?? ''}</h1>
+          <div>{d.unit.name}{d.unit.synthetic && <> · <Marker kind="synthetic" /></>}</div>
+        </div>
+        <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>
+      </header>
+      <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} print />
+      <LanesLegend />
+      <table className="sv-print-table">
+        <thead>
+          <tr>
+            <th>{t('supervisor.list.colHeat')}</th><th>{t('supervisor.list.colFurnace')}</th>
+            <th>{t('supervisor.lanes.legendReheat')}</th><th>{t('supervisor.list.colOn')}</th>
+            <th>{t('supervisor.list.colTap')}</th><th>{t('supervisor.list.colZone')}</th>
+            <th>{t('supervisor.print.actual')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {heats.map((h) => (
+            <tr key={h.id}>
+              <td>{h.id}</td><td>{h.furnace}</td><td>{h.cold ? h.first : ''}</td>
+              <td className="big">{h.start}</td><td className="big">{h.tap}{h.hold_min > 0 ? ` (+${h.hold_min})` : ''}</td>
+              <td><ZoneTag zone={h.zone} tod={d.tod} /></td><td className="blank" />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <DayNumbers day={d} />
+      <div className="sv-sign">
+        <div>{t('supervisor.print.signSupervisor')}</div>
+        <div>{t('supervisor.print.signShift')}</div>
+      </div>
+      <p className="sv-s">{t('supervisor.print.footer')}</p>
+    </div>
+  )
+}
+
+export const TodayScreen = (p: ViewProps) => <PlanScreen {...p} day="today" />
+export const TomorrowScreen = (p: ViewProps) => <PlanScreen {...p} day="tomorrow" />
+export const PrintTodayScreen = (p: ViewProps) => <PrintScreen {...p} day="today" />
+export const PrintTomorrowScreen = (p: ViewProps) => <PrintScreen {...p} day="tomorrow" />

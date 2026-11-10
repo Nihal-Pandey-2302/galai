@@ -1,0 +1,150 @@
+// The supervisor's data, as the API returns it (s6-api openapi.json: ShareOut,
+// PlanOut, ReplanIn, TapIn, TapOut). `Plan` is planning.plan_day's dict as is.
+
+export type Status = 'tapped' | 'running' | 'planned'
+
+export type Move =
+  | { ok: true; rs: number; energy_rs: number; demand_rs: number; kwh: number; peak_kva: number }
+  | { ok: false; rule: Rule; at: string | null }
+
+export type Rule =
+  | 'past' | 'outside_shift' | 'hold' | 'furnace_busy' | 'furnace_down' | 'power_cut'
+  | 'supply' | 'contract_demand' | 'moulds'
+
+export type Heat = {
+  id: string
+  furnace: string
+  grade: string
+  tonnes: number
+  status: Status
+  cold: boolean
+  first_slot: number
+  start_slot: number
+  tap_slot: number
+  free_slot: number
+  first: string
+  start: string
+  melt_end: string
+  tap: string
+  free: string
+  hold_min: number
+  zone: string
+  why?: { earlier?: Move; later?: Move } | null
+}
+
+export type Lost = { furnace: string; grade: string; start: string; stopped: string; start_slot: number; stopped_slot: number }
+
+export type Numbers = {
+  good_t: number
+  energy_rs: number
+  demand_rs: number
+  total_rs: number
+  kwh: number
+  kwh_t: number
+  rs_t: number
+  tco2: number
+  tco2_t: number
+  peak_kva: number
+  cold_starts: number
+  hold_min: number
+  load_kw: number[]
+}
+
+export type Plan = {
+  kind: 'day'
+  date: string | null
+  month: number | null
+  weekday: string | null
+  tariff_id: string
+  inputs: Record<string, unknown>
+  changes: Change[]
+  now: string | null
+  now_slot: number | null
+  window: [number, number][]
+  shifts: [string, string][]
+  heats: Heat[]
+  lost: Lost[]
+  targets: { grade: string; min: number; target: number; planned: number }[]
+  shortfall: number
+  numbers: Numbers
+  solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number; time_limit_s: number }
+  vs_usual?: { usual_total_rs: number; saving_rs: number; usual_peak_kva: number }
+  vs_previous?: { previous_total_rs: number; change_rs: number; previous_heats: number; heats: number }
+  md_alert?: MdAlert | null
+}
+
+export type Band = { zone: string; start_h: number; end_h: number; value: number; adder_rs: number; kind: 'cheap' | 'normal' | 'dear' }
+export type Tod = { tariff_id: string; name: string; month: number; tod_kind: 'pct' | 'rs'; energy_charge: number; billing_unit: string; bands: Band[] }
+
+export type Unit = { key: string; name: string; cluster: string; tariff_id: string; synthetic: boolean; furnaces: string[] }
+
+/** One plan as the supervisor sees it: the plan, its unit and its tariff bands. */
+export type DayPlan = { id: string; unit: Unit; day: 'today' | 'tomorrow'; tod: Tod; plan: Plan; synthetic: boolean; wall_s?: number }
+
+export type Change =
+  | { kind: 'furnace_down'; furnace: string; from?: string; until?: string }
+  | { kind: 'power_cut'; from: string; until: string }
+  | { kind: 'mould_line_stop'; from: string; until: string }
+  | { kind: 'extra_heats'; n: number; grade?: string }
+  | { kind: 'heats'; heats: unknown }
+  | { kind: 'actual'; heats: { furnace: string; start: string; grade?: string; hold_min?: number }[] }
+
+export type ChangeKind = 'furnace_down' | 'power_cut' | 'mould_line_stop' | 'extra_heats'
+
+export type Tap = { heat_id: string | null; furnace: string; start: string; planned_start: string | null; late_min: number | null }
+
+// ---------------------------------------------------------------- rig (GET /rig/state, /rig/registers)
+export type RawRegister = { register: number; address: number; name: string; type: string; units: string; words: string[]; value: number | string | null }
+
+export type RigState = {
+  label: string
+  synthetic: boolean
+  unit: string
+  date: string
+  tariff_id: string
+  clock: string
+  slot: number
+  speed: number
+  done: boolean
+  zone: string
+  meter: { kw: number; kva: number; kvar: number; pf: number; v_ll: number; i_avg: number; hz: number; kwh_del_f: number; kvah_del_f: number }
+  furnaces: { id: string; down: boolean; busy: boolean }[]
+  power_cut: boolean
+  faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
+  md_alert?: MdAlert | null
+  replans: { clock: string; proven: boolean; gap: number | null; seconds: number; heats: number; shortfall: number; cause: string }[]
+  gateway: null | {
+    label: string
+    simulated: boolean
+    endpoint: string
+    polls: number
+    errors: number
+    online?: boolean
+    last: { clock: string; kw: number; kva: number; pf: number; wh: number; vah: number } | null
+    raw: RawRegister[]
+    priced?: { metered_kwh: number; actual_rs: number; current_plan_rs: number; original_plan_rs: number; projected_day_rs: number; md_kva: number; error?: string }
+  }
+}
+
+/** Starting the next planned heat now would lift the month's billed demand.
+ * Served by the API (planning, row 3b); the UI never computes the rupees. */
+export type MdAlert = {
+  heat_id: string
+  furnace: string
+  planned_start: string
+  now?: string
+  demand_cap_kva?: number
+  threshold_kva?: number          // max(MD so far, the plan's demand cap, the billing floor)
+  now_kva: number
+  md_so_far_kva: number
+  floor_kva: number
+  start_now_kva: number
+  rs_month: number
+  wait_min: number | null
+  start_at: string | null
+  wait_rs: number | null          // today's cost of waiting wait_min (zone, holding, cold start), from the evaluator
+  wait_blocked: Rule | null       // waiting would break this rule; wait_min is then null
+  sample?: boolean
+}
+
+export type ViewProps = { params: Record<string, string>; query: URLSearchParams; navigate: (path: string) => void }
