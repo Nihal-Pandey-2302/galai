@@ -11,13 +11,13 @@ interface Band { zone: string; start_h: number; end_h: number }
 export interface ZoneInfo { zone: string; hours: string }
 
 /** The tariff's zones in order, each with its hours ("A", "00:00 to 06:00"). */
-export function zonesOf(tariff: Record<string, any> | undefined): ZoneInfo[] { // eslint-disable-line @typescript-eslint/no-explicit-any
+export function zonesOf(tariff: Record<string, any> | undefined, span: (a: string, b: string) => string): ZoneInfo[] { // eslint-disable-line @typescript-eslint/no-explicit-any
   if (!tariff) return ['A', 'B', 'C', 'D'].map((zone) => ({ zone, hours: '' }))
   const bands: Band[] = tariff.tod.seasons[0].bands
   const by = new Map<string, string[]>()
   for (const b of [...bands].sort((a, c) => a.start_h - c.start_h)) {
     const h = (x: number) => `${String(Math.floor(x) % 24).padStart(2, '0')}:${String(Math.round((x % 1) * 60)).padStart(2, '0')}`
-    by.set(b.zone, [...(by.get(b.zone) ?? []), `${h(b.start_h)} to ${h(b.end_h)}`])
+    by.set(b.zone, [...(by.get(b.zone) ?? []), span(h(b.start_h), h(b.end_h))])
   }
   return [...by.entries()].map(([zone, hs]) => ({ zone, hours: hs.join(', ') }))
 }
@@ -34,7 +34,7 @@ export function BillForm({ tariffId, onChange }: { tariffId: string; onChange: (
   const id = useId()
   const lib = useLoad(() => staticResults().then((r) => r.tariff_library as Record<string, any>), []) // eslint-disable-line @typescript-eslint/no-explicit-any
   const tariff = lib.data?.[tariffId]
-  const zones = useMemo(() => zonesOf(tariff), [tariff])
+  const zones = useMemo(() => zonesOf(tariff, fmt.span), [tariff, fmt])
   const billing: 'kVAh' | 'kWh' = tariff?.billing_unit === 'kWh' ? 'kWh' : 'kVAh'
   const [s, setS] = useState<State>({
     month: '', kwh: '', kvah: '', rkvah_lag: '', rkvah_lead: '', units: {}, md: {},

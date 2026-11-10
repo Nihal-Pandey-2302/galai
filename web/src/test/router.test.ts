@@ -32,3 +32,15 @@ describe('router', () => {
     expect(paths).toContain('/demo/plan')
   })
 })
+
+describe('ranges by language', () => {
+  it('joins the ends the locale\'s way', async () => {
+    const { makeFmt } = await import('../shell/fmt')
+    const { translate } = await import('../shell/i18n')
+    const f = (l: 'en' | 'hi' | 'mr') => makeFmt(l, translate(l, 'common.range'))
+    expect(f('en').range(6, 29.8, (v) => f('en').crore(v))).toBe('Rs 6.0 cr to Rs 29.8 cr')
+    expect(f('hi').span('07:00', '23:00')).toBe('07:00 से 23:00')
+    expect(f('mr').span('07:00', '23:00')).toBe('07:00 ते 23:00')
+    expect(f('mr').num(123456)).toBe('1,23,456')     // Latin digits, Indian grouping
+  })
+})

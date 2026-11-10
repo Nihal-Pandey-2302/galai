@@ -196,7 +196,7 @@ function StepFurnaces({ s, up, err }: StepProps) {
 }
 
 function StepShop({ s, up, err }: StepProps) {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const sh = s.shop
   const setShift = (i: number, j: number, v: string) =>
     up('shop', { shifts: sh.shifts.map((x, k) => (k === i ? (j === 0 ? [v, x[1]] : [x[0], v]) : x)) })
@@ -223,7 +223,7 @@ function StepShop({ s, up, err }: StepProps) {
         )}
         <label className="g-check">
           <input type="checkbox" checked={sh.shifts_unknown} onChange={(e) => up('shop', { shifts_unknown: e.target.checked })} />
-          {t('wizard.dontKnow', { v: `${DEFAULTS.shift[0]} to ${DEFAULTS.shift[1]}` })}
+          {t('wizard.dontKnow', { v: fmt.span(DEFAULTS.shift[0], DEFAULTS.shift[1]) })}
         </label>
         {err('shop.shifts') && <p className="g-field-error" role="alert">{err('shop.shifts')}</p>}
       </fieldset>
@@ -266,7 +266,7 @@ function StepOutput({ s, up, err }: StepProps) {
 }
 
 function Review({ s }: { s: WizardState }) {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const form = toForm(s)
   const f = form.furnaces as { count: number; capacity_t: number; rated_kw?: number }
   const show = (v: unknown, unit = '') => (v === undefined || v === 'unknown' ? t('wizard.defaultUsed') : `${v}${unit}`)
@@ -276,7 +276,7 @@ function Review({ s }: { s: WizardState }) {
     [t('wizard.step.bill'), t(`wizard.bill.${s.bill.mode}`)],
     [t('wizard.furnaces.count'), `${f.count} x ${f.capacity_t} t`],
     [t('wizard.furnaces.kw'), show(f.rated_kw, ' kW')],
-    [t('wizard.shop.shifts'), Array.isArray(form.shop_floor?.shifts) ? form.shop_floor.shifts.map((x) => `${x[0]} to ${x[1]}`).join(', ') : t('wizard.defaultUsed')],
+    [t('wizard.shop.shifts'), Array.isArray(form.shop_floor?.shifts) ? form.shop_floor.shifts.map((x) => fmt.span(x[0], x[1])).join(', ') : t('wizard.defaultUsed')],
     [t('wizard.output.tonnage'), `${form.output.good_t_month} ${t('wizard.output.tPerMonth')}`],
     [t('wizard.output.days'), show(form.output.operating_days)],
   ]

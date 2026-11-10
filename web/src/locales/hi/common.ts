@@ -1,5 +1,6 @@
 export default {
   loading: 'लोड हो रहा है',
+  range: '{lo} से {hi}',
   retry: 'फिर से कोशिश करें',
   marker: {
     model: 'मॉडल',

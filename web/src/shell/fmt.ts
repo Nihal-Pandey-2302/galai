@@ -2,11 +2,14 @@
 // (results.json, fleet.json, the API), never recomputed here.
 import type { Lang } from './i18n'
 
-const LOCALE: Record<Lang, string> = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }
+// Latin digits with Indian grouping in every language: bills, meters and input
+// boxes print Latin digits, and mr-IN would switch to Devanagari ones.
+const LOCALE: Record<Lang, string> = { en: 'en-IN', hi: 'en-IN', mr: 'en-IN' }
 
 export type Fmt = ReturnType<typeof makeFmt>
 
-export function makeFmt(lang: Lang) {
+/** `span` is the locale's 'common.range' template, e.g. '{lo} to {hi}' (hi: '{lo} से {hi}', mr: '{lo} ते {hi}'). */
+export function makeFmt(lang: Lang, span = '{lo} to {hi}') {
   const loc = LOCALE[lang]
   const n = (v: number, d = 0) =>
     Number.isFinite(v) ? v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d }) : '-'
@@ -36,8 +39,10 @@ export function makeFmt(lang: Lang) {
       const s = ((v % 96) + 96) % 96
       return `${String(Math.floor(s / 4)).padStart(2, '0')}:${String((s % 4) * 15).padStart(2, '0')}`
     },
-    /** "a to b" with the same formatter (no dashes) */
-    range: (lo: number, hi: number, fn: (v: number) => string = (v) => n(v)) => `${fn(lo)} to ${fn(hi)}`,
+    /** two already formatted ends, joined the locale's way ("07:00 to 23:00"; no dashes) */
+    span: (lo: string, hi: string) => span.replace('{lo}', lo).replace('{hi}', hi),
+    /** a range of numbers with one formatter: "Rs 6.0 cr to Rs 29.8 cr" */
+    range: (lo: number, hi: number, fn: (v: number) => string = (v) => n(v)) => span.replace('{lo}', fn(lo)).replace('{hi}', fn(hi)),
   }
   return f
 }

@@ -1,6 +1,7 @@
 // Words every screen uses: markers, loading, errors, tariff zone names.
 export default {
   loading: 'Loading',
+  range: '{lo} to {hi}',
   retry: 'Try again',
   marker: {
     model: 'model',

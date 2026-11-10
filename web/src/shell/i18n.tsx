@@ -62,7 +62,7 @@ export function I18nProvider({ children, lang: fixed }: { children: ReactNode; l
       try { localStorage.setItem('galai.lang', l) } catch { /* ignore */ }
     },
     t: (key, vars) => translate(lang, key, vars),
-    fmt: makeFmt(lang),
+    fmt: makeFmt(lang, translate(lang, 'common.range')),
   }), [lang])
   return <I18nCtx.Provider value={value}>{children}</I18nCtx.Provider>
 }
