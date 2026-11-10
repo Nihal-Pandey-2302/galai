@@ -4,7 +4,10 @@ Every plan is planning.plan_day / replan output, unchanged (why_this_time is
 inside each heat as "why"). Run from sim/:
 
     uv run python ../web/src/fixtures/supervisor/make.py
-    PYTHONPATH=<a planning.py with md_alert> uv run python ../web/src/fixtures/supervisor/make.py --md-only
+    uv run python ../web/src/fixtures/supervisor/make.py --md-only
+
+Generated with row 3b's planning (s3b-month @ 37206e0, run through PYTHONPATH
+until it merges): numbers carry energy_rs_t and demand_rs_t.
 
 The rig-*.json files are captured from a live `galai rig` run (spare ports
 15020/18765, --speed 600, --seed 3): GET /state mid-afternoon, GET /state after
@@ -83,18 +86,17 @@ def main(keys) -> None:
 
 
 def md_samples() -> None:
-    """Two "demand alert" samples from planning.md_alert (row 3b): Kolhapur medium,
-    the heat on furnace A running long (meter 882 kVA) when furnace B's heat is
-    due. Needs a planning.py with md_alert: until 3b merges, run with
-    PYTHONPATH=<galai-s3b>/sim/src (only this function uses it; the plans above
-    come from main's planning)."""
+    """Two "demand alert" samples from planning.md_alert (row 3b), Kolhapur medium:
+    a heat running long when the next one is due, once where waiting would break
+    the moulding rule (11:30) and once where a 15 min wait avoids the new MD (16:00)."""
     from galai import planning
     today = json.loads((OUT / "kolhapur_medium.today.json").read_text())
     out = {}
-    for name, now in (("blocked", "11:30"), ("wait", "16:15")):
-        a = planning.md_alert(today["plan"], now, meter_kva=882.1)
-        out[name] = {**a, "sample": True} if a else None
-    write("kolhapur_medium.md_alert", {"unit": today["unit"], "source": "planning.md_alert (row 3b)", "meter_kva": 882.1, **out})
+    # meter: furnace A's heat still at full power (882 kVA = (700 + 138) / 0.95), or a little more
+    for name, now, kva in (("blocked", "11:30", 882.1), ("wait", "16:00", 900.0)):
+        a = planning.md_alert(today["plan"], now, meter_kva=kva)
+        out[name] = {**a, "sample": True, "meter_kva": kva} if a else None
+    write("kolhapur_medium.md_alert", {"unit": today["unit"], "source": "planning.md_alert (row 3b)", **out})
 
 
 if __name__ == "__main__":

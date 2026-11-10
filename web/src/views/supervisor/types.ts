@@ -42,7 +42,8 @@ export type Numbers = {
   kwh: number
   kwh_t: number
   rs_t: number                     // per good tonne, energy lines and the day's share of the demand charge
-  energy_rs_t?: number             // per good tonne, energy lines only (results.json cost_t basis); from row 3b
+  energy_rs_t?: number             // per good tonne, energy lines only (results.json cost_t basis); row 3b
+  demand_rs_t?: number             // per good tonne, the day's share of the demand charge; row 3b
   tco2: number
   tco2_t: number
   peak_kva: number

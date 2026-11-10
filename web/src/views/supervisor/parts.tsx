@@ -36,7 +36,7 @@ export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undef
   if (!alert) return null
   return (
     <section className="sv-alert" role="alert">
-      <div className="sv-alert-k">{t('supervisor.md.title')}</div>
+      <div className="sv-alert-k">{t('supervisor.md.title')}{alert.now && <> · {t('supervisor.md.asOf', { time: alert.now })}</>}</div>
       <div className="sv-alert-big">
         {alert.wait_blocked
           ? t('supervisor.md.blocked', { f: alert.furnace, rule: t(`supervisor.why.rule.${alert.wait_blocked}`), rs: fmt.rs(alert.rs_month) })

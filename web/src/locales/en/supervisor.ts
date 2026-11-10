@@ -56,6 +56,7 @@ export default {
 
   md: {
     title: 'Demand alert',
+    asOf: 'at {time}',
     choice: 'Wait {min} min (start {at}, {wait} more today) or start furnace {f} now ({rs} more this month)',
     noWait: 'Starting furnace {f} now adds {rs} to this month\'s demand charge',
     blocked: 'Start furnace {f} now: waiting would break a rule ({rule}). Demand charge {rs} more this month',
