@@ -66,6 +66,13 @@ def _base_slots(window, day: Day | None) -> list[int]:
     return [s for s in window_slots(window) if s not in cut]
 
 
+def _off_shift_slots(window, day: Day | None) -> list[int]:
+    """Clock slots outside the shift (standby load), less any power cut."""
+    cut = {s % SLOTS for s in day.no_power} if day else set()
+    inside = set(window_slots(window))
+    return [s for s in range(SLOTS) if s not in inside and s not in cut]
+
+
 def load_kw(schedule, shop: Shop, window, cold=None, day: Day | None = None) -> list[float]:
     """Average kW in each slot: base load, furnace draw and holding, and what a
     heat cut short drew (day.lost_kw). Demand is metered on this; the flat (v1)
@@ -75,6 +82,9 @@ def load_kw(schedule, shop: Shop, window, cold=None, day: Day | None = None) -> 
     base = base_kw_in(shop, window)
     for s in _base_slots(window, day):
         kw[s] += base
+    if shop.off_shift_kw:
+        for s in _off_shift_slots(window, day):
+            kw[s] += shop.off_shift_kw
     for s, v in (day.lost_kw if day else ()):
         kw[s % SLOTS] += v
     for h in map(as_heat, schedule):
@@ -105,6 +115,8 @@ def kwh_breakdown(schedule, shop: Shop, window, day: Day | None = None) -> dict[
     (and on a disturbed day, "lost": what a heat cut short drew)."""
     out = {"melt": 0.0, "cold_start": 0.0, "holding": 0.0,
            "base": base_kw_in(shop, window) * len(_base_slots(window, day)) * SLOT_H}
+    if shop.off_shift_kw:
+        out["off_shift"] = shop.off_shift_kw * len(_off_shift_slots(window, day)) * SLOT_H
     if day and day.lost_kw:
         out["lost"] = sum(v for _s, v in day.lost_kw) * SLOT_H
     cold = set(cold_starts(schedule, shop))

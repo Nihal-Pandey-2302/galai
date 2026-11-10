@@ -64,12 +64,12 @@ Benchmark against cluster norms, free-money flags (over-contracted demand, load 
 ## 4. Data model
 
 - **Unit**: id, name, cluster, owner, auditor, tariff_id, planning_mode.
-- **ShopProfile** (versioned; `sim/src/galai/profile.py`): good_t_month, operating_days, furnaces[], supplies[], grades[], shifts[] ("HH:MM" pairs; an end before the start runs past midnight), moulding {cap_factor, buffer_h, min_factor, rate_t_h, max_waiting_t}, base_load_kw, metal_per_good_t (1 / casting yield), pf, contract_demand_kva, draw_shape, cold_start_frac (and the v1 flat cold_start_kwh), cold_gap_h, holding_frac, max_hold_min, tap_recharge_min, balance_furnaces, sources; calibration {fitted values, residual, confidence} comes in row 4.
+- **ShopProfile** (versioned; `sim/src/galai/profile.py`): good_t_month, operating_days, furnaces[], supplies[], grades[], shifts[] ("HH:MM" pairs; an end before the start runs past midnight), moulding {cap_factor, buffer_h, min_factor, rate_t_h, max_waiting_t}, base_load_kw, off_shift_kw (load outside the shifts on an operating day; fitted from the bill, default 0), metal_per_good_t (1 / casting yield), pf, contract_demand_kva, draw_shape, cold_start_frac (and the v1 flat cold_start_kwh), cold_gap_h, holding_frac, max_hold_min, tap_recharge_min, balance_furnaces, sources, calibration {fitted values with ranges, pattern, residual, confidence, bills used} (row 4).
 - **Furnace**: id, capacity_t, rated_kw, type (thyristor or IGBT), has_lid, available, supply.
 - **Supply**: id, kind ("changeover": one crucible at a time, melting or holding; "shared": every crucible may draw, total kW capped), kw.
 - **Grade**: name, share, kwh_per_t (per tonne melted), superheat_min, can_hold (SG iron cannot).
 - **Tariff** (versioned JSON, section 6).
-- **Bill**: month, kwh, kvah, rkvah, zone_kvah {A..D}, zone_md_kva {A..D}, billing_demand_kva, charges {energy, demand, tod, fac, duty, tax}, tonnage.
+- **Bill** (`sim/src/galai/bill.py`, a plain dict; the same record from the PDF reader, manual entry and synthetic bills): month "YYYY-MM", tariff_id, billing_unit, kwh, kvah, rkvah_lag, rkvah_lead, zone_units {A..D} (billed units per ToD zone: kVAh on MSEDCL and UPPCL, kWh on TNERC, GERC and KERC, so not "zone_kvah"), zone_md_kva {A..D} (None where unread), md_kva, billing_demand_kva, billing_demand_inputs {md_counted_kva, ratchet_kva, ratchet_month, cd_floor_kva}, contract_demand_kva, pf, rates {energy, demand, wheeling, fac, tax_on_sale}, charges (the keys of `tariff.bill()`: demand, energy, tod, wheeling, fac, tax_on_sale, duty, lf_incentive, total, plus any other printed line), tod_rs per zone, days, tonnage and operating_days (the owner adds them), synthetic, source {field: how it was read}, warnings, missing (what the form must ask for).
 - **Plan**: unit, date or weekday, inputs, heats[] {furnace, start_slot, grade, hold_slots}, score, status.
 - **PlanChange**: plan, time, kind, payload.
 - **TapLog**: plan, heat, actual_slot.
@@ -77,12 +77,22 @@ Benchmark against cluster norms, free-money flags (over-contracted demand, load 
 
 ## 5. Calibration from the bill
 
-Known from the bill: kVAh per zone, kWh, PF, zone MD. Known from the owner: tonnage, furnaces, shift times.
-Unknown: kWh per tonne melted, base load kW, how heats are spread over the day today.
+Known from the bill: kVAh per zone, kWh, PF, zone MD. Known from the owner: tonnage, operating days, furnaces, shift times.
+Unknown: kWh per tonne melted, base load kW, standby load outside the shifts, how heats are spread over the day today.
 
-Method: base load runs only in shift hours (known), heat count follows from tonnage (known), so each zone's energy is base load in that zone plus melt energy in that zone. Four zone equations, two or three unknowns: a bounded least-squares fit (melt SEC 550 to 700 kWh per tonne of liquid metal, casting yield 0.55 to 0.75, base load from cluster prior). The fitted melt share per zone **is** the baseline pattern. Residual and the fit's spread give the confidence shown on screen. Zone MD checks the result (a zone whose MD is near one furnace's kVA had melting in it).
+Method (`sim/src/galai/calibrate.py`): each zone's energy is base load in that zone's shift hours, plus standby load in its other hours, plus furnace energy, and all of it is linear in the unknowns:
 
-Prove it on the synthetic fleet: generate bills from known settings, recover them, and report the error.
+E[bill i, zone z] = days x (base kW x shift hours in z + standby kW x other hours in z) + (tonnes + days x c) x m[i, block] summed over the clock blocks in z
+
+m is warm melt kWh per good tonne per clock block (the shift's slots with the same ToD zone in every bill); its sum over the blocks is the same for every bill, but each bill has its own spread, since the usual day spaces 13 heats differently from 17. c is the usual day's cold-start energy in tonnes of melt: cold starts come once per furnace start, not per tonne, so a fit across months would otherwise book them as base load. Bounds: melt 550 to 700 kWh per liquid tonne over a casting yield of 0.55 to 0.75 (times the shop's own factor for grade mix, furnace type and lid, from the evaluator); base load at most the MD of any zone the shift touches. Only melt kWh / yield is identified; the split into the two uses the owner's yield (or the hint's, labelled).
+
+1. The bills fix how well any setting can fit them: the smallest worst-case residual on each bill's kWh and on each zone's kWh (LPs, HiGHS). Settings within 1.5% of every bill's kWh and 3% of every zone's kWh (or 1.25 times the best fit, if larger) are "consistent" (ASSUMPTION, swept in the recovery test).
+2. Point estimate: least squares on the zones with the cluster archetype as a prior (melt kWh per good t +/-10%, base load +/-25%, block shares +/-10 points; ASSUMPTION), kept inside the consistent set.
+3. Every reported value has a range: its min and max over the consistent settings (zone shares through the Charnes-Cooper transform). Confidence: high if melt kWh per good t is known to +/-5%, medium to +/-15%, low otherwise, and one step lower if a zone MD contradicts the fit or the fit is poor. One bill, or bills at one tonnage, cannot tell base load from melt by themselves: the reasons say so and ask for bills from months with a different tonnage.
+
+The fitted melt share per zone **is** the baseline pattern. Zone MD checks it (a zone with melting should show at least one furnace's draw) and caps base and standby load.
+
+Recovery on synthetic bills: section 7.6.
 
 ## 6. Tariff library
 
@@ -200,7 +210,7 @@ Built in row 3 (`planning.py`, `rules.py`, `milp.py`; `sim/tests/test_planning.p
 | Id | Upgrade | Row |
 |---|---|---|
 | P1 | Bill engine reproduces a real MSEDCL bill to the paisa | 1 (done, `sim/tests/test_tariff.py`) |
-| P2 | Bill PDF to calibrated unit model in under a minute, with uncertainty | 4 |
+| P2 | Bill PDF to calibrated unit model in under a minute, with uncertainty | 4 (done, 7.6) |
 | P3 | Stochastic robustness over 1,000 disturbed days | 3, 5 |
 | P4 | Software-in-the-loop meter rig (section 7.5) | 5b |
 | P5 | Cluster and grid view: shiftable MW, evening-peak relief, hourly CO2 | 9 |
@@ -212,6 +222,15 @@ Built in row 3 (`planning.py`, `rules.py`, `milp.py`; `sim/tests/test_planning.p
 - A gateway process polls the meter over Modbus as the field gateway would and writes MeterSeries.
 - The dashboard shows plan vs metered actual, priced with the real tariff, at 60x time compression. Fault buttons (furnace trip, power cut, mould line stop) trigger a live re-plan.
 - Claim, word for word: "simulated meter, real protocol and Schneider's published register map; a real EM6400NG connects by changing the address". Never present it as a physical meter.
+
+### 7.6 Bill reader, calibration and monthly savings (row 4)
+Built in row 4 (`bill.py`, `calibrate.py`; `sim/tests/test_bill.py`, `test_calibrate.py`, `billsynth.py`):
+- **Bill reader** (`read_bill(pdf | text)`): `pdftotext -layout` plus word positions (`-bbox`) for the zone MD bar chart. The public Dec 2025 sample is a scan with an OCR layer, so figures print cut short or misread; each is recovered from a second printed figure: zone C and D units from their ToD charges (7,825 and 6,788 to the unit), A and B from their printed shares rounded to sum to the total, billed demand from demand charge / rate, three table borders read as "10.00" fixed only because the lines then add up to the printed total to the paisa. Zone MD B 123 and C 95 come from the bars; A and D are not in the OCR layer and are listed in `missing` for the form. The tariff is picked from the tariff code and month (`msedcl/ht-ia/2025-07-01` for Dec 2025). `reconcile()` feeds the parsed units, demand and printed rates to `tariff.bill()`: every line matches to the paisa. Manual entry builds the same record (`bill_record`). The backend host needs poppler-utils.
+- **Calibration** (section 5): 0.03 to 0.3 s for 1 to 6 bills. The calibrated ShopProfile carries the fitted base load, standby load, grade kWh/t (scaled from the hint), the bills' PF, contract demand and mean tonnage, and `calibration`.
+- **Recovery test** (`test_calibrate.py`): bills made from known profiles by the evaluator (days of the shop's usual pattern, 1% noise on each zone's kWh, charges from `tariff.bill()`); the fit's hint is the archetype (600 kWh/t liquid, yield 0.65, base 230 kWh/t, no standby) while each true shop melts at 640 kWh/t with yield 0.62, base 260 kWh/t and 0 to 25 kW standby. Five shops: archetype, changeover supply, 70% utilisation, a shop that melts late in the shift (not the hint's pattern), split night shifts. Declared tolerance over 5 noise draws each, all met: one bill: warm melt kWh per good t within 3%, base load within 8%; three bills at different tonnage: within 10% and 35% (the monthly totals are what separate base from melt, and 1% zone noise over a 15-30% tonnage spread leaves that loose); every case: standby within 1 kW, melt share per zone within 2 points, and the reported ranges hold the truth in at least 4 of 5 draws (in a 10-draw sweep: 49 of 50 three-bill cases, all one-bill cases). Noise-free, three bills recover melt kWh/t within 0.4% and base load within 1%.
+- **Monthly savings check** (`savings(calibration, bill)`, IPMVP Option C idea): reprices the calibrated baseline at the month's tonnage, operating days, tariff, printed rates and ToD season with `tariff.bill()`; the baseline's billed demand is the usual counted MD scaled by how the usual day's modelled peak moves with tonnage, with the bill's own ratchet and CD floor. Output: actual and baseline Rs, saving and its range (LP min and max of the baseline over the consistent settings), Rs/t, kWh/t, tCO2/t (flat CEA factor), zone shares (D down, C up), billed demand, one action (`peak`, `move_heats`, `contract_demand`, `keep`), what is normalised and what is not (grade mix, yield changes, new equipment, PF, the month's mix of heavy and light days). Tested on a synthetic month run on Galai's plan: within 1.5% of the bill of the true saving and inside its range at 0.9, 1.0 and 1.1 times the usual tonnage. At 1.1 the month has one 18-heat day whose plan runs both furnaces at full power and sets the month's billed demand (1,638 kVA against 1,406 the usual way), so the month costs more; the check reports it and names the peak. This is the open point from row 3 (a daily plan prices demand as if every day were like it).
+- **Bill to first plan** (`bill_to_plan`), measured on this laptop: PDF read 0.14 s, calibration 0.02 s (0.03 s for three bills), first plan 2.85 s at its 3 s live budget; about 3 s in all, against the one-minute target (`test_bill_to_plan_under_a_minute`). That plan came back unproven with a 3.3% gap: a calibrated kWh/t (here 665 per liquid tonne at the hint's yield) gives a heat a part-power last slot that makes the day slower to prove than the archetype's (at 640 kWh/t a day takes over 8 s to prove; at 600 about 2 s). For a unit's standing plan, prove it offline (7.1). The public bill is not a foundry's (peak 123 kVA), so the calibration and plan in that test run on a synthetic archetype bill; the PDF read is the real one.
+- HiGHS keeps one thread pool per process: an LP solved with the default thread count makes every later `threads=1` scheduler solve fail at once. The calibration LPs run on one thread for that reason.
 
 ## 8. Backend
 
@@ -274,7 +293,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | 1 | Tariff library as JSON, bill-verified MSEDCL values, GERC, UPPCL, KERC | **done** (merged a77f980): bill reconciles to the paisa, 58 tests |
 | 2 | Archetype corrections (7.1) and generalised model (7.2) | **done** (merged c40bbd6): 90 tests, every plan proven optimal |
 | 3 | Planning modes (weekly, daily, re-plan, heats range), "why this time" (P6) | **done** (`s3-planning`): archetype re-plans proven in 0.1-0.5 s, every plan and baseline checked by `rules.violations`, 188 tests |
-| 4 | Bill calibration, baseline, monthly savings | settings recovered from synthetic bills within stated error |
+| 4 | Bill calibration, baseline, monthly savings | **done** (`s4-calibration`): bill PDF read and reconciled to the paisa, settings recovered within the stated tolerance on 5 shops (7.6), savings within 1.5% of the bill |
 | 5 | Synthetic fleet, stochastic shop simulator (P3), meter CSV import | every fleet unit onboards and calibrates; savings reported as a distribution over 1,000 disturbed days |
 | 5b | Software-in-the-loop rig (7.5) | gateway reads the virtual EM6400NG over Modbus; a fault triggers a re-plan live |
 | 6 | FastAPI backend, persistence, auth, share links | API tests green; OpenAPI complete |

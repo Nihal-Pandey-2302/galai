@@ -75,6 +75,8 @@ class ShopProfile:
     max_hold_min: float = 0.0         # longest metal may wait; 0 = tap as soon as the melt ends
     tap_recharge_min: float = 15.0    # furnace busy after the draw ends
     balance_furnaces: bool = True     # identical furnaces take equal heats (lining wear, crew routine)
+    off_shift_kw: float = 0.0         # load outside the shifts on an operating day (lighting, security, idle auxiliaries); fitted from the bill
+    calibration: dict | None = field(default=None, compare=False)   # calibrate.calibrate(): fitted values, ranges, residual, confidence
     sources: dict[str, str] = field(default_factory=dict, compare=False)
 
     @property

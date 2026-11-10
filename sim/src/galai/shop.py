@@ -111,6 +111,7 @@ class Shop:
     balance_furnaces: bool = True
     ecm_capex_lakh: float = 0.0
     melt_kw: float = 0.0       # most kW the furnaces can draw together (supply caps applied)
+    off_shift_kw: float = 0.0  # load outside the shift window on an operating day
 
     # ---- summaries for a shop whose heats all look alike (the archetype)
     @property
@@ -322,6 +323,7 @@ def from_profile(p: ShopProfile, ecm: bool | tuple[str, ...] = False, catalogue:
         mould_max_waiting_t=p.moulding.max_waiting_t,
         balance_furnaces=p.balance_furnaces,
         ecm_capex_lakh=capex,
+        off_shift_kw=p.off_shift_kw,
     )
 
 

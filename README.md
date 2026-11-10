@@ -33,7 +33,7 @@ Scheduling saves money, not energy: it moves melting out of the dearest hours an
 
 No live unit has been measured yet. Every figure comes from a model built on published sources, each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
 
-Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL, KERC), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`).
+Tariffs come from a versioned library in `sim/src/galai/tariffs/` (MSEDCL, TNERC, GERC, UPPCL, KERC), each value with its source document and page. The MSEDCL billing rules reproduce MSEDCL's public Dec 2025 HT bill to the paisa (`sim/tests/test_tariff.py`), and the bill reader reads that PDF into the same lines (`sim/tests/test_bill.py`). From one to twelve bills plus monthly tonnage, our model fits the unit's melt energy per tonne, base load and when it melts today, each with a range, and checks later bills against that baseline (`sim/src/galai/calibrate.py`; recovery on synthetic bills in `docs/PRODUCT.md` 7.6).
 
 Why the numbers moved from the first draft: the MSEDCL values were corrected from that bill and the FY2026-27 tariff order (energy 8.44 Rs/kVAh, demand Rs 650/kVA, no night rebate, FAC, tax on sale and duty on the bill), and the foundry model was corrected from published audits (casting yield 0.65 and 600 kWh per tonne of liquid metal, so 15 heats instead of 10; furnaces at 0.7 MW per tonne; moulds wait at most 1 h; cold starts cost 20% more energy; IGBT retrofit priced per kW of supply). The earlier model is kept as a regression fixture (`sim/tests/test_v1_fixture.py`).
 
@@ -42,7 +42,7 @@ Why the numbers moved from the first draft: the MSEDCL values were corrected fro
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 188 tests: the MSEDCL bill reconciles to the paisa, the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode
+uv run pytest            # 214 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode, calibration recovers known settings from synthetic bills
 uv run galai simulate    # writes ../data/results.json; about 6 min on a 12-thread laptop, every plan proven optimal
 
 # dashboard (Node 24)

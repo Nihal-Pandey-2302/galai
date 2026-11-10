@@ -11724,6 +11724,8 @@
   "max_hold_min": 30,
   "tap_recharge_min": 15,
   "balance_furnaces": true,
+  "off_shift_kw": 0.0,
+  "calibration": null,
   "sources": {
    "good_t_month": "params sheet; sources inline there",
    "operating_days": "params sheet; sources inline there",
@@ -13788,5 +13790,5 @@
   },
   "src": "SAMEEEKSHA Kolhapur cluster profile p.19; UNIDO Coimbatore compendium"
  },
- "generated_s": 278.1
+ "generated_s": 649.5
 }
