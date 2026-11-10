@@ -325,3 +325,49 @@ def test_end_to_end_public_bill(c, A):
     lo, hi = s["saving_range_rs"]
     assert lo <= 0 <= hi                                          # the calibration month itself: no saving
     assert s["actual_rs"] == pytest.approx(354798.96, abs=0.01)
+
+
+# ---------------------------------------------------------------- demo hardening
+def test_token_expires(c, monkeypatch):
+    import datetime as dt
+
+    from sqlmodel import Session
+
+    from galai.api.db import AuthToken
+    h = login(c)
+    tok = h["Authorization"].split()[1]
+    with Session(routes._state["engine"]) as s:                     # noqa: SLF001
+        t = s.get(AuthToken, tok)
+        t.created = t.created - dt.timedelta(days=routes.TOKEN_DAYS, minutes=1)
+        s.add(t)
+        s.commit()
+    r = c.get("/auth/me", headers=h)
+    assert r.status_code == 401 and "expired" in r.json()["detail"]
+    assert c.get("/auth/me", headers=h).status_code == 401              # deleted, not just refused
+
+
+def test_rate_limit_on_solver_calls(c, A, monkeypatch):
+    monkeypatch.setattr(routes, "RATE_PER_MIN", 2)
+    routes._rate.clear()                                                # noqa: SLF001
+    uid = unit_id(c, A, "kolhapur_small")
+    assert c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A).status_code == 201
+    assert c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A).status_code == 201
+    r = c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A)
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+    assert c.post("/share/demo-kolhapur_small/plans", json={"date": DATE}).status_code == 429
+    assert c.get("/units", headers=A).status_code == 200               # reads are not limited
+    routes._rate.clear()                                                # noqa: SLF001
+
+
+def test_reset_demo():
+    app = create_app("sqlite://", seed=True)
+    c2 = TestClient(app)
+    h = login(c2)
+    c2.post("/units", json={"unit": {"name": "scratch", "cluster": "", "tariff_id": "msedcl/ht-ia/2026-04-01"},
+                            "furnaces": {"count": 1, "capacity_t": 1, "rated_kw": 700},
+                            "output": {"good_t_month": 100}}, headers=h)
+    assert len(c2.get("/units", headers=h).json()) == 6
+    routes.reset_demo(routes._state["engine"])                          # noqa: SLF001
+    assert c2.get("/units", headers=h).status_code == 401              # old tokens are gone with the tables
+    h = login(c2)
+    assert [u["synthetic"] for u in c2.get("/units", headers=h).json()] == [True] * 5

@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
@@ -62,13 +62,30 @@ _margin_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------- setup, session, auth
-def setup(app: FastAPI, database_url: str | None, seed: bool | None) -> None:
+def setup(app: FastAPI, database_url: str | None, seed: bool | None, reset: bool = False) -> None:
     _state["engine"] = db.engine_for(database_url if database_url is not None else os.environ.get("DATABASE_URL"))
-    if seed:
+    if reset:
+        reset_demo(_state["engine"])
+    elif seed:
         from .seed import seed_demo
         with Session(_state["engine"]) as s:
             seed_demo(s)
     atexit.register(jobs.shutdown)
+
+
+def reset_demo(engine) -> None:
+    """Drop every table and seed the demo again (galai-api --reset-demo, or GALAI_RESET_DEMO=1 at start):
+    the public demo can be reset on a schedule. Everything stored is lost."""
+    from sqlmodel import SQLModel
+
+    from .seed import seed_demo
+    SQLModel.metadata.drop_all(engine)
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        seed_demo(s)
+    _rate.clear()
+    with _margin_lock:
+        _margin.clear()
 
 
 def session():
@@ -96,10 +113,45 @@ def current_user(s: S, cred: Annotated[HTTPAuthorizationCredentials | None, Depe
     if cred is None:
         raise HTTPException(401, "log in first (POST /auth/login)", headers={"WWW-Authenticate": "Bearer"})
     tok = s.get(AuthToken, cred.credentials)
+    if tok is not None and _expired(tok):
+        s.delete(tok)
+        s.commit()
+        raise HTTPException(401, "token expired: log in again", headers={"WWW-Authenticate": "Bearer"})
     user = s.get(User, tok.user_id) if tok else None
     if user is None:
         raise HTTPException(401, "token not valid", headers={"WWW-Authenticate": "Bearer"})
     return user
+
+
+TOKEN_DAYS = float(os.environ.get("GALAI_TOKEN_DAYS", "7"))
+
+
+def _expired(tok: AuthToken) -> bool:
+    created = tok.created if tok.created.tzinfo else tok.created.replace(tzinfo=dt.timezone.utc)   # SQLite drops tz
+    return db.now() - created > dt.timedelta(days=TOKEN_DAYS)
+
+
+# ---- per-IP rate limit on the endpoints that run the solver (the public demo shares one login)
+RATE_PER_MIN = int(os.environ.get("GALAI_RATE_PER_MIN", "30"))
+TRUST_PROXY = os.environ.get("GALAI_TRUST_PROXY", "") == "1"      # behind a host's proxy: X-Forwarded-For
+_rate: dict[str, list[float]] = {}
+_rate_lock = threading.Lock()
+
+
+def rate_limit(request: Request) -> None:
+    """At most RATE_PER_MIN solver calls per client IP in any 60 s window; 429 with Retry-After beyond it."""
+    ip = request.client.host if request.client else "?"
+    if TRUST_PROXY and request.headers.get("x-forwarded-for"):
+        ip = request.headers["x-forwarded-for"].split(",")[0].strip()
+    t = time.monotonic()
+    with _rate_lock:
+        hits = [x for x in _rate.get(ip, []) if t - x < 60]
+        if len(hits) >= RATE_PER_MIN:
+            _rate[ip] = hits
+            raise HTTPException(429, f"too many solver calls: at most {RATE_PER_MIN} a minute",
+                                headers={"Retry-After": str(int(60 - (t - hits[0])) + 1)})
+        hits.append(t)
+        _rate[ip] = hits
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
