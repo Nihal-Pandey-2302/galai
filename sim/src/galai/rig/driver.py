@@ -24,7 +24,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .. import tariff as tariffs
-from ..planning import LIVE_LIMIT_S, clock as hhmm, plan_day
+from ..planning import LIVE_LIMIT_S, clock as hhmm, md_alert, plan_day
 from ..profile import ShopProfile
 from ..shop import from_profile, window_of
 from ..baselines import as_moulds_come
@@ -178,6 +178,7 @@ class Driver:
         self.out = Path(out_dir) if out_dir else None
         self.done = False
         self.result = None
+        self.alert, self.alert_slot = None, None
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
         self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
@@ -212,6 +213,7 @@ class Driver:
         while self.next_slot <= upto:
             t = self.next_slot
             if self.o <= t < self.day.horizon:
+                self._check_md(t)
                 self.day.step(t)
                 self._sync_plan()
             self.next_slot += 1
@@ -364,7 +366,42 @@ class Driver:
                 "plan_current": _plan_view(self.day.plan),
                 "faults": list(self.faults), "replans": list(self.replans),
                 "events": list(self.day.result.events),
+                "md_alert": self.alert if self.alert and self.alert_slot == t else None,
             }
+
+    # ---- maximum demand alert
+    def metered_md_kva(self) -> float:
+        """The day's highest 15-minute kVA so far in the slots the tariff's billing demand counts,
+        from the energy the meter integrated over each finished quarter hour."""
+        excluded = set(self.tariff["billing_demand"].get("md_excluded_zones", []))
+        return max((vah / 1e3 / 0.25 for s, vah in self.truth_vah.items()
+                    if (s + 1) * SLOT_S <= self.T and self.zone[s % SLOTS] not in excluded), default=0.0)
+
+    def due_heat(self, t: int) -> str | None:
+        """The plan's heat that is due at slot t (its first busy slot now, or up to 2 h late) and has
+        not started on the floor: what the supervisor is about to start."""
+        ids = {h["id"] for h in self.day.plan["heats"] if h["status"] == "planned"}
+        due = [p for p in self.day.pending if p.id in ids and not p.remelt and t - 8 <= p.first <= t]
+        return max(due, key=lambda p: (p.first, p.furnace)).id if due else None
+
+    def _check_md(self, t: int) -> None:
+        """At the start of quarter hour t, before the floor starts what is due: planning.md_alert for
+        the due heat, with the meter's kVA at that instant and the day's metered MD so far (the month's, if the plan
+        carries a higher one). Shown in /state for that quarter hour; None when starting the heat now
+        would not lift the billed demand. The rig's floor still starts it (no guard), so the alert
+        shows what the supervisor would have been told."""
+        self.alert, self.alert_slot = None, t
+        if self.policy == "usual" or not self.powered(t):
+            return
+        hid = self.due_heat(t)
+        if hid is None:
+            return
+        md = max(self.metered_md_kva(), (self.day.plan.get("month_inputs") or {}).get("md_so_far_kva") or 0.0)
+        # the meter as it reads at the first instant of quarter hour t: what is running now
+        # (a heat that overruns included), before the due heat starts
+        kva = self.kw_at(t) / self.pf
+        self.alert = md_alert(self.day.plan, t, meter_kva=kva, md_so_far_kva=md,
+                              profile=self.profile, tariff=self.tariff, heat_id=hid)
 
     def truth_series(self) -> dict:
         """The energy the meter integrated, per slot (kWh, kVAh), keyed by timeline slot."""

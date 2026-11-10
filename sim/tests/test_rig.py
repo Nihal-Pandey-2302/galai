@@ -523,3 +523,41 @@ def test_state_label_follows_the_transport(km):
     finally:
         d.meter.stop()
         pair.close()
+
+
+def _alerts(d):
+    out = []
+    while not d.done:
+        d.tick()
+        if d.T % 900 == 0 and not d.done:
+            a = d.state()["md_alert"]
+            if a:
+                out.append((a, [r for r in d.state()["heats_actual"] if r["status"] in ("running", "tapped")]))
+    return out
+
+
+def test_md_alert_when_a_heat_overruns_beside_the_other_crucible(km):
+    """/state carries planning.md_alert (shape agreed with row 8). A day run as planned raises none.
+    When furnace A's heats overrun at full power (here: 30% longer, energy up in proportion, a stress
+    setting; row 5's elasticity is 0.27), B's heat falls due while A still draws, and starting it then
+    would lift the billed demand: the alert names B's heat, prices it and says how long to wait."""
+    from galai.simulator import Disturbances
+    calm = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan")
+    assert _alerts(calm) == []
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan",
+               dist=Disturbances(heat_energy_elasticity=1.0))
+    a_id, b_id = (f.id for f in km["profile"].furnaces)
+    d.day.draw.factors[0] = [1.3] * 64          # furnace A's heats run 30% long
+    alerts = _alerts(d)
+    assert alerts
+    first, _ = alerts[0]
+    for k in ("heat_id", "furnace", "planned_start", "now_kva", "md_so_far_kva", "floor_kva", "start_now_kva",
+              "rs_month", "wait_min", "start_at", "wait_rs", "wait_blocked"):
+        assert k in first
+    assert first["furnace"] == b_id and first["planned_start"] == first["now"]
+    assert first["now_kva"] == pytest.approx((d.day.base + km["profile"].furnaces[0].rated_kw) / d.pf, rel=0.02)
+    assert first["start_now_kva"] > max(first["md_so_far_kva"], first["floor_kva"]) and first["rs_month"] > 0
+    assert first["wait_min"] or first["wait_blocked"]
+    # once the day's metered MD has reached the overlap's peak, later overlaps lift nothing
+    assert all(a["start_now_kva"] > a["md_so_far_kva"] for a, _ in alerts)
+    assert len(alerts) < sum(1 for h in d.plan0["heats"] if h["furnace"] == b_id)
