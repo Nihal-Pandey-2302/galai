@@ -39,7 +39,6 @@ class MeterConfig:
     ct_primary: int = 100                  # ASSUMPTION: set from the contract demand by for_profile()
     ct_secondary: int = 5
     hz: float = 50.0
-    serial: int = 26111001                 # made up; the rig is not a device
     name: str = "Galai simulated meter"
     model: str = "EM6400NG-SIM"            # a real meter answers "EM6400NG"; the rig says it is simulated
     maker: str = "Galai simulation"        # never the vendor's name: this is not their device
@@ -75,7 +74,7 @@ class Reading:
         c = self.clock
         out = {
             "meter_name": cfg.name, "meter_model": cfg.model, "manufacturer": cfg.maker,
-            "product_id": cfg.product_id, "serial": cfg.serial,
+            "product_id": cfg.product_id,
             "year": c.year, "month": c.month, "day": c.day, "hour": c.hour, "minute": c.minute,
             "second": c.second, "msec": c.microsecond // 1000,
             "phases": 3, "wires": 4, "system": 11, "nominal_hz": int(cfg.hz),

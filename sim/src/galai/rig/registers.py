@@ -1,14 +1,19 @@
 """EM6400NG register map: the registers the rig serves and the gateway reads.
 
-Source (every row below cites it): Schneider Electric, "EasyLogic PM2100,
-PM2200 & EM6400NG Register List", file `Public_EM6400_PM2xxx PMC Register
-List_v1050_6.xls` (firmware v1050_06, dated 30 Aug 2024), attached to se.com
-FAQ FA349907 and to the se.com download page `PM2100_PM2200_Register_List`.
-se.com refuses scripted downloads, so the copy read on 2026-11-10 is the same
-file name and version saved as .xlsx on GitHub
-(BradleyFord/Schneider-PM2100-PM2200-PM2230-esphome, commit f25bfd12af,
-2023-07-30; sha256 9de90ddd...a7a02f). "xls row" is the row on its
-"Register List" sheet; data types are from its "Data Types" sheet.
+Source (VERIFIED, every register below): Schneider Electric's register list
+for PM2100, PM2200 and EM6400NG, `Public_EM6400_PM2xxx PMC Register
+List_v1040.xls`, as served by download.schneider-electric.com
+(files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls
+&p_Doc_Ref=PM2100_PM2200_Register_List), Internet Archive capture of
+2021-04-16 (web.archive.org/web/20210416082256/ + that URL; sha256
+39ccc37c...dc1f336e). Every register in MAP is in it with the same number,
+description, units, size and data type, and "EM6400 NG = Y"; data types
+(FLOAT32 N/A, 4Q_FP_PF) are from its "Data Types" sheet. Cite register + v1040.
+SECONDARY: the later v1050_6 (firmware v1050_06, 30 Aug 2024, attached to
+se.com FAQ FA349907), read from a GitHub copy (BradleyFord/
+Schneider-PM2100-PM2200-PM2230-esphome, commit f25bfd12af) because se.com
+refuses scripted downloads; it agrees on every register here. `v1050_row` is
+the row on that copy's "Register List" sheet (row numbers differ by version).
 Device facts from the Conzerv EM6400NG User Manual NHA2768503-01 (04/2018):
 the meter itself speaks Modbus RTU over RS-485 only (p.10, p.73: 4800 to
 38400 baud; defaults 19200, even parity, p.25), so a field gateway reaches
@@ -31,10 +36,14 @@ import math
 import struct
 from dataclasses import dataclass
 
-LIST = "Public_EM6400_PM2xxx PMC Register List_v1050_6 (Schneider Electric, FAQ FA349907)"
+LIST = ("Public_EM6400_PM2xxx PMC Register List_v1040 (Schneider Electric, download.schneider-electric.com, "
+        "Internet Archive 2021-04-16); v1050_6 (FAQ FA349907) agrees")
+LIST_URL = ("http://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?"
+            "p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls"
+            "&p_Doc_Ref=PM2100_PM2200_Register_List")
 MANUAL = "Conzerv EM6400NG User Manual NHA2768503-01 (04/2018)"
-EM6400NG_PRODUCT_ID = 15511          # xls row 7, register 90: "EM6400 NG = 15511"
-NA_FLOAT32 = (0xFFC0, 0x0000)        # Data Types sheet: FLOAT32 N/A value 0xFFC00000
+EM6400NG_PRODUCT_ID = 15511          # register 90, v1040: "EM6400 NG = 15511"
+NA_FLOAT32 = (0xFFC0, 0x0000)        # v1040 Data Types sheet: FLOAT32 N/A value 0xFFC00000
 
 
 @dataclass(frozen=True)
@@ -45,7 +54,7 @@ class Reg:
     dtype: str                       # FLOAT32, INT64, INT16U, INT32U, UTF8, 4Q_FP_PF
     size: int                        # 16-bit registers
     units: str
-    xls_row: int
+    v1050_row: int                   # row in the v1050_6 copy (SECONDARY); the citation is register + v1040
 
     @property
     def address(self) -> int:
@@ -60,7 +69,7 @@ MAP: tuple[Reg, ...] = (
     R(50, "meter_model", "Meter Model", "UTF8", 20, "", 5),
     R(70, "manufacturer", "Manufacturer", "UTF8", 20, "", 6),
     R(90, "product_id", "Product ID Number", "INT16U", 1, "", 7),
-    R(130, "serial", "Serial Number", "INT32U", 2, "", 14),
+    # Serial Number is left out: v1050_6 has it at 130, v1040 at 403 with the EM6400 NG column blank
     # clock (Timekeeping / Present Date & Time, 7 register format)
     R(1837, "year", "Year", "INT16U", 1, "year", 104),
     R(1838, "month", "Month", "INT16U", 1, "month", 105),
@@ -276,4 +285,4 @@ def image(values: dict) -> dict[int, int]:
 def table() -> list[dict]:
     """The map as rows for the dashboard's "Raw registers" view and the docs."""
     return [{"register": r.register, "address": r.address, "key": r.key, "name": r.name, "type": r.dtype,
-             "size": r.size, "units": r.units, "xls_row": r.xls_row} for r in MAP]
+             "size": r.size, "units": r.units, "v1050_row": r.v1050_row} for r in MAP]

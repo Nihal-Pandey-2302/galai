@@ -111,7 +111,7 @@ class _Handler(BaseHTTPRequestHandler):
             for r in rg.table():
                 w = d.meter.words(r["address"], r["size"])
                 rows.append({**r, "words": [f"0x{x:04X}" for x in w], "value": v.get(r["key"])})
-            return self._send(200, {"label": LABEL, "source": rg.LIST, "registers": rows})
+            return self._send(200, {"label": LABEL, "source": rg.LIST, "source_url": rg.LIST_URL, "registers": rows})
         if self.path == "/meter.csv":
             f = out / "meter.csv"
             return self._send(200, f.read_text() if f.exists() else "timestamp,kwh,kvah\n", "text/csv")

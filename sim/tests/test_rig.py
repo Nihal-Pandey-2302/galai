@@ -50,7 +50,7 @@ def test_map_follows_the_list():
     seen = set()
     for r in rg.MAP:
         assert r.address == r.register - 1
-        assert r.xls_row > 0 and r.name
+        assert r.v1050_row > 0 and r.name
         if r.dtype in sizes:
             assert r.size == sizes[r.dtype], r
         for a in range(r.address, r.address + r.size):
@@ -315,7 +315,7 @@ def test_http_state_and_fault(km):
         regs = json.load(urllib.request.urlopen(f"{base}/registers"))
         row = next(x for x in regs["registers"] if x["register"] == 3060)
         assert row["address"] == 3059 and row["value"] == 0.0 and row["words"] == ["0x0000", "0x0000"]
-        assert "v1050_6" in regs["source"]
+        assert "v1040" in regs["source"] and regs["source_url"].startswith("http://web.archive.org/")
     finally:
         http.shutdown()
 
