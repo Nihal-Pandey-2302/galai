@@ -39,7 +39,14 @@ INTERVAL = dt.timedelta(minutes=15)
 MAX_BRIDGE = dt.timedelta(minutes=5)       # interpolate a boundary only between polls this close
 
 
+METER_STEP_S = 60                          # the rig's meter updates its registers once per simulated minute
+
+
 class IdentityError(RuntimeError):
+    pass
+
+
+class SpeedError(RuntimeError):
     pass
 
 
@@ -57,6 +64,8 @@ class Gateway:
         self.boundary: dict[dt.datetime, tuple[int, int, bool]] = {}  # quarter hour -> (Wh, VAh, exact)
         self.polls = self.errors = 0
         self.read_ms: list[float] = []
+        self.snapshot_s = 0.0
+        self._tariffs: dict = {}
         self.log: list[str] = []
 
     # ---- Modbus
@@ -190,7 +199,7 @@ class Gateway:
         demand charge is monthly and not split into days here; md_kva is the day's highest
         15-minute kVA so far, for the month's maximum demand."""
         from ..evaluate import score_load
-        t = tariffs.load(plan["tariff_id"])
+        t = self._tariffs.get(plan["tariff_id"]) or self._tariffs.setdefault(plan["tariff_id"], tariffs.load(plan["tariff_id"]))
         month = plan["month"]
         z = zones(t, month)
         day0 = dt.datetime.combine(dt.date.fromisoformat(plan["date"]), dt.time())
@@ -240,8 +249,46 @@ class Gateway:
                 st["priced"] = {"error": str(e)}
         return st
 
+    # ---- keeping up with a compressed clock
+    def calibrate(self, n: int = 20) -> float:
+        """Seconds one consistent snapshot (clock, energy, clock) takes on this link, p95."""
+        xs = []
+        for _ in range(n):
+            t0 = time.perf_counter()
+            self._clock()
+            self.read("energy")
+            self._clock()
+            xs.append(time.perf_counter() - t0)
+        self.snapshot_s = sorted(xs)[int(0.95 * (n - 1))]
+        return self.snapshot_s
+
+    def max_speed(self, step_s: float = METER_STEP_S) -> float:
+        """The fastest clock compression at which every quarter hour is still read at the boundary
+        itself: the meter holds each simulated minute for step_s / speed real seconds, and the
+        gateway needs about three snapshot times inside it (see the clock move, read, check)."""
+        return step_s / (3 * max(self.snapshot_s, 1e-4))
+
+    def _wait_for(self, boundary: dt.datetime, speed: float, step_s: float, stop) -> None:
+        """Sleep until just before the meter's clock reaches `boundary`, then watch the clock, so the
+        next poll lands on the boundary itself. Bounded: gives up a little after it should have come."""
+        c = self._clock()
+        if c >= boundary:
+            return
+        tick = step_s / speed
+        ahead = (boundary - c).total_seconds() / speed     # real seconds, from the last register update
+        time.sleep(max(0.0, ahead - tick - 0.005))          # the meter may be up to one update ahead of c
+        give_up = time.monotonic() + 2 * tick + 0.5
+        while (stop is None or not stop.is_set()) and time.monotonic() < give_up:
+            if self._clock() >= boundary:
+                return
+
     # ---- the loop
-    def run(self, out: Path, speed: float, poll_s: float = 2.0, stop=None, plan_path: Path | None = None) -> None:
+    def run(self, out: Path, speed: float, poll_s: float = 2.0, stop=None, plan_path: Path | None = None,
+            step_s: float = METER_STEP_S) -> None:
+        """Poll until stopped. The reads are scheduled on the meter's own clock: whenever the next
+        quarter hour is due within one poll period, the gateway waits for it and reads the boundary
+        itself, so every interval comes from two boundary readings at any speed the link keeps up
+        with. A --speed faster than the link allows is refused at connect (SpeedError)."""
         out.mkdir(parents=True, exist_ok=True)
         plan_path = plan_path or out / "plan.json"
         plan, plan_mtime = None, None
@@ -250,7 +297,13 @@ class Gateway:
             try:
                 if not connected:
                     self.connect()
+                    self.calibrate()
                     connected = True
+                    if speed > self.max_speed(step_s):
+                        msg = (f"--speed {speed:g} is faster than this link can read every quarter hour exactly "
+                               f"(snapshot {self.snapshot_s * 1e3:.1f} ms, max {self.max_speed(step_s):,.0f}x)")
+                        _write(out / "gateway.json", {**self.state(plan), "online": False, "error": msg})
+                        raise SpeedError(msg)
                 c = self.poll()
             except (ConnectionError, IOError, OSError) as e:
                 self.errors += 1
@@ -266,12 +319,18 @@ class Gateway:
                     plan = json.loads(plan_path.read_text())
                 except json.JSONDecodeError:
                     pass
-            _write(out / "gateway.json", {**self.state(plan), "online": True})
+            _write(out / "gateway.json", {**self.state(plan), "online": True, "speed": speed,
+                                          "snapshot_ms": self.snapshot_s * 1e3, "max_speed": self.max_speed(step_s)})
             (out / "meter.csv").write_text(self.csv())
             _write(out / "series.json", self.series())
-            # wake fast around the next quarter hour, so the boundary itself is read
-            to_b = ((_floor_q(c) + INTERVAL) - c).total_seconds() / speed
-            time.sleep(0.25 if to_b <= 1.5 else min(poll_s, to_b - 1.0))
+            b = _floor_q(c) + INTERVAL
+            if (b - c).total_seconds() / speed > poll_s:
+                time.sleep(poll_s)
+                continue
+            try:
+                self._wait_for(b, speed, step_s, stop)
+            except (ConnectionError, IOError, OSError):
+                pass                                       # the poll at the top of the loop reports it
 
 
 def _floor_q(t: dt.datetime) -> dt.datetime:
@@ -302,15 +361,19 @@ def main(argv=None) -> None:
     ap.add_argument("--unit", type=int, default=1, help="Modbus unit id (the meter's RTU address)")
     ap.add_argument("--rtu", help="serial port for Modbus RTU instead of TCP (19200 baud, 8 data bits, 1 stop bit)")
     ap.add_argument("--parity", default="E", choices=("E", "O", "N"), help="RTU parity (meter default E)")
+    ap.add_argument("--baud", type=int, default=19200, help="RTU baud rate (meter: 4800-38400, default 19200)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--speed", type=float, default=60.0, help="meter clock speed vs real time (60 in the rig)")
     ap.add_argument("--poll", type=float, default=2.0, help="seconds between polls")
     a = ap.parse_args(argv)
-    g = Gateway(a.host, a.port, a.unit, rtu=a.rtu, parity=a.parity)
+    g = Gateway(a.host, a.port, a.unit, rtu=a.rtu, parity=a.parity, baudrate=a.baud)
     try:
         g.run(Path(a.out), a.speed, a.poll)
     except KeyboardInterrupt:
         pass
+    except SpeedError as e:
+        print(f"gateway: {e}", file=sys.stderr)
+        return 2
     finally:
         g.close()
 

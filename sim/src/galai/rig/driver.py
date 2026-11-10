@@ -161,8 +161,12 @@ class Driver:
         else:
             raise ValueError(f"policy is usual, plan or replan, not {policy!r}")
         self.day.begin(heats)
-        self.o, self.end_slot = self.day.o, min(self.day.horizon, self.day.o + SLOTS)
+        self.o = self.day.o
         s0 = self.o - 4 if start is None else (start if isinstance(start, int) else _slot_of(start, self.o))
+        # at most 24 h from the start, so each clock quarter hour is metered (and priced) once
+        self.end_slot = min(self.day.horizon, self.o + SLOTS, s0 + SLOTS)
+        self.label = LABEL                    # the transport the gateway reads over; the CLI sets the RTU label
+        self.schedule: list[tuple[int, dict]] = []    # (simulated seconds, fault) to inject when the clock gets there
         self.T = s0 * SLOT_S
         self.next_slot = min(s0, self.o)      # a late start runs the morning's slots first (the meter starts at 0)
         self.meter = meter or VirtualMeter(MeterConfig.for_contract_demand(profile.contract_demand_kva))
@@ -238,6 +242,41 @@ class Driver:
             if t >= self.end_slot:
                 self.done = True
                 self.result = self.day.close()
+                return
+            while self.schedule and self.schedule[0][0] <= self.T:
+                _T, f = self.schedule.pop(0)
+                if self.o <= t:
+                    self.inject(f)
+
+    def schedule_faults(self, mode: str, seed: int = 0) -> list[dict]:
+        """Faults to inject live (the same path as POST /fault) as the clock reaches them.
+        script: a fixed day (trip on the first furnace at shift + 4 h 05, 45 min; power cut at
+                + 7 h 35, 30 min; moulding line stop at + 10 h 05, 30 min), whatever the seed;
+        random: times and lengths drawn with `seed` from row 5's disturbance rates
+                (simulator.Disturbances: feeder outages, furnace trips, line stops; relines are
+                left to --disturb all), inside the shift; often none on a given day;
+        none:   nothing (in the live demo, faults come from the buttons)."""
+        o = self.o
+        if mode == "none":
+            plan = []
+        elif mode == "script":
+            plan = [(o + 16, 5, {"kind": "furnace_trip", "furnace": self.profile.furnaces[0].id, "minutes": 45}),
+                    (o + 30, 5, {"kind": "power_cut", "minutes": 30}),
+                    (o + 40, 5, {"kind": "mould_line_stop", "minutes": 30})]
+        elif mode == "random":
+            rng = _rng("rig-faults", seed, self.date)
+            d = draw_day(rng, self.shop, self.window, self.dist, _heats_per_furnace(self.shop))
+            plan = [(a, rng.randrange(15), {"kind": "power_cut", "minutes": (b - a) * 15}) for a, b in d.outages]
+            plan += [(a, rng.randrange(15), {"kind": "furnace_trip", "furnace": self.profile.furnaces[f].id,
+                                             "minutes": (b - a) * 15}) for f, a, b in d.trips]
+            plan += [(a, rng.randrange(15), {"kind": "mould_line_stop", "minutes": (b - a) * 15})
+                     for a, b in d.mould_stops]
+        else:
+            raise ValueError(f"faults is script, random or none, not {mode!r}")
+        plan = sorted(((a * SLOT_S + m * 60, f) for a, m, f in plan if o <= a < self.end_slot and a * SLOT_S + m * 60 > self.T),
+                      key=lambda x: x[0])
+        self.schedule = sorted(self.schedule + plan, key=lambda x: x[0])
+        return [{"clock": self.clock(T).strftime("%H:%M"), **f} for T, f in plan]
 
     def advance(self, until_T: int) -> None:
         while self.T < until_T and not self.done:
@@ -310,7 +349,7 @@ class Driver:
             v = self.meter.values()
             t = self.slot
             return {
-                "label": LABEL, "synthetic": True, "unit": self.unit, "date": self.date.isoformat(),
+                "label": self.label, "synthetic": True, "unit": self.unit, "date": self.date.isoformat(),
                 "tariff_id": self.tariff.get("id"), "policy": self.policy, "disturb": self.disturb,
                 "clock": self.clock().strftime("%H:%M"), "slot": t, "speed": self.speed, "done": self.done,
                 "zone": self.zone[t % SLOTS],

@@ -25,7 +25,7 @@ from galai.rig import registers as rg
 from galai.rig.cli import _Handler
 from galai.rig.driver import Driver, LiveDay, _draw
 from galai.rig.gateway import Gateway, IdentityError
-from galai.rig.meter import LABEL, MeterConfig, VirtualMeter
+from galai.rig.meter import LABEL, LABEL_RTU, MeterConfig, VirtualMeter
 from galai.shop import from_profile, window_of
 from galai.simulator import _pending_from_plan, run_day
 from galai import tariff as tariffs
@@ -207,6 +207,18 @@ def test_gateway_reads_equal_simulator_truth(key):
     assert got == pytest.approx([round(r["kwh"], 3) for r in iv], abs=1e-9)
     s = g.series()
     assert s["synthetic"] and s["source"] == LABEL and s["interval_min"] == 15
+    # the run is at most 24 h, and pricing keeps every interval after midnight (agra_night crosses it)
+    assert d.end_slot - d.T // 900 <= 0 and len(truth) <= 96
+    p = g.prices(_plan(d, u["tariff_id"]))
+    assert p["intervals"] == len(iv) and p["metered_kwh"] == pytest.approx(sum(r["kwh"] for r in iv), abs=1e-9)
+    if key == "agra_night":
+        assert any(r["start"].date() > d.date for r in iv)
+
+
+def _plan(d, tariff_id):
+    return {"tariff_id": tariff_id, "month": d.month, "date": d.date.isoformat(), "pf": d.pf,
+            "original": {"load_kw": d.plan0["numbers"]["load_kw"], "energy_rs": d.plan0["numbers"]["energy_rs"]},
+            "current": {"load_kw": d.day.plan["numbers"]["load_kw"], "energy_rs": d.day.plan["numbers"]["energy_rs"]}}
 
 
 def _tmp_csv(text):
@@ -391,3 +403,123 @@ def test_usual_policy_runs_the_usual_day(km):
     ref = run_day(p, t, "usual", _draw(shop, window, d.dist, "spread", 2, d.date), d.dist, month=d.month)
     assert d.result.tapped == ref.tapped and d.result.kw == pytest.approx(ref.kw)
     assert not d.replans                       # nobody re-plans the usual day
+
+
+# ---------------------------------------------------------------- row 5c: speed, transport, faults
+@pytest.mark.parametrize("speed,rtu", [(1800, False), (600, True)])
+def test_gateway_keeps_every_quarter_hour_at_speed(km, tmp_path, speed, rtu):
+    """The gateway process, scheduling its reads on the meter's clock, reads every quarter hour at
+    the boundary itself: TCP at 1800x (a quarter hour every 0.5 s), RTU at 600x. RTU at 1800x works
+    on a quiet machine (snapshot ~7 ms) but under test load its snapshot reaches ~13 ms and the
+    gateway then refuses 1800x by design (test_gateway_refuses_a_speed_it_cannot_keep)."""
+    import subprocess
+    import sys
+    import time
+    from galai.rig.cli import PTY_BAUD, _csv_intervals, _gateway_json, _rtu_pair, compare
+    port = free_port()
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="spread", speed=speed, start="10:00", out_dir=tmp_path)
+    d.meter.serve_tcp(port=port)
+    pair, link = None, ["--port", str(port)]
+    if rtu:
+        pair, parity = _rtu_pair(d, None)
+        link = ["--rtu", pair.b, "--parity", parity, "--baud", str(PTY_BAUD)]
+    gw = subprocess.Popen([sys.executable, "-m", "galai.rig.gateway", *link, "--out", str(tmp_path),
+                           "--speed", str(speed)])
+    stop = threading.Event()
+    try:
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline and "online" not in _gateway_json(tmp_path):
+            time.sleep(0.05)
+        assert _gateway_json(tmp_path).get("online"), _gateway_json(tmp_path).get("error")
+        th = threading.Thread(target=d.run, args=(stop,), daemon=True)
+        th.start()
+        while d.T < (40 + 12) * 900:            # three simulated hours: 6 s at 1800x, 18 s at 600x
+            time.sleep(0.05)
+        stop.set()
+        th.join(5)
+        end = d.clock().strftime("%H:%M")
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not any(r["end"] == end for r in _gateway_json(tmp_path)["intervals"]):
+            time.sleep(0.05)
+    finally:
+        stop.set()
+        gw.terminate()
+        gw.wait(5)
+        d.meter.stop()
+        if pair:
+            pair.close()
+    g = _gateway_json(tmp_path)
+    assert g["label"] == (LABEL_RTU if rtu else LABEL) and g["max_speed"] >= speed
+    cmp = compare(d, _csv_intervals(tmp_path))
+    assert cmp["expected"] >= 12 and cmp["missing"] == 0, g["log"]
+    assert cmp["worst_interval_error_kwh"] <= 0.002
+    assert all(r["exact"] for r in g["intervals"])
+    assert cmp["metered_kwh"] == pytest.approx(cmp["meter_kwh_total"], abs=0.002 * cmp["read"])
+
+
+def test_gateway_refuses_a_speed_it_cannot_keep(tmp_path):
+    from galai.rig.gateway import SpeedError
+    port = free_port()
+    m = VirtualMeter()
+    m.start(dt.datetime(2026, 11, 10, 9), 100.0, 0.95)
+    m.serve_tcp(port=port)
+    g = Gateway(port=port)
+    try:
+        with pytest.raises(SpeedError):
+            g.run(tmp_path, speed=1e9)
+        assert "faster than this link" in json.loads((tmp_path / "gateway.json").read_text())["error"]
+        assert 0 < g.snapshot_s < 1 and g.max_speed() == pytest.approx(60 / (3 * g.snapshot_s))
+    finally:
+        g.close()
+        m.stop()
+
+
+def test_check_reads_over_rtu_when_asked():
+    import argparse
+    from galai.rig.cli import check
+    a = argparse.Namespace(unit="kolhapur_small", date=DATE, policy="replan", disturb="spread", seed=0, speed=60.0,
+                           start=None, host="127.0.0.1", port=free_port(), rtu="auto", parity=None, faults="none")
+    r = check(a)
+    assert r["transport"] == "RTU" and r["label"] == LABEL_RTU
+    assert r["missing"] == 0 and r["intervals"] == r["exact"] and r["worst_interval_error_kwh"] <= 0.002
+    a.rtu = "/dev/ttyUSB9"
+    with pytest.raises(SystemExit):
+        check(a)
+
+
+def test_fault_schedules(km):
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    script = d.schedule_faults("script", seed=1)
+    assert [(f["clock"], f["kind"]) for f in script] == [("11:05", "furnace_trip"), ("14:35", "power_cut"),
+                                                         ("17:05", "mould_line_stop")]
+    d.schedule = []
+    assert d.schedule_faults("script", seed=99) == script          # the script ignores the seed
+    d.schedule = []
+    draws = {}
+    for seed in range(12):
+        d.schedule = []
+        draws[seed] = d.schedule_faults("random", seed=seed)
+        d.schedule = []
+        assert d.schedule_faults("random", seed=seed) == draws[seed]   # reproducible
+        for f in draws[seed]:
+            assert f["kind"] in ("furnace_trip", "power_cut", "mould_line_stop") and f["minutes"] >= 15
+    assert len({json.dumps(v) for v in draws.values()}) > 1           # and it depends on the seed
+    assert d.schedule_faults("none") == []
+    # scheduled faults go through inject, the same path as POST /fault
+    d.schedule = []
+    d.schedule_faults("script")
+    d.advance(10**7)
+    assert [f["kind"] for f in d.faults] == ["furnace_trip", "power_cut", "mould_line_stop"]
+    assert all(f["replan_wall_s"] < 3 for f in d.faults)
+
+
+def test_state_label_follows_the_transport(km):
+    from galai.rig.cli import _rtu_pair
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none")
+    assert d.state()["label"] == LABEL
+    pair, _ = _rtu_pair(d, None)
+    try:
+        assert d.state()["label"] == LABEL_RTU
+    finally:
+        d.meter.stop()
+        pair.close()
