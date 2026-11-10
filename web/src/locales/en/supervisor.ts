@@ -74,8 +74,8 @@ export default {
 
   numbers: {
     cost: 'Electricity cost of the day',
-    perTonne: '{v} per tonne, with the day\'s share of the demand charge',
-    perTonneEnergy: 'energy charges only {v} per tonne',
+    perTonne: '{v} per tonne, incl. demand charge share',
+    perTonneEnergy: '{v} per tonne, energy charges',
     peak: 'Highest load',
     saving: '{v} less than the usual day',
     short: '{n} heats short of the target',
