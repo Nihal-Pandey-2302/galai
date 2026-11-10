@@ -114,6 +114,7 @@ export type RigState = {
   power_cut: boolean
   faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
   md_alert?: MdAlert | null
+  scenario?: { label: string; note?: string } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen
   replans: { clock: string; proven: boolean; gap: number | null; seconds: number; heats: number; shortfall: number; cause: string }[]
   gateway: null | {
     label: string

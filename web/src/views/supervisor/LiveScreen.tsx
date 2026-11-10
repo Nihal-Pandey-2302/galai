@@ -47,6 +47,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
           <div className="sv-flags">
             <span className={`pill ${st.live ? 'ok' : 'warn'}`}>{st.live ? t('supervisor.live.online') : t('supervisor.live.sample')}</span>
             {s?.synthetic && <Marker kind="synthetic" />}
+            {s?.scenario && <span className="pill warn" title={s.scenario.note}>{t('supervisor.live.scenario')}</span>}
             {s && <span className="sv-s">{t('supervisor.live.clock', { time: s.clock })} · {t('supervisor.live.speed', { x: fmt.num(s.speed) })}</span>}
           </div>
         )}

@@ -185,6 +185,7 @@ export default {
     offline: 'Rig not running. Showing a recorded sample.',
     sample: 'Recorded sample',
     online: 'Live',
+    scenario: 'Scripted demo scenario',
     raw: 'Raw registers',
     hideRaw: 'Hide raw registers',
     colAddress: 'Address',
