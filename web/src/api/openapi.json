@@ -1,0 +1,4399 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Galai API",
+  "description": "Galai's HTTP API (docs/PRODUCT.md 8): FastAPI over the model's plain-dict functions. Every number comes from the evaluator or the bill engine.",
+  "version": "0.6.0"
+ },
+ "paths": {
+  "/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "description": "Owner or auditor login. Demo accounts: auditor@demo, owner@demo (password in the handoff).",
+    "operationId": "login_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Me",
+    "operationId": "me_auth_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/health": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units": {
+   "get": {
+    "tags": [
+     "units"
+    ],
+    "summary": "List Units",
+    "description": "The caller's units: an auditor's portfolio, or an owner's own units.",
+    "operationId": "list_units_units_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/UnitSummary"
+         },
+         "type": "array",
+         "title": "Response List Units Units Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "units"
+    ],
+    "summary": "Create Unit",
+    "description": "Onboard a unit from the wizard's answers (fleet.onboard). Returns the profile and where each value came from.",
+    "operationId": "create_unit_units_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OnboardIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnitOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/units/{unit_id}": {
+   "get": {
+    "tags": [
+     "units"
+    ],
+    "summary": "Get Unit",
+    "operationId": "get_unit_units__unit_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnitOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/profile": {
+   "put": {
+    "tags": [
+     "units"
+    ],
+    "summary": "Put Profile",
+    "description": "Replace the unit's ShopProfile (auditor's advanced settings).",
+    "operationId": "put_profile_units__unit_id__profile_put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnitOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/share": {
+   "post": {
+    "tags": [
+     "units"
+    ],
+    "summary": "New Share",
+    "description": "A new supervisor share token (the old one stops working).",
+    "operationId": "new_share_units__unit_id__share_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnitOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/month/{month}": {
+   "get": {
+    "tags": [
+     "units"
+    ],
+    "summary": "Get Month",
+    "description": "This month's highest demand so far (passed to every plan as md_so_far_kva).",
+    "operationId": "get_month_units__unit_id__month__month__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "month",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Month"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonthStateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "units"
+    ],
+    "summary": "Put Month",
+    "operationId": "put_month_units__unit_id__month__month__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "month",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Month"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MonthStateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MonthStateOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/tariffs": {
+   "get": {
+    "tags": [
+     "tariffs"
+    ],
+    "summary": "List Tariffs",
+    "operationId": "list_tariffs_tariffs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TariffSummary"
+         },
+         "type": "array",
+         "title": "Response List Tariffs Tariffs Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/tariffs/{tariff_id}": {
+   "get": {
+    "tags": [
+     "tariffs"
+    ],
+    "summary": "Get Tariff",
+    "operationId": "get_tariff_tariffs__tariff_id__get",
+    "parameters": [
+     {
+      "name": "tariff_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Tariff Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TariffOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/bills/read": {
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Read Only",
+    "description": "Read a bill PDF without storing it: the Bill record with warnings and missing fields (wizard preview).",
+    "operationId": "read_only_bills_read_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_read_only_bills_read_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Read Only Bills Read Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/bills": {
+   "get": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "List Bills",
+    "operationId": "list_bills_units__unit_id__bills_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/BillOut"
+         },
+         "title": "Response List Bills Units  Unit Id  Bills Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Add Bill",
+    "description": "Manual entry; the same record as the PDF reader.",
+    "operationId": "add_bill_units__unit_id__bills_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BillIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/bills/pdf": {
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Upload Bill",
+    "description": "Upload the bill PDF: read, store, reconcile every printed line against the tariff engine.",
+    "operationId": "upload_bill_units__unit_id__bills_pdf_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_bill_units__unit_id__bills_pdf_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/bills/{bill_id}": {
+   "patch": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Patch Bill",
+    "description": "Fill what the reader could not read (tonnage, operating days, zone MD).",
+    "operationId": "patch_bill_units__unit_id__bills__bill_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "bill_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Bill Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BillPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BillOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/calibrate": {
+   "post": {
+    "tags": [
+     "calibration"
+    ],
+    "summary": "Calibrate Unit",
+    "description": "Fit the unit from its bills and update its profile (calibrate.calibrate).",
+    "operationId": "calibrate_unit_units__unit_id__calibrate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CalibrateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalibrationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/calibration": {
+   "get": {
+    "tags": [
+     "calibration"
+    ],
+    "summary": "Get Calibration",
+    "operationId": "get_calibration_units__unit_id__calibration_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalibrationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/plans": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Make Plan",
+    "description": "The day's plan, live: the whole call stays inside the 3 s budget; proven_optimal and mip_gap say how good.",
+    "operationId": "make_plan_units__unit_id__plans_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "List Plans",
+    "operationId": "list_plans_units__unit_id__plans_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM-DD",
+       "title": "Date"
+      },
+      "description": "YYYY-MM-DD"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PlanOut"
+         },
+         "title": "Response List Plans Units  Unit Id  Plans Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/plans/{plan_id}": {
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Get Plan",
+    "operationId": "get_plan_plans__plan_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/plans/{plan_id}/replan": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Replan Plan",
+    "description": "Something changed: plan the rest of the day from `now`. Heats already started stay as they ran.",
+    "operationId": "replan_plan_plans__plan_id__replan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/plans/{plan_id}/taps": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Add Tap",
+    "description": "Log a heat's actual start (the tap log).",
+    "operationId": "add_tap_plans__plan_id__taps_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TapIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TapOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "List Taps",
+    "operationId": "list_taps_plans__plan_id__taps_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TapOut"
+         },
+         "title": "Response List Taps Plans  Plan Id  Taps Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/standing": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Start Standing",
+    "description": "Queue a standing (weekly) plan, proven offline by the background worker.",
+    "operationId": "start_standing_units__unit_id__standing_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StandingIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Get Standing",
+    "description": "The unit's latest standing-plan job and, when done, the proven plan.",
+    "operationId": "get_standing_units__unit_id__standing_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/jobs/{job_id}": {
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Get Job",
+    "operationId": "get_job_jobs__job_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "job_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Job Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/savings": {
+   "get": {
+    "tags": [
+     "savings"
+    ],
+    "summary": "Get Savings",
+    "description": "Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea).",
+    "operationId": "get_savings_units__unit_id__savings_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "description": "YYYY-MM",
+       "title": "Month"
+      },
+      "description": "YYYY-MM"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavingsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/audit": {
+   "get": {
+    "tags": [
+     "savings"
+    ],
+    "summary": "Get Audit",
+    "description": "Benchmark, free-money flags and the retrofit ranking for this unit.",
+    "operationId": "get_audit_units__unit_id__audit_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuditOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/dpr": {
+   "get": {
+    "tags": [
+     "savings"
+    ],
+    "summary": "Get Dpr",
+    "description": "Everything the printable pre-DPR for the auditor needs, from the unit's own profile and bills.",
+    "operationId": "get_dpr_units__unit_id__dpr_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Dpr Units  Unit Id  Dpr Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/whatif": {
+   "post": {
+    "tags": [
+     "savings"
+    ],
+    "summary": "Whatif",
+    "description": "Change the profile and compare Galai's plan with the usual day.",
+    "operationId": "whatif_whatif_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WhatIfOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/share/{token}": {
+   "get": {
+    "tags": [
+     "share"
+    ],
+    "summary": "Share View",
+    "description": "Supervisor: the unit, today's and tomorrow's plans.",
+    "operationId": "share_view_share__token__get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShareOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/share/{token}/plans": {
+   "post": {
+    "tags": [
+     "share"
+    ],
+    "summary": "Share Plan",
+    "description": "Supervisor: plan tomorrow (or a given date).",
+    "operationId": "share_plan_share__token__plans_post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/share/{token}/plans/{plan_id}/replan": {
+   "post": {
+    "tags": [
+     "share"
+    ],
+    "summary": "Share Replan",
+    "description": "Supervisor: something changed.",
+    "operationId": "share_replan_share__token__plans__plan_id__replan_post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     },
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/share/{token}/plans/{plan_id}/taps": {
+   "post": {
+    "tags": [
+     "share"
+    ],
+    "summary": "Share Tap",
+    "description": "Supervisor: tapped.",
+    "operationId": "share_tap_share__token__plans__plan_id__taps_post",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     },
+     {
+      "name": "plan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Plan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TapIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TapOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/fleet": {
+   "get": {
+    "tags": [
+     "fleet"
+    ],
+    "summary": "Fleet Summary",
+    "description": "data/fleet.json without the bulky per-day arrays (synthetic).",
+    "operationId": "fleet_summary_fleet_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Fleet Summary Fleet Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/fleet/{key}": {
+   "get": {
+    "tags": [
+     "fleet"
+    ],
+    "summary": "Fleet Unit",
+    "operationId": "fleet_unit_fleet__key__get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Fleet Unit Fleet  Key  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rig/state": {
+   "get": {
+    "tags": [
+     "rig"
+    ],
+    "summary": "Rig State",
+    "description": "Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state.",
+    "operationId": "rig_state_rig_state_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Rig State Rig State Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rig/registers": {
+   "get": {
+    "tags": [
+     "rig"
+    ],
+    "summary": "Rig Registers",
+    "operationId": "rig_registers_rig_registers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Rig Registers Rig Registers Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/rig/fault": {
+   "post": {
+    "tags": [
+     "rig"
+    ],
+    "summary": "Rig Fault",
+    "operationId": "rig_fault_rig_fault_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RigFaultIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Rig Fault Rig Fault Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AuditOut": {
+    "properties": {
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "benchmark": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Benchmark",
+      "description": "kWh/t, Rs/t, tCO2/t on the usual day against the cluster range"
+     },
+     "flags": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Flags",
+      "description": "Free-money flags: {code, text, rs_month?}"
+     },
+     "ecm": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Ecm",
+      "description": "Retrofit measures ranked by payback: {name, capex_lakh, saving_lakh_yr, payback_yr, kwh_t_cut_pct}; each from the evaluator on this unit"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "unit_id",
+     "benchmark",
+     "flags",
+     "ecm",
+     "synthetic"
+    ],
+    "title": "AuditOut"
+   },
+   "BillIn": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month",
+      "description": "YYYY-MM"
+     },
+     "kwh": {
+      "type": "number",
+      "title": "Kwh"
+     },
+     "zone_units": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Zone Units",
+      "description": "Billed units per ToD zone, in the tariff's billing unit"
+     },
+     "billing_demand_kva": {
+      "type": "number",
+      "title": "Billing Demand Kva"
+     },
+     "contract_demand_kva": {
+      "type": "number",
+      "title": "Contract Demand Kva"
+     },
+     "kvah": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kvah"
+     },
+     "tariff_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tariff Id",
+      "description": "Default: the unit's tariff"
+     },
+     "zone_md_kva": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Md Kva"
+     },
+     "tonnage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tonnage",
+      "description": "Good castings in the month, t"
+     },
+     "operating_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Days"
+     },
+     "rates": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rates"
+     },
+     "charges": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Charges"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "kwh",
+     "zone_units",
+     "billing_demand_kva",
+     "contract_demand_kva"
+    ],
+    "title": "BillIn",
+    "description": "Manual entry: the same record the PDF reader makes (bill.bill_record)."
+   },
+   "BillOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month",
+      "description": "YYYY-MM"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "pdf",
+       "manual",
+       "synthetic"
+      ],
+      "title": "Source"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "record": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Record",
+      "description": "The Bill record (spec 4): kwh, kvah, zone_units {A..D}, zone_md_kva, billing_demand_kva, contract_demand_kva, pf, rates, charges, tonnage, operating_days, source, warnings, missing"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing",
+      "description": "Fields the form must still ask for (e.g. 'tonnage', 'zone_md_kva.A')"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings",
+      "description": "What the reader inferred or could not read"
+     },
+     "reconcile": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reconcile",
+      "description": "Each printed line against tariff.bill() on the parsed figures: {ok, lines: {line: {printed, model, diff}}}. None if the bill has no printed charges"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "month",
+     "source",
+     "synthetic",
+     "record",
+     "missing",
+     "warnings",
+     "reconcile"
+    ],
+    "title": "BillOut"
+   },
+   "BillPatch": {
+    "properties": {
+     "tonnage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tonnage"
+     },
+     "operating_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Days"
+     },
+     "zone_md_kva": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Md Kva"
+     }
+    },
+    "type": "object",
+    "title": "BillPatch",
+    "description": "Fill what the reader could not: tonnage, operating days, unread zone MD."
+   },
+   "Body_read_only_bills_read_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "MSEDCL HT bill PDF"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_read_only_bills_read_post"
+   },
+   "Body_upload_bill_units__unit_id__bills_pdf_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File",
+      "description": "MSEDCL HT bill PDF"
+     },
+     "tonnage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tonnage",
+      "description": "Good castings in the bill's month, t"
+     },
+     "operating_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_bill_units__unit_id__bills_pdf_post"
+   },
+   "CalibrateIn": {
+    "properties": {
+     "bill_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bill Ids",
+      "description": "Default: every bill of the unit with tonnage"
+     },
+     "yield_known": {
+      "type": "boolean",
+      "title": "Yield Known",
+      "description": "The owner knows the casting yield (bounds melt kWh/t directly)",
+      "default": false
+     },
+     "tonnage_tolerance": {
+      "type": "number",
+      "title": "Tonnage Tolerance",
+      "description": "How far reported tonnage may be from what the melting made",
+      "default": 0.05
+     }
+    },
+    "type": "object",
+    "title": "CalibrateIn"
+   },
+   "CalibrationOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "bills": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Bills",
+      "description": "Months used"
+     },
+     "confidence": {
+      "type": "string",
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ],
+      "title": "Confidence"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons",
+      "description": "Why the confidence is what it is, in plain words"
+     },
+     "fitted": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Range"
+      },
+      "type": "object",
+      "title": "Fitted",
+      "description": "melt_kwh_per_good_t, furnace_kwh_per_good_t, base_kw, off_shift_kw, overtime_kwh_day, base_kwh_per_good_t, melt_kwh_per_t_liquid, casting_yield: each {value, low, high}"
+     },
+     "pattern": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Range"
+      },
+      "type": "object",
+      "title": "Pattern",
+      "description": "Melt share per ToD zone today (the baseline pattern), 0-1"
+     },
+     "residual_pct": {
+      "type": "number",
+      "title": "Residual Pct"
+     },
+     "checks": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Checks",
+      "description": "Zone MD against the fit: {code, ok, month, zone, detail}"
+     },
+     "seconds": {
+      "type": "number",
+      "title": "Seconds"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "bills",
+     "confidence",
+     "reasons",
+     "fitted",
+     "pattern",
+     "residual_pct",
+     "checks",
+     "seconds"
+    ],
+    "title": "CalibrationOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Health": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "db": {
+      "type": "string",
+      "title": "Db"
+     },
+     "highs_threads": {
+      "type": "integer",
+      "title": "Highs Threads",
+      "description": "Always 1: one HiGHS thread per process"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "version",
+     "db",
+     "highs_threads"
+    ],
+    "title": "Health"
+   },
+   "HeatRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "furnace": {
+      "type": "string",
+      "title": "Furnace"
+     },
+     "grade": {
+      "type": "string",
+      "title": "Grade"
+     },
+     "tonnes": {
+      "type": "number",
+      "title": "Tonnes"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "planned",
+       "running",
+       "tapped"
+      ],
+      "title": "Status"
+     },
+     "cold": {
+      "type": "boolean",
+      "title": "Cold",
+      "description": "Starts cold: re-heats the lining first (from 'first')"
+     },
+     "first": {
+      "type": "string",
+      "title": "First",
+      "description": "First busy time (lining re-heat for a cold heat)"
+     },
+     "start": {
+      "type": "string",
+      "title": "Start",
+      "description": "Melt starts"
+     },
+     "melt_end": {
+      "type": "string",
+      "title": "Melt End"
+     },
+     "tap": {
+      "type": "string",
+      "title": "Tap"
+     },
+     "free": {
+      "type": "string",
+      "title": "Free",
+      "description": "Furnace free again (tap and recharge)"
+     },
+     "hold_min": {
+      "type": "integer",
+      "title": "Hold Min",
+      "description": "Minutes molten metal waits for moulds"
+     },
+     "zone": {
+      "type": "string",
+      "title": "Zone",
+      "description": "ToD zone at the start"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/HeatWhy"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why",
+      "description": "'earlier' and 'later': one slot either way"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "furnace",
+     "grade",
+     "tonnes",
+     "status",
+     "cold",
+     "first",
+     "start",
+     "melt_end",
+     "tap",
+     "free",
+     "hold_min",
+     "zone"
+    ],
+    "title": "HeatRow"
+   },
+   "HeatWhy": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "description": "False: the move breaks a rule (see rule)"
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule",
+      "description": "past | outside_shift | hold | furnace_busy | furnace_down | power_cut | supply | contract_demand | moulds"
+     },
+     "rs": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rs",
+      "description": "Change in the day's Rs if moved (+ costs more)"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "ok"
+    ],
+    "title": "HeatWhy"
+   },
+   "JobOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "queued",
+       "running",
+       "done",
+       "failed"
+      ],
+      "title": "Status"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result",
+      "description": "When done: the proven standing plan (plan_week output)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "kind",
+     "status",
+     "error",
+     "result"
+    ],
+    "title": "JobOut"
+   },
+   "LoginIn": {
+    "properties": {
+     "username": {
+      "type": "string",
+      "title": "Username",
+      "description": "Login name, e.g. 'auditor@demo'"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "username",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "LoginOut": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "Send as 'Authorization: Bearer <token>'"
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "user"
+    ],
+    "title": "LoginOut"
+   },
+   "MonthStateIn": {
+    "properties": {
+     "md_so_far_kva": {
+      "type": "number",
+      "title": "Md So Far Kva",
+      "description": "Highest demand recorded this month so far, by the tariff's billing rule"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "'manual' | 'bill' | 'meter' | 'taps'",
+      "default": "manual"
+     }
+    },
+    "type": "object",
+    "required": [
+     "md_so_far_kva"
+    ],
+    "title": "MonthStateIn"
+   },
+   "MonthStateOut": {
+    "properties": {
+     "md_so_far_kva": {
+      "type": "number",
+      "title": "Md So Far Kva",
+      "description": "Highest demand recorded this month so far, by the tariff's billing rule"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "'manual' | 'bill' | 'meter' | 'taps'",
+      "default": "manual"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month",
+      "description": "YYYY-MM"
+     }
+    },
+    "type": "object",
+    "required": [
+     "md_so_far_kva",
+     "unit_id",
+     "month"
+    ],
+    "title": "MonthStateOut"
+   },
+   "OnboardIn": {
+    "properties": {
+     "unit": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Unit",
+      "description": "{name, cluster, tariff_id}"
+     },
+     "furnaces": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       }
+      ],
+      "title": "Furnaces",
+      "description": "{count, capacity_t, rated_kw, type, has_lid} or a list of furnaces {id, capacity_t, rated_kw, type, has_lid, supply}"
+     },
+     "supplies": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supplies",
+      "description": "[{id, kind: shared|changeover, kw}]"
+     },
+     "shop_floor": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shop Floor",
+      "description": "{shifts: [['07:00','23:00']], mould_buffer_h, mould_cap_factor, mould_rate_t_h, mould_max_waiting_heats, grades: [{name, share}]}"
+     },
+     "output": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Output",
+      "description": "{good_t_month, operating_days}"
+     },
+     "bill": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bill",
+      "description": "{pf, contract_demand_kva} from a bill, if known"
+     },
+     "priors": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Priors",
+      "description": "{melt_kwh_per_t_liquid, casting_yield, ...}"
+     },
+     "planning_mode": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "weekly"
+      ],
+      "title": "Planning Mode",
+      "default": "daily"
+     },
+     "owner_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Id",
+      "description": "Owner account; default: the caller if an owner"
+     }
+    },
+    "type": "object",
+    "required": [
+     "unit",
+     "furnaces",
+     "output"
+    ],
+    "title": "OnboardIn",
+    "description": "The onboarding wizard's answers (spec 3.1); fleet.onboard's form. Anything\nleft out or \"unknown\" takes the archetype default and is recorded as such."
+   },
+   "PlanBody": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "day",
+      "title": "Kind"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "month": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Month"
+     },
+     "tariff_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tariff Id"
+     },
+     "now": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Now",
+      "description": "The re-plan time; None for a fresh plan"
+     },
+     "heats": {
+      "items": {
+       "$ref": "#/components/schemas/HeatRow"
+      },
+      "type": "array",
+      "title": "Heats"
+     },
+     "lost": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Lost",
+      "description": "Heats cut short by a trip or power cut"
+     },
+     "targets": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Targets",
+      "description": "Per grade: {grade, min, target, planned}"
+     },
+     "shortfall": {
+      "type": "integer",
+      "title": "Shortfall"
+     },
+     "numbers": {
+      "$ref": "#/components/schemas/PlanNumbers"
+     },
+     "solver": {
+      "$ref": "#/components/schemas/Solver"
+     },
+     "changes": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "vs_usual": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs Usual",
+      "description": "Against the usual day (heats evenly spaced)"
+     },
+     "vs_previous": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs Previous",
+      "description": "After a re-plan: against the plan before"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "kind",
+     "date",
+     "month",
+     "tariff_id",
+     "now",
+     "heats",
+     "lost",
+     "targets",
+     "shortfall",
+     "numbers",
+     "solver",
+     "changes"
+    ],
+    "title": "PlanBody",
+    "description": "planning.plan_day / replan output, stored as is."
+   },
+   "PlanIn": {
+    "properties": {
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date",
+      "description": "YYYY-MM-DD; picks the ToD season. Default: tomorrow"
+     },
+     "inputs": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Inputs",
+      "description": "planning.plan_day inputs: heats (15 | {min, target} | per grade), furnaces ['A'], shifts, shortfall_rs_per_heat, objective ('cost'|'co2'), changes [...]"
+     },
+     "md_so_far_kva": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Md So Far Kva",
+      "description": "This month's highest demand so far; default: the unit's stored month state"
+     }
+    },
+    "type": "object",
+    "title": "PlanIn"
+   },
+   "PlanNumbers": {
+    "properties": {
+     "good_t": {
+      "type": "number",
+      "title": "Good T"
+     },
+     "energy_rs": {
+      "type": "number",
+      "title": "Energy Rs",
+      "description": "Every per-unit bill line and its duty, for the day"
+     },
+     "demand_rs": {
+      "type": "number",
+      "title": "Demand Rs",
+      "description": "Demand charge per operating day if every day ran like this"
+     },
+     "total_rs": {
+      "type": "number",
+      "title": "Total Rs"
+     },
+     "kwh": {
+      "type": "number",
+      "title": "Kwh"
+     },
+     "kwh_t": {
+      "type": "number",
+      "title": "Kwh T"
+     },
+     "rs_t": {
+      "type": "number",
+      "title": "Rs T"
+     },
+     "tco2_t": {
+      "type": "number",
+      "title": "Tco2 T",
+      "description": "CEA flat grid factor (the claim)"
+     },
+     "tco2_t_hourly": {
+      "type": "number",
+      "title": "Tco2 T Hourly",
+      "description": "Hourly grid factor (upside only, never the claim)"
+     },
+     "peak_kva": {
+      "type": "number",
+      "title": "Peak Kva"
+     },
+     "billing_demand_kva": {
+      "type": "number",
+      "title": "Billing Demand Kva"
+     },
+     "cold_starts": {
+      "type": "integer",
+      "title": "Cold Starts"
+     },
+     "hold_min": {
+      "type": "number",
+      "title": "Hold Min"
+     },
+     "kwh_by_cause": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Kwh By Cause",
+      "description": "melt, cold_start, holding, base, off_shift, lost"
+     },
+     "load_kw": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Load Kw",
+      "description": "96 values: average kW per 15-min slot, from midnight"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "good_t",
+     "energy_rs",
+     "demand_rs",
+     "total_rs",
+     "kwh",
+     "kwh_t",
+     "rs_t",
+     "tco2_t",
+     "tco2_t_hourly",
+     "peak_kva",
+     "billing_demand_kva",
+     "cold_starts",
+     "hold_min",
+     "kwh_by_cause",
+     "load_kw"
+    ],
+    "title": "PlanNumbers"
+   },
+   "PlanOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id",
+      "description": "The plan this one re-planned"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "live",
+       "standing"
+      ],
+      "title": "Kind"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "wall_s": {
+      "type": "number",
+      "title": "Wall S",
+      "description": "Whole API call, seconds (the live budget covers this)"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/PlanBody"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "date",
+     "parent_id",
+     "kind",
+     "synthetic",
+     "wall_s",
+     "plan"
+    ],
+    "title": "PlanOut"
+   },
+   "ProfileIn": {
+    "properties": {
+     "profile": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Profile",
+      "description": "A full ShopProfile JSON; validated before it is stored"
+     }
+    },
+    "type": "object",
+    "required": [
+     "profile"
+    ],
+    "title": "ProfileIn"
+   },
+   "Range": {
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "low",
+     "high"
+    ],
+    "title": "Range"
+   },
+   "ReplanIn": {
+    "properties": {
+     "now": {
+      "type": "string",
+      "title": "Now",
+      "description": "'HH:MM': nothing new starts before this"
+     },
+     "changes": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Changes",
+      "description": "Each one of: {kind: furnace_down, furnace, from?, until?} | {kind: power_cut, from, until} | {kind: mould_line_stop, from, until} | {kind: extra_heats, n, grade?} | {kind: heats, heats} | {kind: actual, heats: [{furnace, start, grade?, hold_min?}]}"
+     }
+    },
+    "type": "object",
+    "required": [
+     "now",
+     "changes"
+    ],
+    "title": "ReplanIn"
+   },
+   "RigFaultIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "furnace_trip",
+       "power_cut",
+       "mould_line_stop"
+      ],
+      "title": "Kind"
+     },
+     "furnace": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Furnace"
+     },
+     "minutes": {
+      "type": "integer",
+      "title": "Minutes",
+      "default": 30
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "RigFaultIn"
+   },
+   "SavingsOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "actual_rs": {
+      "type": "number",
+      "title": "Actual Rs"
+     },
+     "baseline_rs": {
+      "type": "number",
+      "title": "Baseline Rs",
+      "description": "The calibrated baseline repriced at this month's tonnage and tariff"
+     },
+     "saving_rs": {
+      "type": "number",
+      "title": "Saving Rs"
+     },
+     "saving_pct": {
+      "type": "number",
+      "title": "Saving Pct"
+     },
+     "saving_range_rs": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "title": "Saving Range Rs",
+      "description": "[low, high] over every setting consistent with the bills"
+     },
+     "rs_t": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Rs T"
+     },
+     "kwh_t": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Kwh T"
+     },
+     "tco2_t": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Tco2 T"
+     },
+     "zones": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Zones",
+      "description": "Per zone: actual_pct, baseline_pct, shift_pp, hours"
+     },
+     "action": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Action",
+      "description": "{code: peak|move_heats|contract_demand|keep, text}"
+     },
+     "normalised": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Normalised"
+     },
+     "not_normalised": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Not Normalised"
+     },
+     "confidence": {
+      "type": "string",
+      "title": "Confidence"
+     },
+     "measured": {
+      "type": "boolean",
+      "title": "Measured",
+      "description": "True: from a bill (measured); the web marks model numbers 'model'"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "month",
+     "actual_rs",
+     "baseline_rs",
+     "saving_rs",
+     "saving_pct",
+     "saving_range_rs",
+     "rs_t",
+     "kwh_t",
+     "tco2_t",
+     "zones",
+     "action",
+     "normalised",
+     "not_normalised",
+     "confidence",
+     "measured"
+    ],
+    "title": "SavingsOut"
+   },
+   "ShareOut": {
+    "properties": {
+     "unit": {
+      "$ref": "#/components/schemas/UnitSummary"
+     },
+     "today": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tomorrow": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tariff_bands": {
+      "items": {
+       "$ref": "#/components/schemas/TariffBand"
+      },
+      "type": "array",
+      "title": "Tariff Bands"
+     }
+    },
+    "type": "object",
+    "required": [
+     "unit",
+     "today",
+     "tomorrow",
+     "tariff_bands"
+    ],
+    "title": "ShareOut"
+   },
+   "Solver": {
+    "properties": {
+     "proven_optimal": {
+      "type": "boolean",
+      "title": "Proven Optimal",
+      "description": "False: the time limit stopped the solver; mip_gap says how close"
+     },
+     "mip_gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mip Gap"
+     },
+     "seconds": {
+      "type": "number",
+      "title": "Seconds",
+      "description": "Solver seconds"
+     },
+     "time_limit_s": {
+      "type": "number",
+      "title": "Time Limit S"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "proven_optimal",
+     "mip_gap",
+     "seconds",
+     "time_limit_s"
+    ],
+    "title": "Solver"
+   },
+   "StandingIn": {
+    "properties": {
+     "patterns": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "object",
+      "title": "Patterns",
+      "description": "Weekday pattern -> plan inputs, e.g. {'weekday': {}, 'saturday': {'heats': 10}}"
+     },
+     "days": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Days",
+      "description": "{'Mon': 'weekday', ..., 'Sun': None}"
+     },
+     "month": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Month",
+      "description": "ToD season the standing plan is priced in"
+     }
+    },
+    "type": "object",
+    "required": [
+     "patterns",
+     "days"
+    ],
+    "title": "StandingIn"
+   },
+   "TapIn": {
+    "properties": {
+     "heat_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Heat Id",
+      "description": "The plan's heat id (H1, ...); or give furnace"
+     },
+     "furnace": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Furnace"
+     },
+     "start": {
+      "type": "string",
+      "title": "Start",
+      "description": "'HH:MM' the melt actually started"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "hold_min": {
+      "type": "integer",
+      "title": "Hold Min",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "start"
+    ],
+    "title": "TapIn"
+   },
+   "TapOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "plan_id": {
+      "type": "integer",
+      "title": "Plan Id"
+     },
+     "heat_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Heat Id"
+     },
+     "furnace": {
+      "type": "string",
+      "title": "Furnace"
+     },
+     "start": {
+      "type": "string",
+      "title": "Start"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "hold_min": {
+      "type": "integer",
+      "title": "Hold Min"
+     },
+     "planned_start": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Start",
+      "description": "The plan's start for this heat, for adherence"
+     },
+     "late_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Late Min",
+      "description": "Minutes after the planned start (negative: early)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "plan_id",
+     "heat_id",
+     "furnace",
+     "start",
+     "grade",
+     "hold_min",
+     "planned_start",
+     "late_min"
+    ],
+    "title": "TapOut"
+   },
+   "TariffBand": {
+    "properties": {
+     "start_h": {
+      "type": "number",
+      "title": "Start H"
+     },
+     "end_h": {
+      "type": "number",
+      "title": "End H"
+     },
+     "frac": {
+      "type": "number",
+      "title": "Frac",
+      "description": "Year-weighted ToD adder as a fraction of the energy charge (-0.25 = 25% rebate)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "start_h",
+     "end_h",
+     "frac"
+    ],
+    "title": "TariffBand"
+   },
+   "TariffOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "billing_unit": {
+      "type": "string",
+      "enum": [
+       "kVAh",
+       "kWh"
+      ],
+      "title": "Billing Unit"
+     },
+     "energy_charge": {
+      "type": "number",
+      "title": "Energy Charge",
+      "description": "Rs per billed unit"
+     },
+     "bands": {
+      "items": {
+       "$ref": "#/components/schemas/TariffBand"
+      },
+      "type": "array",
+      "title": "Bands",
+      "description": "Year-weighted ToD bands for the timeline background"
+     },
+     "provenance": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Provenance",
+      "description": "Source document and page for every value"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "billing_unit",
+     "energy_charge",
+     "bands",
+     "provenance"
+    ],
+    "title": "TariffOut"
+   },
+   "TariffSummary": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Library id, e.g. 'msedcl/ht-ia/2026-04-01'"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "discom": {
+      "type": "string",
+      "title": "Discom"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "effective_from": {
+      "type": "string",
+      "title": "Effective From"
+     },
+     "billing_unit": {
+      "type": "string",
+      "enum": [
+       "kVAh",
+       "kWh"
+      ],
+      "title": "Billing Unit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "discom",
+     "state",
+     "effective_from",
+     "billing_unit"
+    ],
+    "title": "TariffSummary"
+   },
+   "UnitOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "cluster": {
+      "type": "string",
+      "title": "Cluster"
+     },
+     "tariff_id": {
+      "type": "string",
+      "title": "Tariff Id"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "owner_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Id"
+     },
+     "auditor_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auditor Id"
+     },
+     "planning_mode": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "weekly"
+      ],
+      "title": "Planning Mode"
+     },
+     "furnaces": {
+      "type": "string",
+      "title": "Furnaces",
+      "description": "Short description, e.g. '2 x 1 t, 700 kW each'"
+     },
+     "good_t_month": {
+      "type": "number",
+      "title": "Good T Month",
+      "description": "Good castings per month"
+     },
+     "rs_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rs T",
+      "description": "Energy cost per good tonne on the usual day (model), Rs/t"
+     },
+     "kwh_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kwh T",
+      "description": "kWh per good tonne on the usual day (model)"
+     },
+     "melt_utilisation_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Melt Utilisation Pct",
+      "description": "Daily melt kWh / (melt kW x shift hours): the share of melt capacity the tonnage needs"
+     },
+     "calibration_confidence": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calibration Confidence",
+      "description": "None until the unit is calibrated from bills"
+     },
+     "bills": {
+      "type": "integer",
+      "title": "Bills",
+      "description": "Bills stored for the unit"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "'needs bills' | 'calibrated' | 'planning'"
+     },
+     "profile": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Profile",
+      "description": "ShopProfile JSON (sim/src/galai/profile.py)"
+     },
+     "provenance": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Provenance",
+      "description": "Where each profile value came from: owner, a source, or default"
+     },
+     "share_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share Token",
+      "description": "Supervisor link token: /share/<token>"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "cluster",
+     "tariff_id",
+     "synthetic",
+     "owner_id",
+     "auditor_id",
+     "planning_mode",
+     "furnaces",
+     "good_t_month",
+     "rs_t",
+     "kwh_t",
+     "melt_utilisation_pct",
+     "calibration_confidence",
+     "bills",
+     "status",
+     "profile",
+     "provenance",
+     "share_token"
+    ],
+    "title": "UnitOut"
+   },
+   "UnitSummary": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "cluster": {
+      "type": "string",
+      "title": "Cluster"
+     },
+     "tariff_id": {
+      "type": "string",
+      "title": "Tariff Id"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     },
+     "owner_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Id"
+     },
+     "auditor_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auditor Id"
+     },
+     "planning_mode": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "weekly"
+      ],
+      "title": "Planning Mode"
+     },
+     "furnaces": {
+      "type": "string",
+      "title": "Furnaces",
+      "description": "Short description, e.g. '2 x 1 t, 700 kW each'"
+     },
+     "good_t_month": {
+      "type": "number",
+      "title": "Good T Month",
+      "description": "Good castings per month"
+     },
+     "rs_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rs T",
+      "description": "Energy cost per good tonne on the usual day (model), Rs/t"
+     },
+     "kwh_t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kwh T",
+      "description": "kWh per good tonne on the usual day (model)"
+     },
+     "melt_utilisation_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Melt Utilisation Pct",
+      "description": "Daily melt kWh / (melt kW x shift hours): the share of melt capacity the tonnage needs"
+     },
+     "calibration_confidence": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "high",
+         "medium",
+         "low"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calibration Confidence",
+      "description": "None until the unit is calibrated from bills"
+     },
+     "bills": {
+      "type": "integer",
+      "title": "Bills",
+      "description": "Bills stored for the unit"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "'needs bills' | 'calibrated' | 'planning'"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "cluster",
+     "tariff_id",
+     "synthetic",
+     "owner_id",
+     "auditor_id",
+     "planning_mode",
+     "furnaces",
+     "good_t_month",
+     "rs_t",
+     "kwh_t",
+     "melt_utilisation_pct",
+     "calibration_confidence",
+     "bills",
+     "status"
+    ],
+    "title": "UnitSummary",
+    "description": "One row of the auditor's portfolio."
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "username": {
+      "type": "string",
+      "title": "Username"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "owner",
+       "auditor"
+      ],
+      "title": "Role",
+      "description": "'owner' sees own units; 'auditor' sees a portfolio and advanced settings"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic",
+      "description": "A demo account"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "username",
+     "name",
+     "role",
+     "synthetic"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "WhatIfIn": {
+    "properties": {
+     "unit_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit Id",
+      "description": "Start from this unit's profile"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile",
+      "description": "Or a full ShopProfile JSON"
+     },
+     "overrides": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Overrides",
+      "description": "Profile fields to change: good_t_month, base_load_kw, pf, contract_demand_kva, shifts, furnaces (list), supplies (list), operating_days, mould_buffer_h, mould_cap_factor"
+     },
+     "tariff_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tariff Id"
+     },
+     "month": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Month"
+     }
+    },
+    "type": "object",
+    "title": "WhatIfIn"
+   },
+   "WhatIfOut": {
+    "properties": {
+     "usual": {
+      "$ref": "#/components/schemas/PlanNumbers",
+      "description": "The usual day (heats evenly spaced)"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/PlanNumbers",
+      "description": "Galai's plan"
+     },
+     "saving_rs_day": {
+      "type": "number",
+      "title": "Saving Rs Day"
+     },
+     "saving_pct": {
+      "type": "number",
+      "title": "Saving Pct"
+     },
+     "melt_utilisation_pct": {
+      "type": "number",
+      "title": "Melt Utilisation Pct"
+     },
+     "solver": {
+      "$ref": "#/components/schemas/Solver"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "usual",
+     "plan",
+     "saving_rs_day",
+     "saving_pct",
+     "melt_utilisation_pct",
+     "solver"
+    ],
+    "title": "WhatIfOut"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "description": "Token from POST /auth/login",
+    "scheme": "bearer"
+   }
+  }
+ },
+ "tags": [
+  {
+   "name": "auth",
+   "description": "Owner and auditor login; bearer tokens"
+  },
+  {
+   "name": "units",
+   "description": "Portfolio, onboarding (the wizard's form), profile"
+  },
+  {
+   "name": "tariffs",
+   "description": "The tariff library with sources"
+  },
+  {
+   "name": "bills",
+   "description": "Bill PDF upload, manual entry, reconcile to the paisa"
+  },
+  {
+   "name": "calibration",
+   "description": "Fit the unit from its bills; the baseline pattern"
+  },
+  {
+   "name": "plans",
+   "description": "Daily plan, re-plan, why-this-time, tap log, standing plans"
+  },
+  {
+   "name": "savings",
+   "description": "Monthly check from the bill; audit; pre-DPR; what-if"
+  },
+  {
+   "name": "share",
+   "description": "Supervisor view by share token, no login"
+  },
+  {
+   "name": "fleet",
+   "description": "The synthetic fleet run (data/fleet.json)"
+  },
+  {
+   "name": "rig",
+   "description": "Software-in-the-loop meter rig (simulated meter, EM6400NG register map, Modbus TCP)"
+  }
+ ]
+}
