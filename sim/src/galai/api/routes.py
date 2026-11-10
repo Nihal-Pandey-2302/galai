@@ -134,6 +134,7 @@ def _expired(tok: AuthToken) -> bool:
 # ---- per-IP rate limit on the endpoints that run the solver (the public demo shares one login)
 RATE_PER_MIN = int(os.environ.get("GALAI_RATE_PER_MIN", "30"))
 TRUST_PROXY = os.environ.get("GALAI_TRUST_PROXY", "") == "1"      # behind a host's proxy: X-Forwarded-For
+TRUSTED_HOPS = int(os.environ.get("GALAI_TRUSTED_HOPS", "1"))     # proxies in front of the API that append to it
 _rate: dict[str, list[float]] = {}
 _rate_lock = threading.Lock()
 
@@ -142,7 +143,11 @@ def rate_limit(request: Request) -> None:
     """At most RATE_PER_MIN solver calls per client IP in any 60 s window; 429 with Retry-After beyond it."""
     ip = request.client.host if request.client else "?"
     if TRUST_PROXY and request.headers.get("x-forwarded-for"):
-        ip = request.headers["x-forwarded-for"].split(",")[0].strip()
+        # the client writes the leading entries; each trusted proxy appends the address it saw, so the
+        # client's real address is the TRUSTED_HOPS-th entry from the right
+        hops = [x.strip() for x in request.headers["x-forwarded-for"].split(",") if x.strip()]
+        if len(hops) >= TRUSTED_HOPS:
+            ip = hops[-TRUSTED_HOPS]
     t = time.monotonic()
     with _rate_lock:
         hits = [x for x in _rate.get(ip, []) if t - x < 60]

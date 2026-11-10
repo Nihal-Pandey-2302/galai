@@ -360,6 +360,14 @@ def test_rate_limit_on_solver_calls(c, A, monkeypatch):
 
 
 def test_reset_demo():
+    keep = routes._state["engine"]                                     # noqa: SLF001
+    try:
+        _reset_demo()
+    finally:
+        routes._state["engine"] = keep                                 # noqa: SLF001 (the module's client)
+
+
+def _reset_demo():
     app = create_app("sqlite://", seed=True)
     c2 = TestClient(app)
     h = login(c2)
@@ -371,3 +379,25 @@ def test_reset_demo():
     assert c2.get("/units", headers=h).status_code == 401              # old tokens are gone with the tables
     h = login(c2)
     assert [u["synthetic"] for u in c2.get("/units", headers=h).json()] == [True] * 5
+
+
+def test_rate_limit_ignores_forged_forwarded_for(c, A, monkeypatch):
+    """Behind one trusted proxy the client's address is the rightmost X-Forwarded-For entry; the leading
+    entries are the client's own and cannot buy more calls."""
+    monkeypatch.setattr(routes, "RATE_PER_MIN", 2)
+    monkeypatch.setattr(routes, "TRUST_PROXY", True)
+    monkeypatch.setattr(routes, "TRUSTED_HOPS", 1)
+    routes._rate.clear()                                                # noqa: SLF001
+    uid = unit_id(c, A, "kolhapur_small")
+    plan = lambda xff: c.post(f"/units/{uid}/plans", json={"date": DATE},
+                              headers={**A, "X-Forwarded-For": xff}).status_code
+    assert plan("1.1.1.1, 203.0.113.7") == 201
+    assert plan("2.2.2.2, 203.0.113.7") == 201
+    assert plan("3.3.3.3, 203.0.113.7") == 429          # forged leading values, same real client
+    assert plan("203.0.113.8") == 201                    # another client
+    monkeypatch.setattr(routes, "TRUSTED_HOPS", 2)       # two proxies: the real client is second from the right
+    routes._rate.clear()                                                # noqa: SLF001
+    assert plan("6.6.6.6, 198.51.100.1, 10.0.0.1") == 201
+    assert plan("7.7.7.7, 198.51.100.1, 10.0.0.2") == 201
+    assert plan("8.8.8.8, 198.51.100.1, 10.0.0.3") == 429
+    routes._rate.clear()                                                # noqa: SLF001
