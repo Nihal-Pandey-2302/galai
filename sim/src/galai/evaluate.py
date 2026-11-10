@@ -61,16 +61,30 @@ def cold_starts(schedule, shop: Shop) -> list[Heat]:
     return cold
 
 
-def _base_slots(window, day: Day | None) -> list[int]:
-    """Clock slots the base load runs in: the shift, less any power cut."""
-    cut = {s % SLOTS for s in day.no_power} if day else set()
-    return [s for s in window_slots(window) if s not in cut]
+def overtime_slots(schedule, shop: Shop, window, day: Day | None) -> list[int]:
+    """Clock slots after the last shift's end that the base load runs in because
+    a heat taps there (day.overtime_slots, re-plans only): up to the last tap."""
+    if not day or not day.overtime_slots:
+        return []
+    o, end = min(a for a, _b in window), max(b for _a, b in window)
+    last = end
+    for h in map(as_heat, schedule):
+        s = h.start % SLOTS
+        s = s + SLOTS if s < o else s
+        last = max(last, s + shop.kind(h).power_slots + h.hold)
+    return [t % SLOTS for t in range(end, min(last, end + day.overtime_slots))]
 
 
-def _off_shift_slots(window, day: Day | None) -> list[int]:
-    """Clock slots outside the shift (standby load), less any power cut."""
+def _base_slots(window, day: Day | None, extra=()) -> list[int]:
+    """Clock slots the base load runs in: the shift (and any overtime used), less any power cut."""
     cut = {s % SLOTS for s in day.no_power} if day else set()
-    inside = set(window_slots(window))
+    return [s for s in list(window_slots(window)) + list(extra) if s not in cut]
+
+
+def _off_shift_slots(window, day: Day | None, extra=()) -> list[int]:
+    """Clock slots outside the shift and any overtime (standby load), less any power cut."""
+    cut = {s % SLOTS for s in day.no_power} if day else set()
+    inside = set(window_slots(window)) | set(extra)
     return [s for s in range(SLOTS) if s not in inside and s not in cut]
 
 
@@ -81,10 +95,11 @@ def load_kw(schedule, shop: Shop, window, cold=None, day: Day | None = None) -> 
     cold = set(cold_starts(schedule, shop) if cold is None else cold)
     kw = [0.0] * SLOTS
     base = base_kw_in(shop, window)
-    for s in _base_slots(window, day):
+    ot = overtime_slots(schedule, shop, window, day)
+    for s in _base_slots(window, day, ot):
         kw[s] += base
     if shop.off_shift_kw:
-        for s in _off_shift_slots(window, day):
+        for s in _off_shift_slots(window, day, ot):
             kw[s] += shop.off_shift_kw
     for s, v in (day.lost_kw if day else ()):
         kw[s % SLOTS] += v
@@ -114,10 +129,11 @@ def energy_profile(schedule, shop: Shop, window, day: Day | None = None) -> list
 def kwh_breakdown(schedule, shop: Shop, window, day: Day | None = None) -> dict[str, float]:
     """Daily kWh by cause, so scheduling's own kWh effect shows: cold starts and holding
     (and on a disturbed day, "lost": what a heat cut short drew)."""
+    ot = overtime_slots(schedule, shop, window, day)
     out = {"melt": 0.0, "cold_start": 0.0, "holding": 0.0,
-           "base": base_kw_in(shop, window) * len(_base_slots(window, day)) * SLOT_H}
+           "base": base_kw_in(shop, window) * len(_base_slots(window, day, ot)) * SLOT_H}
     if shop.off_shift_kw:
-        out["off_shift"] = shop.off_shift_kw * len(_off_shift_slots(window, day)) * SLOT_H
+        out["off_shift"] = shop.off_shift_kw * len(_off_shift_slots(window, day, ot)) * SLOT_H
     if day and day.lost_kw:
         out["lost"] = sum(v for _s, v in day.lost_kw) * SLOT_H
     cold = set(cold_starts(schedule, shop))

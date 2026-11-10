@@ -85,20 +85,50 @@ def reset_highs_threads() -> None:
     highspy.Highs.resetGlobalScheduler(True)
 
 
-class _HiGHS(pulp.HiGHS):
-    """PuLP's in-memory HiGHS, plus a MIP start (PuLP passes warm starts only to the command-line solver)."""
+class _NodeLimitAsIteration:
+    """highspy model seen by PuLP with a node-limit stop reported as an
+    iteration-limit stop (PuLP 3.3 has no entry for kSolutionLimit)."""
 
-    def __init__(self, start: dict | None = None, **kw):
+    def __init__(self, model):
+        self._m = model
+
+    def __getattr__(self, name):
+        return getattr(self._m, name)
+
+    def getModelStatus(self):
+        import highspy
+        st = self._m.getModelStatus()
+        return highspy.HighsModelStatus.kIterationLimit if st == highspy.HighsModelStatus.kSolutionLimit else st
+
+
+class _HiGHS(pulp.HiGHS):
+    """PuLP's in-memory HiGHS, plus a MIP start (PuLP passes warm starts only
+    to the command-line solver) and a branch-and-bound node limit: a stop on
+    work done, not on the clock, so a run gives the same plan on any machine
+    load (row 3c: reproducible offline reports)."""
+
+    def __init__(self, start: dict | None = None, node_limit: int | None = None, **kw):
         if kw.get("threads", THREADS) != THREADS:
             raise ValueError("HiGHS runs on one thread in Galai (milp.THREADS): see the thread rule in milp.py")
         super().__init__(**kw)
         self.start = start or {}
+        self.node_limit = node_limit
 
     def callSolver(self, lp):
+        if self.node_limit is not None:
+            lp.solverModel.setOptionValue("mip_max_nodes", int(self.node_limit))
         if self.start:
             idx = [v.index for v in self.start]
             lp.solverModel.setSolution(len(idx), idx, [float(self.start[v]) for v in self.start])
         lp.solverModel.run()
+
+    def findSolutionValues(self, lp):
+        model = lp.solverModel
+        lp.solverModel = _NodeLimitAsIteration(model)
+        try:
+            return super().findSolutionValues(lp)
+        finally:
+            lp.solverModel = model
 
 
 @dataclass
@@ -134,16 +164,18 @@ class _Foot:
     cost: float                           # Rs (or kg CO2) of the energy
 
 
-def _footprints(k, i: int, d: int, price: list[float], flat_kwh: float, cold_ok: bool) -> tuple[_Foot, _Foot]:
+def _footprints(k, i: int, d: int, price: list[float], flat_kwh: float, cold_ok: bool,
+                margin: int = 0) -> tuple[_Foot, _Foot]:
     """Warm footprint, and what a cold start adds: the lining re-heat in the
     slots before i (load, supply use, furnace time) and the flat top-up (cost).
-    A cold start never moves the tap."""
+    A cold start never moves the tap. `margin` keeps the furnace for that many
+    slots more after its recharge (slack for a heat that runs long)."""
     P, e, R = k.power_slots, k.cold_extra, k.recharge_slots
     load = {i + s: v for s, v in enumerate(k.kw_slots)}
     for s in range(d):
         load[i + P + s] = k.hold_kw
     tap = i + P + d
-    warm = _Foot(load, list(range(i, tap)), list(range(i, tap + R)), tap,
+    warm = _Foot(load, list(range(i, tap)), list(range(i, tap + R + margin)), tap,
                  sum(price[t] * v * SLOT_H for t, v in load.items()))
     if not cold_ok:
         return warm, _Foot({}, [], [], tap, 0.0)
@@ -241,7 +273,8 @@ def _demand_rise_rs(m, tariff: dict, counted_slots, load_kva, threshold: float, 
 def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
           energy_charge: float | None = None, time_limit: float = 900, threads: int = 1,
           start: list[Heat] | None = None, mip_gap: float = MIP_GAP, month: int | None = None,
-          day: Day | None = None, deadline: float | None = None) -> Plan:
+          day: Day | None = None, deadline: float | None = None, busy_margin: dict | None = None,
+          node_limit: int | None = None) -> Plan:
     """The cost- (or CO2-) optimal day.
 
     `start` seeds HiGHS with a known plan (for a re-plan, the current one); the
@@ -251,6 +284,11 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     down, a power cut, a moulding line stop, nothing new before `now`.
     `deadline` (time.perf_counter() value) caps HiGHS's limit at what is left
     after building the model, so a live budget covers the whole call.
+    `busy_margin` {(furnace, grade): slots}: a heat not yet started keeps its
+    furnace that many slots past its recharge (plans with slack, planning.py).
+    `node_limit`: stop after that many branch-and-bound nodes, a limit on work
+    rather than time, so the result does not depend on machine load (offline
+    runs; keep time_limit and deadline out of reach so the node limit binds).
     """
     t_start = time.perf_counter()
     if threads != THREADS:
@@ -292,13 +330,14 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         f, g, i, d = j
         k = K[f, g]
         cold_ok = i - k.cold_extra >= first                   # the lining re-heat happens inside the shift
-        warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok)
+        mg = 0 if j in fixed else (busy_margin or {}).get((f, g), 0)
+        warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok, mg)
         if j not in fixed:
-            if off[f] & set(warm.busy) or cut & set(warm.load):
+            if off[f] & set(warm.busy[:len(warm.busy) - mg]) or cut & set(warm.load):
                 return
             if cold_ok and (off[f] & set(extra.busy) or cut & set(extra.load)):
                 cold_ok = False
-                warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, False)
+                warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, False, mg)
         name = f"{f}_{i}" if simple and len(G) == 1 else f"{f}_{g}_{i}_{d}"
         x[j] = pulp.LpVariable(f"x_{name}", cat="Binary")
         if j in fixed:
@@ -307,11 +346,13 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         # c only adds load, time and cost, so it sits at max(0, x - warm)
         c[j] = pulp.LpVariable(f"c_{name}", lowBound=0, upBound=1 if cold_ok else 0)
 
+    ot = day.overtime_slots
     for (f, g), k in K.items():
         for a, b in segs:
+            last_tap = b + (ot if b == L else 0)          # overtime after the last shift (re-plans)
             for i in range(max(a, now), b):
                 for d in range(k.max_hold + 1):
-                    if i + k.power_slots + d <= b and (f, g, i, d) not in fixed:
+                    if i + k.power_slots + d <= last_tap and (f, g, i, d) not in fixed:
                         add((f, g, i, d), max(a, now))
     for j in fixed:                       # as they ran, even if the old plan's window was different
         if j[0] not in F:
@@ -342,9 +383,21 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     for s, v in day.lost_kw:
         lost[s - o] = lost.get(s - o, 0.0) + v / shop.pf
     load = per_slot("load", x)
-    base_at = lambda t: base_kva * (0 <= t < L and in_shift[t] and t not in cut) + lost.get(t, 0.0)
+    # overtime (day.overtime_slots): the base load runs in slot L + s while any heat taps after it
+    ot_on = {}
+    for s in range(ot):
+        late = [x[j] for j in x if foot[j][0].tap > L + s and j not in fixed]
+        if late:
+            u = pulp.LpVariable(f"ot_{s}", lowBound=0, upBound=1)
+            for v in late:
+                m += u >= v
+            ot_on[L + s] = u
+            if L + s not in cut:                       # its energy (Rs or kg CO2)
+                obj.append(price[L + s] * base_kw_in(shop, window) * SLOT_H * u)
+    base_at = lambda t: (base_kva * (0 <= t < L and in_shift[t] and t not in cut) + lost.get(t, 0.0)
+                         + (base_kva * ot_on[t] if t in ot_on and t not in cut else 0))
     load_kva = {t: base_at(t) + pulp.lpSum(v / shop.pf * var for v, var in load.get(t, []))
-                for t in sorted(set(load) | {t for t in range(L) if in_shift[t]} | set(lost))}
+                for t in sorted(set(load) | {t for t in range(L) if in_shift[t]} | set(lost) | set(ot_on))}
 
     # heats per grade: (min, target); min None = exactly the target
     same_cap = len(set(cap.values())) == 1
@@ -387,15 +440,23 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
             m += v == e
             load_kva[t] = v
     demand_terms = None
+    md_load = load_kva
+    if objective == "cost" and not peak_fixed and any((busy_margin or {}).values()):
+        # only heats tapping in the last END_WINDOW_SLOTS of their shift: earlier, a late
+        # heat can wait for the other crucible; there, it must still tap in time
+        seg_end = lambda i: next(b for a, b in segs if a <= i < b) if any(a <= i < b for a, b in segs) else L
+        env_margin = {j: busy_margin.get((j[0], j[1]), 0) for j in x
+                      if j not in fixed and foot[j][0].tap >= seg_end(j[2]) - END_WINDOW_SLOTS}
+        md_load = _late_start_load(x, c, foot, env_margin, base_at, shop.pf, load_kva)
     if objective == "cost" and not peak_fixed:
         if month_mode:
             zm = zones(tariff, month or 1)
-            counted = [t for t in load_kva if zm[(o + t) % SLOTS] not in excluded]
-            obj.append(_demand_rise_rs(m, tariff, counted, load_kva, day.demand_threshold_kva,
+            counted = [t for t in md_load if zm[(o + t) % SLOTS] not in excluded]
+            obj.append(_demand_rise_rs(m, tariff, counted, md_load, day.demand_threshold_kva,
                                        day.demand_spread_days, None if replanning else md_floor))
             demand_terms = "month"
         else:
-            obj.append(_demand_rs_day(m, shop, tariff, seasons, excluded, load_kva, o,
+            obj.append(_demand_rs_day(m, shop, tariff, seasons, excluded, md_load, o,
                                       None if replanning else md_floor))
             demand_terms = "year"
 
@@ -480,7 +541,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
                     _clique(m, rows[t], lim)
         if cd_binds and t in load_kva:
             m += load_kva[t] <= shop.contract_demand_kva
-            room = shop.contract_demand_kva - base_at(t)
+            room = shop.contract_demand_kva - (base_kva if t in ot_on else base_at(t))
             _clique(m, [(v / shop.pf, var) for v, var in load.get(t, [])], room)
         for f in F:
             if t in busy[f]:
@@ -568,7 +629,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         seed.update({v: 0 for v in x.values() if v not in seed})
     if deadline is not None:
         time_limit = min(time_limit, max(0.05, deadline - time.perf_counter()))
-    m.solve(_HiGHS(start=seed, msg=False, timeLimit=time_limit, threads=threads, gapRel=mip_gap))
+    m.solve(_HiGHS(start=seed, node_limit=node_limit, msg=False, timeLimit=time_limit, threads=threads,
+                   gapRel=mip_gap))
     status = pulp.LpStatus[m.status]
     info = m.solverModel.getInfo()
     if status == "Not Solved" and m.sol_status == pulp.LpSolutionNoSolutionFound:
@@ -589,6 +651,41 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
                 short=[round(pulp.value(sh) or 0) if isinstance(sh, pulp.LpVariable) else 0 for sh in short],
                 bound=info.mip_dual_bound if info.mip_node_count >= 0 else pulp.value(m.objective),
                 seconds=time.perf_counter() - t_start)
+
+
+# Plans with slack (row 3c): heats tapping this close to their shift's end are
+# priced as if they could start up to their margin late. ASSUMPTION: the last
+# hour, the time a late heat may run into overtime (simulator.Disturbances.overtime_min).
+END_WINDOW_SLOTS = 4
+
+
+def _late_start_load(x, c, foot, margin, base_at, pf, load_kva) -> dict:
+    """kVA per slot for the demand charge of a plan with slack (row 3c): a heat in
+    `margin` ({heat variable: slots}) counts as drawing, in each slot, the most
+    it would draw there if it started up to its margin later (the envelope of
+    its draw over that delay; a cold heat's lining re-heat included). So two
+    crucibles' full draws closer than the margin are priced as if they met,
+    which is what a heat running long does to the next one. Energy and every
+    shop-floor row stay on the nominal load."""
+    def env(ld: dict, mg: int) -> dict:
+        out: dict[int, float] = {}
+        for t, v in ld.items():
+            for dd in range(mg + 1):
+                out[t + dd] = max(out.get(t + dd, 0.0), v)
+        return out
+
+    rows: dict[int, list] = {}
+    for j in x:
+        mg = margin.get(j, 0)
+        warm = env(foot[j][0].load, mg)
+        cold = env({**foot[j][1].load, **foot[j][0].load}, mg) if foot[j][1].load else warm
+        for t, v in warm.items():
+            rows.setdefault(t, []).append((v / pf, x[j]))
+        for t, v in cold.items():
+            dv = v - warm.get(t, 0.0)
+            if dv > 1e-9:
+                rows.setdefault(t, []).append((dv / pf, c[j]))
+    return {t: base_at(t) + pulp.lpSum(v * var for v, var in rows.get(t, [])) for t in sorted(set(load_kva) | set(rows))}
 
 
 def _clique(m, items, room: float) -> None:
@@ -643,11 +740,13 @@ def _mould_cuts(m, poured, ub, buf, floor, now, sizes, ready: float = 0.0) -> No
 # below made its 3 s plan no better. If HiGHS has no plan at all when time
 # runs out, the greedy plan is returned.
 LIVE_RESERVE_S = 0.25        # kept back for the greedy fallback and its pricing
+OFFLINE_CAP_S = 3600         # with a node limit: a wall-clock cap only, far out of reach
 
 
 def solve_live(shop: Shop, window, tariff: dict, budget: float, objective: str = "cost",
                energy_charge: float | None = None, start: list[Heat] | None = None, month: int | None = None,
-               day: Day | None = None, started: float | None = None) -> Plan:
+               day: Day | None = None, started: float | None = None, busy_margin: dict | None = None,
+               node_limit: int | None = None) -> Plan:
     """The best plan in `budget` seconds, with its proven flag and its gap
     against HiGHS's bound. The budget runs from `started` (a
     time.perf_counter() value; default now) and covers building the model,
@@ -655,9 +754,12 @@ def solve_live(shop: Shop, window, tariff: dict, budget: float, objective: str =
     t0 = time.perf_counter() if started is None else started
     day = day or Day()
     kw = dict(objective=objective, energy_charge=energy_charge, month=month)
+    if node_limit:          # offline and reproducible: work, not the clock, stops HiGHS
+        budget = OFFLINE_CAP_S
     try:
         p = solve(shop, window, tariff, time_limit=max(0.05, budget - LIVE_RESERVE_S), start=start, day=day,
-                  deadline=t0 + budget - LIVE_RESERVE_S, **kw)
+                  deadline=None if node_limit else t0 + budget - LIVE_RESERVE_S, busy_margin=busy_margin,
+                  node_limit=node_limit, **kw)
     except NoPlanInTime as e:
         sched = greedy(shop, window, day)
         if sched is None:

@@ -79,3 +79,38 @@ def test_year_and_calibration(key):
         pytest.skip(res["status"])
     for k, e in res["error"].items():
         assert e["inside_range"], (k, e)
+
+
+def test_benefit_levels_quote_their_numbers():
+    from galai.fleet import benefit
+
+    def unit(bill, energy, bd_usual=1300, bd_galai=1300, short_u=0.1, short_r=0.1, use=40, changeover=False):
+        pol = lambda b, e, bd, sh: {"bill_rs_t_saving_pct": {"mean": b}, "energy_rs_t_saving_pct": {"mean": e},
+                                    "billing_demand_kva": bd, "heats_short_per_day": sh}
+        rob = {"policies": {"replan": pol(bill, energy, bd_galai, short_r), "usual": pol(0, 0, bd_usual, short_u)}}
+        sup = [{"id": "S1", "kind": "changeover" if changeover else "shared", "kw": None}]
+        fur = [{"id": x, "supply": "S1", "available": True} for x in "AB"]
+        return {"headline_guard": "guard", "disturbed_days": {"guard": rob, "no_guard": rob},
+                "profile": {"furnaces": fur, "supplies": sup}, "shop": {"melt_utilisation_pct": use}}
+    assert benefit(unit(2.4, 3.5))["level"] == "good"
+    assert benefit(unit(0.8, 1.1, changeover=True, use=55))["level"] == "moderate"
+    low = benefit(unit(-1.3, 2.2, bd_usual=1287, bd_galai=1578, short_u=0.14, short_r=0.17))
+    assert low["level"] == "low" and [r["code"] for r in low["reasons"]] == ["savings", "md_rise", "heats_lost"]
+    assert low["reasons"][1]["params"] == {"usual_kva": 1287, "galai_kva": 1578} and "1,578 kVA" in low["reasons"][1]["text"]
+    assert low["reasons"][2]["params"] == {"extra_per_day": 0.03}
+    assert [r["code"] for r in benefit(unit(0.8, 1.1, changeover=True, use=55))["reasons"]] == \
+        ["savings", "one_crucible", "high_melt_use"]
+
+
+def test_fleet_build_is_reproducible():
+    """With node limits (the default) two builds are the same to the byte, and
+    no wall-clock time is in fleet.json (it goes to fleet_timing.json)."""
+    import json
+
+    from galai.fleet import build
+    a, b = (build(n_days=4, keys=["kolhapur_small"]) for _ in range(2))
+    ta, tb = a.pop("timing"), b.pop("timing")
+    assert a["reproducible"] and json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+    text = json.dumps(a, default=str)
+    assert "replan_wall_s" not in text and "day_seconds_max" not in text and "generated_s" not in text
+    assert "generated_s" in ta and "kolhapur_small" in tb["units"]

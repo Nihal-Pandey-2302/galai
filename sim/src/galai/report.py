@@ -188,6 +188,9 @@ def main() -> None:
     fl.add_argument("--days", type=int, default=1000, help="disturbed days per unit")
     fl.add_argument("--seed", type=int, default=0)
     fl.add_argument("--units", nargs="*", help="fleet keys (default: all five)")
+    fl.add_argument("--replan-node-limit", type=int, default=None,
+                    help="branch-and-bound nodes per re-plan (default: fleet.REPLAN_NODE_LIMIT, reproducible); "
+                         "0: the live 3 s wall-clock limit instead (results vary with machine load)")
     vw = sub.add_parser("views", help="owner card, audit and cluster data for the web views; writes views.json")
     vw.add_argument("-o", "--out", default=str(ROOT / "data" / "views.json"))
     vw.add_argument("--fleet", default=str(ROOT / "data" / "fleet.json"))
@@ -218,14 +221,21 @@ def main() -> None:
 
     if args.cmd == "fleet":
         from .fleet import build as build_fleet
-        res = build_fleet(n_days=args.days, seed=args.seed, keys=args.units, out_dir=Path(args.out).parent / "fleet")
+        from .fleet import REPLAN_NODE_LIMIT, STANDING_NODE_LIMIT
+        nl = REPLAN_NODE_LIMIT if args.replan_node_limit is None else (args.replan_node_limit or None)
+        res = build_fleet(n_days=args.days, seed=args.seed, keys=args.units, out_dir=Path(args.out).parent / "fleet",
+                          replan_node_limit=nl, standing_node_limit=STANDING_NODE_LIMIT if nl else None)
+        timing = res.pop("timing")
         Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
+        tpath = Path(args.out).with_name(Path(args.out).stem + "_timing.json")
+        tpath.write_text(json.dumps(timing, indent=1, default=str))
         for k, u in res["units"].items():
             r = u["disturbed_days"][u["headline_guard"]]["policies"]
             print(f"{k:22} replan bill Rs/t saving {r['replan']['bill_rs_t_saving_pct']['mean']:5.2f}% "
                   f"[p5 {r['replan']['bill_rs_t_saving_pct']['p5']:5.2f}, p95 {r['replan']['bill_rs_t_saving_pct']['p95']:5.2f}]  "
-                  f"plan only {r['plan']['bill_rs_t_saving_pct']['mean']:5.2f}%  calibration {u['calibration']['status']}")
-        print(f"wrote {args.out} in {res['generated_s']} s")
+                  f"plan only {r['plan']['bill_rs_t_saving_pct']['mean']:5.2f}%  calibration {u['calibration']['status']}  "
+                  f"benefit {u['benefit']['level']}")
+        print(f"wrote {args.out} (reproducible: {res['reproducible']}) and {tpath.name} in {timing['generated_s']} s")
         return
 
     if args.cmd == "simulate":

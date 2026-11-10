@@ -174,7 +174,7 @@ def check(plan, profile=None):
     day = Day(fixed=tuple(Heat(*h) for h in d["fixed"]), now=d["now"],
               furnace_off=tuple((f, frozenset(s)) for f, s in d["furnace_off"]),
               no_power=frozenset(d["no_power"]), mould_off=frozenset(d["mould_off"]),
-              moulds_ready=d.get("moulds_ready"))
+              moulds_ready=d.get("moulds_ready"), overtime_slots=d.get("overtime_slots", 0))
     assert violations(schedule_of(plan, profile), shop, win, day) == []
 
 
@@ -495,3 +495,66 @@ def test_md_alert(day_plan):
         assert a["start_at"] and isinstance(a["wait_rs"], float)
     # the month already billed that much: no alert
     assert planning.md_alert(day_plan, h["first"], meter_kva=(138 + 700) / 0.95, md_so_far_kva=1700) is None
+
+
+# ---------------------------------------------------------------- plans with slack (row 3c)
+def test_plans_made_ahead_keep_slack_after_each_heat(day_plan):
+    """A heat that runs to the 90th percentile of the heat-time spread does not
+    delay the next heat on its furnace: every planned heat leaves its furnace
+    free that much longer. On the archetype it costs nothing on a calm day."""
+    shop = from_profile(archetype())
+    margin = planning.busy_margin(shop)
+    assert set(margin.values()) == {1} and day_plan["solver"]["slack"]
+    by_f = {}
+    for h in day_plan["heats"]:
+        by_f.setdefault(h["furnace"], []).append(h)
+    for hs in by_f.values():
+        for a, b in zip(hs, hs[1:]):
+            assert b["first_slot"] >= a["free_slot"] + 1
+    plain = plan_day(archetype(), TID, DATE, {"slack": False}, why=False)
+    assert day_plan["numbers"]["total_rs"] == pytest.approx(plain["numbers"]["total_rs"], rel=1e-9)
+
+
+def test_one_crucible_at_a_time_needs_no_slack():
+    assert planning.busy_margin(from_profile(archetype(supply="changeover", supply_kw=None))) == {}
+    assert planning.busy_margin(from_profile(archetype(n_furnaces=1))) == {}
+
+
+def test_replans_keep_no_slack(day_plan):
+    r = replan(day_plan, "12:00", {"kind": "furnace_down", "furnace": "A", "from": "12:00", "until": "13:00"})
+    assert not r["solver"]["slack"]
+    check(r)
+
+
+def test_replan_runs_a_heat_into_overtime_rather_than_drop_it():
+    """Three extra heats at 21:00 fit only if the last taps after 23:00: the
+    re-plan uses the overtime hour (base load billed until the tap) instead of
+    dropping a heat. The rules and the evaluator read the same overtime."""
+    prof = archetype(mould_max_waiting_t=3.0, mould_cap_factor=2.0)
+    p = plan_day(prof, TID, DATE, why=False)
+    r = replan(p, "21:00", {"kind": "extra_heats", "n": 3}, profile=prof)
+    assert r["day"]["overtime_slots"] == 4 and r["shortfall"] == 0
+    assert max(h["tap_slot"] for h in r["heats"]) > 92
+    check(r, prof)
+    from galai.shop import base_kw_in
+    assert r["numbers"]["load_kw"][92] >= base_kw_in(from_profile(prof), WINDOWS["day_07_23"]) - 1e-6   # base runs on
+    p_off = dict(p, inputs={**p["inputs"], "overtime_min": 0})
+    off = replan(p_off, "21:00", {"kind": "extra_heats", "n": 3}, profile=prof)
+    assert off["day"]["overtime_slots"] == 0 and off["shortfall"] >= 1
+
+
+def test_overtime_is_outside_the_shift_without_it():
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+    late = [Heat(0, 90)]                                          # taps at 23:30
+    assert [v.code for v in violations(late, shop, win, Day(now=80))][:1] == ["outside_shift"]
+    assert "outside_shift" not in [v.code for v in violations(late, shop, win, Day(now=80, overtime_slots=4))]
+
+
+# ---------------------------------------------------------------- reproducible solves (row 3c)
+def test_node_limit_gives_the_same_plan_whatever_the_clock():
+    """30% SG iron does not prove in 20 nodes: the plan HiGHS stops with is the
+    same every time, because the stop is on work done, not on time."""
+    a = planning.plan_day(archetype(grades=SG_MIX), TID, DATE, why=False, node_limit=20)
+    b = planning.plan_day(archetype(grades=SG_MIX), TID, DATE, why=False, node_limit=20)
+    assert heats_of(a) == heats_of(b) and a["solver"]["mip_gap"] == b["solver"]["mip_gap"]
+    assert a["numbers"]["total_rs"] == b["numbers"]["total_rs"]

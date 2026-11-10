@@ -77,6 +77,14 @@ from .tariff import SLOTS, zones
 
 LIVE_LIMIT_S = 3.0          # the API solves inside the request (docs/PRODUCT.md 8)
 EVAL_RESERVE_S = 0.3        # of a live budget, kept for the evaluator's numbers, the rules check and "why this time"
+# A re-plan that would lift the month's billed demand or drop a heat is tried
+# again with the last heats allowed to tap up to this long after the shift's
+# end (the base load running until they do); the one dropping fewer heats, then
+# costing the month less, is kept.
+# ASSUMPTION: the crew stays up to 1 h to pour, as the shop simulator assumes
+# for every policy (simulator.Disturbances.overtime_min); crew overtime pay is
+# not priced. inputs "overtime_min" changes it; 0 turns it off.
+OVERTIME_MIN = 60
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
@@ -226,26 +234,75 @@ def _first(h: Heat, shop: Shop, cold: bool) -> int:
     return h.start - (shop.kind(h).cold_extra if cold else 0)
 
 
-def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None):
+def busy_margin(shop: Shop) -> dict[tuple[int, int], int]:
+    """Plans with slack (row 3c): slots a heat of each kind may run past its draw
+    at the 90th percentile of the heat-time spread the shop simulator draws
+    (simulator.Disturbances.heat_time, BEE_MAP p.137 / TERI14; energy moving
+    with it). A planned heat keeps its furnace that much longer, so one long
+    heat does not push the next heat on that furnace into the other furnace's
+    draw. None where only one crucible draws at a time (one furnace, or one
+    changeover supply). 1 slot on Kolhapur medium, Rajkot and Agra."""
+    from .simulator import Disturbances, realised_draw
+    used = [f for f, ks in enumerate(shop.kinds) if any(k is not None for k in ks)]
+    supplies = {shop.supply_of[f] for f in used}
+    if len(used) < 2 or (len(supplies) == 1 and shop.supplies[next(iter(supplies))][0] == "changeover"):
+        return {}            # one crucible draws at a time: a long heat cannot put two at full power
+    lo, hi = Disturbances().heat_time
+    p90 = lo + 0.9 * (hi - lo)
+    el = Disturbances().heat_energy_elasticity
+    out = {}
+    for f, ks in enumerate(shop.kinds):
+        for g, k in enumerate(ks):
+            if k is not None:
+                out[(f, g)] = max(0, len(realised_draw(shop, Heat(f, 0, g, 0), p90, el)) - k.power_slots)
+    return out
+
+
+def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,
+               node_limit: int | None = None):
     """Solve; a day that cannot meet its heats exactly is solved again as a
     range down to the heats already started, so there is always a plan.
     The time limit runs from `t_request` (the request's start) and leaves
-    EVAL_RESERVE_S for what follows the solve."""
+    EVAL_RESERVE_S for what follows the solve.
+
+    Slack by default (inputs "slack": false turns it off): a plan made ahead
+    keeps busy_margin slots of slack after each heat on its furnace, and its
+    last heats are priced as if they could start that late (milp._late_start_load).
+    A day too tight for that slack is planned without it (solver.slack says
+    which). Re-plans keep no slack."""
     objective = inputs.get("objective", "cost")
     pen = inputs.get("shortfall_rs_per_heat")
     d = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=pen)
     t0 = time.perf_counter() if t_request is None else t_request
     budget = max(0.3, time_limit - EVAL_RESERVE_S)
-    try:
-        p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0)
-    except RuntimeError as e:
-        if "Infeasible" not in str(e):
-            raise
-        hi = targets or [(t, t) for t in _default_heats(shop)]
-        done = [sum(1 for h in day.fixed if h.grade == g) for g in range(len(hi))]
-        d = replace(d, heats=tuple((done[g], t) for g, (_lo, t) in enumerate(hi)))
-        p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0)
-    return p, d, time.perf_counter() - t0
+    # slack is for plans made ahead (standing and day plans); a re-plan (day.now set) reacts to
+    # what has happened, and late in a tight day the slack would only force crucibles together
+    margin = busy_margin(shop) if inputs.get("slack", True) and day.now is None else {}
+    margins = [margin, {}] if any(margin.values()) else [{}]
+    for k, mg in enumerate(margins):
+        try:
+            p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0,
+                           busy_margin=mg, node_limit=node_limit)
+            p.slack = bool(mg and any(mg.values()))
+            return p, d, time.perf_counter() - t0
+        except RuntimeError as e:
+            if "Infeasible" not in str(e):
+                raise
+            if k + 1 < len(margins):
+                continue
+    hi = targets or [(t, t) for t in _default_heats(shop)]
+    done = [sum(1 for h in day.fixed if h.grade == g) for g in range(len(hi))]
+    d = replace(d, heats=tuple((done[g], t) for g, (_lo, t) in enumerate(hi)))
+    for k, mg in enumerate(margins):
+        try:
+            p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0,
+                           busy_margin=mg, node_limit=node_limit)
+            p.slack = bool(mg and any(mg.values()))
+            return p, d, time.perf_counter() - t0
+        except RuntimeError as e:
+            if "Infeasible" not in str(e) or k + 1 == len(margins):
+                raise
+    raise RuntimeError("scheduler: Infeasible")
 
 
 def _good_t(shop: Shop, schedule) -> float:
@@ -356,7 +413,7 @@ def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window,
         "demand_cap_kva": ctx["demand_cap_kva"],
         "month_inputs": {k: ctx.get(k) for k in ("md_so_far_kva", "demand_cap_kva", "demand_floor_kva")},
         "solver": {"proven_optimal": p.proven_optimal, "mip_gap": p.mip_gap, "seconds": round(p.seconds or seconds, 3),
-                   "status": p.status,
+                   "status": p.status, "slack": getattr(p, "slack", False),
                    "time_limit_s": time_limit, "objective": inputs.get("objective", "cost")},
         "day": _day_dict(d),
     }
@@ -373,7 +430,7 @@ def _day_dict(d: Day) -> dict:
             "mould_off": sorted(d.mould_off), "lost_kw": [list(x) for x in d.lost_kw],
             "heats": [list(r) for r in d.heats] if d.heats else None, "shortfall_rs": d.shortfall_rs,
             "moulds_ready": d.moulds_ready, "demand_threshold_kva": d.demand_threshold_kva,
-            "demand_spread_days": d.demand_spread_days}
+            "demand_spread_days": d.demand_spread_days, "overtime_slots": d.overtime_slots}
 
 
 def _threshold(tariff: dict, shop: Shop, md_so_far, cap, floor) -> tuple[float, float]:
@@ -385,14 +442,19 @@ def _threshold(tariff: dict, shop: Shop, md_so_far, cap, floor) -> tuple[float, 
 def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | str | None = None,
              inputs: dict | None = None, time_limit: float = LIVE_LIMIT_S, why: bool = True,
              month: int | None = None, md_so_far_kva: float | None = None, demand_cap_kva: float | None = None,
-             demand_floor_kva: float | None = None, demand_spread_days: float = 1.0) -> dict:
+             demand_floor_kva: float | None = None, demand_spread_days: float = 1.0,
+             node_limit: int | None = None) -> dict:
     """The day's plan: which furnace melts when, and what it costs. `date` (or
     `month`) picks the ToD season; with neither, the year's typical day.
 
     With any month input (module docstring), demand above the month's
     threshold costs the monthly charge, spread over `demand_spread_days`
     (1: this day alone). Without, the plan is a standing plan: it chooses the
-    month's demand cap and carries it (plan["demand_cap_kva"])."""
+    month's demand cap and carries it (plan["demand_cap_kva"]).
+
+    node_limit (offline, reproducible runs): HiGHS stops after that many
+    branch-and-bound nodes instead of at time_limit, so the plan does not
+    depend on machine load (milp.solve)."""
     t_request = time.perf_counter()
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
@@ -408,7 +470,7 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
     if any(v is not None for v in ctx.values()):
         thr, _floor = _threshold(tariff, shop, md_so_far_kva, demand_cap_kva, demand_floor_kva)
         day = replace(day, demand_threshold_kva=thr, demand_spread_days=float(demand_spread_days))
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request)
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit)
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,
                      with_why=why, month_ctx=ctx)
     if targets is None and plain == Day() and p.short == [0] * len(p.short):
@@ -422,13 +484,15 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
 
 
 def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, tariff: dict | str | None = None,
-           time_limit: float = LIVE_LIMIT_S, why: bool = True, md_so_far_kva: float | None = None) -> dict:
+           time_limit: float = LIVE_LIMIT_S, why: bool = True, md_so_far_kva: float | None = None,
+           node_limit: int | None = None) -> dict:
     """The rest of the day from `now`, after `change` (a dict or a list).
     Started heats stay as they ran; the current plan seeds the solver.
 
     Demand is priced for the month (module docstring): kVA above max(the
     month's MD so far, the plan's demand cap, the floor) costs the monthly
-    charge. md_so_far_kva defaults to the value the plan was made with."""
+    charge. md_so_far_kva defaults to the value the plan was made with.
+    node_limit: as for plan_day (offline, reproducible runs)."""
     t_request = time.perf_counter()
     profile = profile or plan["profile"]
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
@@ -492,10 +556,23 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
         moulds = _moulds_estimate(plan, shop, window, now, kept, day)
     day = replace(day, moulds_ready=moulds, demand_threshold_kva=thr, demand_spread_days=1.0)
 
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request)
-    out = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p, d, sec, time_limit,
-                     lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why, month_ctx=ctx,
-                     moulds_before=_moulds_before(plan, day, window), id_floor=id_floor)
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request, node_limit)
+    args = dict(lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why, month_ctx=ctx,
+                moulds_before=_moulds_before(plan, day, window), id_floor=id_floor)
+    out = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p, d, sec, time_limit, **args)
+    ot = int(inputs.get("overtime_min", OVERTIME_MIN)) // 15
+    if ot and (out["numbers"]["month_demand"]["rise_kva"] > 1e-6 or out["shortfall"] > 0):
+        # running into the overtime hour may beat lifting the month's MD or dropping a heat:
+        # fewer heats dropped first, then the evaluator's cost to the month
+        try:
+            p2, d2, sec2 = _solve_day(shop, window, tariff, month, replace(day, overtime_slots=ot), targets, inputs,
+                                      sched, time_limit, t_request, node_limit)
+            out2 = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p2, d2, sec2,
+                              time_limit, **args)
+            if (out2["shortfall"], out2["numbers"]["month_rs"]) < (out["shortfall"], out["numbers"]["month_rs"] - 1e-6):
+                out = out2
+        except RuntimeError:
+            pass
     before = plan["numbers"]["total_rs"]
     prev_month = plan["numbers"]["energy_rs"] + month_demand(tariff, plan["numbers"]["load_kw"], shop.pf, month,
                                                              thr)["rise_rs"]
@@ -631,7 +708,8 @@ def _day_of(plan: dict) -> Day:
     return Day(fixed=tuple(Heat(*h) for h in d.get("fixed", [])), now=d.get("now"),
                furnace_off=tuple((f, frozenset(s)) for f, s in d.get("furnace_off", [])),
                no_power=frozenset(d.get("no_power", [])), mould_off=frozenset(d.get("mould_off", [])),
-               lost_kw=tuple(tuple(x) for x in d.get("lost_kw", [])), moulds_ready=d.get("moulds_ready"))
+               lost_kw=tuple(tuple(x) for x in d.get("lost_kw", [])), moulds_ready=d.get("moulds_ready"),
+               overtime_slots=d.get("overtime_slots", 0))
 
 
 def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: float | None = None,

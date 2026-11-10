@@ -208,7 +208,7 @@ class _Day:
     def __init__(self, profile: ShopProfile, shop: Shop, window, tariff: dict, month: int | None,
                  draw: DayDraw, dist: Disturbances, policy: str, standby_kw: float | None = None,
                  plan: dict | None = None, live_limit: float = LIVE_LIMIT_S, max_replans: int = 10,
-                 md_before_kva: float | None = None):
+                 md_before_kva: float | None = None, node_limit: int | None = None):
         self.profile, self.shop, self.window, self.tariff, self.month = profile, shop, window, tariff, month
         self.draw, self.dist, self.policy, self.plan = draw, dist, policy, plan
         self.live_limit, self.max_replans = live_limit, max_replans
@@ -233,6 +233,7 @@ class _Day:
         self.guard_kw: float | None = None
         self.base = base_kw_in(shop, window)
         self.md_before_kva = md_before_kva            # the month's counted MD before today
+        self.node_limit = node_limit                  # re-plans stop on work, not time (reproducible runs)
         self.floor_kva = demand_floor_kva(tariff, shop.contract_demand_kva)
         excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
         self.counted = {s for s, z in enumerate(zones(tariff, month or 1)) if z not in excluded}
@@ -405,7 +406,8 @@ class _Day:
         t0 = time.perf_counter()
         try:
             new = replan(self.plan, t, changes + extra + [actual], profile=prof, tariff=self.tariff,
-                         time_limit=self.live_limit, why=False, md_so_far_kva=self.md_so_far(t))
+                         time_limit=self.live_limit, why=False, md_so_far_kva=self.md_so_far(t),
+                         node_limit=self.node_limit)
         except (RuntimeError, ValueError) as e:
             self.result.replan_failures += 1
             self.result.replan_wall_s.append(time.perf_counter() - t0)
@@ -527,10 +529,13 @@ def _pending_from_plan(plan: dict, profile: ShopProfile) -> list[Pending]:
 def run_day(profile: ShopProfile, tariff: dict, policy: str, draw: DayDraw, dist: Disturbances,
             month: int | None = None, plan: dict | None = None, schedule: list[Heat] | None = None,
             standby_kw: float | None = None, live_limit: float = LIVE_LIMIT_S, guard: bool = False,
-            md_before_kva: float | None = None) -> DayResult:
+            md_before_kva: float | None = None, replan_node_limit: int | None = None) -> DayResult:
     """One disturbed day under one policy. "usual" runs `schedule` (default:
     the B2 baseline); "plan" and "replan" run `plan` (a planning.plan_day dict).
     md_before_kva: the month's counted MD before today, for the re-planner.
+    replan_node_limit: re-plans stop after that many branch-and-bound nodes
+    instead of at live_limit, so the day is the same on any machine load
+    (offline reports); None: the live wall-clock budget.
     guard: a late heat waits rather than lift the month's billed demand above
     max(the day's planned peak, the month's MD so far, the floor), as long as
     it can still tap in time; without it, it starts as soon as the supply has
@@ -549,7 +554,7 @@ def run_day(profile: ShopProfile, tariff: dict, policy: str, draw: DayDraw, dist
     else:
         raise ValueError(f"unknown policy {policy}")
     d = _Day(profile, shop, window, tariff, month, draw, dist, policy, standby_kw, plan, live_limit,
-             md_before_kva=md_before_kva)
+             md_before_kva=md_before_kva, node_limit=replan_node_limit)
     return d.run(heats, peak if guard else None)
 
 
@@ -697,7 +702,8 @@ def standing_plans(profile: ShopProfile, tariff: dict, months, time_limit: float
 
 def disturbed_days(profile: ShopProfile, tariff: dict, dates: list[dt.date], plans: dict[int, dict], seed: int = 0,
                    dist: Disturbances | None = None, standby_kw: float | None = None,
-                   live_limit: float = LIVE_LIMIT_S, guard: bool = False) -> list[dict]:
+                   live_limit: float = LIVE_LIMIT_S, guard: bool = False,
+                   replan_node_limit: int | None = None) -> list[dict]:
     """Every policy on each date's disturbed day; one row per (date, policy).
     Dates run in order; each policy carries its own month's counted MD from
     day to day (the re-planner is told it), so pass whole months, in order."""
@@ -714,7 +720,7 @@ def disturbed_days(profile: ShopProfile, tariff: dict, dates: list[dt.date], pla
             key = (pol, date.isoformat()[:7])
             res = run_day(profile, tariff, pol, draw, dist, date.month, plan=plans.get(date.month),
                           schedule=usual, standby_kw=standby_kw, live_limit=live_limit, guard=guard,
-                          md_before_kva=md.get(key))
+                          md_before_kva=md.get(key), replan_node_limit=replan_node_limit)
             md[key] = max(md.get(key, 0.0), counted_md_kva(tariff, res.kw, profile.pf, date.month))
             row = score_day(res, profile, tariff, date.month)
             row["date"] = date.isoformat()

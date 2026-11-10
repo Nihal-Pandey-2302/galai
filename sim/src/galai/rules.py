@@ -90,7 +90,8 @@ def violations(schedule, shop: Shop, window, day: Day | None = None, first_only:
         first, _s, tap, _free = span(h, shop, h in cold)
         if day.now is not None and first < day.now and bad("past", h, first):
             return out
-        if not any(a <= first and tap <= b for a, b in window) and bad("outside_shift", h, first):
+        ends = [(a, b + (day.overtime_slots if b == window[-1][1] else 0)) for a, b in window]
+        if not any(a <= first and tap <= b for a, b in ends) and bad("outside_shift", h, first):
             return out
         if not 0 <= h.hold <= k.max_hold and bad("hold", h, h.start):
             return out

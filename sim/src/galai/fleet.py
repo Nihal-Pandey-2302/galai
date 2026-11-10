@@ -305,21 +305,92 @@ def _seasons(tariff: dict, pf: float, months) -> dict[int, int]:
 
 
 def _disturbed_chunk(key: str, dates: list[str], plans: dict[int, dict], seed: int, live_limit: float,
-                  guard: bool) -> list[dict]:
+                     guard: bool, node_limit: int | None = None) -> list[dict]:
     import datetime as dt
     from .simulator import disturbed_days
     from .tariff import load
     u = unit(key)
     return disturbed_days(u["profile"], load(u["tariff_id"]), [dt.date.fromisoformat(d) for d in dates], plans,
                           seed=seed, dist=u["disturbances"], standby_kw=u["standby_kw"], live_limit=live_limit,
-                          guard=guard)
+                          guard=guard, replan_node_limit=node_limit)
 
 
-def _plan_job(key: str, month: int, limit: float) -> dict:
+def _plan_job(key: str, month: int, limit: float, node_limit: int | None = None) -> dict:
     from .planning import plan_day
     from .tariff import load
     u = unit(key)
-    return plan_day(u["profile"], load(u["tariff_id"]), None, {}, time_limit=limit, why=False, month=month)
+    return plan_day(u["profile"], load(u["tariff_id"]), None, {}, time_limit=limit, why=False, month=month,
+                    node_limit=node_limit)
+
+
+# Reproducible reports (row 3c): HiGHS stops on branch-and-bound nodes, not the
+# clock, so fleet.json is the same on any machine load. 100 nodes prove 98-99%
+# of re-plans on Agra and Rajkot (median 0.1-0.3 s; 500 and 2,000 prove no more);
+# standing plans get room to prove. Wall-clock times go to fleet_timing.json.
+REPLAN_NODE_LIMIT = 100
+STANDING_NODE_LIMIT = 20000
+TIMING_KEYS = ("day_seconds_max", "replan_wall_s")
+
+# The per-unit benefit assessment (row 3c, for the audit and owner views).
+# ASSUMPTION: thresholds on the headline reading's whole-bill and energy-line
+# savings (replan against the usual day); the reasons quote the numbers.
+BENEFIT_RULE = {
+    "good": "whole bill >= 2% a month and energy lines >= 2% a day",
+    "moderate": "whole bill >= 0.5% a month, or energy lines >= 1.5% a day with the whole bill not worse",
+    "low": "otherwise",
+    "basis": "fleet.json disturbed days, headline reading, replan policy against the usual day; thresholds ASSUMPTION",
+}
+
+
+def _reason(code: str, text: str, **params) -> dict:
+    return {"code": code, "params": params, "text": text}
+
+
+# benefit reason codes (the views translate them; params as named):
+#   savings        energy_pct, bill_pct, reading, other_bill_pct, other_reading
+#   md_rise        usual_kva, galai_kva
+#   heats_lost     extra_per_day
+#   one_crucible   (none)
+#   high_melt_use  melt_use_pct
+def benefit(u: dict) -> dict:
+    """low / moderate / good, with the reasons ({code, params, text}), from a unit's fleet results."""
+    head = u["headline_guard"]
+    other = "no_guard" if head == "guard" else "guard"
+    P = u["disturbed_days"][head]["policies"]
+    r, us = P["replan"], P["usual"]
+    bill, energy = r["bill_rs_t_saving_pct"]["mean"], r["energy_rs_t_saving_pct"]["mean"]
+    bill_other = u["disturbed_days"][other]["policies"]["replan"]["bill_rs_t_saving_pct"]["mean"]
+    if bill >= 2 and energy >= 2:
+        level = "good"
+    elif bill >= 0.5 or (energy >= 1.5 and bill >= 0):
+        level = "moderate"
+    else:
+        level = "low"
+    reasons = [_reason("savings", f"energy lines {energy:.1f}% a day; whole bill {bill:.1f}% a month "
+                                  f"({head.replace('_', ' ')} reading; {bill_other:.1f}% with {other.replace('_', ' ')})",
+                       energy_pct=round(energy, 2), bill_pct=round(bill, 2), reading=head,
+                       other_bill_pct=round(bill_other, 2), other_reading=other)]
+    if bill < 0:
+        reasons.append(_reason("md_rise", f"on disturbed days the month's billed demand rises: "
+                                          f"{us['billing_demand_kva']:,.0f} kVA on the usual day against "
+                                          f"{r['billing_demand_kva']:,.0f} kVA with Galai",
+                               usual_kva=round(us["billing_demand_kva"]), galai_kva=round(r["billing_demand_kva"])))
+    extra = r["heats_short_per_day"] - us["heats_short_per_day"]
+    if extra > 0.02:
+        reasons.append(_reason("heats_lost", f"{extra:.2f} more heats a day are not melted than on the usual day",
+                               extra_per_day=round(extra, 2)))
+    prof = u["profile"]
+    used = [f for f in prof["furnaces"] if f.get("available", True)]
+    sup = {s["id"]: s for s in prof["supplies"]} if prof.get("supplies") else {}
+    one_at_a_time = len(used) < 2 or (len({f.get("supply") for f in used}) == 1
+                                      and sup.get(used[0].get("supply"), {}).get("kind") == "changeover")
+    if one_at_a_time:
+        reasons.append(_reason("one_crucible", "one crucible draws at a time, so there is little room to move heats"))
+    use = u["shop"]["melt_utilisation_pct"]
+    if use >= 50:
+        reasons.append(_reason("high_melt_use", f"melt use {use:.0f}%: little spare furnace time to move heats into",
+                               melt_use_pct=round(use)))
+    return {"level": level, "reasons": reasons, "bill_saving_pct": bill, "energy_saving_pct": energy}
 
 
 def _year_job(key: str, seed: int) -> dict:
@@ -359,10 +430,16 @@ def calibrate_unit(u: dict, yr: dict) -> dict:
 
 
 def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_limit: float = 300.0,
-          keys: list[str] | None = None, out_dir=None) -> dict:
+          keys: list[str] | None = None, out_dir=None, replan_node_limit: int | None = REPLAN_NODE_LIMIT,
+          standing_node_limit: int | None = STANDING_NODE_LIMIT) -> dict:
     """Every fleet unit: onboard, a year of synthetic bills (and a meter sample),
     calibrate, then the three policies over n_days disturbed days, with and
-    without the supervisor's peak guard (simulator.run_day)."""
+    without the supervisor's peak guard (simulator.run_day).
+
+    With node limits (default) the solves stop on work, not time, and the
+    result is the same on any machine load; None falls back to the wall-clock
+    limits (live_limit, offline_limit). Wall-clock measurements are returned
+    under "timing", for fleet_timing.json, never in fleet.json."""
     import datetime as dt
     import time
     from concurrent.futures import ProcessPoolExecutor
@@ -375,7 +452,10 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
     keys = keys or list(FORMS)
     start = dt.date.fromisoformat(DISTURBED_START)
     out: dict = {"synthetic": True, "n_days": n_days, "seed": seed, "live_limit_s": live_limit,
-                 "sources": SOURCES, "units": {}}
+                 "replan_node_limit": replan_node_limit, "standing_node_limit": standing_node_limit,
+                 "reproducible": replan_node_limit is not None and standing_node_limit is not None,
+                 "benefit_rule": BENEFIT_RULE, "sources": SOURCES, "units": {}}
+    timing: dict = {"note": "wall-clock seconds, measured; they vary with machine load", "units": {}}
     with ProcessPoolExecutor() as ex:
         info = {}
         for k in keys:
@@ -383,7 +463,8 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             days_pm = round(u["profile"].operating_days / 12)
             cal = [d for m in operating_dates(start, n_days // 20 + 2, days_pm) for d in m][:n_days]
             seasons = _seasons(load(u["tariff_id"]), u["profile"].pf, [d.month for d in cal])
-            info[k] = (u, cal, seasons, {m: ex.submit(_plan_job, k, m, offline_limit) for m in set(seasons.values())},
+            info[k] = (u, cal, seasons, {m: ex.submit(_plan_job, k, m, offline_limit, standing_node_limit)
+                                         for m in set(seasons.values())},
                        ex.submit(_year_job, k, seed))
         jobs = {}
         for k, (u, cal, seasons, pjobs, _y) in info.items():
@@ -394,7 +475,7 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             for d in cal:
                 by_month.setdefault(d.isoformat()[:7], []).append(d.isoformat())
             for guard in (False, True):
-                jobs[k, guard] = [ex.submit(_disturbed_chunk, k, ds, plans, seed, live_limit, guard)
+                jobs[k, guard] = [ex.submit(_disturbed_chunk, k, ds, plans, seed, live_limit, guard, replan_node_limit)
                                   for _m, ds in sorted(by_month.items())]
             info[k] = info[k] + (plans_by_season,)
         for k, (u, cal, seasons, _pj, yj, plans_by_season) in info.items():
@@ -402,9 +483,15 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             shop = from_profile(p)
             yr = yj.result()
             rob = {}
+            tk = timing["units"].setdefault(k, {"disturbed_days": {}, "standing_plans": {}})
             for guard in (False, True):
                 rows = [r for j in jobs[k, guard] for r in j.result()]
-                rob["guard" if guard else "no_guard"] = summarise(rows, p, t)
+                g = "guard" if guard else "no_guard"
+                rob[g] = summarise(rows, p, t)
+                tk["disturbed_days"][g] = {pol: {kk: v.pop(kk) for kk in TIMING_KEYS}
+                                           for pol, v in rob[g]["policies"].items()}
+            for m, pl in plans_by_season.items():
+                tk["standing_plans"][m] = {"seconds": pl["solver"]["seconds"]}
             # headline: the guard reading (row 3b: Galai's supervisor view alerts before a
             # heat lifts the month's MD, planning.md_alert); the other reading stays beside it
             pick = "guard"
@@ -421,7 +508,8 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
                 "shop": {"heats": shop.heats, "melt_utilisation_pct": 100 * shop.melt_utilisation(),
                          "good_t_day": shop.good_t_day},
                 "standing_plans": {m: {"numbers": {kk: v for kk, v in pl["numbers"].items() if kk != "load_kw"},
-                                       "vs_usual": pl.get("vs_usual"), "solver": pl["solver"],
+                                       "vs_usual": pl.get("vs_usual"),
+                                       "solver": {kk: v for kk, v in pl["solver"].items() if kk != "seconds"},
                                        "heats": [{kk: h[kk] for kk in ("furnace", "start", "tap", "cold", "hold_min")}
                                                  for h in pl["heats"]]}
                                    for m, pl in plans_by_season.items()},
@@ -433,5 +521,7 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
                 "headline_rule": "guard: a late heat waits rather than lift the month's billed demand "
                                  "(Galai's MD alert); no_guard reported beside it",
             }
-    out["generated_s"] = round(time.time() - t0, 1)
+            out["units"][k]["benefit"] = benefit(out["units"][k])
+    timing["generated_s"] = round(time.time() - t0, 1)
+    out["timing"] = timing
     return out

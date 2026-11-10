@@ -59,6 +59,10 @@ class Day:
     # None: a year of identical days (how a standing plan chooses its cap).
     demand_threshold_kva: float | None = None
     demand_spread_days: float = 1.0
+    # Re-planning (row 3c): new heats may tap up to this many slots after the
+    # last shift's end, the base load running until the last tap (the crew stays
+    # to pour; the shop simulator allows every policy the same, Disturbances.overtime_min).
+    overtime_slots: int = 0
 
     def off(self, f: int) -> frozenset[int]:
         return next((s for g, s in self.furnace_off if g == f), frozenset())
