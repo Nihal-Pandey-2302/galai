@@ -1,6 +1,6 @@
-import { R, fmt, type Code, type TariffKey } from '../data'
-import { useI18n } from '../i18n'
-import { useTip } from '../components/Tip'
+import { R, fmt, type Code, type TariffKey } from './data'
+import { useI18n } from './i18n'
+import { useTip } from './components/Tip'
 
 const ORDER: Code[] = ['B1', 'R1', 'I1', 'I2', 'I2c', 'I3']
 const colorOf = (c: Code) => (c === 'B1' ? 'var(--base)' : c === 'R1' ? 'var(--ink-3)' : 'var(--galai)')

@@ -1,7 +1,7 @@
-import type { Dict } from './en'
+
 
 // Hindi. Shop-floor words (heat, tap, mould, furnace) stay as the floor says them.
-const hi: Dict = {
+const hi = {
   app: {
     tagline: 'SME फाउंड्री के लिए दिन में मेल्टिंग',
     unit: 'मॉडल फाउंड्री · {city} · 2 × 1 टन इंडक्शन फर्नेस · 2,880 टन/वर्ष',

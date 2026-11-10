@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { R, fmt, pretty, scenario, todMoney, type TariffKey } from '../data'
-import { useI18n } from '../i18n'
+import { R, fmt, pretty, scenario, todMoney, type TariffKey } from './data'
+import { useI18n } from './i18n'
 
 /** Benchmark, free-money flags, ranked retrofits and the pre-DPR export. */
 export function Auditor({ tariff }: { tariff: TariffKey }) {

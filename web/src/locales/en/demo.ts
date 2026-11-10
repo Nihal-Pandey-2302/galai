@@ -132,5 +132,4 @@ const en = {
   },
 }
 
-export type Dict = typeof en
 export default en

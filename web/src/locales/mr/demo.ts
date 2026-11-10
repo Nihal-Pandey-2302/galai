@@ -1,7 +1,7 @@
-import type { Dict } from './en'
+
 
 // Marathi. Shop-floor words (heat, tap, mould, furnace) stay as the floor says them.
-const mr: Dict = {
+const mr = {
   app: {
     tagline: 'SME फाउंड्रीसाठी दिवसा मेल्टिंग',
     unit: 'मॉडेल फाउंड्री · {city} · 2 × 1 टन इंडक्शन फर्नेस · 2,880 टन/वर्ष',

@@ -1,5 +1,5 @@
 // Typed access to the simulator output (data/results.json, copied in by `npm run data`).
-import raw from './data/results.json'
+import raw from '../../data/results.json'
 
 export type TariffKey = 'msedcl' | 'tnerc'
 export type Code = 'B1' | 'B2' | 'R1' | 'I1' | 'I2' | 'I2c' | 'I3'

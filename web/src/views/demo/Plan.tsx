@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Timeline } from '../components/Timeline'
-import { R, fmt, heats, scenario, slotTime, type Code, type TariffKey } from '../data'
-import { useI18n } from '../i18n'
+import { Timeline } from './components/Timeline'
+import { R, fmt, heats, scenario, slotTime, type Code, type TariffKey } from './data'
+import { useI18n } from './i18n'
 
 const PLANS: Code[] = ['I1', 'I2', 'I2c', 'I3']
 // Latin digits everywhere so the date matches every other number on the sheet

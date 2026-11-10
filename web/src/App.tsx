@@ -1,69 +1,94 @@
-import { useEffect, useState } from 'react'
-import type { TariffKey } from './data'
-import { LANGS, useI18n, type Lang } from './i18n'
-import { Auditor } from './views/Auditor'
-import { Owner } from './views/Owner'
-import { Plan } from './views/Plan'
-import { WhatIf } from './views/WhatIf'
+// The shell: picks the screen for the hash, checks who may see it, and wraps it
+// in the header and navigation. Screens come from views/*/routes.tsx.
+import { Suspense, useEffect, type ReactNode } from 'react'
+import { LANGS, useI18n, type Lang } from './shell/i18n'
+import { fill, legacyRedirect, match, navigate, ROUTES, useHash, type RouteDef } from './shell/router'
+import { useSession } from './shell/session'
+import { Loading } from './shell/ui'
+import type { Role } from './shell/api/types'
 
-const TABS = ['plan', 'owner', 'auditor', 'whatif'] as const
-type Tab = (typeof TABS)[number]
-
-// #plan, #owner?tnerc ... so a screenshot or a shared link opens the same view
-const readHash = (): { tab: Tab; tariff: TariffKey } => {
-  const [tab, tariff] = location.hash.slice(1).split('?')
-  return {
-    tab: (TABS as readonly string[]).includes(tab) ? (tab as Tab) : 'plan',
-    tariff: tariff === 'tnerc' ? 'tnerc' : 'msedcl',
-  }
+function allowed(r: RouteDef, role: Role) {
+  return r.roles.includes('public') || r.roles.includes(role)
 }
 
 export default function App() {
-  const { t, lang, setLang } = useI18n()
-  const [state, setState] = useState(readHash)
-  useEffect(() => {
-    const on = () => setState(readHash())
-    window.addEventListener('hashchange', on)
-    return () => window.removeEventListener('hashchange', on)
-  }, [])
-  const go = (tab: Tab, tariff: TariffKey) => {
-    location.hash = `${tab}${tariff === 'tnerc' ? '?tnerc' : ''}`
-  }
-  const { tab, tariff } = state
+  const { path, query } = useHash()
+  const { role, session, api, login } = useSession()
+  const m = match(path)
+  // demo mode only: '#/units?as=auditor' opens straight in, for shared demo links and screenshots
+  const as = api.mode === 'mock' ? query.get('as') : null
+  const needsLogin = !!m && !allowed(m.route, role) && !session && !as
 
+  useEffect(() => {
+    const legacy = legacyRedirect(location.hash)
+    if (legacy) navigate(legacy)
+    else if (as && !session) void login(`${as}@demo`, 'demo').catch(() => navigate('/login'))
+    else if (needsLogin) navigate(`/login?next=${encodeURIComponent(path)}`)
+  }, [path, needsLogin, as, session, login])
+
+  if (!m) return <Chrome><NotFound /></Chrome>
+  const { route, params } = m
+  if (needsLogin || (as && !session)) return null
+  if (!allowed(route, role)) return <Chrome params={params}><Forbidden /></Chrome>
+  const View = route.view
+  const view = <Suspense fallback={<Loading />}><View params={params} query={query} navigate={navigate} /></Suspense>
+  if (route.chrome === 'print') return <main className="g-print">{view}</main>
+  return <Chrome params={params} bare={route.chrome === 'bare'}>{view}</Chrome>
+}
+
+function Chrome({ children, params = {}, bare = false }: { children: ReactNode; params?: Record<string, string>; bare?: boolean }) {
+  const { t, lang, setLang } = useI18n()
+  const { role, session, logout, api } = useSession()
+  const { path } = useHash()
+  const visible = (place: 'top' | 'unit') => ROUTES
+    .filter((r) => r.nav?.place === place && allowed(r, role) && !r.roles.includes('public'))
+    .sort((a, b) => (a.nav!.order ?? 50) - (b.nav!.order ?? 50))
+  const unitTabs = params.unit ? visible('unit') : []
   return (
     <>
-      <header className="top">
-        <div className="top-inner">
-          <div className="brand">
-            <b>Gal<i>ai</i></b>
-            <span className="muted small hide-sm">{t('app', 'tagline')}</span>
-          </div>
-          <div className="controls">
-            <label className="tiny" htmlFor="tariff">{t('app', 'tariff')}</label>
-            <select id="tariff" value={tariff} onChange={(e) => go(tab, e.target.value as TariffKey)}>
-              <option value="msedcl">{t('app', 'msedcl')}</option>
-              <option value="tnerc">{t('app', 'tnerc')}</option>
-            </select>
-            <div className="seg" role="group" aria-label={t('app', 'language')}>
-              {(Object.keys(LANGS) as Lang[]).map((l) => (
-                <button key={l} aria-pressed={lang === l} onClick={() => setLang(l)} lang={l}>{LANGS[l]}</button>
+      <header className="g-top">
+        <div className="g-top-inner">
+          <a className="g-brand" href="#/">Gal<i>ai</i></a>
+          {!bare && (
+            <nav className="g-nav" aria-label={t('app.menu')}>
+              {visible('top').map((r) => (
+                <a key={r.path} href={`#${r.path}`} aria-current={path === r.path ? 'page' : undefined}>{t(r.nav!.key)}</a>
               ))}
-            </div>
+            </nav>
+          )}
+          <div className="g-top-right">
+            <label className="g-sr" htmlFor="g-lang">{t('app.language')}</label>
+            <select id="g-lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+              {(Object.keys(LANGS) as Lang[]).map((l) => <option key={l} value={l} lang={l}>{LANGS[l]}</option>)}
+            </select>
+            {session && !bare && (
+              <button className="g-btn g-btn-quiet g-btn-small" onClick={() => { logout(); navigate('/login') }}>
+                {t('app.signOut')}
+              </button>
+            )}
           </div>
         </div>
-        <nav className="tabs" role="tablist">
-          {TABS.map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k, tariff)}>{t('tabs', k)}</button>
-          ))}
-        </nav>
+        {unitTabs.length > 0 && !bare && (
+          <nav className="g-tabs" aria-label={t('app.unitMenu')}>
+            {unitTabs.map((r) => {
+              const href = fill(r.path, params)
+              return <a key={r.path} href={`#${href}`} aria-current={path === href ? 'page' : undefined}>{t(r.nav!.key)}</a>
+            })}
+          </nav>
+        )}
       </header>
-      <main>
-        {tab === 'plan' && <Plan tariff={tariff} />}
-        {tab === 'owner' && <Owner tariff={tariff} />}
-        {tab === 'auditor' && <Auditor tariff={tariff} />}
-        {tab === 'whatif' && <WhatIf tariff={tariff} />}
-      </main>
+      {api.mode === 'mock' && <div className="g-demo" role="note">{t('app.demoMode')}</div>}
+      <main className="g-main">{children}</main>
     </>
   )
+}
+
+function NotFound() {
+  const { t } = useI18n()
+  return <section className="g-page"><h1 className="g-h1">{t('app.notFound')}</h1><a href="#/">{t('app.home')}</a></section>
+}
+
+function Forbidden() {
+  const { t } = useI18n()
+  return <section className="g-page"><h1 className="g-h1">{t('app.forbidden')}</h1><a href="#/">{t('app.home')}</a></section>
 }

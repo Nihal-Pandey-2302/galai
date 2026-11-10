@@ -1,0 +1,92 @@
+// The row 6 API (FastAPI). Paths and bodies follow web/src/api/openapi.json.
+import { dateFor, staticResults, type Api, type Id } from './client'
+import { ApiError } from './types'
+
+export function httpApi(base: string, token: () => string | null): Api {
+  const root = base.replace(/\/$/, '')
+
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = {}
+    const tk = token()
+    if (tk) headers.Authorization = `Bearer ${tk}`
+    let payload: BodyInit | undefined
+    if (body instanceof FormData) payload = body
+    else if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+      payload = JSON.stringify(body)
+    }
+    let res: Response
+    try {
+      res = await fetch(`${root}${path}`, { method, headers, body: payload })
+    } catch {
+      throw new ApiError('network', 'The server could not be reached.')
+    }
+    if (!res.ok) {
+      let code = `http_${res.status}`
+      let msg = res.statusText
+      try {
+        const j = await res.json()
+        code = j.code ?? code
+        msg = typeof j.detail === 'string' ? j.detail : j.message ?? JSON.stringify(j.detail ?? msg)
+      } catch { /* not JSON */ }
+      throw new ApiError(code, msg, res.status)
+    }
+    return res.status === 204 ? (undefined as T) : res.json()
+  }
+
+  const u = (id: Id) => `/units/${encodeURIComponent(String(id))}`
+  const p = (id: Id) => `/plans/${encodeURIComponent(String(id))}`
+  const s = (t: string) => `/share/${encodeURIComponent(t)}`
+  return {
+    mode: 'http',
+    auth: {
+      login: (username, password) => call('POST', '/auth/login', { username, password }),
+      logout: async () => { /* stateless bearer token: the client forgets it */ },
+    },
+    units: {
+      list: () => call('GET', '/units'),
+      get: (id) => call('GET', u(id)),
+      create: (form) => call('POST', '/units', form),
+      bills: {
+        list: (id) => call('GET', `${u(id)}/bills`),
+        upload: (id, pdf, extra) => {
+          const fd = new FormData()
+          fd.append('file', pdf)
+          if (extra?.tonnage != null) fd.append('tonnage', String(extra.tonnage))
+          if (extra?.operating_days != null) fd.append('operating_days', String(extra.operating_days))
+          return call('POST', `${u(id)}/bills/pdf`, fd)
+        },
+        add: (id, entry) => call('POST', `${u(id)}/bills`, entry),
+      },
+      calibrate: (id) => call('POST', `${u(id)}/calibrate`, {}),
+      calibration: (id) => call('GET', `${u(id)}/calibration`),
+      savings: (id, month) => call('GET', `${u(id)}/savings${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+      audit: (id) => call('GET', `${u(id)}/audit`),
+    },
+    tariffs: { list: () => call('GET', '/tariffs') },
+    plans: {
+      create: (unit, body) => call('POST', `${u(unit)}/plans`, body),
+      forDay: (unit, day) => call('POST', `${u(unit)}/plans`, { date: dateFor(day), inputs: {} }),
+      get: (id) => call('GET', p(id)),
+      replan: (id, body) => call('POST', `${p(id)}/replan`, body),
+      tap: (id, body) => call('POST', `${p(id)}/taps`, body),
+    },
+    share: {
+      get: (t) => call('GET', s(t)),
+      plan: (t, body) => call('POST', `${s(t)}/plans`, body),
+      replan: (t, id, body) => call('POST', `${s(t)}/plans/${encodeURIComponent(String(id))}/replan`, body),
+      tap: (t, id, body) => call('POST', `${s(t)}/plans/${encodeURIComponent(String(id))}/taps`, body),
+    },
+    rig: {
+      state: () => call('GET', '/rig/state'),
+      registers: () => call('GET', '/rig/registers'),
+      fault: (body) => call('POST', '/rig/fault', body),
+    },
+    whatif: (body) => call('POST', '/whatif', body),
+    results: () => staticResults(),
+    fleet: () => call('GET', '/fleet'),
+    cluster: async () => {
+      throw new ApiError('not_available', 'The cluster view has no API endpoint yet.')
+    },
+  }
+}

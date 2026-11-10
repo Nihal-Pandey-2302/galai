@@ -1,5 +1,5 @@
-import { R, fmt, scenario, slotTime, todMoney, type TariffKey } from '../data'
-import { useI18n } from '../i18n'
+import { R, fmt, scenario, slotTime, todMoney, type TariffKey } from './data'
+import { useI18n } from './i18n'
 
 /** The owner's one-number-a-month card, sized for a phone. */
 export function Owner({ tariff }: { tariff: TariffKey }) {

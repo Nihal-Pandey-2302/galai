@@ -1,0 +1,60 @@
+// Sign in (owner, auditor). Supervisors use the unit's share link instead.
+import { useId, useState, type FormEvent } from 'react'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../../shell/api/mock'
+import { useI18n } from '../../shell/i18n'
+import type { ViewProps } from '../../shell/router'
+import { useApi, useSession } from '../../shell/session'
+import { Button, Card, ErrorBox, Page } from '../../shell/ui'
+
+export function Login({ query, navigate }: ViewProps) {
+  const { t } = useI18n()
+  const { login } = useSession()
+  const api = useApi()
+  const id = useId()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [err, setErr] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setErr(null)
+    try {
+      await login(username, password)
+      navigate(query.get('next') ?? '/')
+    } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+
+  return (
+    <Page title={t('auth.title')} sub={t('auth.sub')}>
+      <Card>
+        <form onSubmit={submit} className="g-form">
+          <div className="g-field">
+            <label htmlFor={`${id}-u`}>{t('auth.username')}</label>
+            <input id={`${id}-u`} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+          </div>
+          <div className="g-field">
+            <label htmlFor={`${id}-p`}>{t('auth.password')}</label>
+            <input id={`${id}-p`} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </div>
+          {err !== null && <ErrorBox error={err} />}
+          <Button type="submit" disabled={busy}>{busy ? t('auth.signingIn') : t('auth.signIn')}</Button>
+        </form>
+      </Card>
+      {api.mode === 'mock' && (
+        <Card title={t('auth.demoTitle')}>
+          <p className="g-help">{t('auth.demoHelp', { password: DEMO_PASSWORD })}</p>
+          <div className="g-actions">
+            {Object.entries(DEMO_ACCOUNTS).map(([u, a]) => (
+              <Button key={u} variant="quiet" onClick={() => { setUsername(u); setPassword(DEMO_PASSWORD) }}>
+                {t(`auth.as.${a.role}`)}
+              </Button>
+            ))}
+          </div>
+        </Card>
+      )}
+      <p className="g-help">{t('auth.supervisorNote')}</p>
+    </Page>
+  )
+}
