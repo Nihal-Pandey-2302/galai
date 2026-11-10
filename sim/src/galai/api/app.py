@@ -12,11 +12,11 @@ changed" and "tapped" actions.
 
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import routes
-from .schemas import (AuditOut, BillIn, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
+from .schemas import (AuditOut, BillIn, ClusterOut, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
                       LoginOut, MonthStateIn, MonthStateOut, OnboardIn, PlanIn, PlanOut, ProfileIn, ReplanIn,
                       RigFaultIn, SavingsOut, ShareOut, StandingIn, TapIn, TapOut, TariffOut, TariffSummary,
                       UnitOut, UnitSummary, UserOut, WhatIfIn, WhatIfOut)
@@ -42,7 +42,6 @@ def create_app(database_url: str | None = None, seed: bool | None = None) -> Fas
                   description=__doc__.split("\n\n")[0] + " Every number comes from the evaluator or the bill engine.")
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
     routes.setup(app, database_url, seed)
-    user = Depends(routes.current_user)
 
     # ---- auth
     app.post("/auth/login", response_model=LoginOut, tags=["auth"])(routes.login)
@@ -50,7 +49,7 @@ def create_app(database_url: str | None = None, seed: bool | None = None) -> Fas
     app.get("/health", response_model=Health, tags=["auth"])(routes.health)
 
     # ---- units
-    app.get("/units", response_model=list[UnitSummary], tags=["units"], dependencies=[user])(routes.list_units)
+    app.get("/units", response_model=list[UnitSummary], tags=["units"])(routes.list_units)
     app.post("/units", response_model=UnitOut, status_code=201, tags=["units"])(routes.create_unit)
     app.get("/units/{unit_id}", response_model=UnitOut, tags=["units"])(routes.get_unit)
     app.put("/units/{unit_id}/profile", response_model=UnitOut, tags=["units"])(routes.put_profile)
@@ -99,6 +98,7 @@ def create_app(database_url: str | None = None, seed: bool | None = None) -> Fas
              tags=["share"])(routes.share_tap)
 
     # ---- fleet, rig
+    app.get("/cluster", response_model=ClusterOut, tags=["fleet"])(routes.cluster)
     app.get("/fleet", response_model=dict, tags=["fleet"])(routes.fleet_summary)
     app.get("/fleet/{key}", response_model=dict, tags=["fleet"])(routes.fleet_unit)
     app.get("/rig/state", response_model=dict, tags=["rig"])(routes.rig_state)

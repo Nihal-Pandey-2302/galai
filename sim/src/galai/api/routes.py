@@ -1,230 +1,973 @@
-"""Route handlers. Contract stubs: every handler has its final signature; bodies land next."""
+"""Route handlers: thin wrappers over the model's plain-dict functions.
+
+Rules (docs/PRODUCT.md 8, board SOLVER decision):
+- every number returned comes from the evaluator (planning, evaluate) or the
+  bill engine (tariff.bill via bill.reconcile and calibrate.savings);
+- live calls (plan, re-plan, what-if) run under one wall-clock deadline for
+  the whole call (LIVE_BUDGET_S); the solver gets what is left after a
+  per-unit margin learned from its overshoot, and the answer carries
+  proven_optimal and mip_gap;
+- standing plans are proven offline in a one-worker process pool (jobs.py),
+  so a long HiGHS solve never holds this process;
+- HiGHS runs on one thread everywhere (milp.py, calibrate.py).
+"""
 
 from __future__ import annotations
 
-from typing import Annotated
+import atexit
+import datetime as dt
+import hashlib
+import hmac
+import inspect
+import json
+import os
+import secrets
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from dataclasses import replace
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated, Any
+from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlmodel import Session, select
 
+from .. import params, planning
+from .. import tariff as tariffs
+from ..baselines import as_moulds_come
+from ..bill import bill_record, read_bill, reconcile, tariff_for
+from ..calibrate import calibrate, savings
+from ..profile import ShopProfile, validate, with_ecm
+from ..shop import from_profile, window_of
+from . import db, jobs
+from .db import AuthToken, Bill, Calibration, Job, MonthState, Plan, ShareToken, Tap, Unit, User
 from .schemas import (BillIn, BillPatch, CalibrateIn, LoginIn, MonthStateIn, OnboardIn, PlanIn, ProfileIn, ReplanIn,
                       RigFaultIn, StandingIn, TapIn, WhatIfIn)
 
+LIVE_BUDGET_S = float(os.environ.get("GALAI_LIVE_BUDGET_S", "2.8"))   # the whole call, under the 3 s target
+MIN_SOLVE_S = 0.3
+REPO = Path(__file__).resolve().parents[4]
+FLEET_JSON = REPO / "data" / "fleet.json"
+IST = ZoneInfo("Asia/Kolkata")
 
-def _todo():
-    raise HTTPException(501, "contract stub: implementation lands in the next commit")
+_state: dict[str, Any] = {"engine": None}
+_margin: dict[int, float] = {}                 # unit id -> seconds the solver call overshoots its limit by
+_margin_lock = threading.Lock()
 
 
+# ---------------------------------------------------------------- setup, session, auth
 def setup(app: FastAPI, database_url: str | None, seed: bool | None) -> None:
-    pass
+    _state["engine"] = db.engine_for(database_url if database_url is not None else os.environ.get("DATABASE_URL"))
+    if seed:
+        from .seed import seed_demo
+        with Session(_state["engine"]) as s:
+            seed_demo(s)
+    atexit.register(jobs.shutdown)
 
 
+def session():
+    with Session(_state["engine"]) as s:
+        yield s
+
+
+S = Annotated[Session, Depends(session)]
 bearer = HTTPBearer(auto_error=False, description="Token from POST /auth/login")
 
 
-def current_user(cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None):
-    return None
+def hash_password(pw: str, salt: bytes | None = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200_000)
+    return f"pbkdf2_sha256$200000${salt.hex()}${h.hex()}"
 
 
-User = Annotated[object, Depends(current_user)]
+def check_password(pw: str, stored: str) -> bool:
+    _algo, n, salt, h = stored.split("$")
+    got = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salt), int(n)).hex()
+    return hmac.compare_digest(got, h)
 
 
-# ---- auth
-def login(body: LoginIn):
-    """Owner or auditor login. Demo accounts: auditor@demo, owner@demo (password in the handoff)."""
-    _todo()
+def current_user(s: S, cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None) -> User:
+    if cred is None:
+        raise HTTPException(401, "log in first (POST /auth/login)", headers={"WWW-Authenticate": "Bearer"})
+    tok = s.get(AuthToken, cred.credentials)
+    user = s.get(User, tok.user_id) if tok else None
+    if user is None:
+        raise HTTPException(401, "token not valid", headers={"WWW-Authenticate": "Bearer"})
+    return user
 
 
-def me(user: User):
-    _todo()
+CurrentUser = Annotated[User, Depends(current_user)]
 
 
-def health():
-    _todo()
+def _user_out(u: User) -> dict:
+    return {"id": u.id, "username": u.username, "name": u.name, "role": u.role, "synthetic": u.synthetic}
 
 
-# ---- units
-def list_units(user: User):
+def login(body: LoginIn, s: S):
+    """Owner or auditor login. Demo accounts: auditor@demo and owner@demo (password: GALAI_DEMO_PASSWORD,
+    default 'galai-demo')."""
+    u = s.exec(select(User).where(User.username == body.username)).first()
+    if u is None or not check_password(body.password, u.password_hash):
+        raise HTTPException(401, "wrong username or password")
+    tok = AuthToken(token=secrets.token_urlsafe(24), user_id=u.id)
+    s.add(tok)
+    s.commit()
+    return {"token": tok.token, "user": _user_out(u)}
+
+
+def me(user: CurrentUser):
+    return _user_out(user)
+
+
+def health(s: S):
+    return {"ok": True, "version": _version(), "db": s.get_bind().dialect.name, "highs_threads": 1}
+
+
+def _version() -> str:
+    from .app import VERSION
+    return VERSION
+
+
+# ---------------------------------------------------------------- helpers
+def _unit(s: Session, unit_id: int, user: User) -> Unit:
+    u = s.get(Unit, unit_id)
+    if u is None or user.id not in (u.owner_id, u.auditor_id):
+        raise HTTPException(404, f"no unit {unit_id} for this account")
+    return u
+
+
+def _profile(u: Unit) -> ShopProfile:
+    return ShopProfile.from_dict(u.profile)
+
+
+@lru_cache(maxsize=64)
+def _tariff(tariff_id: str) -> str:
+    return json.dumps(tariffs.load(tariff_id))
+
+
+def tariff(tariff_id: str) -> dict:
+    try:
+        return json.loads(_tariff(tariff_id))
+    except FileNotFoundError:
+        raise HTTPException(404, f"no tariff {tariff_id}") from None
+
+
+def today() -> dt.date:
+    return dt.datetime.now(IST).date()
+
+
+def _furnaces_text(p: ShopProfile) -> str:
+    kinds: dict[tuple, int] = {}
+    for f in p.furnaces:
+        kinds[(f.capacity_t, f.rated_kw)] = kinds.get((f.capacity_t, f.rated_kw), 0) + 1
+    t = lambda c: f"{c:g} t" if c >= 1 else f"{c * 1000:g} kg"
+    return ", ".join(f"{n} x {t(c)}, {kw:g} kW" + (" each" if n > 1 else "") for (c, kw), n in kinds.items())
+
+
+def usual_numbers(profile: ShopProfile, t: dict, month: int | None = None) -> tuple[dict, Any]:
+    """The usual day's numbers (heats evenly spaced, rule-compliant), from the evaluator, in plan_day's shape."""
+    _p, shop, window = planning._context(profile, {})       # noqa: SLF001 (same numbers as a plan's)
+    try:
+        sched = as_moulds_come(shop, window)
+    except RuntimeError:
+        sched = as_moulds_come(shop, window, legacy=True)
+    return planning._numbers(sched, shop, window, t, month, None), shop   # noqa: SLF001
+
+
+def _summary(u: Unit, s: Session) -> dict:
+    if not u.summary:
+        try:
+            n, shop = usual_numbers(_profile(u), tariff(u.tariff_id))
+            u.summary = {"rs_t": n["rs_t"], "kwh_t": n["kwh_t"],
+                         "melt_utilisation_pct": 100 * shop.melt_utilisation()}
+        except Exception as e:         # noqa: BLE001 (a portfolio row must not fail the list)
+            u.summary = {"rs_t": None, "kwh_t": None, "melt_utilisation_pct": None, "error": str(e)}
+        s.add(u)
+        s.commit()
+        s.refresh(u)
+    cal = s.exec(select(Calibration).where(Calibration.unit_id == u.id).order_by(Calibration.id.desc())).first()
+    nbills = len(s.exec(select(Bill.id).where(Bill.unit_id == u.id)).all())
+    has_plan = s.exec(select(Plan.id).where(Plan.unit_id == u.id)).first() is not None
+    p = _profile(u)
+    return {
+        "id": u.id, "name": u.name, "cluster": u.cluster, "tariff_id": u.tariff_id, "synthetic": u.synthetic,
+        "owner_id": u.owner_id, "auditor_id": u.auditor_id, "planning_mode": u.planning_mode,
+        "furnaces": _furnaces_text(p), "good_t_month": p.good_t_month,
+        "rs_t": u.summary.get("rs_t"), "kwh_t": u.summary.get("kwh_t"),
+        "melt_utilisation_pct": u.summary.get("melt_utilisation_pct"),
+        "calibration_confidence": cal.result.get("confidence") if cal else None,
+        "bills": nbills, "status": "planning" if has_plan else ("calibrated" if cal else "needs bills"),
+    }
+
+
+def _unit_out(u: Unit, s: Session) -> dict:
+    tok = s.exec(select(ShareToken).where(ShareToken.unit_id == u.id, ShareToken.active)).first()
+    return {**_summary(u, s), "profile": u.profile, "provenance": u.provenance,
+            "share_token": tok.token if tok else None}
+
+
+# ---------------------------------------------------------------- units
+def list_units(user: CurrentUser, s: S):
     """The caller's units: an auditor's portfolio, or an owner's own units."""
-    _todo()
+    col = Unit.auditor_id if user.role == "auditor" else Unit.owner_id
+    return [_summary(u, s) for u in s.exec(select(Unit).where(col == user.id).order_by(Unit.id)).all()]
 
 
-def create_unit(body: OnboardIn, user: User):
+def create_unit(body: OnboardIn, user: CurrentUser, s: S):
     """Onboard a unit from the wizard's answers (fleet.onboard). Returns the profile and where each value came from."""
-    _todo()
+    from ..fleet import onboard
+    form = body.model_dump(exclude={"planning_mode", "owner_id"}, exclude_none=True)
+    form["unit"] = dict(form["unit"])
+    t_id = form["unit"].get("tariff_id")
+    if not t_id:
+        raise HTTPException(422, "unit.tariff_id is needed (GET /tariffs)")
+    tariff(t_id)
+    try:
+        profile, used = onboard(form)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(422, f"onboarding: {e}") from None
+    owner = body.owner_id if body.owner_id is not None else (user.id if user.role == "owner" else None)
+    u = Unit(name=form["unit"]["name"], cluster=form["unit"].get("cluster", ""), tariff_id=t_id,
+             planning_mode=body.planning_mode, owner_id=owner,
+             auditor_id=user.id if user.role == "auditor" else None,
+             profile=profile.to_dict(), provenance=used, form=form)
+    s.add(u)
+    s.commit()
+    s.refresh(u)
+    s.add(ShareToken(token=secrets.token_urlsafe(16), unit_id=u.id))
+    s.commit()
+    return _unit_out(u, s)
 
 
-def get_unit(unit_id: int, user: User):
-    _todo()
+def get_unit(unit_id: int, user: CurrentUser, s: S):
+    return _unit_out(_unit(s, unit_id, user), s)
 
 
-def put_profile(unit_id: int, body: ProfileIn, user: User):
+def put_profile(unit_id: int, body: ProfileIn, user: CurrentUser, s: S):
     """Replace the unit's ShopProfile (auditor's advanced settings)."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    try:
+        p = ShopProfile.from_dict(body.profile)
+        validate(p)
+    except (KeyError, TypeError, ValueError) as e:
+        raise HTTPException(422, f"profile: {e}") from None
+    u.profile, u.summary = p.to_dict(), {}
+    s.add(u)
+    s.commit()
+    s.refresh(u)
+    return _unit_out(u, s)
 
 
-def new_share(unit_id: int, user: User):
+def new_share(unit_id: int, user: CurrentUser, s: S):
     """A new supervisor share token (the old one stops working)."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    for t in s.exec(select(ShareToken).where(ShareToken.unit_id == u.id)).all():
+        t.active = False
+        s.add(t)
+    s.add(ShareToken(token=secrets.token_urlsafe(16), unit_id=u.id))
+    s.commit()
+    return _unit_out(u, s)
 
 
-def get_month(unit_id: int, month: str, user: User):
+def _month_state(s: Session, unit_id: int, month: str) -> MonthState | None:
+    return s.exec(select(MonthState).where(MonthState.unit_id == unit_id, MonthState.month == month)).first()
+
+
+def get_month(unit_id: int, month: str, user: CurrentUser, s: S):
     """This month's highest demand so far (passed to every plan as md_so_far_kva)."""
-    _todo()
+    _unit(s, unit_id, user)
+    m = _month_state(s, unit_id, month)
+    return {"unit_id": unit_id, "month": month, "md_so_far_kva": m.md_so_far_kva if m else 0.0,
+            "source": m.source if m else "none"}
 
 
-def put_month(unit_id: int, month: str, body: MonthStateIn, user: User):
-    _todo()
+def put_month(unit_id: int, month: str, body: MonthStateIn, user: CurrentUser, s: S):
+    _unit(s, unit_id, user)
+    m = _month_state(s, unit_id, month) or MonthState(unit_id=unit_id, month=month)
+    m.md_so_far_kva, m.source, m.updated = body.md_so_far_kva, body.source, db.now()
+    s.add(m)
+    s.commit()
+    return {"unit_id": unit_id, "month": month, "md_so_far_kva": m.md_so_far_kva, "source": m.source}
 
 
-# ---- tariffs
+# ---------------------------------------------------------------- tariffs
 def list_tariffs():
-    _todo()
+    out = []
+    for tid in tariffs.library():
+        t = tariff(tid)
+        out.append({"id": tid, "name": t["name"], "discom": t["discom"], "state": t["state"],
+                    "effective_from": t["effective_from"], "billing_unit": t["billing_unit"]})
+    return out
 
 
 def get_tariff(tariff_id: str):
-    _todo()
+    t = tariff(tariff_id)
+    return {**t, "bands": tariffs.bands_summary(t)}
 
 
-# ---- bills
+def tod_block(t: dict, month: int) -> dict:
+    ec = t["energy_charge"]
+    bands = []
+    for b in tariffs.season(t, month)["bands"]:
+        adder = tariffs.tod_adder(t, b, ec)
+        bands.append({"zone": b["zone"], "start_h": b["start_h"], "end_h": b["end_h"], "value": b["value"],
+                      "adder_rs": adder, "kind": "cheap" if adder < 0 else ("dear" if adder > 0 else "normal")})
+    return {"tariff_id": t["id"], "name": t["name"], "month": month, "tod_kind": t["tod"]["kind"],
+            "energy_charge": ec, "billing_unit": t["billing_unit"], "bands": bands}
+
+
+# ---------------------------------------------------------------- bills
+def _bill_out(b: Bill) -> dict:
+    r = b.record
+    return {"id": b.id, "unit_id": b.unit_id, "month": b.month, "source": b.source, "synthetic": b.synthetic,
+            "record": r, "missing": _missing(r), "warnings": r.get("warnings", []), "reconcile": b.reconcile}
+
+
+def _missing(r: dict) -> list[str]:
+    out = [k for k in ("kwh", "billing_demand_kva", "contract_demand_kva") if r.get(k) is None]
+    out += [f"zone_units.{z}" for z, v in (r.get("zone_units") or {}).items() if v is None]
+    out += [f"zone_md_kva.{z}" for z, v in (r.get("zone_md_kva") or {}).items() if v is None]
+    out += [k for k in ("tonnage", "operating_days") if not r.get(k)]
+    return out
+
+
+def _reconcile(r: dict) -> dict | None:
+    if not r.get("charges") or r["charges"].get("total") is None or not r.get("tariff_id"):
+        return None
+    try:
+        return reconcile(r)
+    except Exception as e:             # noqa: BLE001 (a bill that cannot be rebuilt is still stored)
+        return {"ok": False, "error": str(e), "lines": {}}
+
+
 def read_only(file: Annotated[UploadFile, File(description="MSEDCL HT bill PDF")]):
     """Read a bill PDF without storing it: the Bill record with warnings and missing fields (wizard preview)."""
-    _todo()
+    r = _read_pdf(file)
+    return {"record": r, "missing": _missing(r), "warnings": r.get("warnings", []), "reconcile": _reconcile(r)}
 
 
-def list_bills(unit_id: int, user: User):
-    _todo()
+def _read_pdf(file: UploadFile) -> dict:
+    data = file.file.read()
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(422, "not a PDF")
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "bill.pdf"
+        path.write_bytes(data)
+        try:
+            return read_bill(path)
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(422, f"bill reader: {e}") from None
 
 
-def add_bill(unit_id: int, body: BillIn, user: User):
+def list_bills(unit_id: int, user: CurrentUser, s: S):
+    _unit(s, unit_id, user)
+    return [_bill_out(b) for b in s.exec(select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)).all()]
+
+
+def _store_bill(s: Session, u: Unit, r: dict, source: str, filename: str | None = None) -> Bill:
+    b = Bill(unit_id=u.id, month=r["month"], source=source, record=r, reconcile=_reconcile(r), filename=filename,
+             synthetic=bool(r.get("synthetic")))
+    s.add(b)
+    s.commit()
+    s.refresh(b)
+    return b
+
+
+def add_bill(unit_id: int, body: BillIn, user: CurrentUser, s: S):
     """Manual entry; the same record as the PDF reader."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    f = body.model_dump(exclude_none=True)
+    tid = f.pop("tariff_id", None) or tariff_for(u.tariff_id.rsplit("/", 1)[0], body.month)
+    try:
+        r = bill_record(f.pop("month"), f.pop("kwh"), f.pop("zone_units"), f.pop("billing_demand_kva"),
+                        f.pop("contract_demand_kva"), tariff_id=tid, kvah=f.pop("kvah", None),
+                        zone_md_kva=f.pop("zone_md_kva", None), **f)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
+    r["source"] = {"*": "manual entry"}
+    return _bill_out(_store_bill(s, u, r, "manual"))
 
 
-def upload_bill(unit_id: int, user: User, file: Annotated[UploadFile, File(description="MSEDCL HT bill PDF")],
+def upload_bill(unit_id: int, user: CurrentUser, s: S,
+                file: Annotated[UploadFile, File(description="MSEDCL HT bill PDF")],
                 tonnage: Annotated[float | None, Form(description="Good castings in the bill's month, t")] = None,
                 operating_days: Annotated[float | None, Form()] = None):
     """Upload the bill PDF: read, store, reconcile every printed line against the tariff engine."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    r = _read_pdf(file)
+    if tonnage is not None:
+        r["tonnage"] = tonnage
+    if operating_days is not None:
+        r["operating_days"] = operating_days
+    return _bill_out(_store_bill(s, u, r, "pdf", file.filename))
 
 
-def patch_bill(unit_id: int, bill_id: int, body: BillPatch, user: User):
+def patch_bill(unit_id: int, bill_id: int, body: BillPatch, user: CurrentUser, s: S):
     """Fill what the reader could not read (tonnage, operating days, zone MD)."""
-    _todo()
+    _unit(s, unit_id, user)
+    b = s.get(Bill, bill_id)
+    if b is None or b.unit_id != unit_id:
+        raise HTTPException(404, f"no bill {bill_id} on unit {unit_id}")
+    r = dict(b.record)
+    if body.tonnage is not None:
+        r["tonnage"] = body.tonnage
+    if body.operating_days is not None:
+        r["operating_days"] = body.operating_days
+    if body.zone_md_kva:
+        r["zone_md_kva"] = {**(r.get("zone_md_kva") or {}), **body.zone_md_kva}
+        for z in body.zone_md_kva:
+            r.setdefault("source", {})[f"zone_md_kva.{z}"] = "entered by the user"
+    r["missing"] = _missing(r)
+    b.record = r
+    s.add(b)
+    s.commit()
+    s.refresh(b)
+    return _bill_out(b)
 
 
-# ---- calibration
-def calibrate_unit(unit_id: int, body: CalibrateIn, user: User):
+# ---------------------------------------------------------------- calibration
+def _cal_out(c: Calibration) -> dict:
+    r = {k: v for k, v in c.result.items() if k not in ("baseline", "profile")}
+    return {"id": c.id, "unit_id": c.unit_id, **r}
+
+
+def calibrate_unit(unit_id: int, body: CalibrateIn, user: CurrentUser, s: S):
     """Fit the unit from its bills and update its profile (calibrate.calibrate)."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    q = select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)
+    bills = [b for b in s.exec(q).all() if body.bill_ids is None or b.id in body.bill_ids]
+    usable = [b for b in bills if b.record.get("tonnage")]
+    if not usable:
+        raise HTTPException(422, "no bill with tonnage: add bills and fill their tonnage (PATCH the bill)")
+    try:
+        res = calibrate(u.profile, [b.record for b in usable], yield_known=body.yield_known,
+                        tonnage_tolerance=body.tonnage_tolerance)
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(422, f"calibration: {e}") from None
+    c = Calibration(unit_id=u.id, bill_ids=[b.id for b in usable], result=res)
+    u.profile, u.summary = res["profile"], {}
+    s.add(c)
+    s.add(u)
+    s.commit()
+    s.refresh(c)
+    return _cal_out(c)
 
 
-def get_calibration(unit_id: int, user: User):
-    _todo()
+def _latest_cal(s: Session, unit_id: int) -> Calibration | None:
+    return s.exec(select(Calibration).where(Calibration.unit_id == unit_id).order_by(Calibration.id.desc())).first()
 
 
-# ---- plans
-def make_plan(unit_id: int, body: PlanIn, user: User):
+def get_calibration(unit_id: int, user: CurrentUser, s: S):
+    _unit(s, unit_id, user)
+    c = _latest_cal(s, unit_id)
+    if c is None:
+        raise HTTPException(404, "not calibrated yet (POST /units/{id}/calibrate)")
+    return _cal_out(c)
+
+
+# ---------------------------------------------------------------- plans (live)
+def _accepts(fn, name: str) -> bool:
+    return name in inspect.signature(fn).parameters
+
+
+def _live(unit_id: int, t_call: float, call):
+    """Run a solve inside the call's deadline: the solver gets what is left after the unit's learned margin."""
+    with _margin_lock:
+        margin = _margin.get(unit_id, 0.5)
+    limit = max(MIN_SOLVE_S, LIVE_BUDGET_S - margin - (time.perf_counter() - t_call))
+    t0 = time.perf_counter()
+    out = call(limit)
+    over = (time.perf_counter() - t0) - limit
+    if out.get("solver", {}).get("proven_optimal") is False or over > 0:
+        with _margin_lock:      # learn how far past its limit this unit's solve runs (build, greedy reserve, why)
+            _margin[unit_id] = min(1.5, max(0.3, 0.7 * _margin.get(unit_id, 0.5) + 0.3 * (over + 0.1)))
+    return out
+
+
+def _md_so_far(s: Session, unit_id: int, date: str | None, given: float | None) -> float | None:
+    if given is not None:
+        return given
+    if not date:
+        return None
+    m = _month_state(s, unit_id, date[:7])
+    return m.md_so_far_kva if m else None
+
+
+def _plan_out(p: Plan, t: dict | None = None) -> dict:
+    body = p.body
+    t = t or tariff(body.get("tariff_id"))
+    month = body.get("month") or (int(p.date[5:7]) if p.date else 1)
+    return {"id": p.id, "unit_id": p.unit_id, "date": p.date, "parent_id": p.parent_id, "kind": p.kind,
+            "synthetic": p.synthetic, "wall_s": p.wall_s, "tod": tod_block(t, month), "md_alert": _md_alert(p),
+            "plan": body}
+
+
+def _md_alert(p: Plan) -> dict | None:
+    """planning.md_alert (row 3b) when the planner has it, for a plan of today."""
+    fn = getattr(planning, "md_alert", None)
+    md = p.body.get("md_so_far_kva")
+    if fn is None or md is None or p.date != today().isoformat():
+        return None
+    now = p.body.get("now") or dt.datetime.now(IST).strftime("%H:%M")
+    try:
+        return fn(p.body, now, None, md)
+    except Exception:                  # noqa: BLE001 (an alert must never fail the plan)
+        return None
+
+
+def _make_plan(s: Session, u: Unit, body: PlanIn, t_call: float) -> dict:
+    date = body.date or (today() + dt.timedelta(days=1)).isoformat()
+    t = tariff(u.tariff_id)
+    kw: dict[str, Any] = {}
+    md = _md_so_far(s, u.id, date, body.md_so_far_kva)
+    if md is not None and _accepts(planning.plan_day, "md_so_far_kva"):
+        kw["md_so_far_kva"] = md
+    try:
+        out = _live(u.id, t_call, lambda lim: planning.plan_day(u.profile, t, date, body.inputs, time_limit=lim, **kw))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, f"plan: {e}") from None
+    except RuntimeError as e:
+        raise HTTPException(409, f"no plan: {e}") from None
+    if md is not None:
+        out["md_so_far_kva"] = md
+    p = Plan(unit_id=u.id, date=date, kind="live", body=out, synthetic=u.synthetic,
+             wall_s=round(time.perf_counter() - t_call, 3))
+    s.add(p)
+    s.commit()
+    s.refresh(p)
+    return _plan_out(p, t)
+
+
+def make_plan(unit_id: int, body: PlanIn, user: CurrentUser, s: S):
     """The day's plan, live: the whole call stays inside the 3 s budget; proven_optimal and mip_gap say how good."""
-    _todo()
+    t_call = time.perf_counter()
+    return _make_plan(s, _unit(s, unit_id, user), body, t_call)
 
 
-def list_plans(unit_id: int, user: User, date: Annotated[str | None, Query(description="YYYY-MM-DD")] = None):
-    _todo()
+def list_plans(unit_id: int, user: CurrentUser, s: S,
+               date: Annotated[str | None, Query(description="YYYY-MM-DD")] = None):
+    _unit(s, unit_id, user)
+    q = select(Plan).where(Plan.unit_id == unit_id)
+    if date:
+        q = q.where(Plan.date == date)
+    return [_plan_out(p) for p in s.exec(q.order_by(Plan.id)).all()]
 
 
-def get_plan(plan_id: int, user: User):
-    _todo()
+def _plan(s: Session, plan_id: int) -> Plan:
+    p = s.get(Plan, plan_id)
+    if p is None:
+        raise HTTPException(404, f"no plan {plan_id}")
+    return p
 
 
-def replan_plan(plan_id: int, body: ReplanIn, user: User):
+def get_plan(plan_id: int, user: CurrentUser, s: S):
+    p = _plan(s, plan_id)
+    _unit(s, p.unit_id, user)
+    return _plan_out(p)
+
+
+def _replan(s: Session, u: Unit, parent: Plan, body: ReplanIn, t_call: float) -> dict:
+    if parent.kind != "live":
+        raise HTTPException(409, "re-plan a day's plan (POST /units/{id}/plans first)")
+    t = tariff(parent.body.get("tariff_id") or u.tariff_id)
+    kw: dict[str, Any] = {}
+    md = _md_so_far(s, u.id, parent.date, None)
+    if md is not None and _accepts(planning.replan, "md_so_far_kva"):
+        kw["md_so_far_kva"] = md
+    if body.moulds_ready is not None and _accepts(planning.replan, "moulds_ready"):
+        kw["moulds_ready"] = body.moulds_ready
+    try:
+        out = _live(u.id, t_call, lambda lim: planning.replan(parent.body, body.now, body.changes, tariff=t,
+                                                               time_limit=lim, **kw))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, f"re-plan: {e}") from None
+    except RuntimeError as e:
+        raise HTTPException(409, f"no plan: {e}") from None
+    p = Plan(unit_id=u.id, date=parent.date, kind="live", parent_id=parent.id, body=out, synthetic=u.synthetic,
+             wall_s=round(time.perf_counter() - t_call, 3))
+    s.add(p)
+    s.commit()
+    s.refresh(p)
+    return _plan_out(p, t)
+
+
+def replan_plan(plan_id: int, body: ReplanIn, user: CurrentUser, s: S):
     """Something changed: plan the rest of the day from `now`. Heats already started stay as they ran."""
-    _todo()
+    t_call = time.perf_counter()
+    parent = _plan(s, plan_id)
+    return _replan(s, _unit(s, parent.unit_id, user), parent, body, t_call)
 
 
-def add_tap(plan_id: int, body: TapIn, user: User):
-    """Log a heat's actual start (the tap log)."""
-    _todo()
+def _tap(s: Session, p: Plan, body: TapIn) -> dict:
+    heats = p.body.get("heats", [])
+    h = next((x for x in heats if x["id"] == body.heat_id), None) if body.heat_id else None
+    if body.heat_id and h is None:
+        raise HTTPException(404, f"no heat {body.heat_id} in plan {p.id}")
+    furnace = body.furnace or (h["furnace"] if h else None)
+    if furnace is None:
+        raise HTTPException(422, "give heat_id or furnace")
+    if not _hhmm(body.start):
+        raise HTTPException(422, "start must be HH:MM")
+    tap = Tap(plan_id=p.id, heat_id=body.heat_id, furnace=furnace, start=body.start,
+              grade=body.grade or (h["grade"] if h else None), hold_min=body.hold_min,
+              planned_start=h["start"] if h else None)
+    s.add(tap)
+    s.commit()
+    s.refresh(tap)
+    return _tap_out(tap)
 
 
-def list_taps(plan_id: int, user: User):
-    _todo()
+def _hhmm(x: str) -> bool:
+    try:
+        h, m = x.split(":")
+        return 0 <= int(h) < 24 and 0 <= int(m) < 60
+    except ValueError:
+        return False
 
 
-def start_standing(unit_id: int, body: StandingIn, user: User):
+def _tap_out(t: Tap) -> dict:
+    late = None
+    if t.planned_start:
+        mins = lambda x: int(x[:2]) * 60 + int(x[3:])
+        late = (mins(t.start) - mins(t.planned_start) + 720) % 1440 - 720
+    return {"id": t.id, "plan_id": t.plan_id, "heat_id": t.heat_id, "furnace": t.furnace, "start": t.start,
+            "grade": t.grade, "hold_min": t.hold_min, "planned_start": t.planned_start, "late_min": late}
+
+
+def add_tap(plan_id: int, body: TapIn, user: CurrentUser, s: S):
+    """Log a heat's actual start (the tap log). It does not re-plan: send {kind: actual} to re-plan from the log."""
+    p = _plan(s, plan_id)
+    _unit(s, p.unit_id, user)
+    return _tap(s, p, body)
+
+
+def list_taps(plan_id: int, user: CurrentUser, s: S):
+    p = _plan(s, plan_id)
+    _unit(s, p.unit_id, user)
+    return [_tap_out(t) for t in s.exec(select(Tap).where(Tap.plan_id == plan_id).order_by(Tap.id)).all()]
+
+
+# ---------------------------------------------------------------- standing plans (offline)
+def _job_out(j: Job) -> dict:
+    return {"id": j.id, "unit_id": j.unit_id, "kind": j.kind, "status": j.status, "error": j.error,
+            "result": j.result}
+
+
+def start_standing(unit_id: int, body: StandingIn, user: CurrentUser, s: S):
     """Queue a standing (weekly) plan, proven offline by the background worker."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    j = Job(unit_id=u.id, kind="standing", request=body.model_dump())
+    s.add(j)
+    s.commit()
+    s.refresh(j)
+    jobs.submit(_state["engine"], j.id, u.profile, u.tariff_id, body.patterns, body.days, body.month)
+    return _job_out(j)
 
 
-def get_standing(unit_id: int, user: User):
+def get_standing(unit_id: int, user: CurrentUser, s: S):
     """The unit's latest standing-plan job and, when done, the proven plan."""
-    _todo()
+    _unit(s, unit_id, user)
+    j = s.exec(select(Job).where(Job.unit_id == unit_id, Job.kind == "standing").order_by(Job.id.desc())).first()
+    if j is None:
+        raise HTTPException(404, "no standing plan yet (POST /units/{id}/standing)")
+    return _job_out(j)
 
 
-def get_job(job_id: int, user: User):
-    _todo()
+def get_job(job_id: int, user: CurrentUser, s: S):
+    j = s.get(Job, job_id)
+    if j is None:
+        raise HTTPException(404, f"no job {job_id}")
+    _unit(s, j.unit_id, user)
+    return _job_out(j)
 
 
-# ---- savings, audit, what-if
-def get_savings(unit_id: int, user: User, month: Annotated[str, Query(description="YYYY-MM")]):
-    """Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea)."""
-    _todo()
+# ---------------------------------------------------------------- savings, audit, what-if
+def _views():
+    """Row 9's view functions (sim/src/galai/views.py) once that branch is merged; None before."""
+    try:
+        from .. import views
+        return views
+    except ImportError:
+        return None
 
 
-def get_audit(unit_id: int, user: User):
-    """Benchmark, free-money flags and the retrofit ranking for this unit."""
-    _todo()
+def get_savings(unit_id: int, user: CurrentUser, s: S, month: Annotated[str, Query(description="YYYY-MM")]):
+    """Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea). With row 9's
+    views.owner_card, the response also carries the owner card (`card`)."""
+    u = _unit(s, unit_id, user)
+    c = _latest_cal(s, unit_id)
+    if c is None:
+        raise HTTPException(409, "calibrate the unit from its pre-Galai bills first")
+    b = s.exec(select(Bill).where(Bill.unit_id == unit_id, Bill.month == month).order_by(Bill.id.desc())).first()
+    if b is None:
+        raise HTTPException(404, f"no bill for {month}")
+    if not b.record.get("tonnage"):
+        raise HTTPException(422, f"the {month} bill needs its tonnage (PATCH the bill)")
+    v = _views()
+    try:
+        if v is not None and hasattr(v, "owner_card"):
+            base = [x.record for x in s.exec(select(Bill).where(Bill.id.in_(c.bill_ids))).all()]
+            card = v.owner_card(u.profile, u.tariff_id, base, b.record, calibration=c.result)
+            out = {**card["savings"], "card": card}
+        else:
+            out = savings(c.result, b.record)
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(422, f"savings: {e}") from None
+    return {**out, "measured": not (u.synthetic or b.synthetic), "bill_id": b.id, "calibration_id": c.id,
+            "synthetic": u.synthetic or b.synthetic}
 
 
-def get_dpr(unit_id: int, user: User):
+SEC_RANGE = (1000, 1200)        # kWh per good tonne, Kolhapur cluster [SAM_KOL p.19; UNIDO_CBE p.19-20]
+
+
+def _audit(u: Unit, s: Session) -> dict:
+    p, t = _profile(u), tariff(u.tariff_id)
+    base, shop = usual_numbers(p, t)
+    yr_days = p.operating_days
+    benchmark = {
+        "kwh_t": base["kwh_t"], "rs_t": base["rs_t"], "tco2_t": base["tco2_t"],
+        "sec_range_kwh_t": list(SEC_RANGE), "sec_source": "SAM_KOL p.19; UNIDO_CBE p.19-20",
+        "melt_utilisation_pct": 100 * shop.melt_utilisation(),
+        "position": "below" if base["kwh_t"] < SEC_RANGE[0] else ("above" if base["kwh_t"] > SEC_RANGE[1] else "inside"),
+        "model": True,
+    }
+    flags = []
+    bills = [b.record for b in s.exec(select(Bill).where(Bill.unit_id == u.id).order_by(Bill.month)).all()]
+    if bills:
+        last = bills[-1]
+        rule = t["billing_demand"]
+        cd = last.get("contract_demand_kva") or p.contract_demand_kva
+        floor = rule["cd_floor_pct"] / 100 * cd
+        mds = [(b.get("billing_demand_inputs") or {}).get("md_counted_kva") or b.get("md_kva") for b in bills]
+        mds = [m for m in mds if m]
+        if mds and max(mds) < 0.9 * floor and not isinstance(t["demand_charge"], list):
+            new_cd = max(mds) / (rule["cd_floor_pct"] / 100) / 0.9
+            rs = (floor - rule["cd_floor_pct"] / 100 * new_cd) * t["demand_charge"]
+            flags.append({"code": "over_contracted", "rs_month": rs,
+                          "text": f"Billed demand sits at the {rule['cd_floor_pct']}% floor of {cd:.0f} kVA while the "
+                                  f"highest peak was {max(mds):.0f} kVA"})
+        lf = [100 * (b.get("kvah") or b["kwh"]) / (cd * 24 * (b.get("days") or 30)) for b in bills if b.get("kwh")]
+        if lf and t.get("lf_incentive") and max(lf) < t["lf_incentive"]["from_pct"]:
+            flags.append({"code": "load_factor", "text": f"Load factor {max(lf):.0f}%: the incentive starts at "
+                                                         f"{t['lf_incentive']['from_pct']}%"})
+    ecm = []
+    yr = lambda n: (n["total_rs"]) * yr_days / 1e5
+    for m in params.ECM:
+        q, capex = with_ecm(p, (m["name"],))
+        n, _ = usual_numbers(q, t)
+        saving = yr(base) - yr(n)
+        ecm.append({"name": m["name"], "capex_lakh": capex, "saving_lakh_yr": saving,
+                    "payback_yr": capex / saving if saving > 0 else None,
+                    "kwh_t_cut_pct": 100 * (1 - n["kwh_t"] / base["kwh_t"])})
+    ecm.sort(key=lambda e: e["payback_yr"] if e["payback_yr"] is not None else 1e9)
+    return {"unit_id": u.id, "benchmark": benchmark, "flags": flags, "ecm": ecm, "synthetic": u.synthetic,
+            "sources": {k: params.SOURCES[k] for k in ("SAM_KOL", "UNIDO_CBE", "SAM_K")}}
+
+
+def _profile_key(u: Unit) -> str:
+    return hashlib.sha256(json.dumps([u.profile, u.tariff_id], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def get_audit(unit_id: int, user: CurrentUser, s: S):
+    """Benchmark, free-money flags and the retrofit ranking for this unit (evaluator on the unit's profile).
+
+    With row 9's views.audit (five plan_day solves, up to ~30 s) the full audit runs once per profile
+    version in the background worker; until it is done this returns the quick evaluator audit with
+    status "computing", then the full one with status "done"."""
+    u = _unit(s, unit_id, user)
+    quick = {**_audit(u, s), "status": "quick"}
+    v = _views()
+    if v is None or not hasattr(v, "audit"):
+        return quick
+    key = _profile_key(u)
+    j = s.exec(select(Job).where(Job.unit_id == u.id, Job.kind == "audit").order_by(Job.id.desc())).first()
+    if j is not None and j.request.get("profile_key") == key:
+        if j.status == "done":
+            return {**j.result, "unit_id": u.id, "status": "done", "synthetic": u.synthetic}
+        if j.status in ("queued", "running"):
+            return {**quick, "status": "computing", "job_id": j.id}
+        return {**quick, "error": j.error}            # failed for this profile: do not retry each request
+    bills = [b.record for b in s.exec(select(Bill).where(Bill.unit_id == u.id).order_by(Bill.month)).all()]
+    c = _latest_cal(s, u.id)
+    j = Job(unit_id=u.id, kind="audit", request={"profile_key": key})
+    s.add(j)
+    s.commit()
+    s.refresh(j)
+    jobs.run(_state["engine"], j.id, "audit", u.profile, u.tariff_id, bills, c.result if c else None)
+    return {**quick, "status": "computing", "job_id": j.id}
+
+
+def get_dpr(unit_id: int, user: CurrentUser, s: S):
     """Everything the printable pre-DPR for the auditor needs, from the unit's own profile and bills."""
-    _todo()
+    u = _unit(s, unit_id, user)
+    c = _latest_cal(s, unit_id)
+    bills = s.exec(select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)).all()
+    return {"title": "pre-DPR for the auditor", "unit": _unit_out(u, s), "audit": _audit(u, s),
+            "calibration": _cal_out(c) if c else None,
+            "bills": [{"month": b.month, "kwh": b.record.get("kwh"), "kvah": b.record.get("kvah"),
+                       "tonnage": b.record.get("tonnage"), "total_rs": (b.record.get("charges") or {}).get("total"),
+                       "reconciled": (b.reconcile or {}).get("ok")} for b in bills],
+            "sources": params.SOURCES, "synthetic": u.synthetic,
+            "note": "BEE-empanelled auditors write the DPR; this page carries the unit's own evidence for it"}
 
 
-def whatif(body: WhatIfIn, user: User):
+def whatif(body: WhatIfIn, user: CurrentUser, s: S):
     """Change the profile and compare Galai's plan with the usual day."""
-    _todo()
+    t_call = time.perf_counter()
+    if body.unit_id is not None:
+        u = _unit(s, body.unit_id, user)
+        base, tid = dict(u.profile), body.tariff_id or u.tariff_id
+    elif body.profile is not None:
+        base, tid, u = dict(body.profile), body.tariff_id, None
+    else:
+        raise HTTPException(422, "give unit_id or profile")
+    if not tid:
+        raise HTTPException(422, "tariff_id is needed with a bare profile")
+    known = set(ShopProfile.__dataclass_fields__)
+    bad = set(body.overrides) - known - {"mould_buffer_h", "mould_cap_factor"}
+    if bad:
+        raise HTTPException(422, f"unknown profile fields {sorted(bad)}")
+    d = {**base, **{k: v for k, v in body.overrides.items() if k in known}}
+    for k in ("mould_buffer_h", "mould_cap_factor"):
+        if k in body.overrides:
+            d["moulding"] = {**d["moulding"], k.replace("mould_", ""): body.overrides[k]}
+    try:
+        p = ShopProfile.from_dict(d)
+        validate(p)
+    except (KeyError, TypeError, ValueError) as e:
+        raise HTTPException(422, f"profile: {e}") from None
+    t = tariff(tid)
+    usual, shop = usual_numbers(p, t, body.month)
+    try:
+        plan = _live(u.id if u else -1, t_call,
+                     lambda lim: planning.plan_day(p, t, None, {}, time_limit=lim, why=False, month=body.month))
+    except RuntimeError as e:
+        raise HTTPException(409, f"no plan: {e}") from None
+    n = plan["numbers"]
+    return {"usual": usual, "plan": n, "saving_rs_day": usual["total_rs"] - n["total_rs"],
+            "saving_pct": 100 * (usual["total_rs"] - n["total_rs"]) / usual["total_rs"],
+            "melt_utilisation_pct": 100 * shop.melt_utilisation(), "solver": plan["solver"],
+            "heats": plan["heats"], "wall_s": round(time.perf_counter() - t_call, 3), "synthetic": True}
 
 
-# ---- share
-def share_view(token: str):
-    """Supervisor: the unit, today's and tomorrow's plans."""
-    _todo()
+# ---------------------------------------------------------------- share (supervisor)
+def _by_token(s: Session, token: str) -> Unit:
+    t = s.get(ShareToken, token)
+    if t is None or not t.active:
+        raise HTTPException(404, "this link is not valid; ask the owner for a new one")
+    return s.get(Unit, t.unit_id)
 
 
-def share_plan(token: str, body: PlanIn):
+def _latest_plan(s: Session, unit_id: int, date: str) -> Plan | None:
+    return s.exec(select(Plan).where(Plan.unit_id == unit_id, Plan.date == date, Plan.kind == "live")
+                  .order_by(Plan.id.desc())).first()
+
+
+def share_view(token: str, s: S):
+    """Supervisor: the unit, today's and tomorrow's plans (the latest of each)."""
+    u = _by_token(s, token)
+    d0 = today()
+    p0, p1 = _latest_plan(s, u.id, d0.isoformat()), _latest_plan(s, u.id, (d0 + dt.timedelta(days=1)).isoformat())
+    return {"unit": _summary(u, s), "today": _plan_out(p0) if p0 else None,
+            "tomorrow": _plan_out(p1) if p1 else None, "tariff_bands": tariffs.bands_summary(tariff(u.tariff_id))}
+
+
+def share_plan(token: str, body: PlanIn, s: S):
     """Supervisor: plan tomorrow (or a given date)."""
-    _todo()
+    t_call = time.perf_counter()
+    return _make_plan(s, _by_token(s, token), body, t_call)
 
 
-def share_replan(token: str, plan_id: int, body: ReplanIn):
+def _share_plan(s: Session, u: Unit, plan_id: int) -> Plan:
+    p = _plan(s, plan_id)
+    if p.unit_id != u.id:
+        raise HTTPException(404, f"no plan {plan_id} for this link")
+    return p
+
+
+def share_replan(token: str, plan_id: int, body: ReplanIn, s: S):
     """Supervisor: something changed."""
-    _todo()
+    t_call = time.perf_counter()
+    u = _by_token(s, token)
+    return _replan(s, u, _share_plan(s, u, plan_id), body, t_call)
 
 
-def share_tap(token: str, plan_id: int, body: TapIn):
+def share_tap(token: str, plan_id: int, body: TapIn, s: S):
     """Supervisor: tapped."""
-    _todo()
+    u = _by_token(s, token)
+    return _tap(s, _share_plan(s, u, plan_id), body)
 
 
-# ---- fleet, rig
+# ---------------------------------------------------------------- fleet, cluster
+@lru_cache(maxsize=1)
+def _fleet() -> dict:
+    if not FLEET_JSON.exists():
+        raise HTTPException(404, "data/fleet.json not generated (uv run galai fleet)")
+    return json.loads(FLEET_JSON.read_text())
+
+
 def fleet_summary():
-    """data/fleet.json without the bulky per-day arrays (synthetic)."""
-    _todo()
+    """data/fleet.json without the year of bills and meter rows (synthetic)."""
+    f = _fleet()
+    units = {k: {kk: vv for kk, vv in u.items() if kk != "year"} for k, u in f["units"].items()}
+    return {**{k: v for k, v in f.items() if k != "units"}, "units": units}
 
 
 def fleet_unit(key: str):
-    _todo()
+    f = _fleet()
+    if key not in f["units"]:
+        raise HTTPException(404, f"no fleet unit {key}")
+    return {"synthetic": True, **f["units"][key]}
+
+
+VIEWS_JSON = REPO / "data" / "views.json"
+
+
+def cluster():
+    """Cluster and grid view (P5) from row 9's views: data/views.json["cluster"] (precomputed: each unit's
+    shift is two solves), else views.cluster(fleet.json); a placeholder before row 9 merges."""
+    if VIEWS_JSON.exists():
+        return {"synthetic": True, **json.loads(VIEWS_JSON.read_text())["cluster"]}
+    v = _views()
+    if v is None or not hasattr(v, "cluster"):
+        return {"synthetic": True, "status": "pending: views.cluster() arrives with row 9",
+                "units": list(_fleet()["units"])}
+    return {"synthetic": True, **v.cluster(_fleet())}
+
+
+# ---------------------------------------------------------------- rig proxy
+RIG_URL = os.environ.get("RIG_URL", "http://127.0.0.1:8765")
+
+
+def _rig(path: str, body: dict | None = None):
+    req = urllib.request.Request(RIG_URL + path, method="POST" if body is not None else "GET",
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=2) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise HTTPException(e.code, json.loads(e.read() or b"{}").get("error", "rig error")) from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
+        raise HTTPException(503, "no rig running (start one with: uv run galai rig)") from None
 
 
 def rig_state():
-    """Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state."""
-    _todo()
+    """Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs."""
+    return _rig("/state")
 
 
 def rig_registers():
-    _todo()
+    return _rig("/registers")
 
 
 def rig_fault(body: RigFaultIn):
-    _todo()
+    return _rig("/fault", body.model_dump(exclude_none=True))
+
+
+__all__ = ["replace", "from_profile", "window_of", "threading"]

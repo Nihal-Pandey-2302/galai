@@ -1,0 +1,327 @@
+"""The HTTP API (row 6): every endpoint through FastAPI's TestClient, and the
+end-to-end path on the public MSEDCL bill PDF: upload -> calibrate -> plan
+tomorrow -> re-plan after a furnace trip -> tap log -> savings.
+
+The database is in-memory SQLite, seeded with the demo data (five synthetic
+fleet units, auditor@demo, owner@demo, share links demo-<unit>).
+"""
+
+import json
+import shutil
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from galai.api import jobs, routes
+from galai.api.app import create_app
+
+PDF = Path(__file__).parent / "fixtures" / "bills" / "msedcl_ht-ia_2025-12.pdf"
+PW = "galai-demo"
+DATE = "2026-11-12"
+
+
+@pytest.fixture(scope="module")
+def c():
+    return TestClient(create_app("sqlite://", seed=True))
+
+
+def login(c, who="auditor@demo"):
+    r = c.post("/auth/login", json={"username": who, "password": PW})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+@pytest.fixture(scope="module")
+def A(c):
+    return login(c)
+
+
+@pytest.fixture(scope="module")
+def O(c):
+    return login(c, "owner@demo")
+
+
+def unit_id(c, A, key):
+    return next(u["id"] for u in c.get("/units", headers=A).json() if key.split("_")[0] in u["name"].lower()
+                and (key != "kolhapur_small" or "small" in u["name"].lower())
+                and (key != "kolhapur_medium" or "medium" in u["name"].lower()))
+
+
+# ---------------------------------------------------------------- auth, health
+def test_health(c):
+    assert c.get("/health").json() == {"ok": True, "version": "0.6.0", "db": "sqlite", "highs_threads": 1}
+
+
+def test_login_and_me(c, A, O):
+    assert c.get("/auth/me", headers=A).json()["role"] == "auditor"
+    assert c.get("/auth/me", headers=O).json()["role"] == "owner"
+    assert c.post("/auth/login", json={"username": "auditor@demo", "password": "x"}).status_code == 401
+    assert c.get("/units").status_code == 401
+    assert c.get("/units", headers={"Authorization": "Bearer nope"}).status_code == 401
+
+
+# ---------------------------------------------------------------- units
+def test_portfolio_and_owner_view(c, A, O):
+    units = c.get("/units", headers=A).json()
+    assert len(units) == 5 and all(u["synthetic"] for u in units)
+    assert all(u["calibration_confidence"] in ("high", "medium", "low") for u in units)
+    assert all(u["bills"] == 12 and u["rs_t"] > 0 and 0 < u["melt_utilisation_pct"] < 100 for u in units)
+    mine = c.get("/units", headers=O).json()
+    assert [u["name"] for u in mine] == [next(u["name"] for u in units if "medium" in u["name"].lower())]
+    other = next(u["id"] for u in units if u["id"] != mine[0]["id"])
+    assert c.get(f"/units/{other}", headers=O).status_code == 404
+
+
+def test_onboard_unit_from_the_wizard_form(c, A):
+    form = {"unit": {"name": "Test unit", "cluster": "Kolhapur", "tariff_id": "msedcl/ht-ia/2026-04-01"},
+            "furnaces": {"count": 2, "capacity_t": 1.0, "rated_kw": 700, "type": "thyristor"},
+            "output": {"good_t_month": 200, "operating_days": "unknown"}}
+    r = c.post("/units", json=form, headers=A)
+    assert r.status_code == 201, r.text
+    u = r.json()
+    assert u["profile"]["operating_days"] == 300
+    assert u["provenance"]["output.operating_days"].startswith("default")
+    assert u["share_token"] and u["status"] == "needs bills"
+    bad = dict(form, unit={"name": "x", "cluster": "", "tariff_id": "nope/x"})
+    assert c.post("/units", json=bad, headers=A).status_code == 404
+
+
+def test_profile_share_and_month_state(c, A):
+    uid = unit_id(c, A, "belagavi_changeover")
+    u = c.get(f"/units/{uid}", headers=A).json()
+    p = dict(u["profile"], pf=0.97)
+    assert c.put(f"/units/{uid}/profile", json={"profile": p}, headers=A).json()["profile"]["pf"] == 0.97
+    assert c.put(f"/units/{uid}/profile", json={"profile": dict(p, pf=2)}, headers=A).status_code == 422
+    old = u["share_token"]
+    new = c.post(f"/units/{uid}/share", headers=A).json()["share_token"]
+    assert new != old and c.get(f"/share/{old}").status_code == 404 and c.get(f"/share/{new}").status_code == 200
+    assert c.get(f"/units/{uid}/month/2026-11", headers=A).json()["md_so_far_kva"] == 0
+    r = c.put(f"/units/{uid}/month/2026-11", json={"md_so_far_kva": 812, "source": "meter"}, headers=A).json()
+    assert r == {"unit_id": uid, "month": "2026-11", "md_so_far_kva": 812, "source": "meter"}
+
+
+# ---------------------------------------------------------------- tariffs
+def test_tariffs(c):
+    ts = c.get("/tariffs").json()
+    assert {"msedcl/ht-ia/2026-04-01", "gerc/htp-i/2026-04-01", "kerc/ht-2a/2026-04-01"} <= {t["id"] for t in ts}
+    t = c.get("/tariffs/msedcl/ht-ia/2026-04-01").json()
+    assert t["energy_charge"] == 8.44 and t["provenance"] and t["bands"]
+    assert c.get("/tariffs/nope/x").status_code == 404
+
+
+# ---------------------------------------------------------------- bills
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="poppler-utils not installed")
+def test_read_only_pdf(c):
+    with PDF.open("rb") as f:
+        r = c.post("/bills/read", files={"file": ("b.pdf", f, "application/pdf")})
+    assert r.status_code == 200 and r.json()["reconcile"]["ok"]
+    assert c.post("/bills/read", files={"file": ("x.pdf", b"hello", "application/pdf")}).status_code == 422
+
+
+def test_manual_bill_and_patch(c, A):
+    uid = unit_id(c, A, "kolhapur_small")
+    b = {"month": "2025-12", "kwh": 20128, "zone_units": {"A": 3874, "B": 2634, "C": 7825, "D": 6788},
+         "billing_demand_kva": 210, "contract_demand_kva": 280,
+         "rates": {"energy": 8.68, "tax_on_sale": 27.9},
+         "charges": {"demand": 126000.00, "wheeling": 15629.54, "energy": 183330.28, "tod": -2250.29,
+                     "fac": 2112.10, "duty": 24361.62, "tax_on_sale": 5615.71, "total": 354798.96}}
+    r = c.post(f"/units/{uid}/bills", json=b, headers=A)
+    assert r.status_code == 201, r.text
+    out = r.json()
+    assert out["record"]["tariff_id"] == "msedcl/ht-ia/2025-07-01"      # the tariff in force that month
+    assert out["reconcile"]["ok"] and "tonnage" in out["missing"]
+    r = c.patch(f"/units/{uid}/bills/{out['id']}", json={"tonnage": 9, "zone_md_kva": {"A": 67}}, headers=A).json()
+    assert r["record"]["tonnage"] == 9 and "tonnage" not in r["missing"] and r["record"]["zone_md_kva"]["A"] == 67
+    bad = dict(b, zone_units={"A": 1, "B": 1, "C": 1, "D": 1}, kvah=21121)
+    assert c.post(f"/units/{uid}/bills", json=bad, headers=A).status_code == 422
+    assert len(c.get(f"/units/{uid}/bills", headers=A).json()) == 13
+
+
+# ---------------------------------------------------------------- calibration, savings, audit
+def test_calibration_savings_audit_dpr(c, A):
+    uid = unit_id(c, A, "rajkot_shared3")
+    cal = c.get(f"/units/{uid}/calibration", headers=A).json()
+    assert cal["confidence"] in ("high", "medium", "low") and len(cal["bills"]) == 12
+    f = cal["fitted"]["melt_kwh_per_good_t"]
+    assert f["low"] <= f["value"] <= f["high"]
+    r = c.post(f"/units/{uid}/calibrate", json={"tonnage_tolerance": 0.05}, headers=A)
+    assert r.status_code == 200 and r.json()["id"] > cal["id"]
+    s = c.get(f"/units/{uid}/savings", params={"month": "2026-03"}, headers=A).json()
+    assert s["synthetic"] and not s["measured"]
+    assert s["saving_range_rs"][0] - 1 <= s["saving_rs"] <= s["saving_range_rs"][1] + 1
+    assert s["action"]["code"] in ("peak", "move_heats", "contract_demand", "keep")
+    assert c.get(f"/units/{uid}/savings", params={"month": "2030-01"}, headers=A).status_code == 404
+    a = c.get(f"/units/{uid}/audit", headers=A).json()
+    assert a["synthetic"] and a["benchmark"]["model"] and len(a["ecm"]) == 3
+    paybacks = [e["payback_yr"] for e in a["ecm"] if e["payback_yr"] is not None]
+    assert paybacks == sorted(paybacks)
+    d = c.get(f"/units/{uid}/dpr", headers=A).json()
+    assert d["title"] == "pre-DPR for the auditor" and len(d["bills"]) == 12 and d["calibration"]
+
+
+# ---------------------------------------------------------------- plans
+def test_plan_replan_taps_inside_the_live_budget(c, A):
+    uid = unit_id(c, A, "kolhapur_medium")
+    t0 = time.perf_counter()
+    r = c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A)
+    wall = time.perf_counter() - t0
+    assert r.status_code == 201, r.text
+    p = r.json()
+    assert p["wall_s"] <= routes.LIVE_BUDGET_S + 0.4 and wall < 3.5
+    assert p["tod"]["month"] == 11 and {b["zone"] for b in p["tod"]["bands"]} == {"A", "B", "C", "D"}
+    assert next(b for b in p["tod"]["bands"] if b["zone"] == "C")["adder_rs"] == pytest.approx(-0.25 * 8.44)
+    sol = p["plan"]["solver"]
+    assert isinstance(sol["proven_optimal"], bool) and sol["mip_gap"] is not None
+    heats = p["plan"]["heats"]
+    assert heats and all("why" in h for h in heats)
+    r = c.post(f"/plans/{p['id']}/replan", json={"now": "11:00", "changes": [
+        {"kind": "furnace_down", "furnace": "B", "until": "13:00"}]}, headers=A)
+    assert r.status_code == 201, r.text
+    q = r.json()
+    assert q["parent_id"] == p["id"] and q["plan"]["now"] == "11:00" and "vs_previous" in q["plan"]
+    h = heats[0]
+    t = c.post(f"/plans/{p['id']}/taps", json={"heat_id": h["id"], "start": "07:30"}, headers=A).json()
+    assert t["planned_start"] == h["start"] and t["late_min"] == 30 - (int(h["start"][:2]) * 60 + int(h["start"][3:])
+                                                                     - 7 * 60)
+    assert len(c.get(f"/plans/{p['id']}/taps", headers=A).json()) == 1
+    assert c.post(f"/plans/{p['id']}/taps", json={"heat_id": "H99", "start": "07:30"}, headers=A).status_code == 404
+    assert [x["id"] for x in c.get(f"/units/{uid}/plans", params={"date": DATE}, headers=A).json()] == [p["id"], q["id"]]
+    assert c.get(f"/plans/{q['id']}", headers=A).json()["plan"]["now"] == "11:00"
+
+
+def test_whatif(c, A):
+    uid = unit_id(c, A, "kolhapur_small")
+    r = c.post("/whatif", json={"unit_id": uid, "overrides": {"shifts": [["07:00", "19:00"]]}}, headers=A)
+    assert r.status_code == 200, r.text
+    w = r.json()
+    assert w["usual"]["total_rs"] > 0 and w["saving_rs_day"] == pytest.approx(w["usual"]["total_rs"] -
+                                                                             w["plan"]["total_rs"])
+    assert c.post("/whatif", json={"unit_id": uid, "overrides": {"colour": 1}}, headers=A).status_code == 422
+
+
+def test_standing_plan_is_proven_offline(c, A, monkeypatch):
+    uid = unit_id(c, A, "kolhapur_small")
+    seeded = c.get(f"/units/{uid}/standing", headers=A).json()
+    assert seeded["status"] == "done" and seeded["result"]["solver"]["proven_optimal"]
+    monkeypatch.setattr(jobs, "STANDING_LIMIT_S", 30.0)
+    r = c.post(f"/units/{uid}/standing", json={"patterns": {"weekday": {}}, "days": {
+        "Mon": "weekday", "Tue": "weekday", "Wed": "weekday", "Thu": "weekday", "Fri": "weekday", "Sat": "weekday",
+        "Sun": None}, "month": 11}, headers=A)
+    assert r.status_code == 202
+    jid = r.json()["id"]
+    for _ in range(240):
+        j = c.get(f"/jobs/{jid}", headers=A).json()
+        if j["status"] in ("done", "failed"):
+            break
+        time.sleep(0.5)
+    assert j["status"] == "done", j["error"]
+    assert j["result"]["kind"] == "week" and j["result"]["patterns"]["weekday"]["solver"]["proven_optimal"]
+
+
+# ---------------------------------------------------------------- share (supervisor)
+def test_supervisor_link(c):
+    tok = "demo-agra_night"
+    v = c.get(f"/share/{tok}").json()
+    assert v["unit"]["synthetic"] and v["tariff_bands"]
+    p = c.post(f"/share/{tok}/plans", json={"date": DATE})
+    assert p.status_code == 201, p.text
+    p = p.json()
+    r = c.post(f"/share/{tok}/plans/{p['id']}/replan", json={"now": "23:30", "changes": [
+        {"kind": "power_cut", "from": "23:30", "until": "00:30"}]})
+    assert r.status_code == 201, r.text
+    h = p["plan"]["heats"][0]
+    assert c.post(f"/share/{tok}/plans/{p['id']}/taps", json={"heat_id": h["id"], "start": h["start"]}).json()[
+        "late_min"] == 0
+    assert c.post(f"/share/demo-kolhapur_small/plans/{p['id']}/taps",
+                  json={"heat_id": h["id"], "start": "07:00"}).status_code == 404
+    assert c.get("/share/not-a-token").status_code == 404
+
+
+# ---------------------------------------------------------------- fleet, cluster, rig
+def test_fleet_and_cluster(c):
+    f = c.get("/fleet").json()
+    assert f["synthetic"] and set(f["units"]) >= {"kolhapur_medium", "agra_night"}
+    assert "year" not in f["units"]["kolhapur_medium"]
+    assert c.get("/fleet/rajkot_shared3").json()["synthetic"]
+    assert c.get("/fleet/nope").status_code == 404
+    assert c.get("/cluster").json()["synthetic"]
+
+
+def test_rig_proxy(c, monkeypatch):
+    monkeypatch.setattr(routes, "RIG_URL", "http://127.0.0.1:9")          # nothing listens
+    assert c.get("/rig/state").status_code == 503
+
+    class H(BaseHTTPRequestHandler):
+        def _send(self, obj):
+            body = json.dumps(obj).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):                   # noqa: N802
+            self._send({"label": "Simulated meter", "path": self.path})
+
+        def do_POST(self):                  # noqa: N802
+            self._send({"injected": json.loads(self.rfile.read(int(self.headers["Content-Length"])))})
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(routes, "RIG_URL", f"http://127.0.0.1:{srv.server_port}")
+        assert c.get("/rig/state").json() == {"label": "Simulated meter", "path": "/state"}
+        assert c.get("/rig/registers").json()["path"] == "/registers"
+        assert c.post("/rig/fault", json={"kind": "power_cut", "minutes": 20}).json() == {
+            "injected": {"kind": "power_cut", "minutes": 20}}
+    finally:
+        srv.shutdown()
+
+
+# ---------------------------------------------------------------- end to end on the public bill
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="poppler-utils not installed")
+def test_end_to_end_public_bill(c, A):
+    """Onboard a unit sized to the public MSEDCL bill (contract demand 280 kVA, peak 123 kVA; the bill is
+    not a foundry's, so the unit is synthetic), upload the PDF, calibrate, plan tomorrow, re-plan after a
+    furnace trip, log taps, check savings for the bill's month."""
+    form = {"unit": {"name": "Unit sized to the public MSEDCL bill (synthetic)", "cluster": "Kolhapur",
+                     "tariff_id": "msedcl/ht-ia/2026-04-01"},
+            "furnaces": {"count": 1, "capacity_t": 0.15, "rated_kw": 90, "type": "thyristor"},
+            "supplies": [{"id": "S1", "kind": "changeover"}],
+            "shop_floor": {"shifts": [["08:00", "20:00"]], "mould_rate_t_h": 0.1},
+            "output": {"good_t_month": 9, "operating_days": 300},
+            "bill": {"pf": 0.953, "contract_demand_kva": 280}, "priors": {"off_shift_kw": 20}}
+    uid = c.post("/units", json=form, headers=A).json()["id"]
+    with PDF.open("rb") as f:
+        b = c.post(f"/units/{uid}/bills/pdf", files={"file": ("bill.pdf", f, "application/pdf")},
+                   data={"tonnage": "9", "operating_days": "26"}, headers=A)
+    assert b.status_code == 201, b.text
+    b = b.json()
+    assert b["reconcile"]["ok"] and b["record"]["zone_units"] == {"A": 3874, "B": 2634, "C": 7825, "D": 6788}
+    assert b["missing"] == ["zone_md_kva.A", "zone_md_kva.D"]
+    c.patch(f"/units/{uid}/bills/{b['id']}", json={"zone_md_kva": {"A": 67, "D": 67}}, headers=A)
+    cal = c.post(f"/units/{uid}/calibrate", json={}, headers=A)
+    assert cal.status_code == 200, cal.text
+    assert cal.json()["confidence"] == "low"                       # one bill: says so
+    p = c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A)
+    assert p.status_code == 201, p.text
+    p = p.json()
+    assert p["plan"]["heats"] and p["wall_s"] < 3.2
+    r = c.post(f"/plans/{p['id']}/replan", json={"now": "10:00", "changes": [
+        {"kind": "furnace_down", "furnace": "A", "from": "10:00", "until": "11:00"}]}, headers=A)
+    assert r.status_code == 201, r.text
+    first = r.json()["plan"]["heats"][0]
+    t = c.post(f"/plans/{r.json()['id']}/taps", json={"heat_id": first["id"], "start": first["start"]}, headers=A)
+    assert t.status_code == 201 and t.json()["late_min"] == 0
+    s = c.get(f"/units/{uid}/savings", params={"month": "2025-12"}, headers=A)
+    assert s.status_code == 200, s.text
+    s = s.json()
+    lo, hi = s["saving_range_rs"]
+    assert lo <= 0 <= hi                                          # the calibration month itself: no saving
+    assert s["actual_rs"] == pytest.approx(354798.96, abs=0.01)

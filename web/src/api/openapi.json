@@ -12,7 +12,7 @@
      "auth"
     ],
     "summary": "Login",
-    "description": "Owner or auditor login. Demo accounts: auditor@demo, owner@demo (password in the handoff).",
+    "description": "Owner or auditor login. Demo accounts: auditor@demo and owner@demo (password: GALAI_DEMO_PASSWORD,\ndefault 'galai-demo').",
     "operationId": "login_auth_login_post",
     "requestBody": {
      "content": {
@@ -1129,7 +1129,7 @@
      "plans"
     ],
     "summary": "Add Tap",
-    "description": "Log a heat's actual start (the tap log).",
+    "description": "Log a heat's actual start (the tap log). It does not re-plan: send {kind: actual} to re-plan from the log.",
     "operationId": "add_tap_plans__plan_id__taps_post",
     "security": [
      {
@@ -1387,7 +1387,7 @@
      "savings"
     ],
     "summary": "Get Savings",
-    "description": "Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea).",
+    "description": "Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea). With row 9's\nviews.owner_card, the response also carries the owner card (`card`).",
     "operationId": "get_savings_units__unit_id__savings_get",
     "security": [
      {
@@ -1446,7 +1446,7 @@
      "savings"
     ],
     "summary": "Get Audit",
-    "description": "Benchmark, free-money flags and the retrofit ranking for this unit.",
+    "description": "Benchmark, free-money flags and the retrofit ranking for this unit (evaluator on the unit's profile).\n\nWith row 9's views.audit (five plan_day solves, up to ~30 s) the full audit runs once per profile\nversion in the background worker; until it is done this returns the quick evaluator audit with\nstatus \"computing\", then the full one with status \"done\".",
     "operationId": "get_audit_units__unit_id__audit_get",
     "security": [
      {
@@ -1591,7 +1591,7 @@
      "share"
     ],
     "summary": "Share View",
-    "description": "Supervisor: the unit, today's and tomorrow's plans.",
+    "description": "Supervisor: the unit, today's and tomorrow's plans (the latest of each).",
     "operationId": "share_view_share__token__get",
     "parameters": [
      {
@@ -1805,13 +1805,35 @@
     }
    }
   },
+  "/cluster": {
+   "get": {
+    "tags": [
+     "fleet"
+    ],
+    "summary": "Cluster",
+    "description": "Cluster and grid view (P5) from row 9's views: data/views.json[\"cluster\"] (precomputed: each unit's\nshift is two solves), else views.cluster(fleet.json); a placeholder before row 9 merges.",
+    "operationId": "cluster_cluster_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ClusterOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/fleet": {
    "get": {
     "tags": [
      "fleet"
     ],
     "summary": "Fleet Summary",
-    "description": "data/fleet.json without the bulky per-day arrays (synthetic).",
+    "description": "data/fleet.json without the year of bills and meter rows (synthetic).",
     "operationId": "fleet_summary_fleet_get",
     "responses": {
      "200": {
@@ -1879,7 +1901,7 @@
      "rig"
     ],
     "summary": "Rig State",
-    "description": "Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state.",
+    "description": "Proxy to a running `galai rig` (RIG_URL, default http://127.0.0.1:8765): GET /state. 503 if none runs.",
     "operationId": "rig_state_rig_state_get",
     "responses": {
      "200": {
@@ -1972,6 +1994,16 @@
       "type": "integer",
       "title": "Unit Id"
      },
+     "status": {
+      "type": "string",
+      "enum": [
+       "quick",
+       "computing",
+       "done"
+      ],
+      "title": "Status",
+      "description": "quick: views.audit not available; computing: the full audit is running (poll again); done"
+     },
      "benchmark": {
       "additionalProperties": true,
       "type": "object",
@@ -2005,12 +2037,14 @@
     "type": "object",
     "required": [
      "unit_id",
+     "status",
      "benchmark",
      "flags",
      "ecm",
      "synthetic"
     ],
-    "title": "AuditOut"
+    "title": "AuditOut",
+    "description": "With row 9's views.audit: the full audit (ranges, sources, scheduler, package, ADEETIE test) once\ncomputed in the background; until then the quick evaluator audit."
    },
    "BillIn": {
     "properties": {
@@ -2445,6 +2479,21 @@
     ],
     "title": "CalibrationOut"
    },
+   "ClusterOut": {
+    "properties": {
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "synthetic"
+    ],
+    "title": "ClusterOut",
+    "description": "Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only."
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -2722,6 +2771,106 @@
      "user"
     ],
     "title": "LoginOut"
+   },
+   "MdAlert": {
+    "properties": {
+     "heat_id": {
+      "type": "string",
+      "title": "Heat Id"
+     },
+     "furnace": {
+      "type": "string",
+      "title": "Furnace"
+     },
+     "planned_start": {
+      "type": "string",
+      "title": "Planned Start"
+     },
+     "now_kva": {
+      "type": "number",
+      "title": "Now Kva"
+     },
+     "md_so_far_kva": {
+      "type": "number",
+      "title": "Md So Far Kva"
+     },
+     "floor_kva": {
+      "type": "number",
+      "title": "Floor Kva"
+     },
+     "start_now_kva": {
+      "type": "number",
+      "title": "Start Now Kva"
+     },
+     "rs_month": {
+      "type": "number",
+      "title": "Rs Month",
+      "description": "Demand charge this month if started now, minus as is (duty included)"
+     },
+     "wait_min": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wait Min"
+     },
+     "start_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start At"
+     },
+     "wait_rs": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wait Rs",
+      "description": "Evaluator's cost today of waiting wait_min"
+     },
+     "wait_blocked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wait Blocked",
+      "description": "rules.py code if waiting breaks a rule (wait_min is then null)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "heat_id",
+     "furnace",
+     "planned_start",
+     "now_kva",
+     "md_so_far_kva",
+     "floor_kva",
+     "start_now_kva",
+     "rs_month",
+     "wait_min",
+     "start_at",
+     "wait_rs",
+     "wait_blocked"
+    ],
+    "title": "MdAlert",
+    "description": "Starting the next planned heat now would lift the month's billed demand (row 8)."
    },
    "MonthStateIn": {
     "properties": {
@@ -3218,6 +3367,21 @@
       "title": "Wall S",
       "description": "Whole API call, seconds (the live budget covers this)"
      },
+     "tod": {
+      "$ref": "#/components/schemas/TodBlock",
+      "description": "ToD bands for the plan's date, for the timeline background"
+     },
+     "md_alert": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MdAlert"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set when starting the next heat now would lift the month's MD; null otherwise (and until the planner provides it, row 3b)"
+     },
      "plan": {
       "$ref": "#/components/schemas/PlanBody"
      }
@@ -3231,6 +3395,7 @@
      "kind",
      "synthetic",
      "wall_s",
+     "tod",
      "plan"
     ],
     "title": "PlanOut"
@@ -3309,6 +3474,18 @@
       "type": "array",
       "title": "Changes",
       "description": "Each one of: {kind: furnace_down, furnace, from?, until?} | {kind: power_cut, from, until} | {kind: mould_line_stop, from, until} | {kind: extra_heats, n, grade?} | {kind: heats, heats} | {kind: actual, heats: [{furnace, start, grade?, hold_min?}]}"
+     },
+     "moulds_ready": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Moulds Ready",
+      "description": "Tonnes of metal the moulds made before `now` can take (supervisor input; used once the planner supports it, row 3b)"
      }
     },
     "type": "object",
@@ -3414,12 +3591,10 @@
       "description": "Per zone: actual_pct, baseline_pct, shift_pp, hours"
      },
      "action": {
-      "additionalProperties": {
-       "type": "string"
-      },
+      "additionalProperties": true,
       "type": "object",
       "title": "Action",
-      "description": "{code: peak|move_heats|contract_demand|keep, text}"
+      "description": "{code: peak|move_heats|contract_demand|keep, text, params}: params fill a localised text (peak: billing_demand_kva; move_heats: dear_zone, dear_hours, dear_pct, cheap_zone, cheap_hours; contract_demand: floor_pct, contract_demand_kva, md_kva, new_contract_demand_kva, rs_month_before_duty; keep: none). params arrive with row 9's calibrate change"
      },
      "normalised": {
       "items": {
@@ -3844,6 +4019,107 @@
      "billing_unit"
     ],
     "title": "TariffSummary"
+   },
+   "TodBand": {
+    "properties": {
+     "zone": {
+      "type": "string",
+      "title": "Zone",
+      "description": "The tariff's zone label, as in heats[].zone ('C', 'solar', 'night')"
+     },
+     "start_h": {
+      "type": "number",
+      "title": "Start H"
+     },
+     "end_h": {
+      "type": "number",
+      "title": "End H"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value",
+      "description": "As in the tariff: a fraction of the energy charge (pct) or Rs (rs)"
+     },
+     "adder_rs": {
+      "type": "number",
+      "title": "Adder Rs",
+      "description": "Rs per billed unit this band adds to the energy charge (negative: rebate)"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "cheap",
+       "normal",
+       "dear"
+      ],
+      "title": "Kind"
+     }
+    },
+    "type": "object",
+    "required": [
+     "zone",
+     "start_h",
+     "end_h",
+     "value",
+     "adder_rs",
+     "kind"
+    ],
+    "title": "TodBand"
+   },
+   "TodBlock": {
+    "properties": {
+     "tariff_id": {
+      "type": "string",
+      "title": "Tariff Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "month": {
+      "type": "integer",
+      "title": "Month"
+     },
+     "tod_kind": {
+      "type": "string",
+      "enum": [
+       "pct",
+       "rs"
+      ],
+      "title": "Tod Kind"
+     },
+     "energy_charge": {
+      "type": "number",
+      "title": "Energy Charge"
+     },
+     "billing_unit": {
+      "type": "string",
+      "enum": [
+       "kVAh",
+       "kWh"
+      ],
+      "title": "Billing Unit"
+     },
+     "bands": {
+      "items": {
+       "$ref": "#/components/schemas/TodBand"
+      },
+      "type": "array",
+      "title": "Bands"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tariff_id",
+     "name",
+     "month",
+     "tod_kind",
+     "energy_charge",
+     "billing_unit",
+     "bands"
+    ],
+    "title": "TodBlock",
+    "description": "The ToD bands in force on the plan's date (seasons differ: MSEDCL zone C is -15% Apr-Sep, -25% Oct-Mar)."
    },
    "UnitOut": {
     "properties": {

@@ -695,12 +695,37 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
     bdi = bill.get("billing_demand_inputs") or {}
     rule = t["billing_demand"]
     floor = rule["cd_floor_pct"] / 100 * cd
-    # the usual MD, moved by how the usual day's peak moves with the tonnage (evaluator, calibrated profile)
-    rows = base["fit"]["rows"]
-    pre_peak = sum(_usual_peak_kva(prof, r["T"], r["d"], t, int(r["month"][5:])) for r in rows) / len(rows)
-    now_peak = _usual_peak_kva(prof, T, d, t, month)
-    md_base = (base["md_counted_kva"] or 0.0) * (now_peak / pre_peak if pre_peak else 1.0)
-    bd_base = max(md_base, bdi.get("ratchet_kva") or 0.0, floor, rule.get("min_kva", 0.0))
+    # the usual MD: the mean measured MD of the pre-Galai months whose usual day ran as many heats as
+    # this month's (a month's MD is set by its heaviest day type, and one trip can lift it, so one
+    # month is too noisy an anchor); with none, the nearest heat count's, moved by how the usual
+    # day's modelled peak moves between the two (evaluator, calibrated profile).
+    rows = [r for r in base["fit"]["rows"] if (r.get("md_counted_kva") or r.get("billing_demand_kva"))]
+    if rows:
+        heats = lambda tt, dd: from_profile(replace(prof, good_t_month=tt / dd * prof.operating_days / 12)).heats
+        md_of = lambda r: r.get("md_counted_kva") or r["billing_demand_kva"]
+        n_now = heats(T, d)
+        by_n: dict[int, list] = {}
+        for r in rows:
+            by_n.setdefault(heats(r["T"], r["d"]), []).append(r)
+        if n_now in by_n:
+            grp, scale = by_n[n_now], 1.0
+            md_base = sum(md_of(r) for r in grp) / len(grp)
+        else:
+            n_near = min(by_n, key=lambda n: abs(n - n_now))
+            grp = by_n[n_near]
+            r0 = min(grp, key=lambda r: abs(r["T"] / r["d"] - T / d))
+            peak_near = _usual_peak_kva(prof, r0["T"], r0["d"], t, int(r0["month"][5:]))
+            scale = _usual_peak_kva(prof, T, d, t, month) / peak_near if peak_near else 1.0
+            md_base = sum(md_of(r) for r in grp) / len(grp) * scale
+        md_lo, md_hi = min(md_of(r) for r in grp) * scale, max(md_of(r) for r in grp) * scale
+    else:
+        md_base = md_lo = md_hi = base["md_counted_kva"] or 0.0
+    bd_of = lambda md: max(md, bdi.get("ratchet_kva") or 0.0, floor, rule.get("min_kva", 0.0))
+    bd_base = bd_of(md_base)
+    # the comparable months' MD spread (one trip can set a month's MD), as a range on the demand charge
+    duty = 1 + t["duty"]["pct"] / 100 * ("demand" in t["duty"]["base"])
+    dem = lambda md: tariffs.demand_rs(t, bd_of(md)) * duty
+    md_spread = (dem(md_lo) - dem(md_base), dem(md_hi) - dem(md_base))
 
     def price(Ez):
         units = {z: (Ez[z] / pf_b if kvah else Ez[z]) for z in labels}
@@ -741,7 +766,7 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
         "month": bill["month"], "tariff_id": t["id"], "tonnage": T, "operating_days": d,
         "actual_rs": actual_total, "baseline_rs": bb["total"],
         "saving_rs": saving, "saving_pct": 100 * saving / bb["total"],
-        "saving_range_rs": [lo + shift_rs - actual_total, hi + shift_rs - actual_total],
+        "saving_range_rs": [lo + shift_rs + md_spread[0] - actual_total, hi + shift_rs + md_spread[1] - actual_total],
         "rs_t": {"actual": actual_total / T, "baseline": bb["total"] / T},
         "kwh_t": {"actual": kwh_act / T, "baseline": kwh_base / T},
         "tco2_t": {"actual": kwh_act * FLAT_CI / 1e3 / T, "baseline": kwh_base * FLAT_CI / 1e3 / T},
@@ -750,7 +775,8 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
         "baseline_bill": {k: round(v, 2) for k, v in bb.items()},
         "normalised": ["tonnage (good castings)", "operating days", "tariff and printed rates of this month",
                        "ToD season", "ratchet and contract-demand floor (the same history for both)",
-                       "peak demand: the usual MD scaled by the usual day's modelled peak at this tonnage"],
+                       "peak demand: the mean MD of pre-Galai months with as many heats a day (else scaled by "
+                       "the usual day's modelled peak)"],
         "not_normalised": ["product and grade mix", "casting yield changes", "new or removed equipment",
                            "power factor (a better PF lowers kVAh and counts as saving)",
                            "the month's mix of heavy and light days"],

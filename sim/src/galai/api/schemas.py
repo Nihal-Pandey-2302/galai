@@ -276,6 +276,42 @@ class PlanBody(Open):
     vs_previous: dict[str, float] | None = Field(None, description="After a re-plan: against the plan before")
 
 
+class TodBand(BaseModel):
+    zone: str = Field(description="The tariff's zone label, as in heats[].zone ('C', 'solar', 'night')")
+    start_h: float
+    end_h: float
+    value: float = Field(description="As in the tariff: a fraction of the energy charge (pct) or Rs (rs)")
+    adder_rs: float = Field(description="Rs per billed unit this band adds to the energy charge (negative: rebate)")
+    kind: Literal["cheap", "normal", "dear"]
+
+
+class TodBlock(BaseModel):
+    """The ToD bands in force on the plan's date (seasons differ: MSEDCL zone C is -15% Apr-Sep, -25% Oct-Mar)."""
+    tariff_id: str
+    name: str
+    month: int
+    tod_kind: Literal["pct", "rs"]
+    energy_charge: float
+    billing_unit: Literal["kVAh", "kWh"]
+    bands: list[TodBand]
+
+
+class MdAlert(BaseModel):
+    """Starting the next planned heat now would lift the month's billed demand (row 8)."""
+    heat_id: str
+    furnace: str
+    planned_start: str
+    now_kva: float
+    md_so_far_kva: float
+    floor_kva: float
+    start_now_kva: float
+    rs_month: float = Field(description="Demand charge this month if started now, minus as is (duty included)")
+    wait_min: int | None
+    start_at: str | None
+    wait_rs: float | None = Field(description="Evaluator's cost today of waiting wait_min")
+    wait_blocked: str | None = Field(description="rules.py code if waiting breaks a rule (wait_min is then null)")
+
+
 class PlanOut(BaseModel):
     id: int
     unit_id: int
@@ -284,6 +320,10 @@ class PlanOut(BaseModel):
     kind: Literal["live", "standing"]
     synthetic: bool
     wall_s: float = Field(description="Whole API call, seconds (the live budget covers this)")
+    tod: TodBlock = Field(description="ToD bands for the plan's date, for the timeline background")
+    md_alert: MdAlert | None = Field(
+        None, description="Set when starting the next heat now would lift the month's MD; null otherwise "
+                          "(and until the planner provides it, row 3b)")
     plan: PlanBody
 
 
@@ -293,6 +333,9 @@ class ReplanIn(BaseModel):
         description="Each one of: {kind: furnace_down, furnace, from?, until?} | {kind: power_cut, from, until} | "
                     "{kind: mould_line_stop, from, until} | {kind: extra_heats, n, grade?} | {kind: heats, heats} | "
                     "{kind: actual, heats: [{furnace, start, grade?, hold_min?}]}")
+    moulds_ready: float | None = Field(
+        None, description="Tonnes of metal the moulds made before `now` can take (supervisor input; used once "
+                          "the planner supports it, row 3b)")
 
 
 class TapIn(BaseModel):
@@ -343,7 +386,11 @@ class SavingsOut(Open):
     kwh_t: dict[str, float]
     tco2_t: dict[str, float]
     zones: dict[str, dict[str, Any]] = Field(description="Per zone: actual_pct, baseline_pct, shift_pp, hours")
-    action: dict[str, str] = Field(description="{code: peak|move_heats|contract_demand|keep, text}")
+    action: dict[str, Any] = Field(
+        description="{code: peak|move_heats|contract_demand|keep, text, params}: params fill a localised text "
+                    "(peak: billing_demand_kva; move_heats: dear_zone, dear_hours, dear_pct, cheap_zone, cheap_hours; "
+                    "contract_demand: floor_pct, contract_demand_kva, md_kva, new_contract_demand_kva, "
+                    "rs_month_before_duty; keep: none). params arrive with row 9's calibrate change")
     normalised: list[str]
     not_normalised: list[str]
     confidence: str
@@ -351,7 +398,11 @@ class SavingsOut(Open):
 
 
 class AuditOut(Open):
+    """With row 9's views.audit: the full audit (ranges, sources, scheduler, package, ADEETIE test) once
+    computed in the background; until then the quick evaluator audit."""
     unit_id: int
+    status: Literal["quick", "computing", "done"] = Field(
+        description="quick: views.audit not available; computing: the full audit is running (poll again); done")
     benchmark: dict[str, Any] = Field(description="kWh/t, Rs/t, tCO2/t on the usual day against the cluster range")
     flags: list[dict[str, Any]] = Field(description="Free-money flags: {code, text, rs_month?}")
     ecm: list[dict[str, Any]] = Field(
@@ -378,6 +429,11 @@ class WhatIfOut(Open):
     saving_pct: float
     melt_utilisation_pct: float
     solver: Solver
+
+
+class ClusterOut(Open):
+    """Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only."""
+    synthetic: bool
 
 
 class ShareOut(BaseModel):
