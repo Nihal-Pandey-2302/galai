@@ -187,3 +187,51 @@ def test_year_of_bills():
     assert sorted(y["series"]["kwh"][sunday:sunday + SLOTS])[48] == pytest.approx(20 * 0.25, rel=0.05)
     # the ratchet history runs through the year
     assert all(b["billing_demand_kva"] >= 0.75 * P.contract_demand_kva - 1e-6 for b in y["bills"])
+
+
+# ---------------------------------------------------------------- the month so far (row 3b)
+def test_every_replan_is_told_the_month_so_far(plan, monkeypatch):
+    from galai import simulator
+    from galai.evaluate import counted_md_kva
+    seen = []
+    real = simulator.replan
+
+    def spy(*a, **kw):
+        seen.append(kw["md_so_far_kva"])
+        return real(*a, **kw)
+    monkeypatch.setattr(simulator, "replan", spy)
+    stop = DayDraw([[1.0] * 64 for _ in range(SHOP.n_furnaces)], [], [], [], [(50, 52)])
+    run_day(P, MSEDCL, "replan", stop, CALM, 11, plan=plan, md_before_kva=1500.0)
+    assert seen and all(v == 1500.0 for v in seen)          # higher than today's load so far
+    seen.clear()
+    res = run_day(P, MSEDCL, "replan", stop, CALM, 11, plan=plan)
+    assert seen and 0 < seen[0] <= counted_md_kva(MSEDCL, res.kw, P.pf, 11) + 1e-9
+
+
+def test_disturbed_days_carry_each_policys_month_md(plan, monkeypatch):
+    from galai import simulator
+    from galai.evaluate import counted_md_kva
+    calls = []
+    real = simulator.run_day
+
+    def spy(*a, **kw):
+        r = real(*a, **kw)
+        calls.append((a[2], kw.get("md_before_kva"), counted_md_kva(MSEDCL, r.kw, P.pf, a[5])))
+        return r
+    monkeypatch.setattr(simulator, "run_day", spy)
+    dates = [dt.date(2026, 11, 2), dt.date(2026, 11, 3), dt.date(2026, 12, 1)]
+    disturbed_days(P, MSEDCL, dates, {11: plan, 12: plan}, dist=CALM)
+    by_pol = {pol: [c for c in calls if c[0] == pol] for pol in POLICIES}
+    for pol, cs in by_pol.items():
+        assert cs[0][1] is None and cs[1][1] == pytest.approx(cs[0][2]) and cs[2][1] is None, pol
+
+
+def test_guard_holds_the_month_not_the_planned_peak(plan):
+    """The guard's level is the highest of the planned peak, the month's MD so far and the floor."""
+    from galai.evaluate import demand_floor_kva
+    d = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "usual", md_before_kva=1500.0)
+    d.guard_kw = 900.0
+    assert d._guard_level(40) == pytest.approx(1500.0 * SHOP.pf)
+    d = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "usual")
+    d.guard_kw = 900.0
+    assert d._guard_level(40) == pytest.approx(demand_floor_kva(MSEDCL, SHOP.contract_demand_kva) * SHOP.pf)

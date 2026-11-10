@@ -291,7 +291,6 @@ def matches_archetype() -> bool:
 # ---------------------------------------------------------------- the fleet run (galai fleet -> data/fleet.json)
 DISTURBED_START = "2026-04-01"          # disturbed days run from the FY2026-27 tariff's start
 YEAR_START = "2025-04"               # the pre-Galai year of bills
-CHUNK = 50
 
 
 def _seasons(tariff: dict, pf: float, months) -> dict[int, int]:
@@ -390,9 +389,13 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
         for k, (u, cal, seasons, pjobs, _y) in info.items():
             plans_by_season = {m: j.result() for m, j in pjobs.items()}
             plans = {m: plans_by_season[s] for m, s in seasons.items()}
+            # one job per calendar month: the re-planner carries the month's MD from day to day
+            by_month: dict[str, list[str]] = {}
+            for d in cal:
+                by_month.setdefault(d.isoformat()[:7], []).append(d.isoformat())
             for guard in (False, True):
-                jobs[k, guard] = [ex.submit(_disturbed_chunk, k, [d.isoformat() for d in cal[i:i + CHUNK]], plans, seed,
-                                            live_limit, guard) for i in range(0, len(cal), CHUNK)]
+                jobs[k, guard] = [ex.submit(_disturbed_chunk, k, ds, plans, seed, live_limit, guard)
+                                  for _m, ds in sorted(by_month.items())]
             info[k] = info[k] + (plans_by_season,)
         for k, (u, cal, seasons, _pj, yj, plans_by_season) in info.items():
             p, t = u["profile"], load(u["tariff_id"])
@@ -402,8 +405,9 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             for guard in (False, True):
                 rows = [r for j in jobs[k, guard] for r in j.result()]
                 rob["guard" if guard else "no_guard"] = summarise(rows, p, t)
-            # headline: the reading less favourable to Galai
-            pick = min(rob, key=lambda g: rob[g]["policies"]["replan"]["bill_rs_t_saving_pct"]["mean"])
+            # headline: the guard reading (row 3b: Galai's supervisor view alerts before a
+            # heat lifts the month's MD, planning.md_alert); the other reading stays beside it
+            pick = "guard"
             sample = None
             if out_dir is not None:
                 first = {**yr["series"], "kwh": yr["series"]["kwh"][:31 * 96], "kvah": yr["series"]["kvah"][:31 * 96]}
@@ -426,6 +430,8 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
                          "meter_sample": None if sample is None else sample.name},
                 "calibration": calibrate_unit(u, yr),
                 "disturbed_days": rob, "headline_guard": pick,
+                "headline_rule": "guard: a late heat waits rather than lift the month's billed demand "
+                                 "(Galai's MD alert); no_guard reported beside it",
             }
     out["generated_s"] = round(time.time() - t0, 1)
     return out

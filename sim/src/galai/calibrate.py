@@ -203,10 +203,9 @@ def _usual_day(shop, window):
 
 # ---------------------------------------------------------------- the LPs
 def _lp_solver():
-    """HiGHS on one thread, as milp.py runs it. HiGHS keeps one global thread
-    pool: a solve with the default thread count fixes its size, and a later
-    threads=1 solve in the same process (the scheduler) then fails."""
-    return pulp.HiGHS(msg=False, threads=1)
+    """HiGHS on one thread, from milp.highs (the thread rule in milp.py)."""
+    from .milp import highs
+    return highs()
 
 class _Fit:
     """The feasible set: range rows lo <= a.x <= hi over x = (b, b0, mu_0..mu_n)."""

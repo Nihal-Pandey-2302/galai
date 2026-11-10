@@ -27,7 +27,30 @@ change (replan), one dict or a list:
     {"kind": "extra_heats", "n": 2, "grade": "Grey iron"}                        grade defaults to the first
     {"kind": "heats", "heats": <as inputs.heats>}                                 a new range for the day
     {"kind": "actual", "heats": [{"furnace": "A", "start": "07:15", "grade": "Grey iron", "hold_min": 0}, ...]}
-        the tap log: heats that started, as they ran; replaces the plan's view of what has started
+        the tap log: heats that started, as they ran; replaces the plan's view of what has started.
+        A heat may carry "cut": "HH:MM" (or a slot; null if it was not cut): once any heat carries
+        the key, the log decides which heats were cut short, not the plan's draw times
+    {"kind": "moulds_ready", "tonnes": 2.0}
+        finished moulds waiting on the floor now (the supervisor's count, moulds for heats still
+        melting included); applies to this re-plan only. Default: what the plan's moulding pace
+        made since the last plan less what was poured, and never less than the heats still melting
+        need (their moulds were made before now)
+
+The month so far (docs/PRODUCT.md 3.2). The demand charge is billed on the
+month's highest demand, so a day plan alone cannot price it. Three numbers do:
+    md_so_far_kva    the month's highest recorded demand so far, in the slots the billing demand
+                     counts (evaluate.counted_md_kva; MSEDCL leaves out zone A), today's metered
+                     load before now included
+    demand_cap_kva   the month's planned demand: chosen once per month by its standing plan
+                     (plan_week, or plan_day with no month inputs), carried in every plan
+    demand_floor_kva the least billing demand whatever the load (default: the tariff's floor % of
+                     the contract demand and its minimum; pass evaluate.demand_floor_kva(tariff,
+                     cd, history) to add the ratchet on earlier months)
+kVA up to max(md so far, cap, floor) is billed anyway and is free to a plan;
+each kVA above it costs the monthly demand charge, all of it on the day that
+sets it. Every re-plan prices demand this way. A standing plan (no month
+inputs) chooses its cap as a year of identical days would, which is right for
+a level every day of the month will reach.
 
 A started heat (its first busy slot, lining re-heat included, is before now)
 is kept as it is. If its furnace goes down or the power is cut before it taps,
@@ -43,7 +66,9 @@ from dataclasses import replace
 
 from . import tariff as tariffs
 from .baselines import as_moulds_come
-from .evaluate import annualise, cold_starts, kwh_breakdown, score
+from . import rules
+from .evaluate import (annualise, cold_starts, counted_md_kva, demand_floor_kva, kwh_breakdown, load_kw, month_demand,
+                       score)
 from .milp import solve_live
 from .profile import ShopProfile
 from .rules import heat_load, on_timeline, violations
@@ -51,6 +76,7 @@ from .shop import Day, Heat, Shop, from_profile, window_of, with_overrides
 from .tariff import SLOTS, zones
 
 LIVE_LIMIT_S = 3.0          # the API solves inside the request (docs/PRODUCT.md 8)
+EVAL_RESERVE_S = 0.3        # of a live budget, kept for the evaluator's numbers, the rules check and "why this time"
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
@@ -134,7 +160,8 @@ def _grade_index(profile: ShopProfile, name: str | None) -> int:
 
 # ---------------------------------------------------------------- the day
 def _apply(changes: list[dict], profile: ShopProfile, shop: Shop, window, now: int | None,
-           started: list[Heat], targets: list[tuple[int, int]] | None, retarget: list[dict] | None = None):
+           started: list[Heat], targets: list[tuple[int, int]] | None, retarget: list[dict] | None = None,
+           logged_cuts: dict | None = None):
     """Fold the day's changes into a Day. Returns (day, started heats kept,
     heats cut short with the slot they stopped, targets). Changes to the heats
     wanted come from `retarget` (default: all changes), since the targets
@@ -167,7 +194,7 @@ def _apply(changes: list[dict], profile: ShopProfile, shop: Shop, window, now: i
             targets[g] = (lo, hi + int(ch.get("n", 1)))
         elif kind == "heats":
             targets = _ranges(ch["heats"], profile, shop)
-        elif kind == "actual":
+        elif kind in ("actual", "moulds_ready"):
             pass                       # handled by the caller
         else:
             raise ValueError(f"unknown change {kind}")
@@ -175,8 +202,11 @@ def _apply(changes: list[dict], profile: ShopProfile, shop: Shop, window, now: i
     kept, lost = [], []
     for h in started:
         first, tap = _first(h, shop, h in cold), h.start + shop.kind(h).power_slots + h.hold
-        stop = min((max(a, first) for f, a, b in stops if (f is None or f == h.furnace) and a < tap and b > first),
-                   default=None)
+        if logged_cuts is not None:
+            stop = logged_cuts.get(h)
+        else:
+            stop = min((max(a, first) for f, a, b in stops if (f is None or f == h.furnace) and a < tap and b > first),
+                       default=None)
         if stop is None:
             kept.append(h)
         else:
@@ -196,22 +226,25 @@ def _first(h: Heat, shop: Shop, cold: bool) -> int:
     return h.start - (shop.kind(h).cold_extra if cold else 0)
 
 
-def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit):
+def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None):
     """Solve; a day that cannot meet its heats exactly is solved again as a
-    range down to the heats already started, so there is always a plan."""
+    range down to the heats already started, so there is always a plan.
+    The time limit runs from `t_request` (the request's start) and leaves
+    EVAL_RESERVE_S for what follows the solve."""
     objective = inputs.get("objective", "cost")
     pen = inputs.get("shortfall_rs_per_heat")
     d = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=pen)
-    t0 = time.perf_counter()
+    t0 = time.perf_counter() if t_request is None else t_request
+    budget = max(0.3, time_limit - EVAL_RESERVE_S)
     try:
-        p = solve_live(shop, window, tariff, time_limit, objective, start=start, month=month, day=d)
+        p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0)
     except RuntimeError as e:
         if "Infeasible" not in str(e):
             raise
         hi = targets or [(t, t) for t in _default_heats(shop)]
         done = [sum(1 for h in day.fixed if h.grade == g) for g in range(len(hi))]
         d = replace(d, heats=tuple((done[g], t) for g, (_lo, t) in enumerate(hi)))
-        p = solve_live(shop, window, tariff, time_limit, objective, start=start, month=month, day=d)
+        p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0)
     return p, d, time.perf_counter() - t0
 
 
@@ -228,27 +261,42 @@ def _numbers(schedule, shop: Shop, window, tariff, month, day: Day | None) -> di
     sc = score(schedule, s, window, tariff, month=month, day=day)
     yr = annualise(sc, s, tariff)
     demand_day = yr["annual_demand_cost_lakh"] * 1e5 / s.operating_days
-    return {
+    month_part = {}
+    if day is not None and day.demand_threshold_kva is not None:
+        md = month_demand(tariff, sc.load_kw, s.pf, month, day.demand_threshold_kva)
+        md["spread_days"] = day.demand_spread_days
+        # the day's cost to the month: its energy lines plus what it adds to the demand charge
+        month_part = {"month_demand": md, "month_rs": sc.cost + md["rise_rs"] / day.demand_spread_days}
+    return {**month_part,
         "good_t": s.good_t_day,
         "energy_rs": sc.cost,                # every per-unit line and its duty
         "demand_rs": demand_day,             # demand charge per operating day if every day ran like this
         "total_rs": sc.cost + demand_day,
         "kwh": sc.kwh, "kwh_t": sc.kwh_t, "rs_t": (sc.cost + demand_day) / s.good_t_day,
+        "energy_rs_t": sc.cost / s.good_t_day,          # same basis as evaluate.Score.cost_t (results.json cost_t)
+        "demand_rs_t": demand_day / s.good_t_day,
         "tco2": sc.co2_flat / 1e3, "tco2_t": sc.co2_flat_t / 1e3, "tco2_t_hourly": sc.co2_t / 1e3,
         "peak_kva": sc.peak_kva, "billing_demand_kva": yr["billing_demand_kva"],
         "cold_starts": sc.cold_starts, "hold_min": sc.hold_slots * 15,
         "kwh_by_cause": kwh_breakdown(schedule, s, window, day),
         "load_kw": sc.load_kw,
+        "counted_md_kva": counted_md_kva(tariff, sc.load_kw, s.pf, month),
     }
 
 
+def _id_number(i) -> int:
+    return int("0" + "".join(c for c in str(i) if c.isdigit()))
+
+
 def _heat_rows(schedule, shop: Shop, profile: ShopProfile, window, tariff, month, day: Day,
-               now: int | None, ids: dict | None = None) -> list[dict]:
+               now: int | None, ids: dict | None = None, id_floor: int = 0) -> list[dict]:
+    """One row per heat. New heats get ids above every id used so far today
+    (id_floor), so a heat cut short never lends its id to a new one."""
     cold = set(cold_starts(schedule, shop))
     z = zones(tariff, month or 1)
     fixed = set(day.fixed)
     ids = dict(ids or {})
-    rows, k = [], max((int("0" + "".join(c for c in str(i) if c.isdigit())) for i in ids.values()), default=0)
+    rows, k = [], max([_id_number(i) for i in ids.values()] + [id_floor])
     for h in sorted(schedule, key=lambda h: (h.start, h.furnace)):
         kind = shop.kind(h)
         first, tap = _first(h, shop, h in cold), h.start + kind.power_slots + h.hold
@@ -270,12 +318,22 @@ def _heat_rows(schedule, shop: Shop, profile: ShopProfile, window, tariff, month
 
 
 def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p, d: Day, seconds,
-               time_limit, lost=(), ids=None, with_why=True) -> dict:
+               time_limit, lost=(), ids=None, with_why=True, month_ctx=None, moulds_before=None,
+               id_floor: int = 0) -> dict:
     sched = [on_timeline(h, window) for h in p.schedule]
     v = violations(sched, shop, window, d)
     if v:     # never hand out a plan the shop floor cannot run
         raise RuntimeError(f"scheduler returned a plan that breaks {v[0].code} at {clock(v[0].slot or 0)}")
     targets = list(d.heats) if d.heats else [(t, t) for t in _default_heats(shop)]
+    o = window[0][0]
+    first = o if d.now is None else min(max(d.now, o), window[-1][1])
+    moulds = list(p.moulds)
+    if moulds_before is not None:          # a re-plan keeps the moulds made before now as the last plan had them
+        moulds[:first - o] = moulds_before[:first - o]
+    numbers = _numbers(sched, shop, window, tariff, month, d)
+    ctx = dict(month_ctx or {})
+    if ctx.get("demand_cap_kva") is None:   # a standing plan: its own demand is the month's cap
+        ctx["demand_cap_kva"] = numbers["counted_md_kva"]
     out = {
         "kind": "day",
         "date": date.isoformat() if date else None, "month": month,
@@ -284,16 +342,21 @@ def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window,
         "inputs": inputs, "changes": list(changes), "now": clock(now) if now is not None else None,
         "now_slot": now,
         "window": [list(w) for w in window], "shifts": [list(s) for s in profile.shifts],
-        "heats": _heat_rows(sched, shop, profile, window, tariff, month, d, now, ids),
+        "heats": _heat_rows(sched, shop, profile, window, tariff, month, d, now, ids, id_floor),
         "lost": [{"furnace": profile.furnaces[h.furnace].id, "grade": profile.grades[h.grade].name,
                   "start": clock(h.start), "stopped": clock(stop), "start_slot": h.start, "stopped_slot": stop}
                  for h, stop in lost],
         "targets": [{"grade": g.name, "min": lo, "target": hi, "planned": sum(1 for h in sched if h.grade == i)}
                     for i, (g, (lo, hi)) in enumerate(zip(profile.grades, targets))],
         "shortfall": sum(p.short),
-        "numbers": _numbers(sched, shop, window, tariff, month, d),
-        "moulds_t": p.moulds,
+        "numbers": numbers,
+        "moulds_t": moulds,
+        # moulds waiting at the plan's start (its first slot, or now): the next re-plan starts from it
+        "mould_state": {"slot": first, "ready_t": rules.moulds_waiting(shop, window, d) if d.now is not None else 0.0},
+        "demand_cap_kva": ctx["demand_cap_kva"],
+        "month_inputs": {k: ctx.get(k) for k in ("md_so_far_kva", "demand_cap_kva", "demand_floor_kva")},
         "solver": {"proven_optimal": p.proven_optimal, "mip_gap": p.mip_gap, "seconds": round(p.seconds or seconds, 3),
+                   "status": p.status,
                    "time_limit_s": time_limit, "objective": inputs.get("objective", "cost")},
         "day": _day_dict(d),
     }
@@ -308,14 +371,29 @@ def _day_dict(d: Day) -> dict:
     return {"fixed": [list(h) for h in d.fixed], "now": d.now,
             "furnace_off": [[f, sorted(s)] for f, s in d.furnace_off], "no_power": sorted(d.no_power),
             "mould_off": sorted(d.mould_off), "lost_kw": [list(x) for x in d.lost_kw],
-            "heats": [list(r) for r in d.heats] if d.heats else None, "shortfall_rs": d.shortfall_rs}
+            "heats": [list(r) for r in d.heats] if d.heats else None, "shortfall_rs": d.shortfall_rs,
+            "moulds_ready": d.moulds_ready, "demand_threshold_kva": d.demand_threshold_kva,
+            "demand_spread_days": d.demand_spread_days}
+
+
+def _threshold(tariff: dict, shop: Shop, md_so_far, cap, floor) -> tuple[float, float]:
+    """(threshold kVA, floor kVA): the kVA the month is billed for anyway."""
+    floor = demand_floor_kva(tariff, shop.contract_demand_kva) if floor is None else float(floor)
+    return max(float(md_so_far or 0.0), float(cap or 0.0), floor), floor
 
 
 def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | str | None = None,
              inputs: dict | None = None, time_limit: float = LIVE_LIMIT_S, why: bool = True,
-             month: int | None = None) -> dict:
+             month: int | None = None, md_so_far_kva: float | None = None, demand_cap_kva: float | None = None,
+             demand_floor_kva: float | None = None, demand_spread_days: float = 1.0) -> dict:
     """The day's plan: which furnace melts when, and what it costs. `date` (or
-    `month`) picks the ToD season; with neither, the year's typical day."""
+    `month`) picks the ToD season; with neither, the year's typical day.
+
+    With any month input (module docstring), demand above the month's
+    threshold costs the monthly charge, spread over `demand_spread_days`
+    (1: this day alone). Without, the plan is a standing plan: it chooses the
+    month's demand cap and carries it (plan["demand_cap_kva"])."""
+    t_request = time.perf_counter()
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
     date = dt.date.fromisoformat(date) if isinstance(date, str) else date
@@ -325,21 +403,33 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
     targets = _ranges(inputs.get("heats"), profile, shop)
     changes = list(inputs.get("changes", []))
     day, _kept, _lost, targets = _apply(changes, profile, shop, window, None, [], targets)
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit)
+    ctx = {"md_so_far_kva": md_so_far_kva, "demand_cap_kva": demand_cap_kva, "demand_floor_kva": demand_floor_kva}
+    plain = day
+    if any(v is not None for v in ctx.values()):
+        thr, _floor = _threshold(tariff, shop, md_so_far_kva, demand_cap_kva, demand_floor_kva)
+        day = replace(day, demand_threshold_kva=thr, demand_spread_days=float(demand_spread_days))
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request)
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,
-                     with_why=why)
-    if targets is None and day == Day() and p.short == [0] * len(p.short):
+                     with_why=why, month_ctx=ctx)
+    if targets is None and plain == Day() and p.short == [0] * len(p.short):
         # the usual day (B2: heats spaced evenly through the shift), for the saving
-        base = _numbers(as_moulds_come(shop, window), shop, window, tariff, month, None)
+        base = _numbers(as_moulds_come(shop, window), shop, window, tariff, month, day)
         out["vs_usual"] = {"usual_total_rs": base["total_rs"], "saving_rs": base["total_rs"] - out["numbers"]["total_rs"],
                            "usual_peak_kva": base["peak_kva"]}
+        if "month_rs" in base:
+            out["vs_usual"].update(usual_month_rs=base["month_rs"], saving_month_rs=base["month_rs"] - out["numbers"]["month_rs"])
     return out
 
 
 def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, tariff: dict | str | None = None,
-           time_limit: float = LIVE_LIMIT_S, why: bool = True) -> dict:
+           time_limit: float = LIVE_LIMIT_S, why: bool = True, md_so_far_kva: float | None = None) -> dict:
     """The rest of the day from `now`, after `change` (a dict or a list).
-    Started heats stay as they ran; the current plan seeds the solver."""
+    Started heats stay as they ran; the current plan seeds the solver.
+
+    Demand is priced for the month (module docstring): kVA above max(the
+    month's MD so far, the plan's demand cap, the floor) costs the monthly
+    charge. md_so_far_kva defaults to the value the plan was made with."""
+    t_request = time.perf_counter()
     profile = profile or plan["profile"]
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     tariff = tariff or plan["tariff_id"]
@@ -363,50 +453,129 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
     started = [h for h in sched if _first(h, shop, h in cold) < now]
     ids = {h: planned[h] for h in started}
     actual = [c for c in changes if c["kind"] == "actual"]
+    logged_cuts = None
     if actual:
         started = []
-        for r in actual[-1]["heats"]:
+        log = actual[-1]["heats"]
+        for r in log:
             hold = int(r.get("hold_min", 0)) // 15
             started.append(Heat(_furnace_index(profile, r["furnace"]), to_slot(r["start"], window),
                                 _grade_index(profile, r.get("grade")), hold))
-        ids = {h: r.get("id") or f"T{i + 1}" for i, (h, r) in enumerate(zip(started, actual[-1]["heats"]))}
+        ids = {h: r.get("id") or f"T{i + 1}" for i, (h, r) in enumerate(zip(started, log))}
+        if any("cut" in r for r in log):
+            logged_cuts = {h: None if r.get("cut") is None else to_slot(r["cut"], window)
+                           for h, r in zip(started, log)}
+    id_floor = max((_id_number(i) for i in list(planned.values()) + list(ids.values())), default=0)
 
     targets = [(t["min"], t["target"]) for t in plan["targets"]]
-    day, kept, lost, targets = _apply(changes, profile, shop, window, now, started, targets, retarget=new)
+    day, kept, lost, targets = _apply(changes, profile, shop, window, now, started, targets, retarget=new,
+                                      logged_cuts=logged_cuts)
     # Re-planning keeps the targets but insists only on the heats still
     # running: a heat that no longer fits is dropped, and shown as short.
     done = [sum(1 for h in kept if h.grade == g) for g in range(len(targets))]
-    targets = [(done[g], hi) for g, (_lo, hi) in enumerate(targets)]
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit)
+    targets = [(done[g], max(hi, done[g])) for g, (_lo, hi) in enumerate(targets)]   # done past target: met
+
+    # the month so far: every re-plan prices demand against it
+    mi = dict(plan.get("month_inputs") or {})
+    cap = plan.get("demand_cap_kva")
+    if cap is None:                       # a plan made before the month inputs existed: its own demand
+        cap = counted_md_kva(tariff, plan["numbers"]["load_kw"], shop.pf, month)
+    md_so_far = md_so_far_kva if md_so_far_kva is not None else mi.get("md_so_far_kva")
+    thr, _floor = _threshold(tariff, shop, md_so_far, cap, mi.get("demand_floor_kva"))
+    ctx = {"md_so_far_kva": md_so_far, "demand_cap_kva": cap, "demand_floor_kva": mi.get("demand_floor_kva")}
+
+    # moulds waiting now: the supervisor's count, else the plan's pace since its last state
+    ready = [c for c in new if c["kind"] == "moulds_ready"]
+    if ready:
+        moulds = float(ready[-1]["tonnes"])
+    else:
+        moulds = _moulds_estimate(plan, shop, window, now, kept, day)
+    day = replace(day, moulds_ready=moulds, demand_threshold_kva=thr, demand_spread_days=1.0)
+
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request)
     out = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p, d, sec, time_limit,
-                     lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why)
+                     lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why, month_ctx=ctx,
+                     moulds_before=_moulds_before(plan, day, window), id_floor=id_floor)
     before = plan["numbers"]["total_rs"]
+    prev_month = plan["numbers"]["energy_rs"] + month_demand(tariff, plan["numbers"]["load_kw"], shop.pf, month,
+                                                             thr)["rise_rs"]
     out["vs_previous"] = {"previous_total_rs": before, "change_rs": out["numbers"]["total_rs"] - before,
+                          "previous_month_rs": prev_month, "change_month_rs": out["numbers"]["month_rs"] - prev_month,
                           "previous_heats": len(plan["heats"]), "heats": len(out["heats"])}
     return out
 
 
+def _stopped(day: Day) -> set[int]:
+    return set(day.mould_off) | set(day.no_power)
+
+
+def _moulds_before(plan: dict, day: Day, window) -> list[float]:
+    """The last plan's moulds per slot, less any slot the line was in fact stopped."""
+    o = window[0][0]
+    stop = _stopped(day)
+    return [0.0 if o + i in stop else v for i, v in enumerate(plan.get("moulds_t") or [])]
+
+
+def _moulds_estimate(plan: dict, shop: Shop, window, now: int, kept: list[Heat], day: Day) -> float:
+    """Moulds waiting at `now` when the supervisor has not counted them: the
+    moulds waiting at the last plan's state, plus what its moulding pace made
+    since (less any slot the line was stopped), less what the started heats
+    poured since; never less than the heats still melting need (their moulds
+    were made before now), and at most the floor's cap unless they need more."""
+    o = window[0][0]
+    st = plan.get("mould_state") or {"slot": o, "ready_t": 0.0}
+    s0, r0 = st["slot"], st["ready_t"]
+    made = sum(_moulds_before(plan, day, window)[max(s0 - o, 0):max(now - o, 0)])
+    poured, waiting = 0.0, 0.0
+    for h in kept:
+        k = shop.kind(h)
+        tap = h.start + k.power_slots + h.hold
+        if tap >= now:
+            waiting += k.t
+        elif tap >= s0:
+            poured += k.t
+    est = max(0.0, r0 + made - poured)
+    if shop.mould_max_waiting_t is not None:
+        est = min(est, shop.mould_max_waiting_t)
+    return max(est, waiting)
+
+
 # ---------------------------------------------------------------- weekly standing plan
 def plan_week(profile: ShopProfile | dict, tariff: dict | str, patterns: dict[str, dict],
-              days: dict[str, str | None], month: int | None = None, time_limit: float = LIVE_LIMIT_S) -> dict:
+              days: dict[str, str | None], month: int | None = None, time_limit: float = LIVE_LIMIT_S,
+              md_so_far_kva: float | None = None, days_left: float | None = None,
+              demand_floor_kva: float | None = None) -> dict:
     """One standing plan per weekday pattern, reused until changed.
 
     patterns: {"weekday": inputs, "saturday": {"heats": 10, "shifts": [["07:00", "15:00"]]}}
     days:     {"Mon": "weekday", ..., "Sat": "saturday", "Sun": None}   (None: no melting)
     month:    the ToD season the plans are priced in (a standing plan is redone when the season turns)
-    """
+
+    The month's demand cap is chosen once: the highest counted MD of the
+    patterns' plans, carried in each (week["demand_cap_kva"]). Made mid-month
+    (md_so_far_kva given), kVA above the MD so far costs the monthly charge
+    spread over the `days_left` operating days still to run these plans
+    (default: a month's operating days)."""
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
     unknown = {p for p in days.values() if p is not None} - set(patterns)
     if unknown or set(days) - set(WEEKDAYS):
         raise ValueError(f"unknown patterns {sorted(unknown)} or days {sorted(set(days) - set(WEEKDAYS))}")
     plans = {}
+    month_kw = {}
+    if md_so_far_kva is not None:
+        month_kw = {"md_so_far_kva": md_so_far_kva, "demand_floor_kva": demand_floor_kva,
+                    "demand_spread_days": days_left or max(1, round(profile.operating_days / 12))}
     for name, inputs in patterns.items():
-        p = plan_day(profile, tariff, None, inputs, time_limit, month=month)
+        p = plan_day(profile, tariff, None, inputs, time_limit, month=month, **month_kw)
         p["pattern"] = name
         plans[name] = p
+    cap = max(max(p["numbers"]["counted_md_kva"] for p in plans.values()), md_so_far_kva or 0.0)
+    for p in plans.values():
+        p["demand_cap_kva"] = cap
+        p["month_inputs"] = {**p["month_inputs"], "demand_cap_kva": cap}
     return {"kind": "week", "month": month, "tariff_id": tariff.get("id"), "profile": profile.to_dict(),
-            "days": {d: days.get(d) for d in WEEKDAYS}, "patterns": plans}
+            "days": {d: days.get(d) for d in WEEKDAYS}, "patterns": plans, "demand_cap_kva": cap}
 
 
 def plan_for(week: dict, date: dt.date | str) -> dict | None:
@@ -445,9 +614,123 @@ def why_this_time(schedule, shop: Shop, window, tariff: dict, month: int | None 
                 moves[name] = {"ok": False, "rule": v[0].code, "at": clock(v[0].slot) if v[0].slot is not None else None}
                 continue
             n = _numbers(trial, shop, window, tariff, month, day)
-            moves[name] = {"ok": True, "rs": n["total_rs"] - base["total_rs"],
-                           "energy_rs": n["energy_rs"] - base["energy_rs"],
-                           "demand_rs": n["demand_rs"] - base["demand_rs"],
+            if "month_rs" in base:        # the month so far: demand is what the move adds to the month's charge
+                rs = n["month_rs"] - base["month_rs"]
+                dem = (n["month_demand"]["rise_rs"] - base["month_demand"]["rise_rs"]) / day.demand_spread_days
+            else:
+                rs, dem = n["total_rs"] - base["total_rs"], n["demand_rs"] - base["demand_rs"]
+            moves[name] = {"ok": True, "rs": rs, "energy_rs": n["energy_rs"] - base["energy_rs"], "demand_rs": dem,
                            "kwh": n["kwh"] - base["kwh"], "peak_kva": n["peak_kva"] - base["peak_kva"]}
         out[h] = moves
     return out
+
+
+# ---------------------------------------------------------------- MD alert (supervisor view)
+def _day_of(plan: dict) -> Day:
+    d = plan.get("day") or {}
+    return Day(fixed=tuple(Heat(*h) for h in d.get("fixed", [])), now=d.get("now"),
+               furnace_off=tuple((f, frozenset(s)) for f, s in d.get("furnace_off", [])),
+               no_power=frozenset(d.get("no_power", [])), mould_off=frozenset(d.get("mould_off", [])),
+               lost_kw=tuple(tuple(x) for x in d.get("lost_kw", [])), moulds_ready=d.get("moulds_ready"))
+
+
+def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: float | None = None,
+             profile: ShopProfile | dict | None = None, tariff: dict | str | None = None,
+             heat_id: str | None = None) -> dict | None:
+    """Would starting the next heat now lift the month's billed demand? None if not.
+
+    The heat is `heat_id`, else the planned heat most recently due: its first
+    busy slot (lining re-heat included) at or before the end of the current
+    15-minute interval and at most 2 h ago. Planned heats due before it are
+    taken as started on time (the tap log, through replan, says otherwise).
+    Starting it now is priced against the month's threshold (module
+    docstring: max of the MD so far, the plan's demand cap, the floor):
+        now_kva        load now: the meter's reading, else the plan's
+        start_now_kva  the highest counted kVA while the heat draws if it starts now; the
+                       meter's excess over the plan is taken to last this interval only
+        rs_month       what that adds to this month's demand charge, duty included
+        wait_min       minutes until starting it (the other heats as planned) keeps the load at
+                       or under the threshold, with start_at; None if no wait does
+        wait_rs        the evaluator's change in today's energy lines from waiting that long
+                       instead of starting now (ToD zone, holding, cold start)
+        wait_blocked   if waiting breaks a shop-floor rule first, its rules.violations code
+                       (wait_min is then None): re-plan instead
+    md_so_far_kva defaults to the plan's; a meter reading in a counted slot raises it."""
+    profile = profile or plan["profile"]
+    profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
+    tariff = tariff or plan["tariff_id"]
+    tariff = tariffs.load(tariff) if isinstance(tariff, str) else tariff
+    month = plan.get("month")
+    _p, shop, window = _context(profile, dict(plan.get("inputs") or {}))
+    t = to_slot(now, window)
+    pf = shop.pf
+    sched = [Heat(_furnace_index(profile, r["furnace"]), r["start_slot"], _grade_index(profile, r["grade"]),
+                  r["hold_min"] // 15) for r in plan["heats"]]
+    if heat_id is not None:
+        due = [(0, k) for k, r in enumerate(plan["heats"]) if r["id"] == heat_id and r["status"] == "planned"]
+    else:
+        due = [(r["first_slot"], k) for k, r in enumerate(plan["heats"])
+               if r["status"] == "planned" and t - 8 <= r["first_slot"] <= t + 1]
+    if not due:
+        return None
+    k = max(due)[1]
+    row, h = plan["heats"][k], sched[k]
+    others = sched[:k] + sched[k + 1:]
+    day0 = _day_of(plan)
+    begun = tuple(x for x, r in zip(sched, plan["heats"]) if x is not h and r["first_slot"] < t)
+    day = replace(day0, now=t, fixed=tuple(dict.fromkeys(day0.fixed + begun)))
+    base_kw = load_kw(others, shop, window, day=day)
+    excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
+    counted = {s for s, z in enumerate(zones(tariff, month or 1)) if z not in excluded}
+    now_kva = meter_kva if meter_kva is not None else plan["numbers"]["load_kw"][t % SLOTS] / pf
+    excess = max(0.0, now_kva * pf - base_kw[t % SLOTS]) if meter_kva is not None else 0.0
+
+    mi = plan.get("month_inputs") or {}
+    md = md_so_far_kva if md_so_far_kva is not None else (mi.get("md_so_far_kva") or 0.0)
+    if meter_kva is not None and t % SLOTS in counted:
+        md = max(md, meter_kva)
+    cap = plan.get("demand_cap_kva") or 0.0
+    floor = demand_floor_kva(tariff, shop.contract_demand_kva) if mi.get("demand_floor_kva") is None \
+        else mi["demand_floor_kva"]
+    threshold = max(md, cap, floor)
+
+    def placed(first: int) -> Heat:
+        """The heat with its first busy slot at `first` (lining re-heat if it is then cold)."""
+        warm = h._replace(start=first)
+        cold = warm in set(cold_starts(others + [warm], shop))
+        return h._replace(start=first + (shop.kind(h).cold_extra if cold else 0))
+
+    def peak_kva(moved: Heat, with_excess: bool) -> float:
+        kw = load_kw(others + [moved], shop, window, day=day)
+        if with_excess:
+            kw[t % SLOTS] += excess
+        return max((kw[x % SLOTS] / pf for x in _busy_slots(moved, shop, others) if x % SLOTS in counted), default=0.0)
+
+    start_now = placed(t)
+    start_now_kva = peak_kva(start_now, True)
+    if start_now_kva <= threshold + 1e-6:
+        return None
+    duty = 1 + tariff["duty"]["pct"] / 100 * ("demand" in tariff["duty"]["base"])
+    rs_month = (tariffs.demand_rs(tariff, start_now_kva) - tariffs.demand_rs(tariff, threshold)) * duty
+    out = {"heat_id": row["id"], "furnace": row["furnace"], "planned_start": row["first"], "now": clock(t),
+           "now_kva": now_kva, "md_so_far_kva": md, "floor_kva": floor, "demand_cap_kva": cap,
+           "threshold_kva": threshold, "start_now_kva": start_now_kva, "rs_month": rs_month,
+           "wait_min": None, "start_at": None, "wait_rs": None, "wait_blocked": None}
+    energy_now = _numbers(others + [start_now], shop, window, tariff, month, day)["energy_rs"]
+    for d in range(1, window[-1][1] - t):
+        moved = placed(t + d)
+        v = violations(others + [moved], shop, window, day, first_only=True)
+        if v:
+            out["wait_blocked"] = v[0].code
+            return out
+        if peak_kva(moved, False) <= threshold + 1e-6:
+            out.update(wait_min=d * 15, start_at=clock(t + d),
+                       wait_rs=_numbers(others + [moved], shop, window, tariff, month, day)["energy_rs"] - energy_now)
+            return out
+    out["wait_blocked"] = "outside_shift"
+    return out
+
+
+def _busy_slots(h: Heat, shop: Shop, others) -> list[int]:
+    cold = h in set(cold_starts(list(others) + [h], shop))
+    return list(rules.heat_load(h, shop, cold))

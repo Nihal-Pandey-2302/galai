@@ -8,7 +8,8 @@ from dataclasses import dataclass
 
 from . import params
 from .shop import Day, Heat, Shop, as_heat, base_kw_in, window_slots
-from .tariff import SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac, load_factor_pct
+from .tariff import (SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac,
+                     load_factor_pct, zones)
 
 
 # ---------------------------------------------------------------- grid carbon
@@ -199,6 +200,38 @@ def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
         "annual_tco2": sc.co2 * shop.operating_days / 1e3,
         "annual_tco2_flat": sc.co2_flat * shop.operating_days / 1e3,
     }
+
+
+# ---------------------------------------------------------------- the month so far
+def counted_md_kva(tariff: dict, kw: list[float], pf: float, month: int | None) -> float:
+    """A day's MD (kVA) in the slots the billing demand counts (outside the
+    tariff's excluded zones, e.g. MSEDCL zone A), from 96 clock-slot kW."""
+    excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
+    z = zones(tariff, month or 1)
+    return max((v / pf for v, zz in zip(kw, z) if zz not in excluded), default=0.0)
+
+
+def demand_floor_kva(tariff: dict, contract_demand_kva: float, history: list[float] = ()) -> float:
+    """The least billing demand this month whatever the load: floor % of the
+    contract demand, the minimum, and the ratchet on earlier months' basis
+    values (oldest first), as tariff.billing_demand applies them."""
+    rule = tariff["billing_demand"]
+    n = rule.get("ratchet_months", 0)
+    ratchet = rule.get("ratchet_pct", 0) / 100 * max(list(history)[-n:], default=0.0) if n else 0.0
+    if rule.get("ratchet_cap_cd"):
+        ratchet = min(ratchet, contract_demand_kva)
+    return max(rule["cd_floor_pct"] / 100 * contract_demand_kva, rule.get("min_kva", 0.0), ratchet)
+
+
+def month_demand(tariff: dict, kw: list[float], pf: float, month: int | None, threshold_kva: float) -> dict:
+    """What a day does to the month's demand charge: its counted MD, the kVA
+    above `threshold_kva` (the month's MD so far, cap or floor, whichever is
+    highest) and that rise at the monthly demand charge, duty included."""
+    md = counted_md_kva(tariff, kw, pf, month)
+    rise = max(0.0, md - threshold_kva)
+    duty = 1 + tariff["duty"]["pct"] / 100 * ("demand" in tariff["duty"]["base"])
+    return {"day_md_kva": md, "threshold_kva": threshold_kva, "rise_kva": rise,
+            "rise_rs": (demand_rs(tariff, threshold_kva + rise) - demand_rs(tariff, threshold_kva)) * duty}
 
 
 # ---------------------------------------------------------------- realised and metered loads

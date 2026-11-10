@@ -158,24 +158,65 @@ def mould_bounds(shop: Shop, window, day: Day) -> list[tuple[float, float]]:
     return out
 
 
-def mould_infeasible(heats, shop: Shop, window, day: Day | None = None) -> int | None:
-    """First slot (from the window's start) where no pace of the moulding line
-    fits the taps, or None if one does. The same rows as the MILP: moulds
-    finished before t cover what is poured by t, a mould finished before t - buf
-    is poured by t, at most max_waiting_t wait, and every mould made is poured.
-    Before `now` moulds are not tracked. The reachable "moulds finished by t" is
-    an interval, so one forward pass decides it."""
+def moulds_waiting(shop: Shop, window, day: Day) -> float:
+    """Tonnes of finished moulds on the floor at `now` when re-planning:
+    day.moulds_ready if the supervisor gave it, else the started heats that
+    have not tapped (their moulds were made before now)."""
+    if day.moulds_ready is not None:
+        return max(0.0, float(day.moulds_ready))
+    o = window[0][0]
+    now = day.now if day.now is not None else o
+    out = 0.0
+    for h in day.fixed:
+        h = on_timeline(as_heat(h), window)
+        k = shop.kind(h)
+        if h.start + k.power_slots + h.hold >= now:
+            out += k.t
+    return out
+
+
+def _mould_pass(heats, shop: Shop, window, day: Day | None):
+    """The moulding line's rows, as one forward pass over "moulds finished by t".
+
+    A plan's day (day.now None): moulds finished before t cover what is poured
+    by t, a mould finished before t - buf is poured by t, at most
+    max_waiting_t wait, and every mould made is poured.
+
+    A re-plan (day.now set): the past is not re-made. At now, R tonnes of
+    moulds wait (moulds_waiting). Those of the heats still melting are kept
+    for them until they tap; the rest count as finished at now (ASSUMPTION:
+    their real age is not known, so the wait limit runs from now) and must be
+    poured within the wait, or are scrapped. From now on the same rows hold
+    for the taps still to come, with the floor cap raised to R if more than
+    the cap already waits.
+
+    The reachable "moulds finished by t" is an interval, so one pass decides
+    it. Returns (first bad slot or None, the intervals, the slot bounds,
+    poured, start slot, end interval)."""
     day = day or Day()
     o, L = window[0][0], window[-1][1] - window[0][0]
-    now = 0 if day.now is None else min(max(day.now - o, 0), L)
+    state = day.now is not None
+    now = 0 if not state else min(max(day.now - o, 0), L)
+    R = moulds_waiting(shop, window, day) if state else 0.0
     poured = [0.0] * (L + 1)
+    melting = [0.0] * (L + 2)          # tonnes of heats started before now not yet tapped by t
+    fixed = {on_timeline(as_heat(h), window) for h in day.fixed}
     for h in heats:
         k = shop.kind(h)
         tap = min(h.start + k.power_slots + h.hold - o, L)
+        if state and tap < now:
+            continue                                  # poured before now: history
         for t in range(max(tap, 0), L + 1):
             poured[t] += k.t
+        if state and h in fixed:
+            for t in range(now, tap):
+                melting[t] += k.t
     total = poured[L]
+    keep = sum(shop.kind(h).t for h in heats if state and h in fixed
+               and min(h.start + shop.kind(h).power_slots + h.hold - o, L) >= now)
     buf, floor = shop.mould_buffer_slots, shop.mould_max_waiting_t
+    if floor is not None and state:
+        floor = max(floor, R)
     bounds = mould_bounds(shop, window, day)
 
     def box(t):
@@ -185,17 +226,47 @@ def mould_infeasible(heats, shop: Shop, window, day: Day | None = None) -> int |
             if floor is not None:
                 hi = min(hi, poured[t] + floor)
             if t + buf <= L:
-                hi = min(hi, poured[t + buf])
+                hi = min(hi, poured[t + buf] + melting[t + buf])
         return lo, hi
 
-    lo, hi = 0.0, 0.0
-    for t in range(L + 1):
-        if t > 0:
+    first = now if state else 0
+    ivs: list[tuple[float, float]] = [(0.0, 0.0)] * (L + 1)
+    lo, hi = (min(R, keep), R) if state else (0.0, 0.0)
+    for t in range(first, L + 1):
+        if t > first:
             lo, hi = lo + bounds[t - 1][0], hi + bounds[t - 1][1]
         blo, bhi = box(t)
         lo, hi = max(lo, blo), min(hi, bhi)
+        ivs[t] = (lo, hi)
         if lo > hi + TOL:
-            return t
-    if not lo - TOL <= total <= hi + TOL:
-        return L
-    return None
+            return t, ivs, bounds, poured, first, None
+    end = (max(lo, total), min(hi, total))
+    if end[0] > end[1] + TOL:
+        return L, ivs, bounds, poured, first, None
+    return None, ivs, bounds, poured, first, end
+
+
+def mould_infeasible(heats, shop: Shop, window, day: Day | None = None) -> int | None:
+    """First slot (from the window's start) where no pace of the moulding line
+    fits the taps, or None if one does. Same rows as the MILP (_mould_pass)."""
+    return _mould_pass(heats, shop, window, day)[0]
+
+
+def mould_schedule(heats, shop: Shop, window, day: Day | None = None) -> list[float] | None:
+    """A pace of the moulding line that fits the taps: tonnes of moulds
+    finished in each slot from the window's start (none before now when
+    re-planning), or None if no pace does. Walks the forward intervals back
+    from the end, near the line's even pace."""
+    bad, ivs, bounds, _poured, first, end = _mould_pass(heats, shop, window, day)
+    if bad is not None:
+        return None
+    L = len(bounds)
+    out = [0.0] * L
+    m = end[0]
+    for t in range(L, first, -1):
+        blo, bhi = bounds[t - 1]
+        lo, hi = max(ivs[t - 1][0], m - bhi), min(ivs[t - 1][1], m - blo)
+        prev = min(max(m - (blo + bhi) / 2, lo), hi)
+        out[t - 1] = m - prev
+        m = prev
+    return out

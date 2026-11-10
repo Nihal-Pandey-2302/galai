@@ -9,7 +9,10 @@ the policy, not the luck:
              go at or after its time, on another furnace if its own is down
     plan     Galai's standing plan for the day, run the same way, no re-plan
     replan   Galai's plan, re-planned (planning.replan) at each disturbance
-             and whenever a heat is running 30 min late
+             and whenever a heat is running 30 min late. Every re-plan is told
+             the month's highest demand so far (counted zones only): the
+             earlier days of the month as they ran, and today's load before
+             now (docs/PRODUCT.md 3.2, the month so far)
 
 What a day can bring (DISTURBANCES; sources and ASSUMPTION labels there):
 heat time spread, feeder outages, furnace trips, a forced reline, moulding
@@ -32,12 +35,12 @@ import time
 from dataclasses import dataclass, field, replace
 
 from .baselines import as_moulds_come
-from .evaluate import load_kw, month_bill, score_load
+from .evaluate import counted_md_kva, demand_floor_kva, load_kw, month_bill, score_load
 from .planning import LIVE_LIMIT_S, plan_day, replan
 from .profile import ShopProfile
 from .rules import on_timeline
 from .shop import Heat, Shop, _shape, base_kw_in, from_profile, window_of, window_slots
-from .tariff import SLOT_H, SLOTS
+from .tariff import SLOT_H, SLOTS, zones
 
 
 # ---------------------------------------------------------------- disturbances
@@ -203,7 +206,8 @@ class DayResult:
 class _Day:
     def __init__(self, profile: ShopProfile, shop: Shop, window, tariff: dict, month: int | None,
                  draw: DayDraw, dist: Disturbances, policy: str, standby_kw: float | None = None,
-                 plan: dict | None = None, live_limit: float = LIVE_LIMIT_S, max_replans: int = 10):
+                 plan: dict | None = None, live_limit: float = LIVE_LIMIT_S, max_replans: int = 10,
+                 md_before_kva: float | None = None):
         self.profile, self.shop, self.window, self.tariff, self.month = profile, shop, window, tariff, month
         self.draw, self.dist, self.policy, self.plan = draw, dist, policy, plan
         self.live_limit, self.max_replans = live_limit, max_replans
@@ -227,6 +231,11 @@ class _Day:
         self.k = 0
         self.guard_kw: float | None = None
         self.base = base_kw_in(shop, window)
+        self.md_before_kva = md_before_kva            # the month's counted MD before today
+        self.floor_kva = demand_floor_kva(tariff, shop.contract_demand_kva)
+        excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
+        self.counted = {s for s, z in enumerate(zones(tariff, month or 1)) if z not in excluded}
+        self._level: dict[int, float] = {}
 
     # ---- helpers
     def _id(self) -> str:
@@ -273,12 +282,18 @@ class _Day:
         for i in range(p.hold):
             kw[start + len(draw) + i] = k.hold_kw
         if self.guard_kw is not None and tap + 2 <= self.last:
-            # Delayed heats wait rather than lift the day's planned peak, while waiting
-            # still lets them tap in time (the same guard as the B2 baseline; fair to both)
+            # Delayed heats wait rather than lift the month's billed demand, while waiting
+            # still lets them tap in time. The level is the highest of the day's planned
+            # peak, the month's MD so far and the billing-demand floor (kVA up to it is
+            # billed anyway), in the slots the billing demand counts. Every policy, the
+            # same rule (row 3b; was the planned peak alone, in every slot)
+            level = self._guard_level(t)
             for x, v in kw.items():
+                if x % SLOTS not in self.counted:
+                    continue
                 load = v + sum(r.kw.get(x, 0.0) for r in self.ran)
                 load += self.base if x in self.in_shift and x not in self.no_power else 0.0
-                if load > self.guard_kw + 1e-6:
+                if load > level + 1e-6:
                     return False, None
         s = shop.supply_of[f]
         kind, cap = shop.supplies[s]
@@ -354,6 +369,26 @@ class _Day:
                 p.start += d
 
     # ---- re-planning
+    def md_so_far(self, t: int) -> float:
+        """The month's counted MD (kVA) before slot t: earlier days, and today's load as it ran."""
+        kw = [0.0] * SLOTS
+        for x in range(self.o, t):
+            if x in self.in_shift and x not in self.no_power:
+                kw[x % SLOTS] += self.base
+        for r in self.ran:
+            for x, v in r.kw.items():
+                if x < t:
+                    kw[x % SLOTS] += v
+        today = counted_md_kva(self.tariff, kw, self.shop.pf, self.month)
+        return max(today, self.md_before_kva or 0.0)
+
+    def _guard_level(self, t: int) -> float:
+        """kW a delayed heat may lift the load to at slot t without raising the month's bill."""
+        if t not in self._level:
+            billed = max(self.md_so_far(t), self.floor_kva) * self.shop.pf
+            self._level = {t: max(self.guard_kw, billed)}
+        return self._level[t]
+
     def _replan(self, t: int, changes: list[dict]) -> None:
         if self.result.replans + self.result.replan_failures >= self.max_replans:
             return
@@ -365,11 +400,11 @@ class _Day:
                               "from": r.nominal_free, "until": r.free})
         actual = {"kind": "actual", "heats": [
             {"id": r.id, "furnace": prof.furnaces[r.furnace].id, "start": r.start,
-             "grade": prof.grades[r.grade].name, "hold_min": r.hold * 15} for r in self.ran]}
+             "grade": prof.grades[r.grade].name, "hold_min": r.hold * 15, "cut": r.cut} for r in self.ran]}
         t0 = time.perf_counter()
         try:
             new = replan(self.plan, t, changes + extra + [actual], profile=prof, tariff=self.tariff,
-                         time_limit=self.live_limit, why=False)
+                         time_limit=self.live_limit, why=False, md_so_far_kva=self.md_so_far(t))
         except (RuntimeError, ValueError) as e:
             self.result.replan_failures += 1
             self.result.replan_wall_s.append(time.perf_counter() - t0)
@@ -384,6 +419,7 @@ class _Day:
         self.plan = new
         if self.guard_kw is not None:
             self.guard_kw = max(self.guard_kw, max(new["numbers"]["load_kw"]))
+            self._level = {}
         self.pending = [Pending(h["id"], self._fi(h["furnace"]), self._gi(h["grade"]), h["hold_min"] // 15,
                                 h["first_slot"], h["start_slot"]) for h in new["heats"] if h["status"] == "planned"]
         # A heat the re-plan could not fit (it keeps every rule, the moulds' freshness included) is
@@ -489,12 +525,17 @@ def _pending_from_plan(plan: dict, profile: ShopProfile) -> list[Pending]:
 
 def run_day(profile: ShopProfile, tariff: dict, policy: str, draw: DayDraw, dist: Disturbances,
             month: int | None = None, plan: dict | None = None, schedule: list[Heat] | None = None,
-            standby_kw: float | None = None, live_limit: float = LIVE_LIMIT_S, guard: bool = False) -> DayResult:
+            standby_kw: float | None = None, live_limit: float = LIVE_LIMIT_S, guard: bool = False,
+            md_before_kva: float | None = None) -> DayResult:
     """One disturbed day under one policy. "usual" runs `schedule` (default:
     the B2 baseline); "plan" and "replan" run `plan` (a planning.plan_day dict).
-    guard: a late heat waits rather than lift the day's planned peak (as long
-    as it can still tap in time); without it, it starts as soon as the supply
-    has room. Both are reported: neither supervisor behaviour is sourced."""
+    md_before_kva: the month's counted MD before today, for the re-planner.
+    guard: a late heat waits rather than lift the month's billed demand above
+    max(the day's planned peak, the month's MD so far, the floor), as long as
+    it can still tap in time; without it, it starts as soon as the supply has
+    room. Both are reported: neither supervisor behaviour is sourced. Galai's
+    supervisor view shows the alert that makes the guard possible
+    (planning.md_alert)."""
     shop = from_profile(profile)
     window = [tuple(w) for w in window_of(profile.shifts)]
     if policy == "usual":
@@ -506,7 +547,8 @@ def run_day(profile: ShopProfile, tariff: dict, policy: str, draw: DayDraw, dist
         peak = max(plan["numbers"]["load_kw"])
     else:
         raise ValueError(f"unknown policy {policy}")
-    d = _Day(profile, shop, window, tariff, month, draw, dist, policy, standby_kw, plan, live_limit)
+    d = _Day(profile, shop, window, tariff, month, draw, dist, policy, standby_kw, plan, live_limit,
+             md_before_kva=md_before_kva)
     return d.run(heats, peak if guard else None)
 
 
@@ -655,18 +697,24 @@ def standing_plans(profile: ShopProfile, tariff: dict, months, time_limit: float
 def disturbed_days(profile: ShopProfile, tariff: dict, dates: list[dt.date], plans: dict[int, dict], seed: int = 0,
                    dist: Disturbances | None = None, standby_kw: float | None = None,
                    live_limit: float = LIVE_LIMIT_S, guard: bool = False) -> list[dict]:
-    """Every policy on each date's disturbed day; one row per (date, policy)."""
+    """Every policy on each date's disturbed day; one row per (date, policy).
+    Dates run in order; each policy carries its own month's counted MD from
+    day to day (the re-planner is told it), so pass whole months, in order."""
     dist = dist or Disturbances()
     shop = from_profile(profile)
     window = [tuple(w) for w in window_of(profile.shifts)]
     usual = as_moulds_come(shop, window)
     hpf = _heats_per_furnace(shop)
     rows = []
+    md: dict[tuple[str, str], float] = {}            # (policy, "YYYY-MM") -> counted MD so far
     for date in dates:
         draw = draw_day(_rng("day", profile.name, seed, date), shop, window, dist, hpf)
         for pol in POLICIES:
+            key = (pol, date.isoformat()[:7])
             res = run_day(profile, tariff, pol, draw, dist, date.month, plan=plans.get(date.month),
-                          schedule=usual, standby_kw=standby_kw, live_limit=live_limit, guard=guard)
+                          schedule=usual, standby_kw=standby_kw, live_limit=live_limit, guard=guard,
+                          md_before_kva=md.get(key))
+            md[key] = max(md.get(key, 0.0), counted_md_kva(tariff, res.kw, profile.pf, date.month))
             row = score_day(res, profile, tariff, date.month)
             row["date"] = date.isoformat()
             row["kw"] = res.kw

@@ -59,3 +59,50 @@ def test_scheduler_beats_baseline():
     i1 = score(solve(SHOP, win, TARIFFS["msedcl"]).schedule, SHOP, win, TARIFFS["msedcl"])
     saving = 100 * (1 - i1.cost / b2.cost)
     assert 5 < saving < 14.5          # between the rigid line and the unconstrained naive rule
+
+
+# ---------------------------------------------------------------- the thread rule (row 3b, row 4 finding 1)
+def test_every_solve_runs_on_one_thread():
+    from galai.milp import THREADS, highs
+    assert THREADS == 1 and highs().threads == 1
+    with pytest.raises(ValueError, match="one thread"):
+        highs(threads=4)
+    with pytest.raises(ValueError, match="one thread"):
+        solve(SHOP, WINDOWS["day_07_23"], TARIFFS["msedcl"], threads=2)
+
+
+def test_no_solver_is_built_outside_milp_highs():
+    """Every HiGHS in the package comes from milp.highs (or milp's own _HiGHS)."""
+    from pathlib import Path
+
+    import galai
+    for f in Path(galai.__file__).parent.rglob("*.py"):
+        if f.name == "milp.py":
+            continue
+        text = f.read_text()
+        assert "pulp.HiGHS(" not in text and "HiGHS_CMD" not in text and "threads=" not in text, f.name
+
+
+def test_a_multithread_solve_breaks_later_solves_until_reset():
+    """The trap the rule guards against, in a fresh process (it would poison
+    this one): after one HiGHS solve on default threads, a one-thread solve
+    stops with no plan; milp.reset_highs_threads() recovers."""
+    import subprocess
+    import sys
+    code = """
+import pulp
+from galai.milp import NoPlanInTime, reset_highs_threads, solve
+from galai.scenarios import TARIFFS
+from galai.shop import WINDOWS, v1_shop
+m = pulp.LpProblem("x", pulp.LpMinimize); x = pulp.LpVariable("x", 0, 1, cat="Binary"); m += x; m += x >= 0
+m.solve(pulp.HiGHS(msg=False))
+try:
+    solve(v1_shop(), WINDOWS["day_07_23"], TARIFFS["msedcl"], time_limit=20); print("solved")
+except NoPlanInTime:
+    print("no plan")
+reset_highs_threads()
+print("after reset", solve(v1_shop(), WINDOWS["day_07_23"], TARIFFS["msedcl"], time_limit=20).proven_optimal)
+"""
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120).stdout.split("\n")
+    assert out[0] == "no plan", out             # HiGHS 1.15's behaviour; if this changes, the rule is still kept
+    assert out[1] == "after reset True"

@@ -6,15 +6,18 @@ reading of the rules, independent of the MILP rows) and every number against
 the evaluator.
 """
 
+import os
 from dataclasses import replace
+from functools import partial
 
 import pytest
 
-from galai.evaluate import score
-from galai.milp import greedy, solve
-from galai.planning import LIVE_LIMIT_S, clock, plan_day, plan_for, plan_week, replan, to_slot
+from galai import milp, planning
+from galai.evaluate import counted_md_kva, demand_floor_kva, month_demand, score
+from galai.milp import LIVE_RESERVE_S, NoPlanInTime, greedy, objective_value, solve, solve_live
+from galai.planning import LIVE_LIMIT_S, clock, plan_for, to_slot
 from galai.profile import Supply, archetype
-from galai.rules import mould_infeasible, violations
+from galai.rules import mould_infeasible, mould_schedule, violations
 from galai.scenarios import SG_MIX, TARIFFS
 from galai.shop import WINDOWS, Day, Heat, from_profile
 from galai.tariff import SLOTS
@@ -22,6 +25,16 @@ from galai.tariff import SLOTS
 MSEDCL = TARIFFS["msedcl"]
 TID = "msedcl/ht-ia/2026-04-01"
 DATE = "2026-11-11"          # a Wednesday in the Oct-Mar season
+
+# Load-proof (row 3b): a test that asserts what the best plan is gives HiGHS
+# room to prove it on a loaded machine, and says so (proven_optimal). What the
+# live 3 s budget does is tested without the clock (solve_live below); the
+# speed claim itself is measured only on an idle machine.
+PROVE_S = 120
+plan_day = partial(planning.plan_day, time_limit=PROVE_S)
+replan = partial(planning.replan, time_limit=PROVE_S)
+plan_week = partial(planning.plan_week, time_limit=PROVE_S)
+IDLE = os.getloadavg()[0] < (os.cpu_count() or 1) / 4
 
 
 @pytest.fixture(scope="module")
@@ -106,12 +119,14 @@ def test_heats_range_drops_heats_only_when_they_cannot_fit():
     assert {h["furnace"] for h in p["heats"]} == {"A"}
     # with both furnaces and a range, every heat that fits is melted
     q = plan_day(archetype(), TID, DATE, {"heats": {"min": 12, "target": 15}}, why=False)
+    assert q["solver"]["proven_optimal"]
     assert len(q["heats"]) == 15 and q["shortfall"] == 0
 
 
 def test_heats_range_with_a_price_on_a_lost_heat():
     # a heat worth Rs 1 to the owner is never worth melting: the plan goes to the minimum
     p = plan_day(archetype(), TID, DATE, {"heats": {"min": 12, "target": 15}, "shortfall_rs_per_heat": 1}, why=False)
+    assert p["solver"]["proven_optimal"]
     assert len(p["heats"]) == 12
     assert p["targets"][0] == {"grade": "Grey iron", "min": 12, "target": 15, "planned": 12}
 
@@ -158,14 +173,15 @@ def check(plan, profile=None):
     d = plan["day"]
     day = Day(fixed=tuple(Heat(*h) for h in d["fixed"]), now=d["now"],
               furnace_off=tuple((f, frozenset(s)) for f, s in d["furnace_off"]),
-              no_power=frozenset(d["no_power"]), mould_off=frozenset(d["mould_off"]))
+              no_power=frozenset(d["no_power"]), mould_off=frozenset(d["mould_off"]),
+              moulds_ready=d.get("moulds_ready"))
     assert violations(schedule_of(plan, profile), shop, win, day) == []
 
 
 def test_replan_furnace_down(day_plan):
     now = to_slot("10:20", [(28, 92)], up=True)
     r = replan(day_plan, "10:20", {"kind": "furnace_down", "furnace": "B", "until": "14:00"})
-    assert r["solver"]["proven_optimal"] and r["solver"]["seconds"] < LIVE_LIMIT_S + 0.5
+    assert r["solver"]["proven_optimal"]
     check(r)
     lost = {(x["furnace"], x["start_slot"]) for x in r["lost"]}
     for h in started_before(day_plan, now):
@@ -216,11 +232,12 @@ def test_replan_from_the_tap_log(day_plan):
     assert h1["start_slot"] == first["start_slot"] + 1 and h1["status"] == "running"
 
 
+@pytest.mark.skipif(not IDLE, reason="a speed claim: measured only on an idle machine")
 def test_replan_is_fast_with_the_seed(day_plan):
-    """Spec row 3: re-plan under 3 s with a valid plan (archetype, this laptop)."""
+    """Spec row 3: re-plan under 3 s with a valid plan (archetype, this laptop, idle)."""
     import time
     t = time.perf_counter()
-    r = replan(day_plan, "12:00", {"kind": "furnace_down", "furnace": "A", "from": "13:00", "until": "15:00"})
+    r = planning.replan(day_plan, "12:00", {"kind": "furnace_down", "furnace": "A", "from": "13:00", "until": "15:00"})
     assert time.perf_counter() - t < LIVE_LIMIT_S
     assert r["solver"]["proven_optimal"]
     check(r)
@@ -236,20 +253,85 @@ def test_replan_past_midnight():
 
 
 def test_hard_case_returns_best_plan_in_time_with_its_gap():
-    """30% SG iron takes ~20 s to prove; live, the plan comes back in the limit with its gap shown."""
-    p = plan_day(archetype(grades=SG_MIX), TID, DATE, why=False, time_limit=1.0)
-    assert p["solver"]["seconds"] < 1.5
-    assert not p["solver"]["proven_optimal"] and p["solver"]["mip_gap"] > 0
+    """30% SG iron takes ~20 s to prove; live, a valid plan comes back unproven,
+    with its gap shown (HiGHS's plan with a gap, or the greedy plan, whichever
+    the machine's load allows in 1 s). Asserted on what comes back, not the clock."""
+    p = planning.plan_day(archetype(grades=SG_MIX), TID, DATE, why=False, time_limit=1.0)
+    gap = p["solver"]["mip_gap"]
+    assert not p["solver"]["proven_optimal"] and (gap is None or gap > 0)
     check(p, archetype(grades=SG_MIX))
 
 
 def test_no_plan_in_time_falls_back_to_greedy():
-    """A 1,000 kW cap has no HiGHS plan after 0.3 s; the greedy plan comes back, valid, with its gap."""
+    """A 1,000 kW cap rarely has a HiGHS plan after 0.3 s; whatever comes back is valid, unproven, with its gap."""
     prof = archetype(supply_kw=1000)
-    p = plan_day(prof, TID, DATE, why=False, time_limit=0.3)
+    p = planning.plan_day(prof, TID, DATE, why=False, time_limit=0.3)
     gap = p["solver"]["mip_gap"]
     assert len(p["heats"]) == 15 and not p["solver"]["proven_optimal"] and (gap is None or 0 < gap < 1)
     check(p, prof)
+
+
+def test_live_budget_covers_the_whole_call(monkeypatch):
+    """The budget runs from the request's start: HiGHS's deadline is that
+    start + budget - LIVE_RESERVE_S, whatever building the model took; and
+    planning keeps EVAL_RESERVE_S for the numbers after it (no clock involved)."""
+    seen = []
+
+    def fake(*a, time_limit, deadline, **kw):
+        seen.append(deadline)
+        raise NoPlanInTime(None, {"demand": "year", "targets": [(None, 15)], "objective": "cost", "month": 11})
+    monkeypatch.setattr(milp, "solve", fake)
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+    t0 = 1000.0
+    p = solve_live(shop, win, MSEDCL, 3.0, month=11, started=t0)
+    assert seen == [pytest.approx(t0 + 3.0 - LIVE_RESERVE_S)]
+    assert p.status == "Greedy" and not p.proven_optimal and p.mip_gap is None
+    seen.clear()
+    q = planning.plan_day(archetype(), TID, DATE, why=False, time_limit=3.0)
+    assert len(seen) == 1 and q["solver"]["status"] == "Greedy"
+    # the deadline sits LIVE_RESERVE_S + EVAL_RESERVE_S before the end of the 3 s
+    import time
+    assert seen[0] <= time.perf_counter() + 3.0 - LIVE_RESERVE_S - planning.EVAL_RESERVE_S
+
+
+@pytest.mark.parametrize("threshold", [None, 1237.5])
+def test_greedy_fallback_is_priced_by_the_evaluator(monkeypatch, threshold):
+    """Row 4 finding 2: the fallback plan is priced by the evaluator, with no
+    second HiGHS solve (which could itself run out of time). The price is
+    what solve()'s objective would say: checked against a proven solve of
+    the same plan."""
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+    day = Day(demand_threshold_kva=threshold)
+    sched = greedy(shop, win, day)
+    pinned = solve(shop, win, MSEDCL, month=11, day=replace(day, fixed=tuple(sched)), time_limit=PROVE_S)
+    calls = []
+
+    def no_plan(*a, **kw):          # HiGHS timing out with no plan, as solve() would raise it
+        calls.append(1)
+        raise NoPlanInTime(pinned.objective - 1.0, _terms(threshold))
+    monkeypatch.setattr(milp, "solve", no_plan)
+    p = solve_live(shop, win, MSEDCL, 3.0, month=11, day=day)
+    assert len(calls) == 1 and p.status == "Greedy" and not p.proven_optimal
+    assert p.objective == pytest.approx(pinned.objective, rel=1e-6)
+    assert 0 < p.mip_gap < 1e-3
+    assert violations(p.schedule, shop, win, day) == []
+    assert sum(p.moulds) == pytest.approx(len(sched) * 1.0)
+
+
+def _terms(threshold):
+    return {"demand": "year" if threshold is None else "month", "penalty": 0.0, "targets": [(None, 15)],
+            "objective": "cost", "energy_charge": None, "month": 11}
+
+
+@pytest.mark.parametrize("threshold", [None, 1237.5, 1400.0])
+def test_solver_objective_matches_the_evaluator(threshold):
+    """objective_value (the fallback's price) and solve()'s objective agree on the optimum."""
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+    day = Day(demand_threshold_kva=threshold)
+    p = solve(shop, win, MSEDCL, month=11, day=day, time_limit=PROVE_S)
+    assert p.proven_optimal
+    assert objective_value(p.schedule, shop, win, MSEDCL, day, _terms(threshold)) == pytest.approx(p.objective,
+                                                                                                    rel=1e-6)
 
 
 @pytest.mark.parametrize("profile", [archetype(), archetype(grades=SG_MIX), archetype(supply_kw=1000),
@@ -288,3 +370,128 @@ def test_supply_cap_plan_is_valid():
     p = replace(p, supplies=(Supply("S1", "shared", 400),))
     plan = plan_day(p, TID, DATE, why=False)
     check(plan, p)
+
+
+# ---------------------------------------------------------------- the month so far (row 3b)
+WEEK_DAYS = {"Mon": "weekday", "Tue": "weekday", "Wed": "weekday", "Thu": "weekday", "Fri": "weekday",
+             "Sat": "saturday", "Sun": None}
+
+
+def test_standing_plan_carries_its_demand_cap(day_plan):
+    n = day_plan["numbers"]
+    assert day_plan["demand_cap_kva"] == pytest.approx(n["counted_md_kva"])
+    assert "month_rs" not in n          # a standing plan prices demand as a year of identical days
+
+
+def test_week_chooses_one_cap_for_the_month():
+    week = plan_week(archetype(), TID, patterns={"weekday": {}, "saturday": {"heats": 8, "shifts": [["07:00", "15:00"]]}},
+                     days=WEEK_DAYS, month=11)
+    cap = week["demand_cap_kva"]
+    assert cap == max(p["numbers"]["counted_md_kva"] for p in week["patterns"].values())
+    assert all(p["demand_cap_kva"] == cap for p in week["patterns"].values())
+    assert plan_for(week, "2026-11-14")["demand_cap_kva"] == cap
+
+
+def test_month_pricing_never_lifts_the_month_md_more_than_a_year_of_days():
+    """kVA above the month's threshold costs the whole monthly charge (~Rs 700),
+    not a 25th of it, so the optimum's MD can only fall (exchange argument)."""
+    inputs = {"heats": 17}
+    year = plan_day(archetype(), TID, DATE, inputs, why=False)
+    month = plan_day(archetype(), TID, DATE, inputs, why=False, md_so_far_kva=0.0)
+    assert year["solver"]["proven_optimal"] and month["solver"]["proven_optimal"]
+    floor = demand_floor_kva(MSEDCL, archetype().contract_demand_kva)
+    assert month["day"]["demand_threshold_kva"] == pytest.approx(floor)
+    assert month["numbers"]["counted_md_kva"] <= year["numbers"]["counted_md_kva"] + 1e-6
+
+
+def test_replan_prices_demand_for_the_month(day_plan):
+    floor = demand_floor_kva(MSEDCL, archetype().contract_demand_kva)
+    low = replan(day_plan, "09:30", {"kind": "extra_heats", "n": 2})
+    high = replan(day_plan, "09:30", {"kind": "extra_heats", "n": 2}, md_so_far_kva=1700)
+    assert low["day"]["demand_threshold_kva"] == pytest.approx(max(floor, day_plan["demand_cap_kva"]))
+    assert high["day"]["demand_threshold_kva"] == 1700
+    for r in (low, high):
+        assert r["solver"]["proven_optimal"]
+        check(r)
+        n, md = r["numbers"], r["numbers"]["month_demand"]
+        assert md["day_md_kva"] == pytest.approx(counted_md_kva(MSEDCL, n["load_kw"], archetype().pf, 11))
+        assert md == pytest.approx(month_demand(MSEDCL, n["load_kw"], archetype().pf, 11, md["threshold_kva"])
+                                   | {"spread_days": 1.0})
+        assert n["month_rs"] == pytest.approx(n["energy_rs"] + md["rise_rs"])
+        assert r["vs_previous"]["change_month_rs"] == pytest.approx(n["month_rs"] - r["vs_previous"]["previous_month_rs"])
+    # demand the month already pays for is free: the plan can only save energy
+    assert high["numbers"]["month_demand"]["rise_rs"] == 0
+    assert high["numbers"]["energy_rs"] <= low["numbers"]["energy_rs"] + 1e-6
+    # the month so far rides along with the plan to the next re-plan
+    again = replan(high, "10:00", {"kind": "mould_line_stop", "from": "20:00", "until": "20:30"})
+    assert again["day"]["demand_threshold_kva"] == 1700
+
+
+def test_why_this_time_prices_the_month(day_plan):
+    r = replan(day_plan, "09:30", {"kind": "extra_heats", "n": 1})
+    for h in r["heats"]:
+        for m in (h["why"] or {}).values():
+            if m["ok"]:
+                assert m["rs"] == pytest.approx(m["energy_rs"] + m["demand_rs"])
+
+
+# ---------------------------------------------------------------- moulds made before now (row 3b)
+def test_replan_credits_moulds_made_before_now(day_plan):
+    """Row 5 open item 1: a moulding stop from now, with a heat melting that
+    taps inside it, left no plan: its moulds were made before now, which the
+    re-plan did not count. They are now waiting moulds."""
+    h = next(h for h in day_plan["heats"] if h["start_slot"] >= 48)
+    now = h["start_slot"] + 1
+    r = replan(day_plan, now, {"kind": "mould_line_stop", "from": now, "until": h["tap_slot"] + 2})
+    check(r)
+    assert r["day"]["moulds_ready"] >= h["tonnes"]
+    assert any(x["id"] == h["id"] and x["status"] == "running" for x in r["heats"])
+    assert len(r["heats"]) + r["shortfall"] == 15
+
+
+def test_supervisor_counts_moulds_ready(day_plan):
+    r = replan(day_plan, "12:00", {"kind": "moulds_ready", "tonnes": 1.5})
+    check(r)
+    assert r["day"]["moulds_ready"] == 1.5 and r["mould_state"] == {"slot": 48, "ready_t": 1.5}
+    r2 = replan(r, "12:30", {"kind": "furnace_down", "furnace": "A", "from": "13:00", "until": "13:30"})
+    check(r2)
+    assert r2["day"]["moulds_ready"] is not None          # the count applies once; then the plan's pace
+
+
+def test_waiting_moulds_nobody_can_pour_are_scrapped_not_infeasible():
+    """Moulds waiting at now count as finished then: poured within the wait, or scrapped."""
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+    late = [Heat(0, 70), Heat(1, 74)]
+    day = Day(now=48, moulds_ready=1.5)
+    assert mould_infeasible(late, shop, win, day) is None
+    sched = mould_schedule(late, shop, win, day)
+    assert sched is not None and all(v == 0 for v in sched[:48 - 28])
+
+
+def test_tap_log_says_which_heats_were_cut(day_plan):
+    first = day_plan["heats"][0]
+    log = [{"furnace": first["furnace"], "start": first["start_slot"], "grade": first["grade"], "id": first["id"],
+            "cut": first["start_slot"] + 2}]
+    r = replan(day_plan, first["start_slot"] + 3, {"kind": "actual", "heats": log})
+    check(r)
+    assert [x["start_slot"] for x in r["lost"]] == [first["start_slot"]]
+    assert r["numbers"]["kwh_by_cause"]["lost"] > 0
+    assert first["id"] not in {x["id"] for x in r["heats"]}           # a new heat never takes a cut heat's id
+
+
+# ---------------------------------------------------------------- MD alert (row 3b, for the supervisor view)
+def test_md_alert(day_plan):
+    from galai.tariff import demand_rs
+    h = day_plan["heats"][5]
+    assert planning.md_alert(day_plan, h["first"]) is None                 # as planned: under the floor
+    # the other furnace's heat runs long: the meter reads base + one furnace when this heat is due
+    a = planning.md_alert(day_plan, h["first"], meter_kva=(138 + 700) / 0.95)
+    assert a["heat_id"] == h["id"] and a["threshold_kva"] == pytest.approx(1237.5)
+    assert a["start_now_kva"] == pytest.approx((138 + 700 + 700) / 0.95, rel=1e-3)
+    duty = 1 + MSEDCL["duty"]["pct"] / 100
+    assert a["rs_month"] == pytest.approx((demand_rs(MSEDCL, a["start_now_kva"]) - demand_rs(MSEDCL, 1237.5)) * duty)
+    assert (a["wait_min"] is None) == (a["wait_blocked"] is not None)
+    if a["wait_min"] is not None:
+        assert a["start_at"] and isinstance(a["wait_rs"], float)
+    # the month already billed that much: no alert
+    assert planning.md_alert(day_plan, h["first"], meter_kva=(138 + 700) / 0.95, md_so_far_kva=1700) is None

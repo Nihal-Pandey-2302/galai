@@ -48,6 +48,17 @@ class Day:
     no_power: frozenset[int] = frozenset()   # power cut: no furnace draw, no base load
     mould_off: frozenset[int] = frozenset()  # moulding line stopped
     lost_kw: tuple[tuple[int, float], ...] = ()   # (slot, kW) drawn by a heat cut short: billed, never tapped
+    # Re-planning from `now`: tonnes of finished moulds waiting on the floor at
+    # now (moulds for the heats still melting included). None: the started
+    # heats that have not tapped yet (their moulds were made before now).
+    moulds_ready: float | None = None
+    # The month so far (docs/PRODUCT.md 3.2): kVA up to this is billed anyway
+    # (the month's MD so far, its standing plan's demand cap, the billing-demand
+    # floor); kVA above it costs the monthly demand charge, spread over
+    # `demand_spread_days` days (1: today alone carries the rise).
+    # None: a year of identical days (how a standing plan chooses its cap).
+    demand_threshold_kva: float | None = None
+    demand_spread_days: float = 1.0
 
     def off(self, f: int) -> frozenset[int]:
         return next((s for g, s in self.furnace_off if g == f), frozenset())
