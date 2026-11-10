@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, isMock, rigUrl } from './api'
 import { Frame } from './Frame'
 import { baseOf, pathOf } from './paths'
+import { FaultCard } from './faults'
 import { MdAlertCard } from './parts'
 import { useToken, useShare } from './store'
 import type { RigState, ViewProps } from './types'
@@ -18,6 +19,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
   const [st, setSt] = useState<{ state: RigState; live: boolean } | null>(null)
   const [raw, setRaw] = useState(false)
   const [url, setUrl] = useState(rigUrl)
+  const [poke, setPoke] = useState(0)            // a fault was injected: read the state again now
 
   useEffect(() => {
     let gone = false
@@ -31,7 +33,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
     }
     tick()
     return () => { gone = true; clearTimeout(timer) }
-  }, [url])
+  }, [url, poke])
 
   const s = st?.state
   const g = s?.gateway
@@ -71,6 +73,9 @@ export function LiveScreen({ params, navigate }: ViewProps) {
       </section>
 
       <MdAlertCard alert={s?.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />
+
+      {/* demo only: a running simulated rig, never the recorded sample, never a real meter */}
+      {st?.live && s?.synthetic && g?.simulated !== false && <FaultCard state={s} onDone={() => setPoke((n) => n + 1)} />}
 
       {g?.priced && !g.priced.error && (
         <section className="card sv-card">

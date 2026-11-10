@@ -150,3 +150,22 @@ export type MdAlert = {
 }
 
 export type { ViewProps } from '../../shell'
+
+export type FaultKind = 'furnace_trip' | 'power_cut' | 'mould_line_stop'
+
+/** POST /fault (rig) or /rig/fault (API proxy). proven, gap and the Rs fields are served by the rig
+ * when it has them (asked of row 5c); the UI never derives them. */
+export type FaultResult = {
+  kind: FaultKind
+  furnace?: string | null
+  minutes: number
+  clock: string
+  replanned: boolean
+  replan_wall_s: number
+  error: string | null
+  proven?: boolean
+  gap?: number | null
+  plan_day_rs_before?: number
+  plan_day_rs_after?: number
+  change_rs?: number
+}

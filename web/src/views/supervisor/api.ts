@@ -4,7 +4,7 @@
 //  - mock: fixtures from planning.plan_day / replan (web/src/fixtures/supervisor,
 //    see make.py there), so the views work before the API does.
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
-import type { Change, DayPlan, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
+import type { Change, DayPlan, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
@@ -19,6 +19,7 @@ export interface SupervisorApi {
   taps(token: string, plan: DayPlan): Promise<Tap[]>
   rigState(): Promise<{ state: RigState; live: boolean }>
   rigRegisters(): Promise<RawRegister[]>
+  rigFault(kind: FaultKind, furnace: string | null, minutes: number): Promise<FaultResult>
 }
 
 // ---------------------------------------------------------------- mock (fixtures)
@@ -91,6 +92,13 @@ const mock: SupervisorApi = {
     const state = s.default as unknown as RigState
     return { state: { ...state, md_alert: await mdSample(state.unit) }, live: false }
   },
+  async rigFault(kind, furnace, minutes) {
+    const r = await fetch(`${rigUrl()}/fault`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({ kind, furnace, minutes }) })
+    const body = await r.json()
+    if (!r.ok || body.error && !('replanned' in body)) throw new Error(body.error ?? `${r.status}`)
+    return body as FaultResult
+  },
   async rigRegisters() {
     try {
       const r = await fetch(`${rigUrl()}/registers`, { signal: AbortSignal.timeout(1500) })
@@ -157,6 +165,7 @@ const live: SupervisorApi = {
   async taps() { return [] },        // row 6 has no GET for taps yet; the view keeps the ones it logged
   async rigState() { return { state: await call<RigState>('/rig/state'), live: true } },
   async rigRegisters() { return (await call<{ registers: RawRegister[] }>('/rig/registers')).registers },
+  async rigFault(kind, furnace, minutes) { return call<FaultResult>('/rig/fault', { kind, furnace, minutes }) },
 }
 
 export const api: SupervisorApi = API ? live : mock

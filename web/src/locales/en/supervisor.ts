@@ -203,5 +203,16 @@ export default {
     furnaceIdle: 'idle',
     powerCut: 'Power cut',
     url: 'Rig address',
+    fault: {
+      title: 'Try a fault',
+      label: 'simulated fault',
+      lead: 'For the demo rig only: the simulated shop takes the fault and the plan is redone live.',
+      furnace_trip: 'Furnace {f} trip {min} min',
+      power_cut: 'Power cut {min} min',
+      mould_line_stop: 'Moulding line stop {min} min',
+      replanned: 'Re-planned in {s} s',
+      notReplanned: 'Not re-planned',
+      change: 'The day now costs {v} {dir} than the plan before',
+    },
   },
 }

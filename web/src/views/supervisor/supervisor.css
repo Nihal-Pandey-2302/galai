@@ -217,3 +217,8 @@
 }
 .sv-zt.cheap { color: var(--ok); font-weight: 600; }
 .sv-zt.dear { color: var(--warn); font-weight: 600; }
+.sv-faults h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sv-fault-btns { display: grid; gap: 8px; margin: 10px 0; }
+.sv-fault-btns .g-btn { width: 100%; min-height: var(--touch, 44px); }
+.sv-fault-res { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
+@media (min-width: 720px) { .sv-fault-btns { grid-template-columns: repeat(3, 1fr); } }
