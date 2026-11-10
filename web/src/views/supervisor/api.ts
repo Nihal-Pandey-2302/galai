@@ -13,6 +13,7 @@ export type ReplanResult = DayPlan & { sample?: boolean }
 
 export interface SupervisorApi {
   share(token: string): Promise<Share>
+  makePlan(token: string, share: Share, day: 'today' | 'tomorrow'): Promise<DayPlan>
   replan(token: string, plan: DayPlan, now: string, changes: Change[]): Promise<ReplanResult>
   tap(token: string, plan: DayPlan, heatId: string, start: string): Promise<Tap>
   taps(token: string, plan: DayPlan): Promise<Tap[]>
@@ -57,6 +58,11 @@ const mock: SupervisorApi = {
     if (!today && !tomorrow) throw new Error(`unknown unit ${key}`)
     const unit = (today ?? tomorrow)!.unit
     return { token, unit, today: today && asDay(today, `${key}-today`), tomorrow: tomorrow && asDay(tomorrow, `${key}-tomorrow`), mock: true }
+  },
+  async makePlan(token, share, day) {
+    const d = day === 'today' ? share.today : share.tomorrow
+    if (d) return d
+    throw new Error(`no ${day} fixture for ${token}`)
   },
   async replan(token, plan, _now, changes) {
     // The fixtures hold one re-plan per kind of change, made at 11:20 (make.py).
@@ -103,8 +109,8 @@ export function rigUrl(): string {
 }
 
 // ---------------------------------------------------------------- live (row 6 API)
-type PlanOut = { id: number; date: string | null; synthetic: boolean; wall_s: number; plan: Plan & { tod?: Tod } }
-type UnitSummary = { key?: string; name: string; cluster?: string; tariff_id: string; synthetic: boolean; furnaces?: string[] }
+type PlanOut = { id: number; date: string | null; synthetic: boolean; wall_s: number; tod?: Tod; md_alert?: MdAlert | null; plan: Plan & { tod?: Tod } }
+type UnitSummary = { key?: string; name: string; cluster?: string; tariff_id: string; synthetic: boolean }
 
 const call = async <T,>(path: string, body?: unknown): Promise<T> => {
   const r = await fetch(`${API}${path}`, body === undefined ? undefined : {
@@ -113,18 +119,33 @@ const call = async <T,>(path: string, body?: unknown): Promise<T> => {
   return (await r.json()) as T
 }
 
+// Furnace ids from the plan's own profile (UnitSummary.furnaces is a description, "2 x 1 t, 700 kW each").
+const furnacesOf = (plan: Plan | undefined): string[] => {
+  const prof = (plan as (Plan & { profile?: { furnaces?: { id: string }[] } }) | undefined)?.profile
+  return prof?.furnaces?.map((f) => f.id) ?? [...new Set(plan?.heats.map((h) => h.furnace) ?? [])].sort()
+}
 const toUnit = (u: UnitSummary, plan: Plan | undefined): Unit => ({
   key: u.key ?? '', name: u.name, cluster: u.cluster ?? '', tariff_id: u.tariff_id, synthetic: u.synthetic,
-  furnaces: u.furnaces ?? [...new Set(plan?.heats.map((h) => h.furnace) ?? [])].sort(),
+  furnaces: furnacesOf(plan),
 })
+const isoDate = (offset: number) => {
+  const d = new Date(Date.now() + offset * 864e5)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 const toDay = (o: PlanOut, unit: Unit, day: 'today' | 'tomorrow'): DayPlan =>
-  ({ id: String(o.id), unit, day, tod: o.plan.tod!, plan: o.plan, synthetic: o.synthetic, wall_s: o.wall_s })
+  ({ id: String(o.id), unit, day, tod: (o.tod ?? o.plan.tod)!, synthetic: o.synthetic, wall_s: o.wall_s,
+     plan: o.md_alert !== undefined ? { ...o.plan, md_alert: o.md_alert } : o.plan })
 
 const live: SupervisorApi = {
   async share(token) {
     const s = await call<{ unit: UnitSummary; today: PlanOut | null; tomorrow: PlanOut | null }>(`/share/${token}`)
     const unit = toUnit(s.unit, (s.today ?? s.tomorrow)?.plan)
     return { token, unit, today: s.today && toDay(s.today, unit, 'today'), tomorrow: s.tomorrow && toDay(s.tomorrow, unit, 'tomorrow'), mock: false }
+  },
+  async makePlan(token, share, day) {
+    const o = await call<PlanOut>(`/share/${token}/plans`, { date: isoDate(day === 'today' ? 0 : 1) })
+    const unit = share.unit.furnaces.length ? share.unit : { ...share.unit, furnaces: furnacesOf(o.plan) }
+    return toDay(o, unit, day)
   },
   async replan(token, plan, now, changes) {
     const o = await call<PlanOut>(`/share/${token}/plans/${plan.id}/replan`, { now, changes })

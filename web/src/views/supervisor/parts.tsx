@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { Button, Marker } from './shimui'
-import { useI18n } from './shim'
 import type { DayPlan, Heat, MdAlert, Move, Plan, Tod } from './types'
+import { Button, Marker, useI18n } from '../../shell'
 
 /** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
 export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
@@ -60,7 +59,7 @@ export function SolverPill({ plan }: { plan: Plan }) {
   const { t, fmt } = useI18n()
   const s = plan.solver
   const label = s.proven_optimal ? t('supervisor.solver.proven')
-    : s.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(s.mip_gap, 1) })
+    : s.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(s.mip_gap * 100, 1) })
   return (
     <span className={`pill ${s.proven_optimal ? 'ok' : 'warn'}`} title={t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
       {label}

@@ -4,10 +4,10 @@ import { baseOf, pathOf } from './paths'
 import { Lanes, LanesLegend } from './Lanes'
 import { DayNumbers, HeatList, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
 import { ShareButtons } from './share'
-import { Button, Marker } from './shimui'
-import { useI18n } from './shim'
-import { nowSlot, tokenOf, useShare } from './store'
+import { api } from './api'
+import { nowSlot, setDay, useToken, useShare } from './store'
 import type { DayPlan, Heat, ViewProps } from './types'
+import { Button, Marker, useI18n } from '../../shell'
 
 
 const dayOf = (share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomorrow'): DayPlan | null =>
@@ -16,22 +16,39 @@ const dayOf = (share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomo
 /** Today's or tomorrow's plan: the next action, the lanes, the heat list, "why this time". */
 export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()
-  const token = tokenOf(params)
+  const { token, error: tokenError } = useToken(params)
   const base = baseOf(params)
-  const { share, error } = useShare(token)
+  const { share, error: shareError } = useShare(token)
+  const error = tokenError ?? shareError
   const [pick, setPick] = useState<Heat | null>(null)
+  const [making, setMaking] = useState(false)
+  const [makeError, setMakeError] = useState<string | null>(null)
   const d = dayOf(share, day)
+  // "Plan tomorrow" (spec 9): no plan for the day yet, so ask for one (inside the 3 s live budget)
+  const make = async () => {
+    if (!token || !share) return
+    setMaking(true); setMakeError(null)
+    try { setDay(token, await api.makePlan(token, share, day)) } catch (e) { setMakeError((e as Error).message) } finally { setMaking(false) }
+  }
   const now = d ? nowSlot(d) : null
   const printPath = `${base}${day === 'today' ? (base.startsWith('/s/') ? '' : '/today') : '/tomorrow'}/print`
 
   return (
     <Frame share={share} tab={day} base={base} navigate={navigate}
       actions={d && <>
-        <Button onClick={() => navigate(printPath)}>{t('supervisor.print.button')}</Button>
+        <Button variant="quiet" onClick={() => navigate(printPath)}>{t('supervisor.print.button')}</Button>
         <ShareButtons share={share!} day={day} />
       </>}>
       <Status loading={!share && !error} error={error} />
-      {share && !d && <p className="sv-empty">{t('supervisor.noPlan')}</p>}
+      {share && !d && (
+        <div className="sv-empty">
+          <p>{t('supervisor.noPlan')}</p>
+          <Button variant="primary" className="sv-go" disabled={making} onClick={make}>
+            {making ? t('supervisor.changed.working') : t(`supervisor.makePlan.${day}`)}
+          </Button>
+          {makeError && <p className="sv-error" role="alert">{t('supervisor.changed.failed', { msg: makeError })}</p>}
+        </div>
+      )}
       {d && (
         <>
           <div className="sv-dayline">
@@ -61,7 +78,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
 /** A4: the lanes, every heat with a blank "actual" column, signatures. Prints on load with ?print=1. */
 export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()
-  const { share, error } = useShare(tokenOf(params))
+  const { share, error } = useShare(useToken(params).token)
   const d = dayOf(share, day)
   useEffect(() => {
     if (d && query.get('print') === '1') setTimeout(() => window.print(), 300)

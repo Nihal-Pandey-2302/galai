@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { Marker } from './shimui'
-import { useI18n } from './shim'
 import type { Share } from './api'
 import { TABS, pathOf, type Tab } from './paths'
 import './supervisor.css'
+import { Marker, useI18n } from '../../shell'
 
 
 export function Frame({ share, tab, base, navigate, actions, children }: {

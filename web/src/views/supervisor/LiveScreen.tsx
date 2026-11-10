@@ -3,10 +3,9 @@ import { api, isMock, rigUrl } from './api'
 import { Frame } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { MdAlertCard } from './parts'
-import { Button, Marker } from './shimui'
-import { useI18n } from './shim'
-import { tokenOf, useShare } from './store'
+import { useToken, useShare } from './store'
 import type { RigState, ViewProps } from './types'
+import { Button, Marker, useI18n } from '../../shell'
 
 const POLL_MS = 2000
 
@@ -15,7 +14,7 @@ const POLL_MS = 2000
 export function LiveScreen({ params, navigate }: ViewProps) {
   const { t, fmt } = useI18n()
   const base = baseOf(params)
-  const { share } = useShare(tokenOf(params))
+  const { share } = useShare(useToken(params).token)
   const [st, setSt] = useState<{ state: RigState; live: boolean } | null>(null)
   const [raw, setRaw] = useState(false)
   const [url, setUrl] = useState(rigUrl)
@@ -87,7 +86,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
             {s.replans.map((r, i) => (
               <li key={i}>
                 {t('supervisor.live.replanned', { clock: r.clock, cause: t(`supervisor.changed.kind.${r.cause === 'furnace_trip' ? 'furnace_down' : r.cause}`), s: fmt.num(r.seconds, 2) })}
-                {' '}<span className={`pill ${r.proven ? 'ok' : 'warn'}`}>{r.proven ? t('supervisor.solver.proven') : r.gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(r.gap, 1) })}</span>
+                {' '}<span className={`pill ${r.proven ? 'ok' : 'warn'}`}>{r.proven ? t('supervisor.solver.proven') : r.gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(r.gap * 100, 1) })}</span>
               </li>
             ))}
           </ul>
@@ -97,7 +96,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
       {g && (
         <section className="card sv-card">
           <div className="sv-row">
-            <Button onClick={() => setRaw(!raw)} aria-expanded={raw}>{raw ? t('supervisor.live.hideRaw') : t('supervisor.live.raw')}</Button>
+            <Button variant="quiet" onClick={() => setRaw(!raw)} aria-expanded={raw}>{raw ? t('supervisor.live.hideRaw') : t('supervisor.live.raw')}</Button>
             <span className="sv-s">{t('supervisor.live.polls', { n: g.polls, e: g.errors })} · {g.endpoint}</span>
           </div>
           {raw && (

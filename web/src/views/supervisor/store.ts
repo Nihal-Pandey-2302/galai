@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { api, isMock, mockToken, type Share } from './api'
+import { useUnit } from '../../shell'
+import { api, isMock, type Share } from './api'
 import type { DayPlan } from './types'
 
 // The share (unit + today's and tomorrow's plans) per token, shared by every
@@ -11,14 +12,19 @@ const emit = () => subs.forEach((f) => f())
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 const sessionKey = (token: string) => `galai.sv.today.${token}`
 
-/** Route params -> share token. /s/:token as given; /u/:unit uses the mock token until the shell maps units to tokens. */
-export const tokenOf = (params: Record<string, string>) => params.token ?? mockToken(params.unit ?? 'kolhapur_medium')
+/** Route params -> share token: /s/:token as given; /u/:unit asks the shell for the unit's share token
+ * (mock: "demo-<fleet key>", the same tokens this folder's fixtures answer to). */
+export function useToken(params: Record<string, string>): { token: string | null; error: string | null } {
+  const unit = useUnit(params.token ? undefined : params.unit)
+  if (params.token) return { token: params.token, error: null }
+  return { token: unit.data?.share_token ?? null, error: unit.error?.message ?? null }
+}
 
-export function useShare(token: string): { share: Share | null; error: string | null } {
-  const share = useSyncExternalStore(subscribe, () => shares.get(token) ?? null)
+export function useShare(token: string | null): { share: Share | null; error: string | null } {
+  const share = useSyncExternalStore(subscribe, () => (token ? shares.get(token) ?? null : null))
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    if (shares.has(token)) return
+    if (!token || shares.has(token)) return
     let gone = false
     api.share(token).then((s) => {
       if (gone) return
@@ -35,11 +41,20 @@ export function useShare(token: string): { share: Share | null; error: string | 
   return { share, error }
 }
 
+/** A new plan for tomorrow (or today, if none was made) replaces the empty slot everywhere. */
+export function setDay(token: string, day: DayPlan) {
+  if (day.day === 'today') return setToday(token, day)
+  const s = shares.get(token)
+  if (!s) return
+  shares.set(token, { ...s, unit: day.unit, tomorrow: day })
+  emit()
+}
+
 /** A re-planned day replaces today's plan everywhere. */
 export function setToday(token: string, day: DayPlan) {
   const s = shares.get(token)
   if (!s) return
-  shares.set(token, { ...s, today: day })
+  shares.set(token, { ...s, unit: day.unit, today: day })
   try { sessionStorage.setItem(sessionKey(token), JSON.stringify(day)) } catch { /* ignore */ }
   emit()
 }

@@ -148,4 +148,4 @@ export type MdAlert = {
   sample?: boolean
 }
 
-export type ViewProps = { params: Record<string, string>; query: URLSearchParams; navigate: (path: string) => void }
+export type { ViewProps } from '../../shell'

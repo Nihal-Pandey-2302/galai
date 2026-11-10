@@ -4,19 +4,19 @@ import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { Lanes } from './Lanes'
 import { SolverPill } from './parts'
-import { Button, Marker } from './shimui'
-import { useI18n } from './shim'
-import { clockNow, nowSlot, setToday, slotClock, tokenOf, useShare } from './store'
+import { clockNow, nowSlot, setToday, slotClock, useToken, useShare } from './store'
 import type { Change, ChangeKind, ViewProps } from './types'
+import { Button, Marker, useI18n } from '../../shell'
 
 const KINDS: ChangeKind[] = ['furnace_down', 'power_cut', 'mould_line_stop', 'extra_heats']
 
 /** "Something changed": one change, re-plan the rest of today from now, show the result and whether it is proven. */
 export function ChangedScreen({ params, navigate }: ViewProps) {
   const { t, fmt } = useI18n()
-  const token = tokenOf(params)
+  const { token, error: tokenError } = useToken(params)
   const base = baseOf(params)
-  const { share, error } = useShare(token)
+  const { share, error: shareError } = useShare(token)
+  const error = tokenError ?? shareError
   const today = share?.today ?? null
   const planNow = today ? nowSlot(today) : null
   const [kind, setKind] = useState<ChangeKind | null>(null)
@@ -37,7 +37,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   }
   const submit = async () => {
     const c = change()
-    if (!c || !today) return
+    if (!c || !today || !token) return
     setBusy(true); setFail(null)
     try {
       const r = await api.replan(token, today, now, [c])
@@ -49,7 +49,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
     }
   }
   const accept = () => {
-    if (res) setToday(token, res)
+    if (res && token) setToday(token, res)
     navigate(pathOf(base, 'today'))
   }
   const reset = () => { setKind(null); setRes(null); setFail(null); setFrom(''); setUntil('') }
@@ -129,7 +129,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
           {res.sample && <p className="sv-s">{t('supervisor.changed.sample')}</p>}
           <div className="sv-row">
             <Button variant="primary" onClick={accept}>{t('supervisor.changed.open')}</Button>
-            <Button onClick={reset}>{t('supervisor.changed.again')}</Button>
+            <Button variant="quiet" onClick={reset}>{t('supervisor.changed.again')}</Button>
           </div>
         </section>
       )}

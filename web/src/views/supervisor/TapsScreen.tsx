@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
-import { Button } from './shimui'
-import { useI18n } from './shim'
-import { nowClock, setToday, tokenOf, useShare } from './store'
+import { nowClock, setToday, useToken, useShare } from './store'
 import type { Heat, Tap, ViewProps } from './types'
+import { Button, useI18n } from '../../shell'
 
 /** The tap log: one tap when a heat starts melting; how far each heat ran from the plan. */
 export function TapsScreen({ params, navigate }: ViewProps) {
   const { t } = useI18n()
-  const token = tokenOf(params)
+  const { token, error: tokenError } = useToken(params)
   const base = baseOf(params)
-  const { share, error } = useShare(token)
+  const { share, error: shareError } = useShare(token)
+  const error = tokenError ?? shareError
   const today = share?.today ?? null
   const [taps, setTaps] = useState<Tap[]>([])
   const [editing, setEditing] = useState<string | null>(null)
@@ -20,7 +20,7 @@ export function TapsScreen({ params, navigate }: ViewProps) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (today) api.taps(token, today).then(setTaps)
+    if (today && token) api.taps(token, today).then(setTaps)
   }, [token, today])
 
   if (!today) {
@@ -29,12 +29,14 @@ export function TapsScreen({ params, navigate }: ViewProps) {
   const heats = [...today.plan.heats].sort((a, b) => a.start_slot - b.start_slot)
   const byId = new Map(taps.map((x) => [x.heat_id, x]))
   const log = async (h: Heat, start: string) => {
+    if (!token) return
     const tap = await api.tap(token, today, h.id, start)
     setTaps((all) => all.filter((x) => x.heat_id !== h.id).concat(tap))
     setEditing(null)
   }
   // The tap log so far becomes the day's "actual" heats; the rest of the day is re-planned from now.
   const replanFromTaps = async () => {
+    if (!token) return
     setBusy(true)
     try {
       const actual = heats.filter((h) => byId.has(h.id)).map((h) => ({ furnace: h.furnace, start: byId.get(h.id)!.start, grade: h.grade, hold_min: h.hold_min }))
@@ -76,7 +78,7 @@ export function TapsScreen({ params, navigate }: ViewProps) {
                 ) : (
                   <div className="sv-tap-edit">
                     {!x && h.status !== 'tapped' && <Button variant="primary" onClick={() => log(h, nowClock(today))}>{t('supervisor.taps.tapNow')}</Button>}
-                    <Button onClick={() => { setEditing(h.id); setTime(x?.start ?? h.start) }}>{t('supervisor.taps.edit')}</Button>
+                    <Button variant="quiet" onClick={() => { setEditing(h.id); setTime(x?.start ?? h.start) }}>{t('supervisor.taps.edit')}</Button>
                   </div>
                 )}
               </li>

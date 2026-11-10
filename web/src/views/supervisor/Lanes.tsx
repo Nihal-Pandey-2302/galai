@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { useI18n } from './shim'
 import type { Band, Heat, Lost, Plan, Tod } from './types'
+import { useI18n } from '../../shell'
 
 const PX = 13          // px per 15-min slot on screen; the whole day scrolls sideways on a phone
 const LABEL = 56

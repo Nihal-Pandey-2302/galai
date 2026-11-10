@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Share } from './api'
 import { shareUrl, waLink } from './paths'
-import { useI18n } from './shim'
+import { useI18n } from '../../shell'
 
 export function ShareButtons({ share, day }: { share: Share; day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()
