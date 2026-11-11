@@ -15,5 +15,6 @@ export const E2E = {
   tmp: `${here}.tmp`,
   sim: `${here}../../sim`,
   billPdf: `${here}../../sim/tests/fixtures/bills/msedcl_ht-ia_2025-12.pdf`,
+  oaBillPdf: `${here}../../sim/tests/fixtures/bills/msedcl_ht-ia_2024-11_open-access.pdf`,
   password: process.env.GALAI_DEMO_PASSWORD ?? 'galai-demo',
 }

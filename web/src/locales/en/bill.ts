@@ -39,6 +39,8 @@ export default {
   mdCounted: 'Maximum demand (billed zones)',
   meterNoKvah: 'No kVAh in the file, so power factor comes from the unit\'s settings.',
   rec: {
+    okSupply: 'The supply charges match their printed total to the paisa: {total}',
+    asPrinted: 'carried over as printed, not rebuilt',
     ok: 'Matches the printed total to the paisa: {total}',
     bad: 'Differs from the printed bill on {n} lines',
     bad1: 'Differs from the printed bill on 1 line',
@@ -70,5 +72,28 @@ export default {
     debit_adjustment: 'Debit adjustment',
     ppd: 'Prompt payment discount',
     total: 'Total',
+  },
+  oa: {
+    title: 'Open-access charges (part B of this bill)',
+    summary: 'Printed total {total}. Rebuilt from sourced rates: {reproduced}. Rate taken from this bill: {asPrinted}. Not rebuilt: {not}.',
+    status: { reproduced: 'rebuilt', rateAsPrinted: 'rate as printed', notReproduced: 'not rebuilt' },
+    means: {
+      reproduced: 'our engine rebuilt the line from the open-access units and a rate in a published order, and it matches the print',
+      rateAsPrinted: 'the rate comes from this bill because we found no published source for it, so the line checks the arithmetic only',
+      notReproduced: 'we found no rule for this line; it is shown as printed and not counted as checked',
+    },
+    line: {
+      wheeling: 'Wheeling charge on open-access energy',
+      operating: 'Operating charge (per permission)',
+      transmission: 'Transmission charge',
+      duty: 'Electricity duty on open-access energy',
+      green_tariff: 'Green tariff',
+      solar_rooftop_credit: 'Rooftop solar credit',
+      incremental_rebate: 'Incremental consumption rebate',
+      demand_penalty: 'Demand penalty',
+      additional_surcharge: 'Additional surcharge',
+      cross_subsidy_surcharge: 'Cross-subsidy surcharge',
+      bulk_rebate: 'Bulk consumption rebate',
+    },
   },
 }

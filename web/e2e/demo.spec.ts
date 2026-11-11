@@ -17,6 +17,7 @@ let page: Page
 let t: Awaited<ReturnType<typeof strings>>
 let errors: string[] = []
 let unitId = ''              // Kolhapur medium, the demo unit (found from the portfolio, not assumed)
+let newUnitId = ''           // the unit onboarded from the bill PDF
 
 test.beforeAll(async ({ browser, lang, viewport, isMobile, hasTouch }) => {
   t = await strings(lang)
@@ -78,9 +79,21 @@ test('onboard a unit from the public MSEDCL bill PDF: the bill matches to the pa
   await screenOk('wizard result')
   await page.getByRole('button', { name: t('wizard.openUnit') }).click()
   await expect(page.getByRole('status').filter({ hasText: t('bill.rec.ok', { total: 'Rs 3,54,798.96' }) })).toBeVisible()
+  newUnitId = page.url().match(/#\/u\/(\d+)/)![1]
   await page.getByText(t('bill.rec.show')).click()
   await expect(page.getByRole('row', { name: new RegExp(t('bill.line.duty')) })).toContainText('Rs 24,361.62')
   await screenOk('new unit with its bill')
+})
+
+test('an open-access bill: the supply part to the paisa, the open-access part line by line', async () => {
+  await page.goto(`/#/u/${newUnitId}/bills/new`)
+  await page.getByLabel(t('wizard.bill.file')).setInputFiles(E2E.oaBillPdf)
+  await page.getByRole('button', { name: t('bill.save') }).click()
+  await expect(page.getByRole('status').filter({ hasText: t('bill.rec.okSupply', { total: 'Rs 9,46,766.08' }) })).toBeVisible({ timeout: 30_000 })
+  const part = page.getByRole('region', { name: t('bill.oa.title') })
+  await expect(part.getByRole('row', { name: new RegExp(t('bill.oa.line.wheeling')) })).toContainText(t('bill.oa.status.reproduced'))
+  await expect(part.getByRole('row', { name: new RegExp(t('bill.oa.line.duty')) })).toContainText(t('bill.oa.status.notReproduced'))
+  await screenOk('open-access bill')
 })
 
 test('plan tomorrow for the demo unit', async () => {

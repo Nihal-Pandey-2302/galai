@@ -6,8 +6,21 @@ import { useI18n } from '../../../shell/i18n'
 export interface Reconcile {
   tariff_id?: string
   ok: boolean
-  lines: Record<string, { printed: number | null; model: number; diff: number | null }>
+  /** as_printed: a line carried over from the print (TCS), not rebuilt: no paisa claim on it */
+  lines: Record<string, { printed: number | null; model: number; diff: number | null; as_printed?: boolean }>
+  /** part B of an open-access bill (bill.reconcile_open_access), present only on such bills */
+  open_access?: OpenAccess
 }
+
+export type OaStatus = 'reproduced' | 'rate as printed' | 'not reproduced'
+export interface OpenAccess {
+  lines: Record<string, { printed: number | null; model: number | null; diff: number | null; status: OaStatus }>
+  total: number | null
+  reproduced_rs: number
+  rate_as_printed_rs: number
+  not_reproduced_rs: number
+}
+const OA_STATUS: Record<OaStatus, string> = { reproduced: 'reproduced', 'rate as printed': 'rateAsPrinted', 'not reproduced': 'notReproduced' }
 
 /** Bill order: energy, ToD, demand (and any excess), wheeling, FAC, duty, tax on sale, then the total;
  *  the prompt payment discount is printed after it. */
@@ -39,7 +52,7 @@ export function ReconcileCheck({ reconcile, compact = false }: { reconcile: Reco
     <div className={`g-rec ${reconcile.ok ? 'g-rec-ok-box' : 'g-rec-bad-box'}`}>
       <p className="g-rec-head" role="status">
         {reconcile.ok && total?.printed != null
-          ? t('bill.rec.ok', { total: rs(total.printed) })
+          ? t(reconcile.open_access ? 'bill.rec.okSupply' : 'bill.rec.ok', { total: rs(total.printed) })
           : off.length === 1 ? t('bill.rec.bad1') : t('bill.rec.bad', { n: off.length })}
       </p>
       {!reconcile.ok && (
@@ -67,7 +80,9 @@ export function ReconcileCheck({ reconcile, compact = false }: { reconcile: Reco
                   <th scope="row">{lineName(t, k)}</th>
                   <td className="r">
                     {rs(l.model)}
-                    <span className="g-range">{t('bill.rec.printedDiff', { printed: rs(l.printed), diff: d === null ? '-' : rs(d) })}</span>
+                    {l.as_printed
+                      ? <span className="g-range">{t('bill.rec.asPrinted')}</span>
+                      : <span className="g-range">{t('bill.rec.printedDiff', { printed: rs(l.printed), diff: d === null ? '-' : rs(d) })}</span>}
                   </td>
                 </tr>
               )
@@ -76,8 +91,51 @@ export function ReconcileCheck({ reconcile, compact = false }: { reconcile: Reco
         </table>
         <p className="g-help">{t('bill.rec.how', { tariff: reconcile.tariff_id ?? '' })}</p>
       </details>
+      {reconcile.open_access && <OpenAccessPart oa={reconcile.open_access} rs={rs} />}
     </div>
   )
+}
+
+/** Part B of an open-access bill: each line says whether the engine rebuilt it from a sourced rate,
+ *  took the rate from the bill itself, or could not rebuild it. Sums are the engine's (reconcile_open_access). */
+function OpenAccessPart({ oa, rs }: { oa: OpenAccess; rs: (v: number | null) => string }) {
+  const { t } = useI18n()
+  const keys = Object.keys(oa.lines)
+  return (
+    <section className="g-rec-oa" aria-label={t('bill.oa.title')}>
+      <h3 className="g-h3">{t('bill.oa.title')}</h3>
+      <p className="g-rec-oa-sum">{t('bill.oa.summary', {
+        total: rs(oa.total), reproduced: rs(oa.reproduced_rs), asPrinted: rs(oa.rate_as_printed_rs), not: rs(oa.not_reproduced_rs),
+      })}</p>
+      <table className="g-table g-rec-table">
+        <thead><tr><th>{t('bill.rec.line')}</th><th className="r">{t('bill.rec.printed')}</th><th className="r">{t('bill.rec.ours')}</th></tr></thead>
+        <tbody>
+          {keys.map((k) => {
+            const l = oa.lines[k]
+            const st = OA_STATUS[l.status] ?? 'notReproduced'
+            return (
+              <tr key={k}>
+                <th scope="row">{oaLineName(t, k)} <span className={`g-oa-tag g-oa-${st}`}>{t(`bill.oa.status.${st}`)}</span></th>
+                <td className="r">{rs(l.printed)}</td>
+                <td className="r">{rs(l.model)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <ul className="g-help g-rec-oa-key">
+        {(['reproduced', 'rateAsPrinted', 'notReproduced'] as const).map((st) => (
+          <li key={st}><b>{t(`bill.oa.status.${st}`)}</b>: {t(`bill.oa.means.${st}`)}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function oaLineName(t: (k: string) => string, k: string): string {
+  const key = `bill.oa.line.${k}`
+  const s = t(key)
+  return s === key ? lineName(t, k) : s
 }
 
 function lineName(t: (k: string) => string, k: string): string {

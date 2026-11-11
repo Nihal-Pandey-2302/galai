@@ -1,0 +1,88 @@
+{
+ "tariff_id": "msedcl/ht-ia/2024-04-01",
+ "ok": true,
+ "lines": {
+  "demand": {
+   "printed": 416142.0,
+   "model": 416142.0,
+   "diff": 0.0
+  },
+  "energy": {
+   "printed": 410668.28,
+   "model": 410668.28,
+   "diff": -0.0
+  },
+  "tod": {
+   "printed": -17258.3,
+   "model": -17258.3,
+   "diff": 0.0
+  },
+  "wheeling": {
+   "printed": 29473.8,
+   "model": 29473.8,
+   "diff": 0.0
+  },
+  "fac": {
+   "printed": 31929.95,
+   "model": 31929.95,
+   "diff": 0.0
+  },
+  "tax_on_sale": {
+   "printed": 8960.19,
+   "model": 8960.19,
+   "diff": 0.0
+  },
+  "duty": {
+   "printed": 65321.68,
+   "model": 65321.68,
+   "diff": -0.0
+  },
+  "total": {
+   "printed": 946766.08,
+   "model": 946766.08,
+   "diff": 0.0
+  },
+  "tcs": {
+   "printed": 1528.48,
+   "model": 1528.48,
+   "diff": 0.0,
+   "as_printed": true
+  }
+ },
+ "open_access": {
+  "lines": {
+   "wheeling": {
+    "printed": 46272.0,
+    "model": 46272.0,
+    "diff": 0.0,
+    "status": "reproduced",
+    "why": "77,120 OA kVAh x 0.6 Rs/kVAh (tariff open_access.wheeling, sourced)"
+   },
+   "operating": {
+    "printed": 30900.0,
+    "model": 30900,
+    "diff": 0.0,
+    "status": "reproduced",
+    "why": "2 permissions x Rs 15,450 (tariff open_access.operating, sourced)"
+   },
+   "transmission": {
+    "printed": 74035.2,
+    "model": 74035.2,
+    "diff": 0.0,
+    "status": "rate as printed",
+    "why": "77,120 OA kVAh x 0.96 Rs/kVAh; the rate's source is NOT FOUND (sheet: short-term 0.48 Rs/kVAh, medium/long-term Rs 310.98/kW/month)"
+   },
+   "duty": {
+    "printed": 100382.64,
+    "model": null,
+    "diff": null,
+    "status": "not reproduced",
+    "why": "electricity duty on open-access energy: no rate or base found (the printed base equals the amount)"
+   }
+  },
+  "total": 251589.84,
+  "reproduced_rs": 77172.0,
+  "rate_as_printed_rs": 74035.2,
+  "not_reproduced_rs": 100382.64
+ }
+}
