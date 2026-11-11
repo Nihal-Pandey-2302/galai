@@ -642,6 +642,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     # PuLP reports a time-limit stop with a plan as "Optimal"; only sol_status tells them apart.
     proven = m.sol_status == pulp.LpSolutionOptimal
     gap = info.mip_gap if info.mip_node_count >= 0 else 0.0
+    if gap is not None and not math.isfinite(gap):
+        gap = None                         # a plan (say the seed) but no bound yet
 
     chosen = [j for j, v in x.items() if v.value() > 0.5]
     schedule = sorted((Heat(f, (o + i) % SLOTS, g, d) for f, g, i, d in chosen), key=lambda h: (h.start, h.furnace))
@@ -649,7 +651,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
                 status=status,
                 objective=pulp.value(m.objective), proven_optimal=proven, mip_gap=gap,
                 short=[round(pulp.value(sh) or 0) if isinstance(sh, pulp.LpVariable) else 0 for sh in short],
-                bound=info.mip_dual_bound if info.mip_node_count >= 0 else pulp.value(m.objective),
+                bound=(info.mip_dual_bound if math.isfinite(info.mip_dual_bound) else None)
+                if info.mip_node_count >= 0 else pulp.value(m.objective),
                 seconds=time.perf_counter() - t_start)
 
 

@@ -258,8 +258,116 @@ def busy_margin(shop: Shop) -> dict[tuple[int, int], int]:
     return out
 
 
+# The floor (row 3d): a plan is never worse than what the shop already does.
+# The floor is the better, on the day's own objective, of two plans that keep
+# every rule under the day's conditions: the usual day (for a re-plan, the
+# current plan's remainder) and the greedy plan. On the live path (wall clock,
+# at most SEED_MAX_S) it is HiGHS's starting plan (when the plan keeps slack
+# the usual day may not be a feasible start, so the check below is what holds
+# the line). Offline runs (proven, or a node limit) keep their search exactly as
+# it was, so results.json, fleet.json and views.json do not move. On every path
+# a plan the evaluator scores worse than the floor (milp.objective_value: the
+# day's objective, Rs or kg CO2, with the demand term solve() uses; heats not
+# melted come first unless the owner put a price on a lost heat) is replaced by
+# the floor, unproven, with the floor's reason as solver.status. So is a plan
+# that is the floor itself, unproven, and the case of no plan at all.
+SEED_MAX_S = 10.0
+KEPT = {"usual": "kept_usual_day", "current": "kept_current_plan", "rules": "kept_rule_plan"}
+
+
+def _floor_terms(d: Day, shop: Shop, objective: str, month) -> dict:
+    cost = objective == "cost"
+    return {"demand": ("month" if d.demand_threshold_kva is not None else "year") if cost else None,
+            "penalty": d.shortfall_rs or 0.0, "targets": d.heats or [(None, h) for h in _default_heats(shop)],
+            "objective": objective, "energy_charge": None, "month": month}
+
+
+def _score(schedule, shop, window, tariff, d: Day, terms: dict) -> tuple:
+    """How the floor ranks a plan: (heats not melted, objective) by default; the
+    objective alone (lost heats at the owner's price) when the owner set one."""
+    from .milp import objective_value
+    val = objective_value([on_timeline(h, window) for h in schedule], shop, window, tariff, d, terms)
+    return (0, val) if d.shortfall_rs is not None else (_short(schedule, d, shop), val)
+
+
+def _better(a: tuple, b: tuple) -> bool:
+    return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1] - 1e-6)
+
+
 def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,
-               node_limit: int | None = None):
+               node_limit: int | None = None, floors=()):
+    """_solve_core, with the floor (see above). `floors`: candidate (schedule on
+    the timeline, reason code) pairs, each already rule-checked; the best on
+    the day's objective is the floor."""
+    objective = inputs.get("objective", "cost")
+    d0 = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=inputs.get("shortfall_rs_per_heat"))
+    terms = _floor_terms(d0, shop, objective, month)
+    ranked = sorted(((_score(s, shop, window, tariff, d0, terms), k, s, r) for k, (s, r) in enumerate(floors) if s),
+                    key=lambda x: (x[0], x[1]))
+    sched, reason = (ranked[0][2], ranked[0][3]) if ranked else (None, None)
+    live = node_limit is None and time_limit <= SEED_MAX_S
+    if live and sched:
+        start = sched
+    try:
+        p, d, sec = _solve_core(shop, window, tariff, month, day, targets, inputs, start, time_limit, t_request,
+                                node_limit)
+    except RuntimeError:
+        if not sched:
+            raise
+        return _kept(sched, reason, shop, window, tariff, month, d0, inputs), d0, 0.0
+    if sched:
+        terms = _floor_terms(d, shop, objective, month)
+        mine, base = (_score(s, shop, window, tariff, d, terms) for s in (p.schedule, sched))
+        same = {on_timeline(h, window) for h in p.schedule} == set(sched)
+        if _better(base, mine) or (same and not p.proven_optimal):
+            p = _kept(sched, reason, shop, window, tariff, month, d, inputs)
+    return p, d, sec
+
+
+def _short(schedule, d: Day, shop: Shop) -> int:
+    want = [hi for _lo, hi in d.heats] if d.heats else _default_heats(shop)
+    return sum(max(0, w - sum(1 for h in schedule if h.grade == g)) for g, w in enumerate(want))
+
+
+def _kept(schedule, reason, shop, window, tariff, month, d: Day, inputs):
+    """The floor as the day's plan, priced by the evaluator (milp.priced)."""
+    from .milp import priced
+    terms = _floor_terms(d, shop, inputs.get("objective", "cost"), month)
+    p = replace(priced(schedule, shop, window, tariff, d, terms), status=reason)
+    p.short = [max(0, w - sum(1 for h in schedule if h.grade == g))
+               for g, w in enumerate([hi for _lo, hi in terms["targets"]])]
+    p.slack = False
+    return p
+
+
+def _rule_ok(schedule, shop, window, day: Day) -> bool:
+    return bool(schedule) and not violations(schedule, shop, window, day, first_only=True)
+
+
+def _usual_floors(shop: Shop, window, day: Day, targets) -> list:
+    """Candidates for a day plan's floor: the usual day (B2), if it keeps every
+    rule under today's conditions and melts the heats wanted, and the greedy plan."""
+    out = []
+    want = [hi for _lo, hi in targets] if targets else _default_heats(shop)
+    if want == _default_heats(shop):
+        try:
+            usual = [on_timeline(h, window) for h in as_moulds_come(shop, window)]
+        except RuntimeError:
+            usual = None
+        if _rule_ok(usual, shop, window, day):
+            out.append((usual, KEPT["usual"]))
+    return out + _greedy_floor(shop, window, day, targets)
+
+
+def _greedy_floor(shop: Shop, window, day: Day, targets) -> list:
+    from .milp import greedy
+    g = greedy(shop, window, replace(day, heats=tuple(targets) if targets else None))
+    g = [on_timeline(h, window) for h in g] if g else None
+    return [(g, KEPT["rules"])] if _rule_ok(g, shop, window, day) else []
+
+
+def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,
+                node_limit: int | None = None):
     """Solve; a day that cannot meet its heats exactly is solved again as a
     range down to the heats already started, so there is always a plan.
     The time limit runs from `t_request` (the request's start) and leaves
@@ -470,7 +578,8 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
     if any(v is not None for v in ctx.values()):
         thr, _floor = _threshold(tariff, shop, md_so_far_kva, demand_cap_kva, demand_floor_kva)
         day = replace(day, demand_threshold_kva=thr, demand_spread_days=float(demand_spread_days))
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit)
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit,
+                           floors=_usual_floors(shop, window, day, targets))
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,
                      with_why=why, month_ctx=ctx)
     if targets is None and plain == Day() and p.short == [0] * len(p.short):
@@ -556,7 +665,15 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
         moulds = _moulds_estimate(plan, shop, window, now, kept, day)
     day = replace(day, moulds_ready=moulds, demand_threshold_kva=thr, demand_spread_days=1.0)
 
-    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request, node_limit)
+    # the floor: the current plan's remainder (started heats as they ran, the planned heats not
+    # started, matched by id, as planned), and the greedy plan
+    begun = set(ids.values())
+    rest = [h for h, i in planned.items() if i not in begun and _first(h, shop, h in cold) >= now]
+    remainder = sorted(kept + rest, key=lambda h: (h.start, h.furnace))
+    floor = ([(remainder, KEPT["current"])] if _rule_ok(remainder, shop, window, day) else []) \
+        + _greedy_floor(shop, window, day, targets)
+    p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request, node_limit,
+                           floors=floor)
     args = dict(lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why, month_ctx=ctx,
                 moulds_before=_moulds_before(plan, day, window), id_floor=id_floor)
     out = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p, d, sec, time_limit, **args)
@@ -566,7 +683,7 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
         # fewer heats dropped first, then the evaluator's cost to the month
         try:
             p2, d2, sec2 = _solve_day(shop, window, tariff, month, replace(day, overtime_slots=ot), targets, inputs,
-                                      sched, time_limit, t_request, node_limit)
+                                      sched, time_limit, t_request, node_limit, floors=floor)
             out2 = _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window, p2, d2, sec2,
                               time_limit, **args)
             if (out2["shortfall"], out2["numbers"]["month_rs"]) < (out["shortfall"], out["numbers"]["month_rs"] - 1e-6):

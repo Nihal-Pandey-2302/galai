@@ -17,7 +17,7 @@ from galai.evaluate import counted_md_kva, demand_floor_kva, month_demand, score
 from galai.milp import LIVE_RESERVE_S, NoPlanInTime, greedy, objective_value, solve, solve_live
 from galai.planning import LIVE_LIMIT_S, clock, plan_for, to_slot
 from galai.profile import Supply, archetype
-from galai.rules import mould_infeasible, mould_schedule, violations
+from galai.rules import mould_infeasible, mould_schedule, on_timeline, violations
 from galai.scenarios import SG_MIX, TARIFFS
 from galai.shop import WINDOWS, Day, Heat, from_profile
 from galai.tariff import SLOTS
@@ -288,7 +288,7 @@ def test_live_budget_covers_the_whole_call(monkeypatch):
     assert p.status == "Greedy" and not p.proven_optimal and p.mip_gap is None
     seen.clear()
     q = planning.plan_day(archetype(), TID, DATE, why=False, time_limit=3.0)
-    assert len(seen) == 1 and q["solver"]["status"] == "Greedy"
+    assert len(seen) == 1 and q["solver"]["status"] == "kept_rule_plan"     # the greedy fallback is the floor (3d)
     # the deadline sits LIVE_RESERVE_S + EVAL_RESERVE_S before the end of the 3 s
     import time
     assert seen[0] <= time.perf_counter() + 3.0 - LIVE_RESERVE_S - planning.EVAL_RESERVE_S
@@ -558,3 +558,100 @@ def test_node_limit_gives_the_same_plan_whatever_the_clock():
     b = planning.plan_day(archetype(grades=SG_MIX), TID, DATE, why=False, node_limit=20)
     assert heats_of(a) == heats_of(b) and a["solver"]["mip_gap"] == b["solver"]["mip_gap"]
     assert a["numbers"]["total_rs"] == b["numbers"]["total_rs"]
+
+
+# ---------------------------------------------------------------- the floor (row 3d)
+@pytest.mark.parametrize("key", ["agra_night", "kolhapur_medium"])
+def test_a_live_plan_is_never_dearer_than_the_usual_day(key):
+    """At a budget far too small to solve (0.05 s; the API on a starved CPU),
+    the plan is still no dearer than the usual day and keeps every rule."""
+    from galai import fleet
+    from galai.tariff import load
+    u = fleet.unit(key)
+    p = planning.plan_day(u["profile"], load(u["tariff_id"]), None, {}, why=False, month=4, time_limit=0.05)
+    assert p["vs_usual"]["saving_rs"] >= -1e-6
+    check(p, u["profile"])
+
+
+def test_a_plan_dearer_than_the_floor_is_replaced(monkeypatch):
+    """Belt and braces: if the solver hands back a plan the evaluator prices
+    above the usual day, the usual day is returned, unproven, with the reason."""
+    shop, win = from_profile(archetype()), WINDOWS["day_07_23"]
+
+    def dear(shop, window, tariff, budget, objective="cost", **kw):   # the greedy plan: Rs 632 dearer than B2 in April
+        from galai.milp import priced
+        day = kw["day"]
+        return priced(greedy(shop, window, day), shop, window, tariff, day,
+                      {"demand": "year", "targets": [(None, 15)], "objective": "cost", "month": 4})
+    monkeypatch.setattr(planning, "solve_live", dear)
+    p = planning.plan_day(archetype(), TID, "2026-04-15", why=False)
+    assert p["solver"]["status"] == "kept_usual_day" and not p["solver"]["proven_optimal"]
+    assert p["vs_usual"]["saving_rs"] == pytest.approx(0, abs=1e-6)
+    check(p)
+
+
+def _no_plan(*a, **kw):
+    raise RuntimeError("scheduler: no plan found in the time limit")
+
+
+def test_no_plan_at_all_returns_the_better_floor(monkeypatch):
+    """The floor is the better of the usual day and the greedy plan on the day's
+    objective: in November the greedy plan is Rs 109 cheaper, in April Rs 632 dearer."""
+    monkeypatch.setattr(planning, "solve_live", _no_plan)
+    nov = planning.plan_day(archetype(), TID, DATE, why=False)
+    apr = planning.plan_day(archetype(), TID, "2026-04-15", why=False)
+    assert nov["solver"]["status"] == "kept_rule_plan" and apr["solver"]["status"] == "kept_usual_day"
+    assert nov["vs_usual"]["saving_rs"] > 0 and apr["vs_usual"]["saving_rs"] == pytest.approx(0, abs=1e-6)
+    assert len(nov["heats"]) == len(apr["heats"]) == 15
+    check(nov)
+    check(apr)
+
+
+def test_the_floor_ranks_on_the_days_own_objective():
+    """A CO2 plan is dearer in rupees than the usual day by design; the floor
+    compares kg CO2, so the proven CO2 plan stands."""
+    p = plan_day(archetype(), TID, DATE, {"objective": "co2"}, why=False)
+    assert p["solver"]["proven_optimal"] and not p["solver"]["status"].startswith("kept_")
+
+
+def test_the_seed_returned_unchanged_says_so(monkeypatch):
+    """If HiGHS stops on its starting plan, unproven, the plan carries the floor's reason, not "Optimal"."""
+    def seed_back(shop, window, tariff, budget, objective="cost", **kw):
+        from galai.milp import priced
+        p = priced(kw["start"], shop, window, tariff, kw["day"],
+                   {"demand": "year", "targets": [(None, 15)], "objective": "cost", "month": 4})
+        return replace(p, status="Optimal", mip_gap=1.0)
+    monkeypatch.setattr(planning, "solve_live", seed_back)
+    p = planning.plan_day(archetype(), TID, "2026-04-15", why=False, time_limit=3)
+    assert p["solver"]["status"] == "kept_usual_day" and not p["solver"]["proven_optimal"]
+
+
+def test_the_remainder_matches_started_heats_by_id(day_plan, monkeypatch):
+    """A heat logged as starting a slot early is the same heat: the current
+    plan's remainder still keeps every rule and is the floor."""
+    h = day_plan["heats"][1]
+    log = {"kind": "actual", "heats": [
+        dict(furnace=x["furnace"], start=x["start_slot"] - (1 if x is h else 0), grade=x["grade"], id=x["id"])
+        for x in day_plan["heats"][:2]]}
+    monkeypatch.setattr(planning, "solve_live", _no_plan)
+    monkeypatch.setattr(planning, "_greedy_floor", lambda *a: [])      # the remainder is the only candidate
+    r = planning.replan(day_plan, clock(h["start_slot"] + 1), log)
+    assert r["solver"]["status"] == "kept_current_plan" and len(r["heats"]) == 15
+    check(r)
+
+
+def test_a_replan_is_never_dearer_than_the_current_plan(day_plan, monkeypatch):
+    """A heat runs 15 min late: the current plan's remainder still keeps every
+    rule, so it is the floor. With no plan from the solver the re-plan returns
+    it (kept_current_plan); a live re-plan at 0.05 s costs no more than it."""
+    first = day_plan["heats"][0]
+    late = {"kind": "actual", "heats": [dict(furnace=first["furnace"], start=first["start_slot"] + 1,
+                                             grade=first["grade"], id=first["id"])]}
+    live = planning.replan(day_plan, "08:00", late, time_limit=0.05)
+    check(live)
+
+    monkeypatch.setattr(planning, "solve_live", _no_plan)
+    kept = planning.replan(day_plan, "08:00", late)
+    check(kept)
+    assert kept["solver"]["status"] == "kept_current_plan" and len(kept["heats"]) == 15
+    assert live["numbers"]["month_rs"] <= kept["numbers"]["month_rs"] + 1e-6
