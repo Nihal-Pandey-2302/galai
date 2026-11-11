@@ -4,6 +4,11 @@
 export default {
   title: 'Heat plan',
   nav: { today: 'Today', tomorrow: 'Tomorrow', changed: 'Something changed', taps: 'Tapped', live: 'Meter' },
+  offline: {
+    from: 'Offline: plan from {time}',
+    now: 'Offline: this is the last plan this phone loaded',
+    weak: 'Weak signal: showing the plan saved at {time}',
+  },
   day: { today: 'Today', tomorrow: 'Tomorrow' },
   loading: 'Loading the plan',
   noPlan: 'No plan for this day yet.',

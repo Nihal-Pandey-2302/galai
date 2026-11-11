@@ -10,9 +10,12 @@ export const LANGS = { en: 'English', hi: 'हिन्दी', mr: 'मरा�
 export type Lang = keyof typeof LANGS
 
 type Tree = { [k: string]: string | Tree }
-const files = import.meta.glob<{ default: Tree }>('../locales/*/*.ts', { eager: true })
+// English is in the first download (it is the fallback for every key); Hindi and
+// Marathi load when chosen (row P15: 67 KiB less for a phone that reads English).
+const enFiles = import.meta.glob<{ default: Tree }>('../locales/en/*.ts', { eager: true })
+const otherFiles = import.meta.glob<{ default: Tree }>(['../locales/hi/*.ts', '../locales/mr/*.ts'])
 
-/** Flattened dictionaries: DICTS.en['wizard.title'] = '...' */
+/** Flattened dictionaries: DICTS.en['wizard.title'] = '...' (hi and mr once loadLang has run) */
 export const DICTS: Record<Lang, Record<string, string>> = { en: {}, hi: {}, mr: {} }
 
 function flatten(tree: Tree, prefix: string, out: Record<string, string>) {
@@ -21,11 +24,22 @@ function flatten(tree: Tree, prefix: string, out: Record<string, string>) {
     else flatten(v, `${prefix}${k}.`, out)
   }
 }
-for (const [path, mod] of Object.entries(files)) {
+function add(path: string, tree: Tree) {
   const m = path.match(/locales\/(\w+)\/(\w+)\.ts$/)
-  if (!m || !(m[1] in DICTS)) continue
-  flatten(mod.default, `${m[2]}.`, DICTS[m[1] as Lang])
+  if (m && m[1] in DICTS) flatten(tree, `${m[2]}.`, DICTS[m[1] as Lang])
 }
+for (const [path, mod] of Object.entries(enFiles)) add(path, mod.default)
+
+const loading: Partial<Record<Lang, Promise<void>>> = { en: Promise.resolve() }
+/** Load a language's strings (once). The app waits for it before showing that language. */
+export function loadLang(l: Lang): Promise<void> {
+  loading[l] ??= Promise.all(Object.entries(otherFiles)
+    .filter(([path]) => path.includes(`/locales/${l}/`))
+    .map(([path, load]) => load().then((mod) => add(path, mod.default)))).then(() => undefined)
+  return loading[l]!
+}
+// tests read DICTS.hi and DICTS.mr directly; in the build this branch is dropped
+if (import.meta.env.MODE === 'test') await Promise.all([loadLang('hi'), loadLang('mr')])
 
 export type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -42,7 +56,7 @@ export function translate(lang: Lang, key: string, vars?: Record<string, string 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: T; fmt: Fmt }
 const I18nCtx = createContext<Ctx>(null!)
 
-const initial = (): Lang => {
+export const initialLang = (): Lang => {
   const q = new URLSearchParams(location.search).get('lang') ?? new URLSearchParams(location.hash.split('?')[1]).get('lang')
   if (q && q in LANGS) return q as Lang
   try {
@@ -53,13 +67,13 @@ const initial = (): Lang => {
 }
 
 export function I18nProvider({ children, lang: fixed }: { children: ReactNode; lang?: Lang }) {
-  const [lang, setLangState] = useState<Lang>(fixed ?? initial)
+  const [lang, setLangState] = useState<Lang>(fixed ?? initialLang)
   useEffect(() => { document.documentElement.lang = lang }, [lang])
   const value = useMemo<Ctx>(() => ({
     lang,
     setLang: (l: Lang) => {
-      setLangState(l)
       try { localStorage.setItem('galai.lang', l) } catch { /* ignore */ }
+      loadLang(l).then(() => setLangState(l), () => setLangState(l))   // offline and not cached: English fallback
     },
     t: (key, vars) => translate(lang, key, vars),
     fmt: makeFmt(lang, translate(lang, 'common.range')),

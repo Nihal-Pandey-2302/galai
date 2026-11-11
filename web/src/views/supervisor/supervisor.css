@@ -222,3 +222,5 @@
 .sv-fault-btns .g-btn { width: 100%; min-height: var(--touch, 44px); }
 .sv-fault-res { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
 @media (min-width: 720px) { .sv-fault-btns { grid-template-columns: repeat(3, 1fr); } }
+.sv-offline { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--warn); color: var(--ink); font-weight: 600; font-size: 14px; }
+@media print { .sv-offline { display: none; } }

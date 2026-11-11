@@ -1,12 +1,14 @@
 // Row 7's screens: sign-in, the portfolio, onboarding, a unit's page and its bills.
-import { useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import type { RouteDef, ViewProps } from '../../shell/router'
 import { useSession } from '../../shell/session'
-import { BillPage } from './bills/BillPage'
 import { Login } from './Login'
-import { Wizard } from './onboarding/Wizard'
-import { Portfolio } from './Portfolio'
-import { UnitHome } from './unit/UnitHome'
+
+// Loaded when first opened (row P15: a smaller first download on a cheap phone).
+const BillPage = lazy(() => import('./bills/BillPage').then((m) => ({ default: m.BillPage })))
+const Wizard = lazy(() => import('./onboarding/Wizard').then((m) => ({ default: m.Wizard })))
+const Portfolio = lazy(() => import('./Portfolio').then((m) => ({ default: m.Portfolio })))
+const UnitHome = lazy(() => import('./unit/UnitHome').then((m) => ({ default: m.UnitHome })))
 
 /** '/' sends each role to its start: sign-in, or the unit list. */
 function Home({ navigate }: ViewProps) {

@@ -1,7 +1,10 @@
+import { lazy } from 'react'
 import type { RouteDef } from '../../shell'
-import { DprView } from './Dpr'
-import { WhatIfView } from './WhatIf'
-import { WorkbenchView } from './Workbench'
+
+// Loaded when first opened (row P15: a smaller first download on a cheap phone).
+const DprView = lazy(() => import('./Dpr').then((m) => ({ default: m.DprView })))
+const WhatIfView = lazy(() => import('./WhatIf').then((m) => ({ default: m.WhatIfView })))
+const WorkbenchView = lazy(() => import('./Workbench').then((m) => ({ default: m.WorkbenchView })))
 
 export const routes: RouteDef[] = [
   { path: '/u/:unit/workbench', view: WorkbenchView, roles: ['auditor'], nav: { key: 'auditor.nav.workbench', place: 'unit', order: 30 }, chrome: 'full' },

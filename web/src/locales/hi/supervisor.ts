@@ -3,6 +3,11 @@
 export default {
   title: 'हीट योजना',
   nav: { today: 'आज', tomorrow: 'कल', changed: 'कुछ बदला', taps: 'टैप', live: 'मीटर' },
+  offline: {
+    from: 'ऑफ़लाइन: {time} की योजना',
+    now: 'ऑफ़लाइन: यह इस फ़ोन पर आख़िरी बार खुली योजना है',
+    weak: 'कमज़ोर सिग्नल: {time} पर सहेजी गई योजना',
+  },
   day: { today: 'आज', tomorrow: 'कल' },
   loading: 'योजना लोड हो रही है',
   noPlan: 'इस दिन की योजना अभी नहीं है।',
