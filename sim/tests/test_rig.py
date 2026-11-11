@@ -543,8 +543,8 @@ def test_md_alert_when_a_heat_overruns_beside_the_other_crucible(km):
     would lift the billed demand: the alert names B's heat, prices it and says how long to wait."""
     from galai.simulator import Disturbances
     calm = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan")
-    assert _alerts(calm) == []
-    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan",
+    assert _alerts(calm) == [] and calm.md_events == []
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan", md_response="wait",
                dist=Disturbances(heat_energy_elasticity=1.0))
     a_id, b_id = (f.id for f in km["profile"].furnaces)
     d.day.draw.factors[0] = [1.3] * 64          # furnace A's heats run 30% long
@@ -598,3 +598,76 @@ def test_fault_record_carries_the_replan_result(km):
     p.advance((p.o + 16) * 900)
     r = p.inject({"kind": "power_cut", "minutes": 15})
     assert not r["replanned"] and "change_rs" not in r
+
+
+
+# ---------------------------------------------------------------- row 5d: the alert's lifecycle
+def _live_alerts(d):
+    """(clock, md_alert or None, meter kVA) at every quarter hour of the run."""
+    out = []
+    while not d.done:
+        d.tick()
+        if d.T % 900 == 0 and not d.done:
+            st = d.state()
+            out.append((st["clock"], st["md_alert"], st["meter"]["kva"]))
+    return out
+
+
+def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
+    """--scenario demo answers the alert with "wait": the alert is live for its quarter hour only,
+    with the overrunning furnace alone on the meter; the heat starts at the alert's start_at; then
+    md_alert is null and md_events says what happened, with the metered outcome and the month's
+    demand charge avoided against starting at once."""
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None)
+    assert d.md_response == "wait"
+    seen = _live_alerts(d)
+    live = [(c, a, kva) for c, a, kva in seen if a]
+    assert [(c, a["heat_id"]) for c, a, _ in live] == [("09:45", d.scenario["overrun"]["beside"])]
+    _c, a, kva = live[0]
+    assert kva < a["threshold_kva"] < a["start_now_kva"]          # the meter does not yet show the rise
+    assert next(x for c, x, _ in seen if c == a["start_at"]) is None    # gone once the heat starts
+    (ev,) = d.md_events
+    assert ev["response"] == "waited" and ev["reason"] is None
+    assert ev["heat_id"] == a["heat_id"] and ev["beside"] == [d.scenario["overrun"]["furnace"]]
+    assert ev["started_at"] == a["start_at"] == "10:00" and ev["wait_min"] == 15
+    o = ev["outcome"]
+    assert o["final"] and o["md_kva"] <= ev["alert"]["threshold_kva"] + 1e-6 and o["rs_month"] == 0
+    assert o["avoided_rs_month"] == pytest.approx(ev["alert"]["rs_month"]) and o["avoided_rs_month"] > 0
+    assert d.metered_md_kva() < ev["alert"]["start_now_kva"]
+    assert d.result.tapped == d.result.target
+
+
+def test_md_alert_start_goes_straight_to_an_event(km):
+    """--md-response start (the floor as before): the heat starts at once, so no alert is ever live;
+    the event records it started beside the other furnace, and the metered outcome bears the alert out."""
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, md_response="start")
+    assert all(a is None for _c, a, _k in _live_alerts(d))
+    ev = d.md_events[0]
+    assert ev["response"] == "started" and ev["reason"] is None and ev["wait_min"] == 0
+    assert ev["started_at"] == ev["clock"] == "09:45" and ev["beside"] == [d.scenario["overrun"]["furnace"]]
+    o = ev["outcome"]
+    assert o["final"] and o["avoided_rs_month"] is None
+    assert o["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
+    assert o["rs_month"] == pytest.approx(ev["alert"]["rs_month"], rel=0.05) and o["rs_month"] > 0
+    assert d.metered_md_kva() == pytest.approx(o["md_kva"])
+
+
+def test_md_alert_wait_blocked_starts_and_says_why(km):
+    """With "wait", an alert whose wait would break a shop-floor rule is not applied: the heat starts,
+    the alert is never live, and the event names the rule."""
+    from galai.simulator import Disturbances
+    d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan", md_response="wait",
+               dist=Disturbances(heat_energy_elasticity=1.0))
+    d.day.draw.factors[0] = [1.3] * 64          # furnace A's heats run 30% long
+    seen = _live_alerts(d)
+    blocked = [e for e in d.md_events if e["reason"]]
+    assert blocked, d.md_events
+    ev = blocked[0]
+    assert ev["response"] == "started" and ev["reason"] == f"wait_blocked:{ev['alert']['wait_blocked']}"
+    assert ev["alert"]["wait_blocked"] in ("moulds", "furnace_busy", "supply", "outside_shift")
+    assert ev["started_at"] == ev["clock"] and ev["wait_min"] == 0
+    assert all(a is None or a["heat_id"] != ev["heat_id"] for _c, a, _k in seen)
+    waited = [e for e in d.md_events if e["response"] == "waited"]
+    assert waited and all(e["started_at"] and e["wait_min"] > 0 for e in waited)
+    with pytest.raises(ValueError):
+        Driver(km["profile"], km["tariff_id"], DATE, md_response="later")

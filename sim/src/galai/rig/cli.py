@@ -46,7 +46,8 @@ def _driver(a, out: Path | None) -> Driver:
     return Driver(u["profile"], u["tariff_id"], a.date, unit=a.unit, policy=a.policy, disturb=a.disturb,
                   seed=a.seed, dist=u["disturbances"], standby_kw=u["standby_kw"], speed=a.speed, out_dir=out,
                   start=a.start, scenario=scen, overrun_at=getattr(a, "overrun_at", "09:45"),
-                  trip_at=None if getattr(a, "trip_at", "13:05") in (None, "none") else getattr(a, "trip_at", "13:05"))
+                  trip_at=None if getattr(a, "trip_at", "13:05") in (None, "none") else getattr(a, "trip_at", "13:05"),
+                  md_response=getattr(a, "md_response", None))
 
 
 def _scenario_line(d: Driver) -> str:
@@ -56,7 +57,8 @@ def _scenario_line(d: Driver) -> str:
     o = s["overrun"]
     trip = f"; furnace trip {s['trip']['furnace']} at {s['trip']['at']} for {s['trip']['minutes']} min" if s["trip"] else ""
     return (f"  {s['label'].upper()}: heat {o['heat_id']} on {o['furnace']} runs {o['time_factor']:g}x long at full "
-            f"power, so {o['beside']} on {o['beside_furnace']} falls due beside it at {o['due']}{trip}\n")
+            f"power, so {o['beside']} on {o['beside_furnace']} falls due beside it at {o['due']}; the floor's "
+            f"answer to the alert: {d.md_response}{trip}\n")
 
 
 PTY_BAUD = 38400        # the meter's top rate (manual p.73); a pty pair has no line, only frame timing
@@ -131,7 +133,7 @@ def check(a) -> dict:
                 "faults_mode": mode, "faults_planned": planned, "faults": list(d.faults),
                 "disturb": a.disturb, "heats": {"target": res.target, "tapped": res.tapped, "cut": res.cut},
                 "replans": res.replans, "replan_failures": res.replan_failures, "polls": g.polls,
-                "scenario": d.scenario, "md_alerts": alerts}
+                "scenario": d.scenario, "md_alerts": alerts, "md_events": d.md_events, "md_response": d.md_response}
     finally:
         g.close()
         d.meter.stop()
@@ -268,9 +270,20 @@ def run(a) -> None:
               f"keeps every quarter hour exact up to {g['max_speed']:,.0f}x", flush=True)
         threading.Thread(target=d.run, args=(stop,), daemon=True).start()
         threading.Thread(target=_console, args=(d, stop), daemon=True).start()
-        last, shown = None, None
+        last, shown, told = None, None, set()
         while not stop.is_set() and not d.done:
             time.sleep(min(0.5, 225 / a.speed))
+            for ev in d.state()["md_events"]:
+                o = ev["outcome"]
+                if o["final"] and ev["heat_id"] not in told:
+                    told.add(ev["heat_id"])
+                    how = (f"held {ev['wait_min']} min on the alert, started {ev['started_at']}" if ev["response"] == "waited"
+                           else f"started {ev['started_at']} beside {', '.join(ev['beside']) or 'nothing'}"
+                           + (f" ({ev['reason']})" if ev["reason"] else ""))
+                    gain = (f"; Rs {o['avoided_rs_month']:,.0f} this month avoided against starting at once"
+                            if ev["response"] == "waited" else "")
+                    print(f"  {ev['clock']} {ev['heat_id']} on {ev['furnace']}: {how}; metered peak {o['md_kva']:,.0f} kVA, "
+                          f"Rs {o['rs_month']:,.0f} added to this month's demand charge{gain}", flush=True)
             al = d.alert if d.alert_slot == d.slot else None
             if al and (al["heat_id"], al["now"]) != shown:
                 shown = (al["heat_id"], al["now"])
@@ -349,8 +362,12 @@ def add_parser(sub) -> None:
     p.add_argument("--start", help="clock time to start the day (default: 1 h before the shift)")
     p.add_argument("--scenario", choices=("demo",),
                    help="demo: a scripted day for the video, labelled 'scripted demo scenario' in /state and "
-                        "here: no random spread; one heat runs 30%% long at full power so the next heat on the "
-                        "other furnace falls due beside it (the MD alert fires); a furnace trip later")
+                        "here: no random spread; one heat runs 16%% long at full power, through the quarter hour the next "
+                        "heat on the other furnace is due (the MD alert fires); a furnace trip later")
+    p.add_argument("--md-response", choices=("wait", "start"),
+                   help="what the floor does on a demand alert: wait = hold the heat until the alert's start time "
+                        "(the supervisor follows it; default with --scenario demo), start = start it at once "
+                        "(default otherwise). A wait that would break a shop-floor rule is never applied")
     p.add_argument("--overrun-at", default="09:45", help="demo: when the next heat falls due beside the overrun")
     p.add_argument("--trip-at", default="13:05", help="demo: furnace trip time, or 'none'")
     p.add_argument("--host", default="127.0.0.1")
@@ -372,7 +389,9 @@ def main(a) -> None:
               f"read over {r['transport']}")
         if r["scenario"]:
             print(f"{r['scenario']['label']}: {len(r['md_alerts'])} MD alert(s) at "
-                  f"{', '.join(x['now'] + ' ' + x['heat_id'] for x in r['md_alerts']) or 'none'}")
+                  f"{', '.join(x['now'] + ' ' + x['heat_id'] for x in r['md_alerts']) or 'none'}; floor answer "
+                  f"{r['md_response']}: " + "; ".join(f"{e['heat_id']} {e['response']} {e['wait_min']} min, metered "
+                  f"{e['outcome']['md_kva'] or 0:,.0f} kVA" for e in r["md_events"]))
         # Pass: every interval within the INT64 registers' 1 Wh rounding at each end, and every
         # fault answered by the re-planner inside the 3 s live budget. An infeasible re-plan is an
         # answer (the shop keeps its plan); it is listed, not hidden.

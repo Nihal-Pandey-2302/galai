@@ -44,6 +44,7 @@ class LiveDay(_Day):
         self.guard_kw = guard_kw
         self.pending = list(heats)
         self.result.target = len(heats)
+        self.held: dict[str, int] = {}        # heat id -> first slot it may start (the floor waits on an MD alert)
         self._t0 = time.perf_counter()
 
     def step(self, t: int) -> None:
@@ -66,6 +67,8 @@ class LiveDay(_Day):
     def start_ready(self, t: int) -> None:
         nf = self.shop.n_furnaces
         for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
+            if self.held.get(p.id, -1) > t:
+                continue
             order = [p.furnace]
             if self.policy != "replan" and (t in self.off[p.furnace]):
                 order += [f for f in range(nf) if f != p.furnace]
@@ -136,7 +139,8 @@ class Driver:
                  dist: Disturbances | None = None, standby_kw: float | None = None, meter: VirtualMeter | None = None,
                  start: str | int | None = None, tick_s: int = 60, speed: float = 60.0,
                  live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None,
-                 scenario: str | None = None, overrun_at: str = "09:45", trip_at: str | None = "13:05"):
+                 scenario: str | None = None, overrun_at: str = "09:45", trip_at: str | None = "13:05",
+                 md_response: str | None = None):
         if SLOT_S % tick_s:
             raise ValueError("tick_s must divide 900 s")
         if scenario not in (None, "demo"):
@@ -187,6 +191,14 @@ class Driver:
         self.done = False
         self.result = None
         self.alert, self.alert_slot = None, None
+        # what the floor does on a demand alert: "wait" holds the heat until the alert's start_at (the
+        # supervisor follows the advice; the demo default); "start" starts it at once (the floor as in
+        # row 5, no guard; the default otherwise). Waiting that breaks a rule is never applied.
+        self.md_response = md_response or ("wait" if scenario == "demo" else "start")
+        if self.md_response not in ("wait", "start"):
+            raise ValueError(f"md_response is wait or start, not {self.md_response!r}")
+        self.md_events: list[dict] = []
+        self.hold: dict | None = None         # {"event", "heat_id", "until"} while a heat waits on its alert
         self.scenario = self._demo(overrun_at, trip_at) if scenario == "demo" else None
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
@@ -225,6 +237,7 @@ class Driver:
                 self._check_md(t)
                 self.day.step(t)
                 self._sync_plan()
+                self._track_md(t)
             self.next_slot += 1
 
     def _sync_plan(self) -> None:
@@ -250,6 +263,8 @@ class Driver:
             self._process_slots(t)
             self.kw_now = self.kw_at(t)
             self.meter.step(self.clock(), self.kw_now, self.pf, self.powered(t))
+            if self.T % SLOT_S == 0:
+                self._md_outcomes()
             if t >= self.end_slot:
                 self.done = True
                 self.result = self.day.close()
@@ -259,7 +274,7 @@ class Driver:
                 if self.o <= t:
                     self.inject(f)
 
-    def _demo(self, overrun_at: str, trip_at: str | None, factor: float = 1.3, trip_min: int = 30) -> dict:
+    def _demo(self, overrun_at: str, trip_at: str | None, factor: float = 1.16, trip_min: int = 30) -> dict:
         """The scripted demo day: the plan's heat that falls due at `overrun_at` on one furnace, and
         the heat running beside it on another furnace runs `factor` x its time at full power, so the
         due heat would start beside it (md_alert fires); optionally a furnace trip at `trip_at`.
@@ -282,7 +297,8 @@ class Driver:
                "overrun": {"heat_id": y["id"], "furnace": y["furnace"], "planned_tap": y["tap"], "time_factor": factor,
                            "beside": x["id"], "beside_furnace": x["furnace"], "due": overrun_at},
                "trip": None,
-               "note": "scripted on purpose for the demo: one slow charge draws full power for 30% longer"}
+               "note": "scripted on purpose for the demo: one slow charge runs 16% long at full power, through the "
+                       "quarter hour the next heat is due; waiting the alert's 15 min clears it"}
         if trip_at:
             fid = self.profile.furnaces[0].id
             T = _slot_of(trip_at, self.o) * SLOT_S + (int(trip_at[3:]) % 15) * 60
@@ -416,6 +432,7 @@ class Driver:
                 "faults": list(self.faults), "replans": list(self.replans),
                 "events": list(self.day.result.events),
                 "md_alert": self.alert if self.alert and self.alert_slot == t else None,
+                "md_events": [dict(e) for e in self.md_events],
                 "scenario": self.scenario,
             }
 
@@ -436,22 +453,95 @@ class Driver:
 
     def _check_md(self, t: int) -> None:
         """At the start of quarter hour t, before the floor starts what is due: planning.md_alert for
-        the due heat, with the meter's kVA at that instant and the day's metered MD so far (the month's, if the plan
-        carries a higher one). Shown in /state for that quarter hour; None when starting the heat now
-        would not lift the billed demand. The rig's floor still starts it (no guard), so the alert
-        shows what the supervisor would have been told."""
+        the due heat, with the meter's kVA at that instant and the day's metered MD so far (the month's,
+        if the plan carries a higher one). An alert is live in /state only while its decision is open:
+        with "wait" (and a wait that breaks no rule) the heat is held until the alert's start_at and the
+        alert stays up until then; otherwise the heat starts now and the alert becomes an event at once.
+        Either way md_events records what happened, the model's numbers and, as its quarter hours
+        close, the metered outcome."""
+        if self.hold:                                       # a heat waiting on its alert
+            if t < self.hold["until"]:
+                self.alert_slot = t
+                return
+            self.hold, self.alert = None, None              # the wait is over: the heat may start now
         self.alert, self.alert_slot = None, t
         if self.policy == "usual" or not self.powered(t):
             return
         hid = self.due_heat(t)
-        if hid is None:
+        if hid is None or any(e["heat_id"] == hid for e in self.md_events):
             return
         md = max(self.metered_md_kva(), (self.day.plan.get("month_inputs") or {}).get("md_so_far_kva") or 0.0)
         # the meter as it reads at the first instant of quarter hour t: what is running now
         # (a heat that overruns included), before the due heat starts
         kva = self.kw_at(t) / self.pf
-        self.alert = md_alert(self.day.plan, t, meter_kva=kva, md_so_far_kva=md,
-                              profile=self.profile, tariff=self.tariff, heat_id=hid)
+        a = md_alert(self.day.plan, t, meter_kva=kva, md_so_far_kva=md,
+                     profile=self.profile, tariff=self.tariff, heat_id=hid)
+        if a is None:
+            return
+        p = next(p for p in self.day.pending if p.id == hid)
+        fid = self.profile.furnaces[p.furnace].id
+        beside = sorted({self.profile.furnaces[r.furnace].id for r in self.day.ran
+                         if r.cut is None and r.kw.get(t, 0.0) > 0 and r.furnace != p.furnace})
+        can_wait = bool(a["wait_min"]) and not a["wait_blocked"]
+        ev = {"clock": hhmm(t), "slot": t, "heat_id": hid, "furnace": fid, "beside": beside,
+              "response": "waited" if self.md_response == "wait" and can_wait else "started",
+              "reason": None, "started_at": None, "wait_min": 0,
+              "alert": {k: a[k] for k in ("start_now_kva", "threshold_kva", "md_so_far_kva", "floor_kva", "rs_month",
+                                          "wait_min", "start_at", "wait_rs", "wait_blocked")},
+              "outcome": {"md_kva": None, "rs_month": None, "avoided_rs_month": None, "final": False}}
+        if ev["response"] == "waited":
+            until = t + a["wait_min"] // 15
+            ev["wait_min"] = a["wait_min"]
+            self.day.held[hid] = until
+            self.hold = {"heat_id": hid, "until": until}
+            self.alert = a                                  # live until the hold ends
+        else:
+            if self.md_response == "wait":
+                ev["reason"] = f"wait_blocked:{a['wait_blocked']}" if a["wait_blocked"] else "no_wait_fits"
+            self.alert = None                               # the heat starts now: the alert is an event
+        self.md_events.append(ev)
+
+    def _track_md(self, t: int) -> None:
+        """After the floor's step at t: note when each alerted heat actually started."""
+        for ev in self.md_events:
+            if ev["started_at"] is None:
+                r = next((r for r in self.day.ran if r.id == ev["heat_id"]), None)
+                if r is not None:
+                    ev["started_at"] = hhmm(r.first)
+                    ev["wait_min"] = max(0, (r.first - ev["slot"]) * 15)
+        if self.hold and any(e["heat_id"] == self.hold["heat_id"] and e["started_at"] for e in self.md_events):
+            self.hold, self.alert = None, None
+
+    def _demand_rs(self, kva: float) -> float:
+        """This month's demand charge, duty included, on `kva` (planning.md_alert's pricing)."""
+        t = self.tariff
+        duty = 1 + t["duty"]["pct"] / 100 * ("demand" in t["duty"]["base"])
+        return tariffs.demand_rs(t, kva) * duty
+
+    def _md_outcomes(self) -> None:
+        """Each alerted heat's metered outcome: the highest counted 15-min kVA over the quarter hours
+        it drew that have closed, and the month's demand charge it added above the alert's threshold
+        (for a hold, the charge avoided against starting at once, as the alert priced it). Final once
+        the heat has tapped (or was cut) and its last quarter hour closed."""
+        excluded = set(self.tariff["billing_demand"].get("md_excluded_zones", []))
+        for ev in self.md_events:
+            o = ev["outcome"]
+            if o["final"] or ev["started_at"] is None:
+                continue
+            r = next((r for r in self.day.ran if r.id == ev["heat_id"]), None)
+            if r is None:
+                continue
+            last = r.cut if r.cut is not None else r.tap
+            slots = [s for s in range(r.first, last) if (s + 1) * SLOT_S <= self.T
+                     and self.zone[s % SLOTS] not in excluded and s in self.truth_vah]
+            if not slots:
+                continue
+            md = max(self.truth_vah[s] / 1e3 / 0.25 for s in slots)
+            thr = ev["alert"]["threshold_kva"]
+            rs = max(0.0, self._demand_rs(max(md, thr)) - self._demand_rs(thr))
+            o.update(md_kva=md, rs_month=rs,
+                     avoided_rs_month=ev["alert"]["rs_month"] - rs if ev["response"] == "waited" else None,
+                     final=last * SLOT_S <= self.T)
 
     def truth_series(self) -> dict:
         """The energy the meter integrated, per slot (kWh, kVAh), keyed by timeline slot."""
