@@ -8,6 +8,7 @@ import { lidsOf, MeasuredHeats } from './Heats'
 import { QuickAudit } from './Quick'
 import { SolarCard } from './Solar'
 import { ContractDemandCard } from './ContractDemand'
+import { ApfcCard } from './Apfc'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -36,6 +37,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
         {a.contract_demand && <ContractDemandCard cd={a.contract_demand} synthetic={a.synthetic} t={t} fmt={fmt} />}
         <MeasuredHeats unit={params.unit} lids={lidsOf(u?.profile)} />
         <Retrofits a={a} t={t} fmt={fmt} />
+        {a.apfc && <ApfcCard p={a.apfc} synthetic={a.synthetic} adeetiePct={a.package.adeetie_energy_pct} t={t} fmt={fmt} />}
         <SolarCard tariffId={a.tariff_id} />
         {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         {d.f && <Calibration f={d.f} t={t} fmt={fmt} />}

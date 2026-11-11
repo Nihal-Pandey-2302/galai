@@ -80,6 +80,8 @@ export type Audit = {
   package: { capex_lakh: number; saving_lakh_yr: number; payback_yr: number | null; kwh_t_cut_pct: number; adeetie_energy_pct: number; passes_adeetie_energy_test: boolean; proven_optimal: boolean }
   /** the contract demand that would have cost least on the unit's own bills (contract.recommend, P11); absent on older data */
   contract_demand?: ContractDemand
+  /** an APFC panel on the unit's own bills (apfc.row, P12); null when the bills carry no kWh and kVAh, absent on older data */
+  apfc?: Apfc | null
   sources: Record<string, string>
 }
 
@@ -153,6 +155,39 @@ export type ContractDemand = {
   rule: string
   sources: Record<string, string>
   not_modelled: string[]
+}
+
+export type Apfc = {
+  tariff_id: string
+  billing_unit: 'kVAh' | 'kWh'
+  months: number
+  pf_mean: number
+  /** where the starting PF comes from: the bills' own, or synthetic bills drawn around an assumed PF */
+  pf_source: string
+  pf_source_code: 'synthetic' | 'bills'
+  /** the PF synthetic bills are drawn around; null for printed bills */
+  pf_assumed: number | null
+  peak_kw: number
+  target_pf: number
+  added_kvar: number
+  capex_lakh: number
+  capex_lakh_range: [number, number]
+  saving_lakh_yr: number
+  saving_lakh_yr_range: [number, number]
+  payback_yr: number | null
+  payback_yr_range: [number, number] | null
+  demand_cut_rs: number
+  pf_adjustment_cut_rs: number
+  current_year_rs: number
+  current_pf_adjustment_rs: number
+  year_rs: number
+  kwh_t_cut_pct: number
+  in_package: boolean
+  sweep: Array<{ target_pf: number; added_kvar: number; saving_lakh_yr: number; capex_lakh: number; payback_yr: number | null }>
+  flag: boolean
+  basis: string
+  pf_clause: string
+  sources: { target: string; price: string; sizing: string; cluster: string }
 }
 export type Lo = { low: number; high: number }
 export type ClusterView = {

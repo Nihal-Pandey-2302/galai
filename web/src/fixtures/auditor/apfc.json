@@ -1,0 +1,402 @@
+{
+ "kolhapur_medium": {
+  "apfc": {
+   "name": "APFC raised to PF 0.99 (added kVAr)",
+   "tariff_id": "msedcl/ht-ia/2026-04-01",
+   "billing_unit": "kVAh",
+   "months": 12,
+   "pf_mean": 0.9468915005266868,
+   "pf_source": "synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.947 over the year. A unit's printed bills replace it",
+   "pf_source_code": "synthetic",
+   "pf_assumed": 0.95,
+   "peak_kw": 1558.858368377061,
+   "target_pf": 0.99,
+   "added_kvar": 307.24471872113764,
+   "capex_lakh": 5.5903176571310995,
+   "capex_lakh_range": [
+    5.195508193574438,
+    5.985127120687761
+   ],
+   "saving_lakh_yr": 21.76560861640036,
+   "year_rs": 48748314.64119696,
+   "demand_cut_rs": 526500.0,
+   "pf_adjustment_cut_rs": 0.0,
+   "payback_yr": 0.25684177987647916,
+   "saving_lakh_yr_range": [
+    12.099248817368299,
+    21.76560861640036
+   ],
+   "payback_yr_range": [
+    0.2387026379615973,
+    0.49466931468474284
+   ],
+   "kwh_t_cut_pct": 0.0,
+   "in_package": false,
+   "current_year_rs": 50924875.502836995,
+   "current_pf_adjustment_rs": 0.0,
+   "sweep": [
+    {
+     "target_pf": 0.97,
+     "added_kvar": 138.68327178058215,
+     "saving_lakh_yr": 12.099248817368299,
+     "capex_lakh": 2.523342130047692,
+     "payback_yr": 0.20855361916563536
+    },
+    {
+     "target_pf": 0.99,
+     "added_kvar": 307.24471872113764,
+     "saving_lakh_yr": 21.76560861640036,
+     "capex_lakh": 5.5903176571310995,
+     "payback_yr": 0.25684177987647916
+    }
+   ],
+   "flag": true,
+   "basis": "the unit's bills re-billed with tariff.bill at each month's own PF and at the target: kVAh and kVA scale by PF / target; the tariff's PF clause applies on kWh-billed tariffs",
+   "pf_clause": "none on top of kVAh billing",
+   "sources": {
+    "target": "ASSUMPTION 0.99, swept 0.97-0.99: SIDBI/Winrock 'Energy conservation measures in the foundry sector' (2009) Table 11, p.15 ('desired power factor 0.99'); UNIDO/BEE Faridabad foundry compendium (2022) Tech No. 19, Table 28 (0.95 -> 0.99)",
+    "price": "Delhi Jal Board Schedule of Rates (E&M) 2022, ch. 14, printed p.213-216: LT 415 V APFC panels, 100 kVAr Rs 1,94,750 (Rs 1,948/kVAr) to 500 kVAr Rs 8,45,500 (Rs 1,691/kVAr), ex-GST. HT or detuned panel price NOT FOUND",
+    "sizing": "kVAr = peak kW x (tan(acos PF) - tan(acos target)), BEE Guide Book 3 ch. 1",
+    "cluster": "UNIDO_CBE p.17: APFC invest Rs 4-8 lakh, saving Rs 6-10 lakh a year, payback < 1 year"
+   }
+  },
+  "flags": [
+   {
+    "code": "power_factor",
+    "applies": true,
+    "evidence": {
+     "variant": "kvah",
+     "pf_mean": 0.9468915005266868,
+     "target": 0.99,
+     "added_kvar": 307.24471872113764,
+     "rs_capex": 559031.76571311,
+     "rs_saving_year": 2176560.861640036,
+     "payback_yr": 0.25684177987647916,
+     "billing_unit": "kVAh"
+    },
+    "rule": "PF from synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.947 over the year. A unit's printed bills replace it. Raising the APFC target to PF 0.99 (ASSUMPTION, swept 0.97-0.99): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; the tariff's PF clause on kWh billing); 'applies' when it pays back within 3 years (ASSUMPTION)",
+    "source": "none on top of kVAh billing"
+   }
+  ]
+ },
+ "kolhapur_small": {
+  "apfc": {
+   "name": "APFC raised to PF 0.99 (added kVAr)",
+   "tariff_id": "msedcl/ht-ia/2026-04-01",
+   "billing_unit": "kVAh",
+   "months": 12,
+   "pf_mean": 0.9458142083139212,
+   "pf_source": "synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.946 over the year. A unit's printed bills replace it",
+   "pf_source_code": "synthetic",
+   "pf_assumed": 0.95,
+   "peak_kw": 402.7298746526229,
+   "target_pf": 0.99,
+   "added_kvar": 80.87564720882077,
+   "capex_lakh": 1.471532400964494,
+   "capex_lakh_range": [
+    1.3676071943011592,
+    1.5754576076278286
+   ],
+   "saving_lakh_yr": 5.827564499883782,
+   "year_rs": 12761847.993327016,
+   "demand_cut_rs": 147550.0,
+   "pf_adjustment_cut_rs": 0.0,
+   "payback_yr": 0.2525124176650195,
+   "saving_lakh_yr_range": [
+    3.2396541790690274,
+    5.827564499883782
+   ],
+   "payback_yr_range": [
+    0.23467903175133165,
+    0.4863042536473953
+   ],
+   "kwh_t_cut_pct": 0.0,
+   "in_package": false,
+   "current_year_rs": 13344604.443315394,
+   "current_pf_adjustment_rs": 0.0,
+   "sweep": [
+    {
+     "target_pf": 0.97,
+     "added_kvar": 37.32792550764406,
+     "saving_lakh_yr": 3.2396541790690274,
+     "capex_lakh": 0.6791816046115837,
+     "payback_yr": 0.20964632861114785
+    },
+    {
+     "target_pf": 0.99,
+     "added_kvar": 80.87564720882077,
+     "saving_lakh_yr": 5.827564499883782,
+     "capex_lakh": 1.471532400964494,
+     "payback_yr": 0.2525124176650195
+    }
+   ],
+   "flag": true,
+   "basis": "the unit's bills re-billed with tariff.bill at each month's own PF and at the target: kVAh and kVA scale by PF / target; the tariff's PF clause applies on kWh-billed tariffs",
+   "pf_clause": "none on top of kVAh billing",
+   "sources": {
+    "target": "ASSUMPTION 0.99, swept 0.97-0.99: SIDBI/Winrock 'Energy conservation measures in the foundry sector' (2009) Table 11, p.15 ('desired power factor 0.99'); UNIDO/BEE Faridabad foundry compendium (2022) Tech No. 19, Table 28 (0.95 -> 0.99)",
+    "price": "Delhi Jal Board Schedule of Rates (E&M) 2022, ch. 14, printed p.213-216: LT 415 V APFC panels, 100 kVAr Rs 1,94,750 (Rs 1,948/kVAr) to 500 kVAr Rs 8,45,500 (Rs 1,691/kVAr), ex-GST. HT or detuned panel price NOT FOUND",
+    "sizing": "kVAr = peak kW x (tan(acos PF) - tan(acos target)), BEE Guide Book 3 ch. 1",
+    "cluster": "UNIDO_CBE p.17: APFC invest Rs 4-8 lakh, saving Rs 6-10 lakh a year, payback < 1 year"
+   }
+  },
+  "flags": [
+   {
+    "code": "power_factor",
+    "applies": true,
+    "evidence": {
+     "variant": "kvah",
+     "pf_mean": 0.9458142083139212,
+     "target": 0.99,
+     "added_kvar": 80.87564720882077,
+     "rs_capex": 147153.2400964494,
+     "rs_saving_year": 582756.4499883782,
+     "payback_yr": 0.2525124176650195,
+     "billing_unit": "kVAh"
+    },
+    "rule": "PF from synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.946 over the year. A unit's printed bills replace it. Raising the APFC target to PF 0.99 (ASSUMPTION, swept 0.97-0.99): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; the tariff's PF clause on kWh billing); 'applies' when it pays back within 3 years (ASSUMPTION)",
+    "source": "none on top of kVAh billing"
+   }
+  ]
+ },
+ "rajkot_shared3": {
+  "apfc": {
+   "name": "APFC raised to PF 0.99 (added kVAr)",
+   "tariff_id": "gerc/htp-i/2026-04-01",
+   "billing_unit": "kWh",
+   "months": 12,
+   "pf_mean": 0.9485381947143169,
+   "pf_source": "synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.949 over the year. A unit's printed bills replace it",
+   "pf_source_code": "synthetic",
+   "pf_assumed": 0.95,
+   "peak_kw": 951.2288382564182,
+   "target_pf": 0.99,
+   "added_kvar": 182.01822736290927,
+   "capex_lakh": 3.3118216468681343,
+   "capex_lakh_range": [
+    3.077928224706796,
+    3.5457150690294728
+   ],
+   "saving_lakh_yr": 1.9824489601311832,
+   "year_rs": 11958053.6665705,
+   "demand_cut_rs": 57645.2351277126,
+   "pf_adjustment_cut_rs": 140599.66088540602,
+   "payback_yr": 1.670570952126295,
+   "saving_lakh_yr_range": [
+    0.9403716159756854,
+    1.9824489601311832
+   ],
+   "payback_yr_range": [
+    1.5525888870819262,
+    3.770546674093949
+   ],
+   "kwh_t_cut_pct": 0.0,
+   "in_package": false,
+   "current_year_rs": 12156298.562583618,
+   "current_pf_adjustment_rs": -24603.785469931354,
+   "sweep": [
+    {
+     "target_pf": 0.97,
+     "added_kvar": 79.16057678942123,
+     "saving_lakh_yr": 0.9403716159756854,
+     "capex_lakh": 1.4403266946835191,
+     "payback_yr": 1.53165692181075
+    },
+    {
+     "target_pf": 0.99,
+     "added_kvar": 182.01822736290927,
+     "saving_lakh_yr": 1.9824489601311832,
+     "capex_lakh": 3.3118216468681343,
+     "payback_yr": 1.670570952126295
+    }
+   ],
+   "flag": true,
+   "basis": "the unit's bills re-billed with tariff.bill at each month's own PF and at the target: kVAh and kVA scale by PF / target; the tariff's PF clause applies on kWh-billed tariffs",
+   "pf_clause": "GERC_TO27 tariff schedule para 11.6.1(a)-(b) and 11.6.2 (HTP-I), PDF p.173 (printed p.157): 1% of the month's energy charges (para 11.2 rates, ToU and demand outside) for every 1% drop or part thereof below 90%, plus 2% for every 1% or part below 85%; a rebate of 0.5% for every 1% or part above 95%",
+   "sources": {
+    "target": "ASSUMPTION 0.99, swept 0.97-0.99: SIDBI/Winrock 'Energy conservation measures in the foundry sector' (2009) Table 11, p.15 ('desired power factor 0.99'); UNIDO/BEE Faridabad foundry compendium (2022) Tech No. 19, Table 28 (0.95 -> 0.99)",
+    "price": "Delhi Jal Board Schedule of Rates (E&M) 2022, ch. 14, printed p.213-216: LT 415 V APFC panels, 100 kVAr Rs 1,94,750 (Rs 1,948/kVAr) to 500 kVAr Rs 8,45,500 (Rs 1,691/kVAr), ex-GST. HT or detuned panel price NOT FOUND",
+    "sizing": "kVAr = peak kW x (tan(acos PF) - tan(acos target)), BEE Guide Book 3 ch. 1",
+    "cluster": "UNIDO_CBE p.17: APFC invest Rs 4-8 lakh, saving Rs 6-10 lakh a year, payback < 1 year"
+   }
+  },
+  "flags": [
+   {
+    "code": "power_factor",
+    "applies": true,
+    "evidence": {
+     "variant": "kwh",
+     "pf_mean": 0.9485381947143169,
+     "target": 0.99,
+     "added_kvar": 182.01822736290927,
+     "rs_capex": 331182.1646868134,
+     "rs_saving_year": 198244.89601311833,
+     "payback_yr": 1.670570952126295,
+     "billing_unit": "kWh"
+    },
+    "rule": "PF from synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.949 over the year. A unit's printed bills replace it. Raising the APFC target to PF 0.99 (ASSUMPTION, swept 0.97-0.99): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; the tariff's PF clause on kWh billing); 'applies' when it pays back within 3 years (ASSUMPTION)",
+    "source": "GERC_TO27 tariff schedule para 11.6.1(a)-(b) and 11.6.2 (HTP-I), PDF p.173 (printed p.157): 1% of the month's energy charges (para 11.2 rates, ToU and demand outside) for every 1% drop or part thereof below 90%, plus 2% for every 1% or part"
+   }
+  ]
+ },
+ "belagavi_changeover": {
+  "apfc": {
+   "name": "APFC raised to PF 0.99 (added kVAr)",
+   "tariff_id": "kerc/ht-2a/2026-04-01",
+   "billing_unit": "kWh",
+   "months": 12,
+   "pf_mean": 0.9479863051199391,
+   "pf_source": "synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.948 over the year. A unit's printed bills replace it",
+   "pf_source_code": "synthetic",
+   "pf_assumed": 0.95,
+   "peak_kw": 633.1248091945744,
+   "target_pf": 0.99,
+   "added_kvar": 122.37275971278645,
+   "capex_lakh": 2.2265723629741494,
+   "capex_lakh_range": [
+    2.0693233667432187,
+    2.38382135920508
+   ],
+   "saving_lakh_yr": 1.183,
+   "year_rs": 14899720.793778917,
+   "demand_cut_rs": 118300.0,
+   "pf_adjustment_cut_rs": 0.0,
+   "payback_yr": 1.8821406280423916,
+   "saving_lakh_yr_range": [
+    0.637,
+    1.183
+   ],
+   "payback_yr_range": [
+    1.7492167089968036,
+    3.742262730306248
+   ],
+   "kwh_t_cut_pct": 0.0,
+   "in_package": false,
+   "current_year_rs": 15018020.793778917,
+   "current_pf_adjustment_rs": 0.0,
+   "sweep": [
+    {
+     "target_pf": 0.97,
+     "added_kvar": 53.91212461165921,
+     "saving_lakh_yr": 0.637,
+     "capex_lakh": 0.9809311073091393,
+     "payback_yr": 1.5399232453832643
+    },
+    {
+     "target_pf": 0.99,
+     "added_kvar": 122.37275971278645,
+     "saving_lakh_yr": 1.183,
+     "capex_lakh": 2.2265723629741494,
+     "payback_yr": 1.8821406280423916
+    }
+   ],
+   "flag": true,
+   "basis": "the unit's bills re-billed with tariff.bill at each month's own PF and at the target: kVAh and kVA scale by PF / target; the tariff's PF clause applies on kWh-billed tariffs",
+   "pf_clause": "KERC Combined Tariff Order 2025, Annexure 9 (Electricity Tariff 2026), HT billing condition 2(i)-(ii), PDF p.561 (printed p.545), https://kerc.karnataka.gov.in/uploads/96731743148968.pdf: below 0.90 lag, 3 paise per unit for every 0.01 below 0.90 (no cap for HT); PF = kWh / kVAh cut to 3 decimals and rounded to 2. No incentive",
+   "sources": {
+    "target": "ASSUMPTION 0.99, swept 0.97-0.99: SIDBI/Winrock 'Energy conservation measures in the foundry sector' (2009) Table 11, p.15 ('desired power factor 0.99'); UNIDO/BEE Faridabad foundry compendium (2022) Tech No. 19, Table 28 (0.95 -> 0.99)",
+    "price": "Delhi Jal Board Schedule of Rates (E&M) 2022, ch. 14, printed p.213-216: LT 415 V APFC panels, 100 kVAr Rs 1,94,750 (Rs 1,948/kVAr) to 500 kVAr Rs 8,45,500 (Rs 1,691/kVAr), ex-GST. HT or detuned panel price NOT FOUND",
+    "sizing": "kVAr = peak kW x (tan(acos PF) - tan(acos target)), BEE Guide Book 3 ch. 1",
+    "cluster": "UNIDO_CBE p.17: APFC invest Rs 4-8 lakh, saving Rs 6-10 lakh a year, payback < 1 year"
+   }
+  },
+  "flags": [
+   {
+    "code": "power_factor",
+    "applies": true,
+    "evidence": {
+     "variant": "kwh",
+     "pf_mean": 0.9479863051199391,
+     "target": 0.99,
+     "added_kvar": 122.37275971278645,
+     "rs_capex": 222657.23629741493,
+     "rs_saving_year": 118300.0,
+     "payback_yr": 1.8821406280423916,
+     "billing_unit": "kWh"
+    },
+    "rule": "PF from synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.948 over the year. A unit's printed bills replace it. Raising the APFC target to PF 0.99 (ASSUMPTION, swept 0.97-0.99): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; the tariff's PF clause on kWh billing); 'applies' when it pays back within 3 years (ASSUMPTION)",
+    "source": "KERC Combined Tariff Order 2025, Annexure 9 (Electricity Tariff 2026), HT billing condition 2(i)-(ii), PDF p.561 (printed p.545), https://kerc.karnataka.gov.in/uploads/96731743148968.pdf: below 0.90 lag, 3 paise per unit for every 0.01 belo"
+   }
+  ]
+ },
+ "agra_night": {
+  "apfc": {
+   "name": "APFC raised to PF 0.99 (added kVAr)",
+   "tariff_id": "uppcl/hv-2/2026-07-02",
+   "billing_unit": "kVAh",
+   "months": 12,
+   "pf_mean": 0.9503335375150422,
+   "pf_source": "synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.950 over the year. A unit's printed bills replace it",
+   "pf_source_code": "synthetic",
+   "pf_assumed": 0.95,
+   "peak_kw": 1561.0532930417637,
+   "target_pf": 0.99,
+   "added_kvar": 288.8053741633523,
+   "capex_lakh": 5.254813782902195,
+   "capex_lakh_range": [
+    4.883698877102288,
+    5.625928688702103
+   ],
+   "saving_lakh_yr": 13.71150378433682,
+   "year_rs": 32884757.48987691,
+   "demand_cut_rs": 211538.61223205086,
+   "pf_adjustment_cut_rs": 0.0,
+   "payback_yr": 0.3832412451291427,
+   "saving_lakh_yr_range": [
+    7.007687807042599,
+    13.71150378433682
+   ],
+   "payback_yr_range": [
+    0.3561752929449741,
+    0.8028223921516805
+   ],
+   "kwh_t_cut_pct": 0.0,
+   "in_package": false,
+   "current_year_rs": 34255907.86831059,
+   "current_pf_adjustment_rs": 0.0,
+   "sweep": [
+    {
+     "target_pf": 0.97,
+     "added_kvar": 120.00658707380501,
+     "saving_lakh_yr": 7.007687807042599,
+     "capex_lakh": 2.183519851807882,
+     "payback_yr": 0.311589202020884
+    },
+    {
+     "target_pf": 0.99,
+     "added_kvar": 288.8053741633523,
+     "saving_lakh_yr": 13.71150378433682,
+     "capex_lakh": 5.254813782902195,
+     "payback_yr": 0.3832412451291427
+    }
+   ],
+   "flag": true,
+   "basis": "the unit's bills re-billed with tariff.bill at each month's own PF and at the target: kVAh and kVA scale by PF / target; the tariff's PF clause applies on kWh-billed tariffs",
+   "pf_clause": "none on top of kVAh billing",
+   "sources": {
+    "target": "ASSUMPTION 0.99, swept 0.97-0.99: SIDBI/Winrock 'Energy conservation measures in the foundry sector' (2009) Table 11, p.15 ('desired power factor 0.99'); UNIDO/BEE Faridabad foundry compendium (2022) Tech No. 19, Table 28 (0.95 -> 0.99)",
+    "price": "Delhi Jal Board Schedule of Rates (E&M) 2022, ch. 14, printed p.213-216: LT 415 V APFC panels, 100 kVAr Rs 1,94,750 (Rs 1,948/kVAr) to 500 kVAr Rs 8,45,500 (Rs 1,691/kVAr), ex-GST. HT or detuned panel price NOT FOUND",
+    "sizing": "kVAr = peak kW x (tan(acos PF) - tan(acos target)), BEE Guide Book 3 ch. 1",
+    "cluster": "UNIDO_CBE p.17: APFC invest Rs 4-8 lakh, saving Rs 6-10 lakh a year, payback < 1 year"
+   }
+  },
+  "flags": [
+   {
+    "code": "power_factor",
+    "applies": true,
+    "evidence": {
+     "variant": "kvah",
+     "pf_mean": 0.9503335375150422,
+     "target": 0.99,
+     "added_kvar": 288.8053741633523,
+     "rs_capex": 525481.3782902195,
+     "rs_saving_year": 1371150.378433682,
+     "payback_yr": 0.3832412451291427,
+     "billing_unit": "kVAh"
+    },
+    "rule": "PF from synthetic bills: each month's PF drawn around the profile's 0.95 (ASSUMPTION: HT units run APFC at 0.95 or better; a 12-pulse furnace case reached 0.955 (BEE_MAP p.107)), N(PF, 0.01) per month (simulator); 0.950 over the year. A unit's printed bills replace it. Raising the APFC target to PF 0.99 (ASSUMPTION, swept 0.97-0.99): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; the tariff's PF clause on kWh billing); 'applies' when it pays back within 3 years (ASSUMPTION)",
+    "source": "none on top of kVAh billing"
+   }
+  ]
+ }
+}
