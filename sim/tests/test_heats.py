@@ -1,0 +1,93 @@
+"""P10: per-heat energy analytics from meter data, against the simulator's hidden causes."""
+
+import ast
+import datetime as dt
+from pathlib import Path
+
+import pytest
+
+from galai import heats as H
+from galai import heats_validate as V
+from galai import losses as L
+from galai.fleet import unit
+
+
+def test_analytics_never_reads_the_truth():
+    """heats.py may read the profile, the meter and the log only: no import of the generator or the
+    simulator, and no truth fields."""
+    src = Path(H.__file__).read_text()
+    names = set()
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.ImportFrom):
+            names.add(node.module or "")
+            names.update(a.name for a in node.names)
+        elif isinstance(node, ast.Import):
+            names.update(a.name for a in node.names)
+    assert not names & {"losses", "simulator", "heats_validate", "galai.losses", "galai.simulator"}, names
+    used = {n.id for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Name)} | \
+           {n.attr for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Attribute)}
+    assert not used & {"truth", "Rates", "draw_rates", "run_day", "radiation_kw", "SLOW_ENERGY", "ELASTICITY"}
+
+
+def test_generator_adds_up_and_matches_sources():
+    p = unit("kolhapur_medium")["profile"]
+    assert L.radiation_kw(1.0) == pytest.approx(56.5, abs=1)            # DERIVED, Stefan-Boltzmann
+    assert L.SLOW_LEVEL == pytest.approx((723 / 70) / (652 / 50))      # BEE_MAP p.137
+    d = L.run_day(p, dt.date(2026, 11, 12), L.usual_heats(p), L.draw_rates(1, "kolhapur_medium"), seed=1)
+    for t in d["truth"]:
+        assert t["total_kwh"] == pytest.approx(t["expected_kwh"] + t["natural_kwh"] + sum(t["causes"].values()), abs=0.5)
+    lid = [t for t in d["truth"] if t["lid_open"] and not t["hold_min"]]
+    if lid:                                                           # TERI14: a lid saves 20-30 kWh/t
+        assert 15 < lid[0]["causes"]["lid_open"] / lid[0]["tonnes"] < 35
+    assert set(d["log"][0]) >= {"heat_id", "furnace", "switch_on", "tap", "tonnes"}
+    assert "causes" not in d["log"][0] and "causes" not in d["meter"]
+
+
+@pytest.fixture(scope="module")
+def dev():
+    return V.month("kolhapur_medium", 1, days=8)
+
+
+def test_attribution_recovers_the_causes_at_one_minute(dev):
+    """Development unit-month: with a 1-min furnace meter and the log fields, each cause's estimate
+    tracks the truth heat by heat, and the coefficients learned from the data land near the sourced
+    relations the generator used (which the analytics never sees)."""
+    rows, res = V.pairs("kolhapur_medium", 1, V.MODES["1min_log"], days=8)
+    s = V.score(rows)
+    for c in ("cold_start", "holding", "slow_charge", "lid_open", "overshoot"):
+        assert s["causes"][c]["r"] > 0.9, (c, s["causes"][c])
+    b = res["coefficients"]
+    assert b["slow_charge"] == pytest.approx(L.SLOW_ENERGY * 600, rel=0.25)
+    assert b["overshoot"] == pytest.approx(L.OVERSHOOT_KWH_T_C, rel=0.4)
+    assert s["kwh_per_t_error_pct"] < 0.5
+
+
+def test_without_log_fields_overshoot_is_unexplained(dev):
+    """From kW alone an overshoot is just more full-power minutes: it is left unexplained, not guessed."""
+    rows, _res = V.pairs("kolhapur_medium", 1, V.MODES["1min_nolog"], days=8)
+    s = V.score(rows)
+    assert s["monthly_avoidable"]["overshoot"]["est"] == 0
+    assert s["unexplained_kwh_t"] > 0
+
+
+def test_heats_inferred_without_a_log(dev):
+    p, meter, log, truth, _r = dev
+    res = H.analyse(p, meter, None)
+    assert len(res["heats"]) == len(log)
+    assert all(h["quality"] == "low" and h["inputs"]["inferred_times"] for h in res["heats"])
+
+
+def test_record_shape_and_flags(dev):
+    p, meter, log, _truth, _r = dev
+    res = H.analyse(p, V.coarse(meter, 15), log)
+    h = res["heats"][0]
+    for k in ("unit", "date", "heat_id", "plan_heat_id", "furnace", "grade", "tonnes", "status", "cold", "times",
+              "minutes", "hold_planned_min", "kwh", "nominal", "profile_rev", "expected_kwh", "excess_kwh",
+              "kwh_per_t", "causes", "unexplained_kwh", "inputs", "quality"):
+        assert k in h, k
+    assert set(h["nominal"]) == {"melt_minutes", "kwh_warm", "rated_kw", "hold_kw"}
+    assert h["quality"] == "medium" and h["inputs"]["meter_min"] == 15
+    H.flag(res["heats"], 30, {"holding": 5})
+    assert all("flags" in x for x in res["heats"])
+    mo = H.monthly(res["heats"])
+    assert mo["heats"] == len(log) and mo["kwh_per_t"] > mo["expected_kwh_per_t"]

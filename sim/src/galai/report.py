@@ -207,6 +207,9 @@ def main() -> None:
     vw.add_argument("--units", nargs="*", help="fleet keys (default: all)")
     from .rig.cli import add_parser as add_rig
     add_rig(sub)
+    hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
+    hv.add_argument("-o", "--out", default=str(ROOT / "data" / "heats_validation.json"))
+    hv.add_argument("--days", type=int, default=22)
     from .demo_data import add_parser as add_demo
     add_demo(sub)
     args = ap.parse_args()
@@ -214,6 +217,18 @@ def main() -> None:
     if args.cmd == "demo-data":
         from .demo_data import main as demo_main
         demo_main(args)
+        return
+
+    if args.cmd == "heats-validate":
+        from .heats_validate import run as validate_heats
+        res = validate_heats(args.days)
+        Path(args.out).write_text(json.dumps(res, indent=1, default=str, allow_nan=True))
+        for m, v in res["modes"].items():
+            a = v["holdout_all"]
+            print(f"{m:15} heats {a['heats']}  kWh/t error {a['kwh_per_t_error_pct']:.2f}%  unexplained "
+                  f"{a['unexplained_kwh_t']:.1f} kWh/t  " + "  ".join(
+                      f"{c} r={x['r']:.2f}" if x["r"] is not None else f"{c} r=-" for c, x in a["causes"].items()))
+        print(f"wrote {args.out}")
         return
 
     if args.cmd == "rig":
