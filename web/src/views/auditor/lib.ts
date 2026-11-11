@@ -78,7 +78,62 @@ export type Audit = {
   /** what the retrofit rows are applied to: nominal energy, the measured one, or nominal with no calibration */
   ecm_basis?: { code: 'nominal' | 'measured' | 'nominal_uncalibrated'; measured_above_nominal_pct: number | null; text: string }
   package: { capex_lakh: number; saving_lakh_yr: number; payback_yr: number | null; kwh_t_cut_pct: number; adeetie_energy_pct: number; passes_adeetie_energy_test: boolean; proven_optimal: boolean }
+  /** the contract demand that would have cost least on the unit's own bills (contract.recommend, P11); absent on older data */
+  contract_demand?: ContractDemand
   sources: Record<string, string>
+}
+
+type Pair = { current: number; recommended: number }
+export type ContractDemand = {
+  tariff_id: string
+  months: number
+  first_month: string
+  last_month: string
+  current_kva: number
+  recommended_kva: number
+  direction: 'keep' | 'lower' | 'raise'
+  headroom_pct: number
+  step_kva: number
+  max_md_kva: number
+  max_md_month: string
+  year_rs: Pair
+  saving_rs_year: number
+  lines_rs_year: Record<'demand_rs' | 'excess_rs' | 'lf_incentive_rs' | 'duty_rs', Pair>
+  current: {
+    months_over: number
+    months_at_floor: number
+    excess_rs_year: number
+    months_over_with_margin: number
+    revision_triggered_with_margin: boolean
+    revision: {
+      year: 'financial' | 'calendar'
+      trigger_overruns: number
+      worst_year: string | null
+      worst_overruns: number
+      triggered: boolean
+      one_more_triggers: boolean
+      /** what the revised value is: the year's highest MD (MSEDCL), the lowest of the overrun months (UPPCL), their mean (GERC) */
+      revised_to?: 'highest' | 'lowest' | 'mean_of_overruns'
+      revised_kva: number | null
+      rule: string
+      source: string
+    } | null
+  }
+  recommended: { months_over: number; months_at_floor: number }
+  change: {
+    fee_rs: number | null
+    fee_note: string | null
+    lock_in_months: number | null
+    effect: string | null
+    lowest_allowed_kva: number | null
+    lowest_allowed_why: string | null
+    source: string
+  }
+  sweep: Array<{ headroom_pct: number; recommended_kva: number; saving_rs_year: number }>
+  curve: Array<{ cd_kva: number; year_rs: number; months_over: number; months_over_with_margin: number; allowed: boolean }>
+  rule: string
+  sources: Record<string, string>
+  not_modelled: string[]
 }
 export type Lo = { low: number; high: number }
 export type ClusterView = {

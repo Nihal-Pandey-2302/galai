@@ -111,6 +111,8 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await expect(heats
     ? page.getByText(pattern(t('auditor.heats.dayTitle', { date: HOLE, n: HOLE, flagged: HOLE })))
     : page.getByText(t('auditor.heats.noData'))).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.cdCard.title')) })).toBeVisible()   // P11
+  await expect(page.getByText(t('auditor.cdCard.curveTitle'))).toBeVisible()
   await screenOk('workbench')
   await go('/u/1/dpr')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.dprTitle') })).toBeVisible()

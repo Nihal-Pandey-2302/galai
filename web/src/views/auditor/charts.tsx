@@ -203,6 +203,60 @@ export function SweepLine({ points, xLabel, yLabel, fmtX, fmtY, marker }: {
   )
 }
 
+/** A cost curve: one dot per option, filled where it is allowed and hollow where it is not, a line through
+ *  them, ticked axes (the y axis need not start at zero; say so beside the chart), and a dashed marker. */
+export function CostCurve({ points, xLabel, yLabel, fmtX, fmtY, marker, label }: {
+  points: { x: number; y: number; ok: boolean; tip: string }[]
+  xLabel: string
+  yLabel: string
+  fmtX: (v: number) => string
+  fmtY: (v: number) => string
+  marker?: number
+  label: string
+}) {
+  const [hover, setHover] = useState<number | null>(null)
+  const [ref, W] = useWidth()
+  const H = 240, L = 60, B = 40, T = 26, R = 16
+  const xticks = niceTicks(Math.min(...points.map((p) => p.x)), Math.max(...points.map((p) => p.x)), W < 480 ? 3 : 6)
+  const yticks = niceTicks(Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y)), 4)
+  const x0 = xticks[0], x1 = xticks[xticks.length - 1], ylo = yticks[0], yhi = yticks[yticks.length - 1]
+  const x = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - R)
+  const y = (v: number) => H - B - ((v - ylo) / (yhi - ylo || 1)) * (H - B - T)
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.x)},${y(p.y)}`).join(' ')
+  const near = (cx: number) => points.reduce((b, p, i) => (Math.abs(x(p.x) - cx) < Math.abs(x(points[b].x) - cx) ? i : b), 0)
+  const h = hover == null ? null : points[hover]
+  return (
+    <figure className="r9-fig" ref={ref}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img" aria-label={label}
+        onMouseMove={(e) => {
+          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+          setHover(near(((e.clientX - r.left) / r.width) * W))
+        }}
+        onMouseLeave={() => setHover(null)}>
+        {yticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="r9-grid" />
+            <text x={L - 6} y={y(t) + 4} className="r9-tick" textAnchor="end">{fmtY(t)}</text>
+          </g>
+        ))}
+        {xticks.map((t) => <text key={t} x={x(t)} y={H - B + 16} className="r9-tick" textAnchor="middle">{fmtX(t)}</text>)}
+        <text x={(L + W - R) / 2} y={H - 4} className="r9-tick" textAnchor="middle">{xLabel}</text>
+        <text x={4} y={12} className="r9-tick" textAnchor="start">{yLabel}</text>
+        {marker != null && <line x1={x(marker)} x2={x(marker)} y1={T} y2={H - B} className="r9-marker" />}
+        <path d={d} className="r9-line" />
+        {points.map((p) => <circle key={p.x} cx={x(p.x)} cy={y(p.y)} r={4} className={p.ok ? 'r9-dot' : 'r9-dot-off'} />)}
+        {h && (
+          <g pointerEvents="none">
+            <line x1={x(h.x)} x2={x(h.x)} y1={T} y2={H - B} className="r9-cross" />
+            <circle cx={x(h.x)} cy={y(h.y)} r={6} className={h.ok ? 'r9-dot' : 'r9-dot-off'} />
+          </g>
+        )}
+      </svg>
+      <div className="r9-tip" aria-live="polite">{h ? h.tip : ' '}</div>
+    </figure>
+  )
+}
+
 export function Legend({ items }: { items: { key: 'base' | 'galai'; label: string }[] }) {
   return (
     <div className="r9-legend">

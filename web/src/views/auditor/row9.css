@@ -52,6 +52,7 @@
 .r9-rowlabel { font-size: 13px; color: var(--ink-2); text-align: right; line-height: 1.2; display: flex; align-items: center; justify-content: flex-end; height: 100%; }
 .r9-line { fill: none; stroke: var(--galai); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .r9-dot { fill: var(--galai); stroke: var(--surface); stroke-width: 2; }
+.r9-dot-off { fill: var(--surface); stroke: var(--ink-3); stroke-width: 2; }
 .r9-whisker { stroke: var(--galai); stroke-width: 2; stroke-linecap: round; }
 .r9-box { fill: var(--galai); }
 .r9-col.r9-base, .r9-sw.r9-base { fill: var(--base); background: var(--base); }
@@ -95,3 +96,6 @@
 .r9-flag { color: var(--warn); font-weight: 600; font-size: 12px; border: 1px solid currentColor; border-radius: 99px; padding: 0 6px; }
 .r9-owner-heats { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
 .r9 .r9-subhead { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--ink); }
+/* P11 contract demand */
+.r9 tr.r9-total td { font-weight: 700; border-top: 2px solid var(--line); }
+.r9-warnline { border-left: 4px solid var(--warn); padding: 4px 10px; margin: 8px 0; }

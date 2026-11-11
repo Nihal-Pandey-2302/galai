@@ -7,6 +7,7 @@ import { signed, yrs, type Audit, type FleetUnit } from './lib'
 import { lidsOf, MeasuredHeats } from './Heats'
 import { QuickAudit } from './Quick'
 import { SolarCard } from './Solar'
+import { ContractDemandCard } from './ContractDemand'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -32,6 +33,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
         {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         <Benchmark a={a} t={t} fmt={fmt} />
         <Flags a={a} t={t} fmt={fmt} />
+        {a.contract_demand && <ContractDemandCard cd={a.contract_demand} synthetic={a.synthetic} t={t} fmt={fmt} />}
         <MeasuredHeats unit={params.unit} lids={lidsOf(u?.profile)} />
         <Retrofits a={a} t={t} fmt={fmt} />
         <SolarCard tariffId={a.tariff_id} />
