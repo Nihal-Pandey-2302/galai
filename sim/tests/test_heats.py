@@ -136,3 +136,14 @@ def test_site_meter_split_with_the_log(dev):
         assert s["causes"][c]["r"] > 0.9, c
     with pytest.raises(ValueError):
         H.analyse(p, site, None)
+
+
+def test_day_summary(dev):
+    p, meter, log, _t, _r = dev
+    res = H.analyse(p, meter, log)
+    H.flag(res["heats"], 30, {})
+    day = [h for h in res["heats"] if h["date"] == res["heats"][0]["date"]]
+    s = H.day_summary(day)
+    assert s["heats"] == len(day)
+    assert s["avoidable_kwh"] == pytest.approx(sum(s["avoidable_kwh_by_cause"].values()))
+    assert s["avoidable_kwh"] == pytest.approx(sum(c["kwh"] for h in day for c in h["causes"]))

@@ -404,3 +404,21 @@ def trend(previous: dict, current: dict) -> dict:
                           "change": current["kwh_per_t"] - previous["kwh_per_t"]},
             "avoidable_kwh_per_t": {c: {"previous": a.get(c, 0.0), "current": b.get(c, 0.0),
                                         "change": b.get(c, 0.0) - a.get(c, 0.0)} for c in causes}}
+
+
+def day_summary(heats: list[dict]) -> dict:
+    """One day's heats for the supervisor: kWh/t against plan and the avoidable kWh (total and by
+    cause, in kWh, as attributed), so a screen never adds up kWh itself."""
+    ok = [h for h in heats if not h.get("cut_short")]
+    t = sum(h["tonnes"] for h in ok)
+    by: dict[str, float] = {}
+    for h in ok:
+        for c in h["causes"]:
+            by[c["cause"]] = by.get(c["cause"], 0.0) + c["kwh"]
+    return {"heats": len(ok), "cut_short": len(heats) - len(ok),
+            "kwh": sum(h["kwh"]["total"] for h in ok), "expected_kwh": sum(h["expected_kwh"] for h in ok),
+            "kwh_per_t": sum(h["kwh"]["total"] for h in ok) / t if t else None,
+            "expected_kwh_per_t": sum(h["expected_kwh"] for h in ok) / t if t else None,
+            "avoidable_kwh": sum(by.values()), "avoidable_kwh_by_cause": dict(sorted(by.items())),
+            "unexplained_kwh": sum(h["unexplained_kwh"] for h in ok),
+            "abnormal": sum(1 for h in ok if "abnormal" in h.get("flags", []))}
