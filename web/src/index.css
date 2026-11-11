@@ -18,7 +18,9 @@
   --band-peak: #d9d6cc;
   --ok: #2e7d32;
   --warn: #b26a00;
-  --font: 'Noto Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  /* system fonts only (row P15: no web font download). Devanagari: Noto on Android and Linux,
+     Nirmala UI (Windows 10+) or Mangal (older Windows), Kohinoor Devanagari on Apple devices. */
+  --font: 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Kohinoor Devanagari', system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
