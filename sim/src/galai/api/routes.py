@@ -818,6 +818,41 @@ def _views():
         return None
 
 
+def get_mv(unit_id: int, user: CurrentUser, s: S,
+           share: Annotated[float, Query(ge=0, le=1, description="Shared-savings share of the avoided cost "
+                                                                   "(team business model, Phase 1 deck slide 10)")] = 0.20,
+           confidence: Annotated[float, Query(gt=0.5, lt=1, description="Two-sided confidence of the interval")] = 0.90,
+           baseline_from: Annotated[str | None, Query(description="YYYY-MM; default: the calibration's first bill")] = None,
+           baseline_to: Annotated[str | None, Query(description="YYYY-MM; default: the calibration's last bill")] = None,
+           reporting_from: Annotated[str | None, Query(description="YYYY-MM; default: the month after the baseline")] = None,
+           reporting_to: Annotated[str | None, Query(description="YYYY-MM; default: the unit's last bill")] = None):
+    """Savings verification report (mv.report): a tonnage- and days-normalised baseline from the pre-Galai bills,
+    each reporting month's avoided cost and energy with the uncertainty of the total, the ToD-shift part,
+    acceptance against the published criteria, and the shared-savings invoice. Printable as a page."""
+    from .. import mv
+    u = _unit(s, unit_id, user)
+    bills = [b for b in s.exec(select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)).all()
+             if b.record.get("tonnage") and b.record.get("operating_days")]
+    if not bills:
+        raise HTTPException(422, "no bill with tonnage and operating days")
+    c = _latest_cal(s, unit_id)
+    cal_months = sorted(b.month for b in bills if c and b.id in c.bill_ids)
+    b0 = baseline_from or (cal_months[0] if cal_months else bills[0].month)
+    b1 = baseline_to or (cal_months[-1] if cal_months else None)
+    if b1 is None:
+        raise HTTPException(422, "give baseline_to (no calibration to take the baseline period from)")
+    r0, r1 = reporting_from or "0000-00", reporting_to or "9999-99"
+    pre = [b.record for b in bills if b0 <= b.month <= b1]
+    post = [b.record for b in bills if b.month > b1 and r0 <= b.month <= r1]
+    if not post:
+        raise HTTPException(404, f"no reporting-period bill after {b1}: add the bills of the months on Galai")
+    try:
+        out = mv.report(pre, post, share=share, confidence=confidence)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(422, f"M&V: {e}") from None
+    return {**out, "unit_id": u.id, "unit_name": u.name, "synthetic": out["synthetic"] or u.synthetic}
+
+
 def get_savings(unit_id: int, user: CurrentUser, s: S, month: Annotated[str, Query(description="YYYY-MM")]):
     """Monthly check: this month's bill against the calibrated baseline (IPMVP Option C idea). With row 9's
     views.owner_card, the response also carries the owner card (`card`)."""

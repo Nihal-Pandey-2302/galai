@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import routes
-from .schemas import (AuditOut, BillIn, ClusterOut, MeterOut, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
+from .schemas import (AuditOut, BillIn, ClusterOut, MeterOut, MVReportOut, BillOut, BillPatch, CalibrateIn, CalibrationOut, Health, JobOut, LoginIn,
                       LoginOut, MonthStateIn, MonthStateOut, OnboardIn, PlanIn, PlanOut, ProfileIn, ReplanIn,
                       RigFaultIn, SavingsOut, ShareOut, StandingIn, TapIn, TapOut, TariffOut, TariffSummary,
                       UnitOut, UnitSummary, UserOut, WhatIfIn, WhatIfOut)
@@ -89,6 +89,7 @@ def create_app(database_url: str | None = None, seed: bool | None = None, reset:
 
     # ---- savings, audit, what-if
     app.get("/units/{unit_id}/savings", response_model=SavingsOut, tags=["savings"])(routes.get_savings)
+    app.get("/units/{unit_id}/mv", response_model=MVReportOut, tags=["savings"])(routes.get_mv)
     app.get("/units/{unit_id}/audit", response_model=AuditOut, tags=["savings"])(routes.get_audit)
     app.get("/units/{unit_id}/dpr", response_model=dict, tags=["savings"])(routes.get_dpr)
     app.post("/whatif", response_model=WhatIfOut, tags=["savings"], dependencies=limit)(routes.whatif)

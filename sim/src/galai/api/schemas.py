@@ -389,6 +389,28 @@ class JobOut(BaseModel):
 
 
 # ---------------------------------------------------------------- savings, audit, what-if
+class MVReportOut(Open):
+    """Savings verification report (mv.report): whole-facility measurement from the bills (IPMVP Option C),
+    uncertainty per ASHRAE Guideline 14. Every number comes from the bill engine on the unit's own bills."""
+    title: str
+    method: dict[str, Any] = Field(
+        description="name, baseline_period [from, to], baseline_months, reporting_period, model, coefficients, "
+                    "fit {kwh|units|rs: {n, p, dof, r2, cv_rmse_pct, nmbe_pct, rho, n_eff}}, uncertainty (formula), "
+                    "adjustments {routine, non_routine, not_adjusted}, sources {key: citation}")
+    months: list[dict[str, Any]] = Field(
+        description="Per reporting month: actual and baseline {kwh, units, rs, billing_demand_kva, zone_share}, "
+                    "avoided {kwh, units, rs, pct}, per_t, decomposition {tod_shift_rs, tod_shift_rs_interval, "
+                    "demand_rs, volume_and_other_rs}")
+    total: dict[str, Any] = Field(
+        description="avoided_rs with avoided_rs_low/high at `confidence`, avoided_pct, avoided_kwh (+ low/high), "
+                    "fsu_pct, fsu_68_pct, tod_shift_rs (+ low/high)")
+    compliance: list[dict[str, Any]] = Field(description="{code, ok, value, rule}: each criterion with its source")
+    invoice: dict[str, Any] = Field(
+        description="share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, "
+                    "share_rs}], note")
+    synthetic: bool
+
+
 class SavingsOut(Open):
     month: str
     actual_rs: float

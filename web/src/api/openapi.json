@@ -1498,6 +1498,154 @@
     }
    }
   },
+  "/units/{unit_id}/mv": {
+   "get": {
+    "tags": [
+     "savings"
+    ],
+    "summary": "Get Mv",
+    "description": "Savings verification report (mv.report): a tonnage- and days-normalised baseline from the pre-Galai bills,\neach reporting month's avoided cost and energy with the uncertainty of the total, the ToD-shift part,\nacceptance against the published criteria, and the shared-savings invoice. Printable as a page.",
+    "operationId": "get_mv_units__unit_id__mv_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "share",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1,
+       "minimum": 0,
+       "description": "Shared-savings share of the avoided cost (team business model, Phase 1 deck slide 10)",
+       "default": 0.2,
+       "title": "Share"
+      },
+      "description": "Shared-savings share of the avoided cost (team business model, Phase 1 deck slide 10)"
+     },
+     {
+      "name": "confidence",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "exclusiveMaximum": 1,
+       "exclusiveMinimum": 0.5,
+       "description": "Two-sided confidence of the interval",
+       "default": 0.9,
+       "title": "Confidence"
+      },
+      "description": "Two-sided confidence of the interval"
+     },
+     {
+      "name": "baseline_from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default: the calibration's first bill",
+       "title": "Baseline From"
+      },
+      "description": "YYYY-MM; default: the calibration's first bill"
+     },
+     {
+      "name": "baseline_to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default: the calibration's last bill",
+       "title": "Baseline To"
+      },
+      "description": "YYYY-MM; default: the calibration's last bill"
+     },
+     {
+      "name": "reporting_from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default: the month after the baseline",
+       "title": "Reporting From"
+      },
+      "description": "YYYY-MM; default: the month after the baseline"
+     },
+     {
+      "name": "reporting_to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default: the unit's last bill",
+       "title": "Reporting To"
+      },
+      "description": "YYYY-MM; default: the unit's last bill"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MVReportOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/units/{unit_id}/audit": {
    "get": {
     "tags": [
@@ -2851,6 +2999,67 @@
      "user"
     ],
     "title": "LoginOut"
+   },
+   "MVReportOut": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "method": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Method",
+      "description": "name, baseline_period [from, to], baseline_months, reporting_period, model, coefficients, fit {kwh|units|rs: {n, p, dof, r2, cv_rmse_pct, nmbe_pct, rho, n_eff}}, uncertainty (formula), adjustments {routine, non_routine, not_adjusted}, sources {key: citation}"
+     },
+     "months": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Months",
+      "description": "Per reporting month: actual and baseline {kwh, units, rs, billing_demand_kva, zone_share}, avoided {kwh, units, rs, pct}, per_t, decomposition {tod_shift_rs, tod_shift_rs_interval, demand_rs, volume_and_other_rs}"
+     },
+     "total": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Total",
+      "description": "avoided_rs with avoided_rs_low/high at `confidence`, avoided_pct, avoided_kwh (+ low/high), fsu_pct, fsu_68_pct, tod_shift_rs (+ low/high)"
+     },
+     "compliance": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Compliance",
+      "description": "{code, ok, value, rule}: each criterion with its source"
+     },
+     "invoice": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Invoice",
+      "description": "share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note"
+     },
+     "synthetic": {
+      "type": "boolean",
+      "title": "Synthetic"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "title",
+     "method",
+     "months",
+     "total",
+     "compliance",
+     "invoice",
+     "synthetic"
+    ],
+    "title": "MVReportOut",
+    "description": "Savings verification report (mv.report): whole-facility measurement from the bills (IPMVP Option C),\nuncertainty per ASHRAE Guideline 14. Every number comes from the bill engine on the unit's own bills."
    },
    "MdAlert": {
     "properties": {

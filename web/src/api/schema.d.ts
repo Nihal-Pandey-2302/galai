@@ -476,6 +476,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/units/{unit_id}/mv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Mv
+         * @description Savings verification report (mv.report): a tonnage- and days-normalised baseline from the pre-Galai bills,
+         *     each reporting month's avoided cost and energy with the uncertainty of the total, the ToD-shift part,
+         *     acceptance against the published criteria, and the shared-savings invoice. Printable as a page.
+         */
+        get: operations["get_mv_units__unit_id__mv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/units/{unit_id}/audit": {
         parameters: {
             query?: never;
@@ -1143,6 +1165,54 @@ export interface components {
              */
             token: string;
             user: components["schemas"]["UserOut"];
+        };
+        /**
+         * MVReportOut
+         * @description Savings verification report (mv.report): whole-facility measurement from the bills (IPMVP Option C),
+         *     uncertainty per ASHRAE Guideline 14. Every number comes from the bill engine on the unit's own bills.
+         */
+        MVReportOut: {
+            /** Title */
+            title: string;
+            /**
+             * Method
+             * @description name, baseline_period [from, to], baseline_months, reporting_period, model, coefficients, fit {kwh|units|rs: {n, p, dof, r2, cv_rmse_pct, nmbe_pct, rho, n_eff}}, uncertainty (formula), adjustments {routine, non_routine, not_adjusted}, sources {key: citation}
+             */
+            method: {
+                [key: string]: unknown;
+            };
+            /**
+             * Months
+             * @description Per reporting month: actual and baseline {kwh, units, rs, billing_demand_kva, zone_share}, avoided {kwh, units, rs, pct}, per_t, decomposition {tod_shift_rs, tod_shift_rs_interval, demand_rs, volume_and_other_rs}
+             */
+            months: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Total
+             * @description avoided_rs with avoided_rs_low/high at `confidence`, avoided_pct, avoided_kwh (+ low/high), fsu_pct, fsu_68_pct, tod_shift_rs (+ low/high)
+             */
+            total: {
+                [key: string]: unknown;
+            };
+            /**
+             * Compliance
+             * @description {code, ok, value, rule}: each criterion with its source
+             */
+            compliance: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Invoice
+             * @description share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note
+             */
+            invoice: {
+                [key: string]: unknown;
+            };
+            /** Synthetic */
+            synthetic: boolean;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * MdAlert
@@ -2992,6 +3062,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mv_units__unit_id__mv_get: {
+        parameters: {
+            query?: {
+                /** @description Shared-savings share of the avoided cost (team business model, Phase 1 deck slide 10) */
+                share?: number;
+                /** @description Two-sided confidence of the interval */
+                confidence?: number;
+                /** @description YYYY-MM; default: the calibration's first bill */
+                baseline_from?: string | null;
+                /** @description YYYY-MM; default: the calibration's last bill */
+                baseline_to?: string | null;
+                /** @description YYYY-MM; default: the month after the baseline */
+                reporting_from?: string | null;
+                /** @description YYYY-MM; default: the unit's last bill */
+                reporting_to?: string | null;
+            };
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MVReportOut"];
                 };
             };
             /** @description Validation Error */

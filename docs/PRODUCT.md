@@ -340,6 +340,7 @@ POST /units/{id}/calibrate  GET /units/{id}/calibration
 POST|GET /units/{id}/plans  GET /plans/{id}  POST /plans/{id}/replan  POST|GET /plans/{id}/taps
 POST|GET /units/{id}/standing  GET /jobs/{id}                           proven offline
 GET  /units/{id}/savings?month=  GET /units/{id}/audit  GET /units/{id}/dpr  POST /whatif
+GET  /units/{id}/mv?share=&confidence=&baseline_from|to=&reporting_from|to=   savings verification report (P8)
 GET  /share/{token}  POST /share/{token}/plans  POST /share/{token}/plans/{id}/replan|taps
 GET  /fleet  GET /fleet/{key}  GET /cluster  GET /rig/state|registers  POST /rig/fault
 ```
