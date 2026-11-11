@@ -114,6 +114,7 @@ export type RigState = {
   power_cut: boolean
   faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
   md_alert?: MdAlert | null
+  md_events?: MdEvent[] | null     // row 5d: what each demand alert led to, oldest first
   scenario?: { label: string; note?: string } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen
   replans: { clock: string; proven: boolean; gap: number | null; seconds: number | null; heats: number; shortfall: number; cause: string }[]
   gateway: null | {
@@ -170,3 +171,48 @@ export type FaultResult = {
   plan_day_rs_after?: number
   change_rs?: number
 }
+
+/** Row 5d (GET /state md_events): a demand alert and what it led to. Every number is served: the
+ *  alert as raised, and the metered outcome priced by the tariff module. */
+export type MdEvent = {
+  clock: string                     // when the alert was raised
+  slot: number
+  heat_id: string
+  furnace: string
+  beside: string[]                  // furnaces drawing when it was due
+  response: 'started' | 'waited'
+  reason: string | null             // "wait_blocked:<rule>" | "no_wait_fits" | null
+  started_at: string | null         // null while the heat has not started (the alert is still live)
+  wait_min: number
+  alert: { start_now_kva: number; threshold_kva: number; md_so_far_kva: number; floor_kva: number; rs_month: number;
+           wait_min?: number | null; start_at?: string | null; wait_rs?: number | null; wait_blocked?: string | null }
+  outcome: { md_kva: number | null; rs_month: number | null; avoided_rs_month: number | null; final: boolean }
+}
+
+/** P10 (heats.analyse + flag, one per tapped heat), from GET /share/{token}/heats?date=. */
+export type HeatRecord = {
+  heat_id: string
+  plan_heat_id: string | null
+  furnace: string
+  tonnes: number
+  cold: boolean
+  times: { switch_on: string; start: string; melt_end: string; tap: string }
+  minutes: { holding: number; total: number }
+  hold_planned_min: number
+  kwh_per_t: number
+  expected_kwh_per_t: number
+  causes: { cause: string; kwh: number; kwh_per_t: number; confidence: 'high' | 'medium' | 'low' }[]
+  likely_cause?: string | null
+  flags?: string[]
+  quality: string
+}
+/** heats.day_summary: every figure is a served sum (the UI adds nothing). */
+export type HeatsDay = {
+  heats: number
+  kwh_per_t: number
+  expected_kwh_per_t: number
+  avoidable_kwh: number
+  avoidable_kwh_by_cause: Record<string, number>
+  abnormal: number
+}
+export type Heats = { heats: HeatRecord[]; heats_day: HeatsDay; synthetic?: boolean; sample?: boolean }

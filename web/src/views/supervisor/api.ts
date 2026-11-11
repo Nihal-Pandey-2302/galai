@@ -5,7 +5,7 @@
 //    `galai demo-data`: plans, re-plans for the scripted faults, the scripted meter day),
 //    falling back to the fixtures in web/src/fixtures/supervisor (make.py there).
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
-import type { Change, DayPlan, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
+import type { Change, DayPlan, Heats, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
 import { demoIndex, demoRig, demoUnit, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoUnit } from '../../shell/demo'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
@@ -22,6 +22,8 @@ export interface SupervisorApi {
   tap(token: string, plan: DayPlan, heatId: string, start: string): Promise<Tap>
   taps(token: string, plan: DayPlan): Promise<Tap[]>
   rigState(): Promise<{ state: RigState; live: boolean; precomputed?: boolean }>
+  /** P10 heat analytics for a plan's day; null where there are none (the static demo, a unit without a meter) */
+  heats(token: string, plan: DayPlan): Promise<Heats | null>
   rigRegisters(): Promise<RawRegister[]>
   rigFault(kind: FaultKind, furnace: string | null, minutes: number): Promise<FaultResult>
 }
@@ -51,6 +53,14 @@ async function mdSample(key: string): Promise<MdAlert | null> {
   if (which !== 'wait' && which !== 'blocked') return null
   const f = files[`../../fixtures/supervisor/${key}.md_alert.json`]
   return f ? ((await f()).default as unknown as Record<string, MdAlert | null>)[which] : null
+}
+
+/** Mock only: ?mdev=alert|waited|started shows a rig state captured from galai rig --scenario demo (row 5d). */
+const mdStates = import.meta.glob<{ default: RigState }>('../../fixtures/supervisor/rig-state-md-*.json')
+async function mdEventSample(): Promise<RigState | null> {
+  const which = new URLSearchParams(location.hash.split('?')[1] ?? '').get('mdev')
+  const load = which ? mdStates[`../../fixtures/supervisor/rig-state-md-${which}.json`] : undefined
+  return load ? (await load()).default : null
 }
 
 /** The static demo's files for a unit, or null where there are none (then the fixtures). */
@@ -111,6 +121,13 @@ const mock: SupervisorApi = {
     return tap
   },
   async taps(token, plan) { return readTaps(tapKey(token, plan)) },
+  async heats() {
+    // mock only, behind ?heats=sample: one simulated day from P10 (its heat ids and times are its own, so the
+    // hosted demo does not show it next to a different plan)
+    if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('heats') !== 'sample') return null
+    const f = await import('../../fixtures/supervisor/heats-day.json')
+    return { ...(f.default as unknown as Heats), sample: true }
+  },
   async rigState() {
     if (rigChosen()) {               // only a rig the user pointed at: the hosted demo does not probe localhost
       try {
@@ -118,6 +135,8 @@ const mock: SupervisorApi = {
         if (r.ok) return { state: (await r.json()) as RigState, live: true }
       } catch { /* no rig running: the precomputed day, or the recorded sample */ }
     }
+    const mdev = await mdEventSample()
+    if (mdev) return { state: mdev, live: false }
     const key = await rigUnit()
     const rig = await demoRig(key).catch(() => null)
     if (rig) return { state: demoState(rig, frameIndex(rig)) as unknown as RigState, live: false, precomputed: true }
@@ -218,6 +237,11 @@ const live: SupervisorApi = {
   },
   async taps() { return [] },        // row 6 has no GET for taps yet; the view keeps the ones it logged
   async rigState() { return { state: await call<RigState>('/rig/state'), live: true } },
+  async heats(token, plan) {
+    try {
+      return await call<Heats>(`/share/${token}/heats${plan.plan.date ? `?date=${plan.plan.date}` : ''}`)
+    } catch { return null }      // no meter data for the day (or an API without P10): the card stays away
+  },
   async rigRegisters() { return (await call<{ registers: RawRegister[] }>('/rig/registers')).registers },
   async rigFault(kind, furnace, minutes) { return call<FaultResult>('/rig/fault', { kind, furnace, minutes }) },
 }

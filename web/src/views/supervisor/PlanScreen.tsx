@@ -3,6 +3,7 @@ import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { Lanes, LanesLegend } from './Lanes'
 import { DayNumbers, HeatList, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
+import { MeasuredHeats } from './heats'
 import { ShareButtons } from './share'
 import { api } from './api'
 import { nowSlot, setDay, useToken, useShare } from './store'
@@ -63,6 +64,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
             <LanesLegend />
           </section>
           <DayNumbers day={d} />
+          {day === 'today' && <MeasuredHeats token={token} day={d} />}
           <section className="card sv-card">
             <h3>{t('supervisor.list.title')}</h3>
             <p className="sv-s">{t('supervisor.list.tapHint')}</p>

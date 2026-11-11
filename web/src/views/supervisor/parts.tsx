@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { DayPlan, Heat, MdAlert, Move, Plan, Tod } from './types'
+import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Tod } from './types'
 import { Button, Marker, useI18n } from '../../shell'
 
 /** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
@@ -41,8 +41,11 @@ export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undef
         {alert.wait_blocked
           ? t('supervisor.md.blocked', { f: alert.furnace, rule: t(`supervisor.why.rule.${alert.wait_blocked}`), rs: fmt.rs(alert.rs_month) })
           : alert.wait_min != null
-            ? t('supervisor.md.choice', { min: alert.wait_min, at: alert.start_at ?? '', f: alert.furnace,
-                                         wait: fmt.rs(alert.wait_rs ?? 0), rs: fmt.rs(alert.rs_month) })
+            // waiting that costs nothing today says so, not "Rs 0 more" (same whole-rupee rounding as fmt.rs)
+            ? Math.round(alert.wait_rs ?? 0) === 0
+              ? t('supervisor.md.choiceFree', { min: alert.wait_min, at: alert.start_at ?? '', f: alert.furnace, rs: fmt.rs(alert.rs_month) })
+              : t('supervisor.md.choice', { min: alert.wait_min, at: alert.start_at ?? '', f: alert.furnace,
+                                           wait: fmt.rs(alert.wait_rs ?? 0), rs: fmt.rs(alert.rs_month) })
             : t('supervisor.md.noWait', { f: alert.furnace, rs: fmt.rs(alert.rs_month) })}
         {' '}<Marker kind="model" />
       </div>
@@ -51,6 +54,36 @@ export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undef
         {alert.sample && <> · {t('supervisor.md.sample')}</>}
       </div>
       {alert.wait_blocked && onReplan && <Button variant="primary" className="sv-go" onClick={onReplan}>{t('supervisor.md.replan')}</Button>}
+    </section>
+  )
+}
+
+/** Row 5d: what the day's demand alerts led to, newest first, one line each. Only alerts whose heat has
+ *  started (the live one is the alert card). Rupees are the rig's: the metered outcome once its quarter
+ *  hour has closed ("so far", then "metered" when the heat has tapped), else the alert as raised ("expected"). */
+export function MdHistory({ events }: { events: MdEvent[] | null | undefined }) {
+  const { t, fmt } = useI18n()
+  const done = (events ?? []).filter((e) => e.started_at).slice(-3).reverse()
+  if (!done.length) return null
+  const basis = (e: MdEvent) => e.outcome.final ? 'metered' : e.outcome.rs_month != null ? 'soFar' : 'expected'
+  const line = (e: MdEvent) => {
+    const label = t(`supervisor.md.history.${basis(e)}`)
+    if (e.response === 'waited') {
+      const avoided = e.outcome.avoided_rs_month ?? e.alert.rs_month
+      return t('supervisor.md.history.held', { clock: e.clock, heat: e.heat_id, min: e.wait_min, at: e.started_at ?? '', rs: fmt.rs(avoided), basis: label })
+    }
+    const rs = e.outcome.rs_month ?? e.alert.rs_month
+    const why = e.reason?.startsWith('wait_blocked:')
+      ? t('supervisor.md.history.because', { rule: t(`supervisor.why.rule.${e.reason.slice('wait_blocked:'.length)}`) })
+      : e.reason === 'no_wait_fits' ? t('supervisor.md.history.noFit') : ''
+    if (e.outcome.final && Math.round(e.outcome.rs_month ?? 0) === 0)
+      return t('supervisor.md.history.startedNoRise', { clock: e.clock, heat: e.heat_id, beside: e.beside.join(', '), why })
+    return t('supervisor.md.history.started', { clock: e.clock, heat: e.heat_id, beside: e.beside.join(', '), rs: fmt.rs(rs), basis: label, why })
+  }
+  return (
+    <section className="card sv-card sv-md-history">
+      <h3>{t('supervisor.md.history.title')}</h3>
+      <ul>{done.map((e) => <li key={`${e.heat_id}-${e.clock}`}>{line(e)} <Marker kind="model" /></li>)}</ul>
     </section>
   )
 }

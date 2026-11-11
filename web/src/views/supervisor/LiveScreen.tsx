@@ -3,7 +3,7 @@ import { api, isMock, rigUrl } from './api'
 import { Frame } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { FaultCard } from './faults'
-import { MdAlertCard } from './parts'
+import { MdAlertCard, MdHistory } from './parts'
 import { useToken, useShare } from './store'
 import type { RigState, ViewProps } from './types'
 import { Button, Marker, useI18n } from '../../shell'
@@ -75,6 +75,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
       </section>
 
       <MdAlertCard alert={s?.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />
+      <MdHistory events={s?.md_events} />
 
       {/* demo only: a running simulated rig, never the recorded sample, never a real meter */}
       {st?.live && s?.synthetic && g?.simulated !== false && <FaultCard state={s} onDone={() => setPoke((n) => n + 1)} />}
