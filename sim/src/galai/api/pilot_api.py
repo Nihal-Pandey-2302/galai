@@ -2,6 +2,7 @@
 recomputed.
 
     GET /pilot          design, and per unit: the standing plan, results by follow-through level, the headline
+                        (status "ok"; "not_computed" with no units before `galai pilot` has run)
     GET /pilot/{key}    the same for one unit, with the full record (both guard waits, the rigid plan,
                         the low and high effect runs)
 
@@ -81,17 +82,21 @@ def design(f: dict) -> dict:
 
 
 def summary(f: dict) -> dict:
-    return {"synthetic": True, "design": design(f), "units": {k: unit_view(u) for k, u in f["units"].items()}}
+    return {"status": "ok", "synthetic": True, "design": design(f), "units": {k: unit_view(u) for k, u in f["units"].items()}}
 
 
 def unit_full(f: dict, key: str) -> dict:
     if key not in f["units"]:
         raise HTTPException(404, f"no pilot unit {key}")
-    return {"synthetic": True, "design": design(f), **unit_view(f["units"][key]), "full": f["units"][key]}
+    return {"status": "ok", "synthetic": True, "design": design(f), **unit_view(f["units"][key]),
+            "full": f["units"][key]}
 
 
 def get_pilot() -> dict[str, Any]:
-    """The simulated pilot (P17): per unit, results by follow-through level and the headline."""
+    """The simulated pilot (P17): per unit, results by follow-through level and the headline. Before
+    `galai pilot` has run: 200 {"status": "not_computed", "synthetic": true, "units": {}}."""
+    if not PILOT_JSON.exists():
+        return {"status": "not_computed", "synthetic": True, "units": {}}
     return summary(_load())
 
 

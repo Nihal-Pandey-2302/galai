@@ -367,7 +367,7 @@
      "fleet"
     ],
     "summary": "Get Pilot",
-    "description": "The simulated pilot (P17): per unit, results by follow-through level and the headline.",
+    "description": "The simulated pilot (P17): per unit, results by follow-through level and the headline. Before\n`galai pilot` has run: 200 {\"status\": \"not_computed\", \"synthetic\": true, \"units\": {}}.",
     "operationId": "get_pilot_pilot_get",
     "responses": {
      "200": {

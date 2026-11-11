@@ -62,9 +62,12 @@ def test_missing_fields_are_null_not_derived():
 def test_endpoints(monkeypatch, tmp_path):
     c = TestClient(create_app("sqlite://", seed=False))
     monkeypatch.setattr(P, "PILOT_JSON", tmp_path / "pilot.json")
-    assert c.get("/pilot").status_code == 404
+    r = c.get("/pilot")
+    assert r.status_code == 200 and r.json() == {"status": "not_computed", "synthetic": True, "units": {}}
+    assert c.get("/pilot/kolhapur_medium").status_code == 404                  # only keys /pilot lists
     (tmp_path / "pilot.json").write_text(json.dumps(_pilot()))
-    assert c.get("/pilot").json()["units"]["kolhapur_medium"]["headline"]["level"] == "0.6"
+    got = c.get("/pilot").json()
+    assert got["status"] == "ok" and got["units"]["kolhapur_medium"]["headline"]["level"] == "0.6"
     one = c.get("/pilot/kolhapur_medium").json()
     assert one["full"]["level1_prompts"]["high|0.6"] and one["results"]["0.8"]["kwh_t"]["change_pct"] == -2.0
     assert c.get("/pilot/nowhere").status_code == 404
@@ -78,5 +81,5 @@ def test_demo_copies_the_pilot(monkeypatch, tmp_path):
     (tmp_path / "out").mkdir()
     assert D.pilot_files(tmp_path / "out") == "pilot.json"
     s = json.loads((tmp_path / "out" / "pilot.json").read_text())
-    assert s["precomputed"] and s["units"]["kolhapur_medium"]["headline"]["change_pct"] == pytest.approx(-4.0)
+    assert s["precomputed"] and s["status"] == "ok" and s["units"]["kolhapur_medium"]["headline"]["change_pct"] == pytest.approx(-4.0)
     assert json.loads((tmp_path / "out" / "pilot" / "kolhapur_medium.json").read_text())["full"]

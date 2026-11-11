@@ -118,7 +118,8 @@ export interface paths {
         };
         /**
          * Get Pilot
-         * @description The simulated pilot (P17): per unit, results by follow-through level and the headline.
+         * @description The simulated pilot (P17): per unit, results by follow-through level and the headline. Before
+         *     `galai pilot` has run: 200 {"status": "not_computed", "synthetic": true, "units": {}}.
          */
         get: operations["get_pilot_pilot_get"];
         put?: never;
