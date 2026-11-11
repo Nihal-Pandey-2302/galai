@@ -45,7 +45,7 @@ def _driver(a, out: Path | None) -> Driver:
     scen = getattr(a, "scenario", None)
     return Driver(u["profile"], u["tariff_id"], a.date, unit=a.unit, policy=a.policy, disturb=a.disturb,
                   seed=a.seed, dist=u["disturbances"], standby_kw=u["standby_kw"], speed=a.speed, out_dir=out,
-                  start=a.start, scenario=scen, overrun_at=getattr(a, "overrun_at", "09:45"),
+                  start=a.start, scenario=scen, overrun_at=getattr(a, "overrun_at", None),
                   trip_at=None if getattr(a, "trip_at", "13:05") in (None, "none") else getattr(a, "trip_at", "13:05"),
                   md_response=getattr(a, "md_response", None))
 
@@ -58,7 +58,8 @@ def _scenario_line(d: Driver) -> str:
     trip = f"; furnace trip {s['trip']['furnace']} at {s['trip']['at']} for {s['trip']['minutes']} min" if s["trip"] else ""
     return (f"  {s['label'].upper()}: heat {o['heat_id']} on {o['furnace']} runs {o['time_factor']:g}x long at full "
             f"power, so {o['beside']} on {o['beside_furnace']} falls due beside it at {o['due']}; the floor's "
-            f"answer to the alert: {d.md_response}{trip}\n")
+            f"answer to the alert: {d.md_response}{trip}\n"
+            f"  cue {o['due']}: {s['placement']['label']}\n")
 
 
 PTY_BAUD = 38400        # the meter's top rate (manual p.73); a pty pair has no line, only frame timing
@@ -368,7 +369,8 @@ def add_parser(sub) -> None:
                    help="what the floor does on a demand alert: wait = hold the heat until the alert's start time "
                         "(the supervisor follows it; default with --scenario demo), start = start it at once "
                         "(default otherwise). A wait that would break a shop-floor rule is never applied")
-    p.add_argument("--overrun-at", default="09:45", help="demo: when the next heat falls due beside the overrun")
+    p.add_argument("--overrun-at", help="demo: when the next heat falls due beside the overrun (default: the first "
+                        "overlap whose alert can wait, else the first whose alert fires; driver.demo_cue)")
     p.add_argument("--trip-at", default="13:05", help="demo: furnace trip time, or 'none'")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=5020, help="Modbus TCP port")

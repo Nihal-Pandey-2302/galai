@@ -54,14 +54,20 @@ def test_site_serves_web_and_api(tmp_path, monkeypatch):
         routes._state["engine"] = keep                                 # noqa: SLF001
 
 
-def test_static_demo_alert_tells_the_wait_story():
-    """The static demo's scripted overrun is the first overlap whose demand alert can wait (as the live
-    demo's 09:45), so on Kolhapur medium the alert advises a wait and the floor holds the heat."""
-    from galai.demo_data import DEMO_DATE, _overrun_at
+def test_static_demo_cue_follows_the_rigs_rule():
+    """The static demo places its scripted overrun by the live rig's rule (rig.driver.demo_cue): the first
+    overlap whose demand alert can wait within the shop-floor rules, else the first whose alert fires,
+    labelled with why waiting was not possible."""
+    from galai.demo_data import DEMO_DATE
     from galai.fleet import unit
     from galai.planning import plan_day
-    from galai.shop import window_of
+    from galai.rig.driver import DEMO_WAIT_LABEL, demo_cue
     u = unit("kolhapur_medium")
     plan = plan_day(u["profile"], u["tariff_id"], DEMO_DATE, {}, time_limit=60)
-    at, why = _overrun_at(plan, window_of(u["profile"].shifts)[0][0], "kolhapur_medium", DEMO_DATE)
-    assert at is not None and "can wait" in why
+    cue = demo_cue(u["profile"], u["tariff_id"], DEMO_DATE, plan, unit="kolhapur_medium", dist=u["disturbances"],
+                   standby_kw=u["standby_kw"])
+    assert cue["due"] is not None and cue["tried"]
+    if cue["wait_possible"]:
+        assert cue["label"] == DEMO_WAIT_LABEL and "can wait" in cue["reason"]
+    else:
+        assert cue["label"].startswith("no overlap today") and cue["reason"].startswith("no alert could wait")

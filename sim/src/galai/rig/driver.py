@@ -139,7 +139,7 @@ class Driver:
                  dist: Disturbances | None = None, standby_kw: float | None = None, meter: VirtualMeter | None = None,
                  start: str | int | None = None, tick_s: int = 60, speed: float = 60.0,
                  live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None,
-                 scenario: str | None = None, overrun_at: str = "09:45", trip_at: str | None = "13:05",
+                 scenario: str | None = None, overrun_at: str | None = None, trip_at: str | None = "13:05",
                  md_response: str | None = None, overrun_factor: float = 1.3):
         if SLOT_S % tick_s:
             raise ValueError("tick_s must divide 900 s")
@@ -199,7 +199,17 @@ class Driver:
             raise ValueError(f"md_response is wait or start, not {self.md_response!r}")
         self.md_events: list[dict] = []
         self.hold: dict | None = None         # {"event", "heat_id", "until"} while a heat waits on its alert
-        self.scenario = self._demo(overrun_at, trip_at, overrun_factor) if scenario == "demo" else None
+        self.scenario = None
+        if scenario == "demo":
+            # where the overrun goes: given by hand, else demo_cue's rule (the same as the static demo's)
+            cue = demo_cue(profile, self.tariff, self.date, self.plan0, unit=unit, dist=dist, standby_kw=standby_kw,
+                           factor=overrun_factor) if overrun_at is None else \
+                {"due": overrun_at, "wait_possible": None, "label": "placed by hand (--overrun-at)",
+                 "reason": "placed by hand", "tried": []}
+            if cue["due"] is None:
+                raise NoDemoCue(f"demo: {cue['reason']}")
+            self.scenario = self._demo(cue["due"], trip_at, overrun_factor)
+            self.scenario["placement"] = cue
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
         self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
@@ -566,3 +576,59 @@ def _slot_of(hhmm_: str, o: int) -> int:
     h, m = map(int, hhmm_.split(":"))
     s = (h * 60 + m) // 15
     return s + SLOTS if s < o - SLOTS // 2 else s
+
+
+# ---------------------------------------------------------------- where the scripted demo's overrun goes
+# One rule for the live rig (--scenario demo) and the static demo (demo_data.rig_file), so both tell the
+# same story: the first heat that falls due beside another furnace's melting heat (2 h or more into the
+# shift) whose demand alert can wait within every shop-floor rule; if none can, the first whose alert
+# fires, labelled with why waiting was not possible (the alert then advises a re-plan). No other unit
+# or day is searched for a "wait" scene.
+DEMO_WAIT_LABEL = "placed where waiting is possible, to show the alert's advice"
+DEMO_NO_WAIT_LABEL = "no overlap today allows waiting within the mould rule; the alert advises a re-plan"
+
+
+class NoDemoCue(ValueError):
+    """The plan has no heat that falls due beside another furnace's heat: no demo overrun to script."""
+
+
+def demo_candidates(plan: dict, shift0_slot: int) -> list[dict]:
+    """Heats, 2 h or more into the shift, that fall due while a heat on another furnace is still melting."""
+    heats = plan["heats"]
+    return [x for x in sorted(heats, key=lambda h: h["first_slot"]) if x["first_slot"] >= shift0_slot + 8
+            and any(h["furnace"] != x["furnace"] and h["start_slot"] < x["first_slot"] <= h["tap_slot"] for h in heats)]
+
+
+def demo_cue(profile: ShopProfile, tariff, date, plan: dict, unit: str = "unit", dist: Disturbances | None = None,
+             standby_kw: float | None = None, factor: float = 1.3) -> dict:
+    """The demo overrun's time by the rule above: {"due" (None: no candidate), "heat_id", "wait_possible",
+    "label", "reason", "tried": per candidate, whether its alert fired and what the floor did}.
+    Each candidate is tried on the scripted day itself (run to its due time, the alert answered "wait")."""
+    cands = demo_candidates(plan, window_of(profile.shifts)[0][0])
+    if not cands:
+        return {"due": None, "heat_id": None, "wait_possible": False, "label": None,
+                "reason": "no heat falls due beside another furnace's heat", "tried": []}
+    tried = []
+    for x in cands:
+        d = Driver(profile, tariff, date, unit=unit, policy="replan", dist=dist, standby_kw=standby_kw, plan=plan,
+                   scenario="demo", overrun_at=x["first"], trip_at=None, md_response="wait", overrun_factor=factor)
+        d.advance((x["first_slot"] + 1) * SLOT_S)
+        ev = next((e for e in d.md_events if e["heat_id"] == x["id"]), None)
+        tried.append({"due": x["first"], "heat_id": x["id"], "alert": ev is not None,
+                      "response": ev["response"] if ev else None, "reason": ev["reason"] if ev else None})
+        if ev and ev["response"] == "waited":
+            return {"due": x["first"], "heat_id": x["id"], "wait_possible": True, "label": DEMO_WAIT_LABEL,
+                    "reason": f"first heat due beside another furnace's whose alert can wait ({x['id']})",
+                    "tried": tried}
+    fired = [t for t in tried if t["alert"]]
+    pick = (fired or tried)[0]
+    reasons = sorted({t["reason"] for t in fired if t["reason"]})
+    if not fired:
+        label = "no overlap today raises a demand alert"
+    elif reasons == ["wait_blocked:moulds"]:
+        label = DEMO_NO_WAIT_LABEL
+    else:
+        label = f"no overlap today allows waiting ({', '.join(reasons) or 'no wait fits'}); the alert advises a re-plan"
+    return {"due": pick["due"], "heat_id": pick["heat_id"], "wait_possible": False, "label": label,
+            "reason": "no alert could wait: " + (", ".join(reasons) or "none raised") + "; first overlap with an alert kept",
+            "tried": tried}

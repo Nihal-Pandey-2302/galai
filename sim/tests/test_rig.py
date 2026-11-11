@@ -577,10 +577,30 @@ def test_demo_scenario_alert_on_cue(km):
     assert runs[0] == runs[1]
     alerts, faults, _ = runs[0]
     o = d.scenario["overrun"]
-    assert alerts[0][0] == "09:45" and alerts[0][1] == o["beside"]
+    assert alerts[0][0] == o["due"] == d.scenario["placement"]["due"] and alerts[0][1] == o["beside"]
     assert faults == [("13:05", "furnace_trip", True)]
     with pytest.raises(ValueError):
         Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="03:00")
+
+
+def test_demo_cue_is_one_rule_for_the_rig_and_the_static_demo(km):
+    """driver.demo_cue places the overrun: the first overlap whose alert can wait, else the first whose
+    alert fires, labelled with why; the rig's default and demo_data's rig day use it alike."""
+    from galai.rig.driver import DEMO_NO_WAIT_LABEL, DEMO_WAIT_LABEL, demo_cue
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None)
+    cue = d.scenario["placement"]
+    assert cue == demo_cue(km["profile"], km["tariff_id"], DATE, d.plan0)
+    assert d.scenario["overrun"]["due"] == cue["due"]
+    d.advance(10**7)
+    ev = next(e for e in d.md_events if e["heat_id"] == cue["heat_id"])
+    if cue["wait_possible"]:
+        assert cue["label"] == DEMO_WAIT_LABEL and ev["response"] == "waited"
+        assert all(t["response"] != "waited" for t in cue["tried"][:-1])
+    else:
+        assert cue["label"] == DEMO_NO_WAIT_LABEL or cue["label"].startswith("no overlap today")
+        assert ev["response"] == "started" and ev["reason"]
+    hand = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None)
+    assert hand.scenario["placement"]["label"] == "placed by hand (--overrun-at)"
 
 
 def test_fault_record_carries_the_replan_result(km):
@@ -618,7 +638,7 @@ def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
     with the overrunning furnace alone on the meter; the heat starts at the alert's start_at; then
     md_alert is null and md_events says what happened, with the metered outcome and the month's
     demand charge avoided against starting at once."""
-    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None)
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None)
     assert d.md_response == "wait"
     seen = _live_alerts(d)
     live = [(c, a, kva) for c, a, kva in seen if a]
@@ -640,7 +660,8 @@ def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
 def test_md_alert_start_goes_straight_to_an_event(km):
     """--md-response start (the floor as before): the heat starts at once, so no alert is ever live;
     the event records it started beside the other furnace, and the metered outcome bears the alert out."""
-    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, md_response="start")
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None,
+               md_response="start")
     assert all(a is None for _c, a, _k in _live_alerts(d))
     ev = d.md_events[0]
     assert ev["response"] == "started" and ev["reason"] is None and ev["wait_min"] == 0
@@ -682,7 +703,8 @@ def test_md_alert_wait_covers_the_whole_overrun(km):
     event says why. At 1.3x both agree on 15 min and the floor that waits meters no rise."""
     from galai.planning import md_alert
     for factor in (1.5, 1.3):
-        d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, overrun_factor=factor)
+        d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None,
+                   overrun_factor=factor)
         t = 39                                       # 09:45, when the beside heat falls due
         d.advance(t * 900 - 60)                      # 09:44: the overrunning heat is running
         hid = d.scenario["overrun"]["beside"]
