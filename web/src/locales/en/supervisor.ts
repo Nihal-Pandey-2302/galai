@@ -84,9 +84,9 @@ export default {
 
   measured: {
     title: 'Measured heats',
-    day: 'Today: {kwh} kWh per tonne against {plan} planned.',
+    day: 'Today: {kwh} kWh per tonne against a norm of {plan}.',
     avoidable: '{kwh} kWh could have been saved, most of it from: {cause}.',
-    heat: '{kwh} kWh per tonne (plan {plan}), metal waited {held} min',
+    heat: '{kwh} kWh per tonne (norm {plan}), metal waited {held} min',
     likely: '; likely cause: {cause}',
     lowConfidence: '{cause} (not certain)',
     more: 'Show all {n} heats',

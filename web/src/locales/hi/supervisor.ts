@@ -83,9 +83,9 @@ export default {
 
   measured: {
     title: 'मापी गई हीट',
-    day: 'आज: {kwh} kWh प्रति टन, योजना {plan}।',
+    day: 'आज: {kwh} kWh प्रति टन, मानक {plan}।',
     avoidable: '{kwh} kWh बच सकते थे, ज़्यादातर इस कारण: {cause}।',
-    heat: '{kwh} kWh प्रति टन (योजना {plan}), धातु {held} मिनट रुकी',
+    heat: '{kwh} kWh प्रति टन (मानक {plan}), धातु {held} मिनट रुकी',
     likely: '; संभावित कारण: {cause}',
     lowConfidence: '{cause} (पक्का नहीं)',
     more: 'सभी {n} हीट दिखाएँ',

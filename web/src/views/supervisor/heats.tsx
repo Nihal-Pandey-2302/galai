@@ -5,8 +5,8 @@ import type { DayPlan, HeatRecord, Heats } from './types'
 
 const REFRESH_MS = 60_000
 
-/** P10 for the supervisor: each tapped heat's energy against plan and its likely cause, newest first, and
- *  the day in one line. Every number is served (heats.analyse, flag, day_summary); the card only picks
+/** P10 for the supervisor: each tapped heat's energy against the furnace norm (the sourced nominal, never the
+ *  calibrated profile) and its likely cause, newest first, and the day in one line. Every number is served (heats.analyse, flag, day_summary); the card only picks
  *  which to show. An open top on a furnace with no lid is said as such, not as the crew's fault. */
 export function MeasuredHeats({ token, day }: { token: string | null; day: DayPlan }) {
   const { t, fmt } = useI18n()
@@ -22,7 +22,8 @@ export function MeasuredHeats({ token, day }: { token: string | null; day: DayPl
     return () => { gone = true; clearInterval(timer) }
   }, [token, day])
 
-  if (!data || !data.heats.length || !data.heats_day) return null      // no meter data, or no heats that day
+  // no meter data (404, or 200 {status: 'no_heat_data'}), or no heats that day
+  if (!data?.heats?.length || !data.heats_day) return null
   const lids = new Map<string, boolean>(
     ((day.plan as unknown as { profile?: { furnaces?: { id: string; has_lid?: boolean }[] } }).profile?.furnaces ?? [])
       .map((f) => [f.id, !!f.has_lid]))
