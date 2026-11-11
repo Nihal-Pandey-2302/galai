@@ -13,6 +13,7 @@ Protocol (no circularity):
   - the headline is reported on HOLDOUT seeds, all five fleet units, never used for tuning.
 """
 
+import dataclasses
 import datetime as dt
 import functools
 import math
@@ -28,14 +29,21 @@ DEV = {"seeds": (1, 2, 3), "units": ("kolhapur_medium", "rajkot_shared3")}
 HOLDOUT = {"seeds": (101, 102, 103, 104, 105),
            "units": ("kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night")}
 MODES = {"1min_log": (1, True), "1min_nolog": (1, False), "15min_log": (15, True), "15min_nolog": (15, False),
-         "1min_inferred": (1, None), "15min_inferred": (15, None)}     # None: no heat log at all
+         "1min_inferred": (1, None), "15min_inferred": (15, None),     # None: no heat log at all
+         # the site meter at the incomer (furnaces + the rest of the works), split with the heat log
+         "site_1min_log": (1, True, "site"), "site_1min_nolog": (1, False, "site"), "site_15min_log": (15, True, "site"),
+         # the same units with lids fitted, left open on some heats (no fleet unit has one: the lid is a retrofit)
+         "1min_log_lids": (1, True), "1min_nolog_lids": (1, False),
+         "site_1min_log_lids": (1, True, "site"), "site_1min_nolog_lids": (1, False, "site")}
 
 
 @functools.lru_cache(maxsize=64)
-def month(unit_key: str, seed, days: int = 22, start: str = "2026-11-02") -> tuple:
+def month(unit_key: str, seed, days: int = 22, start: str = "2026-11-02", lids: bool = False) -> tuple:
     """A month of one unit: (profile, meter at 1 min with days back to back, log, truth)."""
     u = fleet_unit(unit_key)
     p = u["profile"]
+    if lids:
+        p = dataclasses.replace(p, furnaces=tuple(dataclasses.replace(f, has_lid=True) for f in p.furnaces))
     rates = L.draw_rates(seed, unit_key)
     heats = L.usual_heats(p)
     d0 = dt.date.fromisoformat(start)
@@ -44,7 +52,7 @@ def month(unit_key: str, seed, days: int = 22, start: str = "2026-11-02") -> tup
         if d.weekday() != 6:
             dates.append(d)
         d += dt.timedelta(days=1)
-    meter = {"interval_min": 1, "furnace_kw": {f.id: [] for f in p.furnaces}}
+    meter = {"interval_min": 1, "furnace_kw": {f.id: [] for f in p.furnaces}, "site_kw": []}
     log, truth = [], []
     prev = None
     for day in dates:
@@ -55,18 +63,33 @@ def month(unit_key: str, seed, days: int = 22, start: str = "2026-11-02") -> tup
             gap = (dt.datetime.fromisoformat(r["meter"]["start"]) - prev).total_seconds() / 60 - 1440
             for fid in meter["furnace_kw"]:
                 meter["furnace_kw"][fid] += [0.0] * int(gap)
+            meter["site_kw"] += [p.off_shift_kw] * int(gap)
         prev = dt.datetime.fromisoformat(r["meter"]["start"])
         for fid, v in r["meter"]["furnace_kw"].items():
             meter["furnace_kw"][fid] += v
+        meter["site_kw"] += r["meter"]["site_kw"]
         log += r["log"]
         truth += r["truth"]
     return p, meter, log, truth, rates
 
 
 def coarse(meter: dict, step: int) -> dict:
-    out = {"start": meter["start"], "interval_min": step, "furnace_kw": {}}
-    for fid, v in meter["furnace_kw"].items():
-        out["furnace_kw"][fid] = [sum(v[i:i + step]) / len(v[i:i + step]) for i in range(0, len(v), step)]
+    avg = lambda v: [sum(v[i:i + step]) / len(v[i:i + step]) for i in range(0, len(v), step)]   # noqa: E731
+    out = {"start": meter["start"], "interval_min": step, "furnace_kw": {fid: avg(v) for fid, v in meter["furnace_kw"].items()}}
+    if "site_kw" in meter:
+        out["site_kw"] = avg(meter["site_kw"])
+    return out
+
+
+def overlapping(log: list[dict]) -> set:
+    """Heats that draw at the same time as another heat (by the log), the hard cases for a site meter."""
+    iv = [(dt.datetime.strptime(h["switch_on"], "%Y-%m-%d %H:%M"), dt.datetime.strptime(h["tap"], "%Y-%m-%d %H:%M"),
+           h["heat_id"]) for h in log]
+    out = set()
+    for a0, a1, a in iv:
+        for b0, b1, b in iv:
+            if a != b and a0 < b1 and b0 < a1:
+                out.add(a)
     return out
 
 
@@ -76,11 +99,13 @@ def _corr(a, b):
     return st.correlation(a, b)
 
 
-def pairs(unit_key, seed, mode, days=22):
+def pairs(unit_key, seed, mode, days=22, lids=False):
     """(estimate record, truth record) per heat, for one unit-month in one mode."""
-    p, meter, log, truth, _r = month(unit_key, seed, days)
-    step, with_log = mode
+    p, meter, log, truth, _r = month(unit_key, seed, days, lids=lids)
+    step, with_log = mode[0], mode[1]
     m = meter if step == 1 else coarse(meter, step)
+    if len(mode) > 2:                          # site meter: only the incomer's series reaches the analytics
+        m = {"start": m["start"], "interval_min": step, "site_kw": m["site_kw"]}
     if with_log is None:                       # no log: heats inferred from the load, matched to the truth
         res = H.analyse(p, m, None)            # by furnace and switch-on (within one interval)
         by = {}
@@ -95,7 +120,10 @@ def pairs(unit_key, seed, mode, days=22):
         return out, res
     res = H.analyse(p, m, log, use_log_fields=with_log)
     tru = {t["heat_id"]: t for t in truth}
+    over = overlapping(log)
     out = [(h, tru[h["heat_id"]]) for h in res["heats"] if not h.get("cut_short") and h["heat_id"] in tru]
+    for h, _t in out:
+        h["_overlap"] = h["heat_id"] in over
     return out, res
 
 
@@ -153,10 +181,16 @@ def run(days: int = 22) -> dict:
     report = {"definitions": {"true_present_kwh_t": TRUE_PRESENT, "true_abnormal_kwh_t": TRUE_ABNORMAL,
                               "dev": DEV, "holdout": HOLDOUT, "days_per_month": days}, "modes": {}}
     for name, mode in MODES.items():
-        dev = [row for k in DEV["units"] for s in DEV["seeds"] for row in pairs(k, s, mode, days)[0]]
+        lids = name.endswith("_lids")
+        dev = [row for k in DEV["units"] for s in DEV["seeds"] for row in pairs(k, s, mode, days, lids)[0]]
         tuned = score(dev)["tuned"]
-        hold = {k: [row for s in HOLDOUT["seeds"] for row in pairs(k, s, mode, days)[0]] for k in HOLDOUT["units"]}
+        hold = {k: [row for s in HOLDOUT["seeds"] for row in pairs(k, s, mode, days, lids)[0]] for k in HOLDOUT["units"]}
+        allrows = [r for v in hold.values() for r in v]
         report["modes"][name] = {"thresholds": tuned,
-                                 "holdout_all": score([r for v in hold.values() for r in v], tuned),
+                                 "holdout_all": score(allrows, tuned),
                                  "holdout_by_unit": {k: score(v, tuned) for k, v in hold.items()}}
+        ov = [r for r in allrows if r[0].get("_overlap")]
+        if len(mode) > 2 and len(ov) >= 10:
+            report["modes"][name]["holdout_overlap"] = score(ov, tuned)
+            report["modes"][name]["holdout_no_overlap"] = score([r for r in allrows if not r[0].get("_overlap")], tuned)
     return report

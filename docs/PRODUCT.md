@@ -358,18 +358,24 @@ Built in `heats.py` (the analytics), `losses.py` (the simulator's hidden causes,
 
 **The causes in the simulator** (each a hidden per-unit rate, drawn once per unit from fixed ranges with a seed, never tuned to the analytics): cold re-heat +20% [TERI14]; holding beyond the plan at holding kW [BEE_MAP p.136 Fig 59, p.42; IFC13 p.8]; part power while charging, energy elasticity 0.27 [BEE_MAP p.136, p.93; DERIVED from p.137]; loose charge drawing 79% of rated with +10.9% energy [BEE_MAP p.137: 60:40 vs 95:5, 70 vs 50 min, 723 vs 652 kWh/t]; open top, radiation about 56 kW for 1 t (DERIVED, Stefan-Boltzmann, emissivity 0.4 and bath area ASSUMPTION), 5.5% of a heat, inside BEE_MAP p.108's 5-10% and TERI14's 20-30 kWh/t; tap overshoot 0.5 kWh/t per degree [TERI14]. Heat-to-heat spread owed to no cause: 3% (ASSUMPTION). How often each happens is ASSUMPTION (the sources give that they happen and what they cost).
 
-**Validation** (no circularity): the analytics reads the meter, the log and the profile only (a test fails if it imports the generator); thresholds were chosen on development seeds and units (2 units x 3 seeds), then frozen; the figures below are on a holdout of 5 fresh seeds x all five fleet units, 25 unit-months, 7,810 heats. Correlation of the estimated with the true kWh per heat, by cause, and what stays unexplained (kWh/t):
+**Validation** (no circularity): the analytics reads the meter, the log and the profile only (a test fails if it imports the generator); thresholds were chosen on development seeds and units (2 units x 3 seeds), then frozen; the figures below are on a holdout of 5 fresh seeds x all five fleet units, 25 unit-months, 7,810 heats (`galai heats-validate`, `data/heats_validation.json`). Per mode: heats, mean error of each heat's kWh/t, correlation of the estimated with the true kWh per heat by cause, and what stays unexplained (kWh/t):
 
-| Meter and log | cold start | holding | part power | loose charge | open top | overshoot | unexplained |
-|---|---|---|---|---|---|---|---|
-| 1min_log | 1.00 | 1.00 | 0.97 | 1.00 | 0.99 | 0.96 | -0.6 |
-| 1min_nolog | 1.00 | 1.00 | 0.94 | 1.00 | 0.80 | - | 14.6 |
-| 1min_inferred | 1.00 | 1.00 | 0.94 | 1.00 | 0.80 | - | 14.6 |
-| 15min_log | 1.00 | 0.85 | 0.32 | 0.93 | 0.67 | 0.76 | -3.5 |
-| 15min_nolog | 1.00 | 0.85 | 0.38 | 0.93 | 0.66 | - | -1.9 |
-| 15min_inferred | 1.00 | 0.66 | 0.03 | 0.70 | 0.35 | - | -6.5 |
+| Meter and log | heats | kWh/t error | cold start | holding | part power | loose charge | open top | overshoot | unexplained |
+|---|---|---|---|---|---|---|---|---|---|
+| Furnace meter, 1 min, log with tap temp and lid | 7,810 | 0.1% | 1.00 | 1.00 | 0.97 | 1.00 | 0.99 | 0.96 | -0.6 |
+| Furnace meter, 1 min, log times only | 7,810 | 0.1% | 1.00 | 1.00 | 0.94 | 1.00 | 0.80 | - | 14.6 |
+| Furnace meter, 1 min, no log (heats from the load) | 7,810 | 0.1% | 1.00 | 1.00 | 0.94 | 1.00 | 0.80 | - | 14.6 |
+| Furnace meter, 15 min, log | 7,810 | 3.3% | 1.00 | 0.85 | 0.32 | 0.93 | 0.67 | 0.76 | -3.5 |
+| Furnace meter, 15 min, no log | 7,617 | 2.3% | 1.00 | 0.66 | 0.03 | 0.70 | 0.35 | - | -6.5 |
+| Site meter, 1 min, log with tap temp and lid | 7,810 | 1.7% | 0.99 | 0.99 | 0.61 | 0.99 | 0.88 | 0.94 | -0.9 |
+| Site meter, 1 min, log times only | 7,810 | 1.7% | 0.99 | 0.99 | 0.77 | 0.99 | 0.68 | - | 19.7 |
+| Site meter, 15 min, log | 7,810 | 5.9% | 0.99 | 0.73 | 0.33 | 0.48 | 0.63 | 0.85 | -1.0 |
 
-Read it as: with a 1-minute furnace meter and the log's tap temperature and lid fields, every cause is recovered heat by heat (precision and recall 0.97 to 1.0 on cause flags; the month's avoidable kWh/t by cause within 0.5 kWh/t: open top 36.1 estimated vs 35.5 true, loose charge 12.0 vs 12.0, overshoot 7.0 vs 6.5). From kW alone, an overshoot and an open top on a heat that did not hold are just extra full-power minutes: they stay unexplained (about 15 kWh/t), and the part-power and loose-charge estimates absorb some of it (10.0 vs 4.1, 17.5 vs 12.0). Separable only with log fields: overshoot (tap temperature) and an open top on heats that do not hold (lid). A 15-minute meter cannot see part power; with no log either, attribution is not usable beyond cold starts. The simulator's heats follow the mechanisms the features were designed around, so real heats will be noisier than these figures: they show what the method can recover, not a field accuracy.
+**Site meter** (the incomer: furnaces plus the rest of the works, as most HT units already have; an EM6400-class meter or the DISCOM's AMR, read by a Rs 5,000-8,000 gateway): `disaggregate()` splits the 1-min series into heats with the log. The works' load is the site's median on each day's minutes with no heat on (the profile's base load if too few); a minute with one heat on is that heat's; with several, each gets a share in proportion to its expected draw then (re-heat, rated until its nominal energy is in, holding to its logged tap), none above its rated kW. Minutes shared with another heat do not count towards judging a melt's level. The works' load in the simulator varies (5% sd, AR(1); ASSUMPTION), which the site meter sees and the furnace meters do not. In this fleet 4,899 of 7,810 heats overlap another heat; on those the site meter's kWh/t error is 2.4% (non-overlapping: 0.4%) and part power, which shows at the start of a melt while the other furnace taps, is the cause it loses (r 0.42 on overlapping heats, 0.90 on the rest; the month's part-power kWh/t reads 0.8 against 4.1). A 15-minute site meter gives each heat's kWh/t within about 6% and cold starts, little else.
+
+**Lids.** No fleet furnace has a lid (the lid is a retrofit, BEE_MAP p.40: most furnaces lack one), so every heat's top is open and the open top is the largest avoidable loss (35.5 kWh/t; it also makes most heats "abnormal" against a lid-closed nominal). To test telling open from closed, the same units were run with lids left open on some heats (44% here): with the log's lid field the open-top kWh is recovered heat by heat (r 1.00 furnace, 0.98 site); without it only heats that held show it (recall 0.41 furnace, 0.36 site).
+
+**What this supports.** Three levels of evidence, each measured above: (0) the bill only: planning and monthly M&V, no heat analytics; (1) the site meter the unit already has, plus the supervisor's log: each heat's kWh/t within about 2%, cold starts, holding, a loose charge and (with tap temperatures) overshoot recovered heat by heat, part power and an open top on overlapping heats only roughly; (2) a meter per furnace: every cause recovered heat by heat. Separable only with log fields at any level: overshoot (tap temperature) and an open top on heats that do not hold (lid). The simulator's heats follow the mechanisms the features were designed around, so real heats will be noisier than these figures: they show what the method can recover, not a field accuracy.
 
 ## 8. Backend
 

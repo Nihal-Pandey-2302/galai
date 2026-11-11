@@ -3709,6 +3709,5297 @@
      "unexplained_kwh_t": -9.670351169702665
     }
    }
+  },
+  "site_1min_log": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 3,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9932159276278737,
+      "mae_kwh_t": 1.5106226973933465,
+      "true_kwh_t": 16.901408450704224,
+      "est_kwh_t": 18.323058351524605,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9940978005613716,
+      "mae_kwh_t": 0.20273582202758347,
+      "true_kwh_t": 3.5775672215108836,
+      "est_kwh_t": 3.718198570150606,
+      "precision": 0.9826302729528535,
+      "recall": 0.9907076483202287,
+      "present_share": 0.35825864276568503,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.6082425398467516,
+      "mae_kwh_t": 3.158950686475651,
+      "true_kwh_t": 4.228150968031165,
+      "est_kwh_t": 1.1635262967681228,
+      "precision": 1.0,
+      "recall": 0.34536082474226804,
+      "present_share": 0.27323943661971833,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9851235352086865,
+      "mae_kwh_t": 1.9752155086585592,
+      "true_kwh_t": 11.678750697155596,
+      "est_kwh_t": 9.782432196818858,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.1787451984635083,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9362285611534129,
+      "mae_kwh_t": 1.9064861793348462,
+      "true_kwh_t": 6.4250469479927155,
+      "est_kwh_t": 6.36569224925437,
+      "precision": 0.8838599487617421,
+      "recall": 0.9816629781852672,
+      "present_share": 0.40499359795134443,
+      "threshold_kwh_t": 3
+     },
+     "lid_open": {
+      "r": 0.8750460274743793,
+      "mae_kwh_t": 5.538619217820216,
+      "true_kwh_t": 35.959836496741985,
+      "est_kwh_t": 40.28171347519852,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9747713654998423,
+     "recall": 0.9689655172413794,
+     "share": 0.8169014084507042,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 1.6519053217180206,
+    "excess_r": 0.9329681846148518,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 17.884742559057987,
+      "true": 16.470588235294116
+     },
+     "holding": {
+      "est": 3.6884844585216143,
+      "true": 3.555802139037433
+     },
+     "part_power": {
+      "est": 0.8390008274536513,
+      "true": 4.14754572123571
+     },
+     "slow_charge": {
+      "est": 9.764516814190268,
+      "true": 11.95523440831993
+     },
+     "overshoot": {
+      "est": 6.602939011400383,
+      "true": 6.5456308748421685
+     },
+     "lid_open": {
+      "est": 40.363948623833004,
+      "true": 35.540748344897736
+     }
+    },
+    "unexplained_kwh_t": -0.916279151652816
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9941242512294098,
+       "mae_kwh_t": 1.5852797911471832,
+       "true_kwh_t": 16.0,
+       "est_kwh_t": 17.49173596607123,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9958607044111125,
+       "mae_kwh_t": 0.17945136899312014,
+       "true_kwh_t": 3.4656363636363636,
+       "est_kwh_t": 3.5841745259091424,
+       "precision": 0.9807692307692307,
+       "recall": 0.9870967741935484,
+       "present_share": 0.37575757575757573,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.3576030440178573,
+       "mae_kwh_t": 4.246208158376989,
+       "true_kwh_t": 4.4060534645160025,
+       "est_kwh_t": 0.15984530613901377,
+       "precision": 1.0,
+       "recall": 0.21052631578947367,
+       "present_share": 0.32242424242424245,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9762440260268432,
+       "mae_kwh_t": 3.815837029644308,
+       "true_kwh_t": 13.107083100948122,
+       "est_kwh_t": 9.291246071303814,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.2006060606060606,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9099832239684196,
+       "mae_kwh_t": 2.5660952296896156,
+       "true_kwh_t": 7.404325744842327,
+       "est_kwh_t": 8.06024474620718,
+       "precision": 0.8989784335981839,
+       "recall": 0.9863013698630136,
+       "present_share": 0.4866666666666667,
+       "threshold_kwh_t": 3
+      },
+      "lid_open": {
+       "r": 0.7642212231226038,
+       "mae_kwh_t": 7.998536493755064,
+       "true_kwh_t": 34.704992355301,
+       "est_kwh_t": 41.872937912657925,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9650400582665696,
+      "recall": 0.973548861131521,
+      "share": 0.8248484848484848,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.1395469432205756,
+     "excess_r": 0.9033656855214498,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 17.49173596607123,
+       "true": 16.0
+      },
+      "holding": {
+       "est": 3.584174525909142,
+       "true": 3.4656363636363636
+      },
+      "part_power": {
+       "est": 0.15984530613901377,
+       "true": 4.4060534645160025
+      },
+      "slow_charge": {
+       "est": 9.291246071303814,
+       "true": 13.107083100948122
+      },
+      "overshoot": {
+       "est": 8.06024474620718,
+       "true": 7.404325744842327
+      },
+      "lid_open": {
+       "est": 41.87293791265793,
+       "true": 34.704992355301
+      }
+     },
+     "unexplained_kwh_t": -1.0010788711294603
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999789252244813,
+       "mae_kwh_t": 0.07145930070278053,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 14.99987347252837,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9984596414005058,
+       "mae_kwh_t": 0.12605136712794393,
+       "true_kwh_t": 2.4197727272727274,
+       "est_kwh_t": 2.5458240944006714,
+       "precision": 0.9795918367346939,
+       "recall": 1.0,
+       "present_share": 0.2727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9750089631287113,
+       "mae_kwh_t": 0.3560128460839852,
+       "true_kwh_t": 2.760976024781544,
+       "est_kwh_t": 2.6426626959487263,
+       "precision": 1.0,
+       "recall": 0.9888268156424581,
+       "present_share": 0.2034090909090909,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9978163920967715,
+       "mae_kwh_t": 0.6091421683807915,
+       "true_kwh_t": 11.434049079754592,
+       "est_kwh_t": 11.525117860229962,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.175,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9520997739462589,
+       "mae_kwh_t": 1.6237524224476467,
+       "true_kwh_t": 5.716942463045607,
+       "est_kwh_t": 6.068198725108192,
+       "precision": 0.8459530026109661,
+       "recall": 0.9938650306748467,
+       "present_share": 0.3704545454545455,
+       "threshold_kwh_t": 3
+      },
+      "lid_open": {
+       "r": 0.9937730519867647,
+       "mae_kwh_t": 0.8656103903577894,
+       "true_kwh_t": 40.89343107537654,
+       "est_kwh_t": 41.0308337257546,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9945280437756497,
+      "recall": 0.9958904109589041,
+      "share": 0.8295454545454546,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.33690451221520246,
+     "excess_r": 0.9986171781524814,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.99987347252837,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 2.5458240944006714,
+       "true": 2.4197727272727274
+      },
+      "part_power": {
+       "est": 2.6426626959487263,
+       "true": 2.760976024781544
+      },
+      "slow_charge": {
+       "est": 11.525117860229962,
+       "true": 11.434049079754594
+      },
+      "overshoot": {
+       "est": 6.068198725108192,
+       "true": 5.716942463045607
+      },
+      "lid_open": {
+       "est": 41.0308337257546,
+       "true": 40.89343107537655
+      }
+     },
+     "unexplained_kwh_t": -0.5683366420197412
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9937294748782409,
+       "mae_kwh_t": 3.1441857621772136,
+       "true_kwh_t": 22.5,
+       "est_kwh_t": 25.5676187639558,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.986122274580278,
+       "mae_kwh_t": 0.22929520627080818,
+       "true_kwh_t": 3.147315340909091,
+       "est_kwh_t": 3.2499724950605073,
+       "precision": 0.979933110367893,
+       "recall": 0.9832214765100671,
+       "present_share": 0.3386363636363636,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.24109753146518006,
+       "mae_kwh_t": 4.472459484364855,
+       "true_kwh_t": 4.577618891749124,
+       "est_kwh_t": 0.10515940738426927,
+       "precision": 1.0,
+       "recall": 0.09302325581395349,
+       "present_share": 0.3176136363636364,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9895360830616888,
+       "mae_kwh_t": 2.29120355154423,
+       "true_kwh_t": 11.359802007808135,
+       "est_kwh_t": 9.068598456263905,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17386363636363636,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9260732804108572,
+       "mae_kwh_t": 2.08098224949409,
+       "true_kwh_t": 5.628455305809411,
+       "est_kwh_t": 4.480176008239913,
+       "precision": 0.9228486646884273,
+       "recall": 0.9424242424242424,
+       "present_share": 0.375,
+       "threshold_kwh_t": 3
+      },
+      "lid_open": {
+       "r": 0.829815340430354,
+       "mae_kwh_t": 7.469840698262427,
+       "true_kwh_t": 42.95473033741034,
+       "est_kwh_t": 48.578395230112065,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.973718791064389,
+      "recall": 0.9598445595854922,
+      "share": 0.8772727272727273,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.3756547245143,
+     "excess_r": 0.9082642627658469,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 25.5676187639558,
+       "true": 22.5
+      },
+      "holding": {
+       "est": 3.249972495060507,
+       "true": 3.1473153409090906
+      },
+      "part_power": {
+       "est": 0.10515940738426927,
+       "true": 4.577618891749124
+      },
+      "slow_charge": {
+       "est": 9.068598456263905,
+       "true": 11.359802007808135
+      },
+      "overshoot": {
+       "est": 4.480176008239913,
+       "true": 5.628455305809411
+      },
+      "lid_open": {
+       "est": 48.578395230112065,
+       "true": 42.95473033741034
+      }
+     },
+     "unexplained_kwh_t": -0.9723672389649448
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9916305552963145,
+       "mae_kwh_t": 0.6606847272787706,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 15.534353555566215,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9962975538053724,
+       "mae_kwh_t": 0.23814241759661547,
+       "true_kwh_t": 4.72546875,
+       "est_kwh_t": 4.9620393447504965,
+       "precision": 0.9876160990712074,
+       "recall": 1.0,
+       "present_share": 0.3625,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.8968123417697245,
+       "mae_kwh_t": 1.874676044697978,
+       "true_kwh_t": 5.12612896425904,
+       "est_kwh_t": 3.5511748534414305,
+       "precision": 1.0,
+       "recall": 0.9310344827586207,
+       "present_share": 0.23068181818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9992224749379599,
+       "mae_kwh_t": 0.6183328666054259,
+       "true_kwh_t": 10.357466536530946,
+       "est_kwh_t": 9.73913366992552,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15852272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9663571125773937,
+       "mae_kwh_t": 1.5873374124311626,
+       "true_kwh_t": 6.806968298984307,
+       "est_kwh_t": 6.887507143661089,
+       "precision": 0.8743523316062176,
+       "recall": 0.9926470588235294,
+       "present_share": 0.38636363636363635,
+       "threshold_kwh_t": 3
+      },
+      "lid_open": {
+       "r": 0.9318357020172532,
+       "mae_kwh_t": 3.0257709785595863,
+       "true_kwh_t": 29.16983233476344,
+       "est_kwh_t": 31.086222522462116,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9818181818181818,
+      "recall": 0.9848024316109423,
+      "share": 0.7477272727272727,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.6682184980273018,
+     "excess_r": 0.9800404304489605,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.534353555566215,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 4.9620393447504965,
+       "true": 4.72546875
+      },
+      "part_power": {
+       "est": 3.5511748534414305,
+       "true": 5.12612896425904
+      },
+      "slow_charge": {
+       "est": 9.73913366992552,
+       "true": 10.357466536530945
+      },
+      "overshoot": {
+       "est": 6.887507143661089,
+       "true": 6.806968298984307
+      },
+      "lid_open": {
+       "est": 31.086222522462116,
+       "true": 29.16983233476344
+      }
+     },
+     "unexplained_kwh_t": -0.790213374693596
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9947228537943371,
+       "mae_kwh_t": 1.3765882756751169,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 16.308159910912455,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9929292345592454,
+       "mae_kwh_t": 0.20094124438495595,
+       "true_kwh_t": 3.54375,
+       "est_kwh_t": 3.6544186499921545,
+       "precision": 0.9830508474576272,
+       "recall": 0.9886363636363636,
+       "present_share": 0.4,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.16898154849265698,
+       "mae_kwh_t": 3.51188157065245,
+       "true_kwh_t": 3.5475089292556063,
+       "est_kwh_t": 0.03562735860315678,
+       "precision": 1.0,
+       "recall": 0.039301310043668124,
+       "present_share": 0.26022727272727275,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9993450918179303,
+       "mae_kwh_t": 1.9735641020407653,
+       "true_kwh_t": 12.102272727272718,
+       "est_kwh_t": 10.128708625231953,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18522727272727274,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9594312728480806,
+       "mae_kwh_t": 1.5741222698152901,
+       "true_kwh_t": 6.27569560961147,
+       "est_kwh_t": 6.2894973920419375,
+       "precision": 0.8617683686176837,
+       "recall": 0.9971181556195965,
+       "present_share": 0.39431818181818185,
+       "threshold_kwh_t": 3
+      },
+      "lid_open": {
+       "r": 0.8445379268012665,
+       "mae_kwh_t": 6.150577944180927,
+       "true_kwh_t": 34.46456591133582,
+       "est_kwh_t": 39.31418963762516,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9684813753581661,
+      "recall": 0.9461161651504548,
+      "share": 0.8119318181818181,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.112179127205224,
+     "excess_r": 0.909864820088156,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 16.308159910912455,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 3.6544186499921545,
+       "true": 3.54375
+      },
+      "part_power": {
+       "est": 0.03562735860315678,
+       "true": 3.5475089292556063
+      },
+      "slow_charge": {
+       "est": 10.128708625231953,
+       "true": 12.10227272727272
+      },
+      "overshoot": {
+       "est": 6.2894973920419375,
+       "true": 6.27569560961147
+      },
+      "lid_open": {
+       "est": 39.31418963762516,
+       "true": 34.46456591133582
+      }
+     },
+     "unexplained_kwh_t": -0.9587538868752766
+    }
+   },
+   "holdout_overlap": {
+    "heats": 4899,
+    "causes": {
+     "cold_start": {
+      "r": 0.9926147427169273,
+      "mae_kwh_t": 2.3673146650575414,
+      "true_kwh_t": 21.01653398652786,
+      "est_kwh_t": 23.286670153229583,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.17513778322106552,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9915297136966742,
+      "mae_kwh_t": 0.2323746022915553,
+      "true_kwh_t": 4.167452541334966,
+      "est_kwh_t": 4.300820012138628,
+      "precision": 0.981904761904762,
+      "recall": 0.9875478927203065,
+      "present_share": 0.4262094304960196,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.417106994708542,
+      "mae_kwh_t": 4.325728888329606,
+      "true_kwh_t": 4.701537174932058,
+      "est_kwh_t": 0.37676918771588946,
+      "precision": 1.0,
+      "recall": 0.15765765765765766,
+      "present_share": 0.31720759338640536,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9853578773517856,
+      "mae_kwh_t": 2.849593297646969,
+      "true_kwh_t": 14.23046145638836,
+      "est_kwh_t": 11.380868158741391,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.21779955092876097,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9285438169645509,
+      "mae_kwh_t": 2.0026672510586634,
+      "true_kwh_t": 6.552174653714214,
+      "est_kwh_t": 6.3678512982361655,
+      "precision": 0.8949243098842387,
+      "recall": 0.97953216374269,
+      "present_share": 0.4188609920391917,
+      "threshold_kwh_t": 3
+     },
+     "lid_open": {
+      "r": 0.8192512652513648,
+      "mae_kwh_t": 7.007406170020955,
+      "true_kwh_t": 38.458294364812886,
+      "est_kwh_t": 43.771298132601956,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9721693625118935,
+     "recall": 0.9620998116760828,
+     "share": 0.8671157379056951,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 2.3937688832649306,
+    "excess_r": 0.9043421412530405,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 21.904686430308214,
+      "true": 19.87748851454824
+     },
+     "holding": {
+      "est": 4.195144921315927,
+      "true": 4.0689701378254215
+     },
+     "part_power": {
+      "est": 0.26930072995212917,
+      "true": 4.518284834053939
+     },
+     "slow_charge": {
+      "est": 11.18437801305167,
+      "true": 14.174785557925187
+     },
+     "overshoot": {
+      "est": 6.654920897349217,
+      "true": 6.675731904917619
+     },
+     "lid_open": {
+      "est": 42.877058997819965,
+      "true": 37.38402982469172
+     }
+    },
+    "unexplained_kwh_t": -0.200652698045105
+   },
+   "holdout_no_overlap": {
+    "heats": 2911,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999550826072899,
+      "mae_kwh_t": 0.06887280059262862,
+      "true_kwh_t": 9.975953280659567,
+      "est_kwh_t": 9.969662880362568,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.0831329440054964,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9982671498596101,
+      "mae_kwh_t": 0.15285592353455776,
+      "true_kwh_t": 2.584833390587427,
+      "est_kwh_t": 2.737689314121985,
+      "precision": 0.984743411927878,
+      "recall": 1.0,
+      "present_share": 0.24390243902439024,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9026873670357198,
+      "mae_kwh_t": 1.1953483467702148,
+      "true_kwh_t": 3.431476619832101,
+      "est_kwh_t": 2.4875809437096863,
+      "precision": 1.0,
+      "recall": 0.8482758620689655,
+      "present_share": 0.1992442459635864,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9963037572278907,
+      "mae_kwh_t": 0.5037016686536747,
+      "true_kwh_t": 7.384408199910214,
+      "est_kwh_t": 7.092381431632157,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.11301958090003435,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9489986424865241,
+      "mae_kwh_t": 1.7446204732630568,
+      "true_kwh_t": 6.21110032129068,
+      "est_kwh_t": 6.362058727797202,
+      "precision": 0.8642462509865825,
+      "recall": 0.9855985598559855,
+      "present_share": 0.3816557883888698,
+      "threshold_kwh_t": 3
+     },
+     "lid_open": {
+      "r": 0.9387476287234452,
+      "mae_kwh_t": 3.066758249482387,
+      "true_kwh_t": 31.755114718769008,
+      "est_kwh_t": 34.40899783225128,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.979887745556595,
+     "recall": 0.9826454033771107,
+     "share": 0.7323943661971831,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.40340323033419684,
+    "excess_r": 0.9975535296443566,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 8.576149126694869,
+      "true": 8.581560283687944
+     },
+     "holding": {
+      "est": 2.515260053540459,
+      "true": 2.367508865248227
+     },
+     "part_power": {
+      "est": 2.1581999893986654,
+      "true": 3.289061179851656
+     },
+     "slow_charge": {
+      "est": 6.476682194131773,
+      "true": 6.815635469694987
+     },
+     "overshoot": {
+      "est": 6.482569608830919,
+      "true": 6.244368560518522
+     },
+     "lid_open": {
+      "est": 34.544583112437664,
+      "true": 31.27244052111945
+     }
+    },
+    "unexplained_kwh_t": -2.5733857977728
+   }
+  },
+  "site_1min_nolog": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 0.5,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9932159276278737,
+      "mae_kwh_t": 1.5106226973933465,
+      "true_kwh_t": 16.901408450704224,
+      "est_kwh_t": 18.323058351524605,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9940978005613716,
+      "mae_kwh_t": 0.20273582202758347,
+      "true_kwh_t": 3.5775672215108836,
+      "est_kwh_t": 3.718198570150606,
+      "precision": 0.9826302729528535,
+      "recall": 0.9907076483202287,
+      "present_share": 0.35825864276568503,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.7727388094402527,
+      "mae_kwh_t": 4.152927637353994,
+      "true_kwh_t": 4.228150968031165,
+      "est_kwh_t": 5.688302627858597,
+      "precision": 0.9966261808367072,
+      "recall": 0.6921274601686973,
+      "present_share": 0.27323943661971833,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9918949053294834,
+      "mae_kwh_t": 4.8896436672238845,
+      "true_kwh_t": 11.678750697155596,
+      "est_kwh_t": 16.52994412119118,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.1787451984635083,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.4250469479927155,
+      "true_kwh_t": 6.4250469479927155,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.40499359795134443,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.6777797047165718,
+      "mae_kwh_t": 22.24241271870022,
+      "true_kwh_t": 35.959836496741985,
+      "est_kwh_t": 14.916753153857652,
+      "precision": 1.0,
+      "recall": 0.34507042253521125,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9747713654998423,
+     "recall": 0.9689655172413794,
+     "share": 0.8169014084507042,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 1.6519053217180206,
+    "excess_r": 0.9329681846148518,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 17.884742559057987,
+      "true": 16.470588235294116
+     },
+     "holding": {
+      "est": 3.6884844585216143,
+      "true": 3.555802139037433
+     },
+     "part_power": {
+      "est": 5.176838671551479,
+      "true": 4.14754572123571
+     },
+     "slow_charge": {
+      "est": 16.62853470776607,
+      "true": 11.95523440831993
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.5456308748421685
+     },
+     "lid_open": {
+      "est": 15.10396418218149,
+      "true": 35.540748344897736
+     }
+    },
+    "unexplained_kwh_t": 19.744788563725454
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9941242512294098,
+       "mae_kwh_t": 1.5852797911471832,
+       "true_kwh_t": 16.0,
+       "est_kwh_t": 17.49173596607123,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9958607044111125,
+       "mae_kwh_t": 0.17945136899312014,
+       "true_kwh_t": 3.4656363636363636,
+       "est_kwh_t": 3.5841745259091424,
+       "precision": 0.9807692307692307,
+       "recall": 0.9870967741935484,
+       "present_share": 0.37575757575757573,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.6812618250985513,
+       "mae_kwh_t": 4.1197712135636095,
+       "true_kwh_t": 4.4060534645160025,
+       "est_kwh_t": 4.924167991159136,
+       "precision": 1.0,
+       "recall": 0.6334586466165414,
+       "present_share": 0.32242424242424245,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9868473532544284,
+       "mae_kwh_t": 4.067264330879668,
+       "true_kwh_t": 13.107083100948122,
+       "est_kwh_t": 16.992349614069823,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.2006060606060606,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 7.404325744842327,
+       "true_kwh_t": 7.404325744842327,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.4866666666666667,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6791919156303516,
+       "mae_kwh_t": 20.928855945839697,
+       "true_kwh_t": 34.704992355301,
+       "est_kwh_t": 15.77625241966036,
+       "precision": 1.0,
+       "recall": 0.36787878787878786,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9650400582665696,
+      "recall": 0.973548861131521,
+      "share": 0.8248484848484848,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.1395469432205756,
+     "excess_r": 0.9033656855214498,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 17.49173596607123,
+       "true": 16.0
+      },
+      "holding": {
+       "est": 3.584174525909142,
+       "true": 3.4656363636363636
+      },
+      "part_power": {
+       "est": 4.924167991159136,
+       "true": 4.4060534645160025
+      },
+      "slow_charge": {
+       "est": 16.992349614069823,
+       "true": 13.107083100948122
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 7.404325744842327
+      },
+      "lid_open": {
+       "est": 15.77625241966036,
+       "true": 34.704992355301
+      }
+     },
+     "unexplained_kwh_t": 20.690425140289157
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999789252244813,
+       "mae_kwh_t": 0.07145930070278053,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 14.99987347252837,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9984596414005058,
+       "mae_kwh_t": 0.12605136712794393,
+       "true_kwh_t": 2.4197727272727274,
+       "est_kwh_t": 2.5458240944006714,
+       "precision": 0.9795918367346939,
+       "recall": 1.0,
+       "present_share": 0.2727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9737106099038563,
+       "mae_kwh_t": 5.971742157927244,
+       "true_kwh_t": 2.760976024781544,
+       "est_kwh_t": 8.699088551869279,
+       "precision": 1.0,
+       "recall": 0.9888268156424581,
+       "present_share": 0.2034090909090909,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9974306803240952,
+       "mae_kwh_t": 7.421974400028883,
+       "true_kwh_t": 11.434049079754592,
+       "est_kwh_t": 18.856023479783477,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.175,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.716942463045607,
+       "true_kwh_t": 5.716942463045607,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3704545454545455,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.8461903376374298,
+       "mae_kwh_t": 27.878750242110076,
+       "true_kwh_t": 40.89343107537654,
+       "est_kwh_t": 13.015201745425,
+       "precision": 1.0,
+       "recall": 0.2909090909090909,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9945280437756497,
+      "recall": 0.9958904109589041,
+      "share": 0.8295454545454546,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.33690451221520246,
+     "excess_r": 0.9986171781524814,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.99987347252837,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 2.5458240944006714,
+       "true": 2.4197727272727274
+      },
+      "part_power": {
+       "est": 8.699088551869279,
+       "true": 2.760976024781544
+      },
+      "slow_charge": {
+       "est": 18.856023479783474,
+       "true": 11.434049079754594
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.716942463045607
+      },
+      "lid_open": {
+       "est": 13.015201745425,
+       "true": 40.89343107537655
+      }
+     },
+     "unexplained_kwh_t": 20.128162587943983
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9937294748782409,
+       "mae_kwh_t": 3.1441857621772136,
+       "true_kwh_t": 22.5,
+       "est_kwh_t": 25.5676187639558,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.986122274580278,
+       "mae_kwh_t": 0.22929520627080818,
+       "true_kwh_t": 3.147315340909091,
+       "est_kwh_t": 3.2499724950605073,
+       "precision": 0.979933110367893,
+       "recall": 0.9832214765100671,
+       "present_share": 0.3386363636363636,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.6634672568373358,
+       "mae_kwh_t": 4.392007695453704,
+       "true_kwh_t": 4.577618891749124,
+       "est_kwh_t": 4.912579282597651,
+       "precision": 0.9882697947214076,
+       "recall": 0.6028622540250447,
+       "present_share": 0.3176136363636364,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9974236143549746,
+       "mae_kwh_t": 5.711997367569933,
+       "true_kwh_t": 11.359802007808135,
+       "est_kwh_t": 17.071799375378067,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17386363636363636,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.628455305809411,
+       "true_kwh_t": 5.628455305809411,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.375,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.7061432704641439,
+       "mae_kwh_t": 27.798390035393883,
+       "true_kwh_t": 42.95473033741034,
+       "est_kwh_t": 16.557628612868953,
+       "precision": 1.0,
+       "recall": 0.31931818181818183,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.973718791064389,
+      "recall": 0.9598445595854922,
+      "share": 0.8772727272727273,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.3756547245143,
+     "excess_r": 0.9082642627658469,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 25.5676187639558,
+       "true": 22.5
+      },
+      "holding": {
+       "est": 3.249972495060507,
+       "true": 3.1473153409090906
+      },
+      "part_power": {
+       "est": 4.912579282597651,
+       "true": 4.577618891749124
+      },
+      "slow_charge": {
+       "est": 17.071799375378067,
+       "true": 11.359802007808135
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.628455305809411
+      },
+      "lid_open": {
+       "est": 16.557628612868953,
+       "true": 42.95473033741034
+      }
+     },
+     "unexplained_kwh_t": 22.717954592190534
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9916305552963145,
+       "mae_kwh_t": 0.6606847272787706,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 15.534353555566215,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9962975538053724,
+       "mae_kwh_t": 0.23814241759661547,
+       "true_kwh_t": 4.72546875,
+       "est_kwh_t": 4.9620393447504965,
+       "precision": 0.9876160990712074,
+       "recall": 1.0,
+       "present_share": 0.3625,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9236112088596639,
+       "mae_kwh_t": 3.9356649423765453,
+       "true_kwh_t": 5.12612896425904,
+       "est_kwh_t": 8.219215732572076,
+       "precision": 1.0,
+       "recall": 0.9334975369458128,
+       "present_share": 0.23068181818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9980954118332632,
+       "mae_kwh_t": 3.839067661762252,
+       "true_kwh_t": 10.357466536530946,
+       "est_kwh_t": 14.196534198293199,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15852272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.806968298984307,
+       "true_kwh_t": 6.806968298984307,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.38636363636363635,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.8654056143305622,
+       "mae_kwh_t": 16.3147541178992,
+       "true_kwh_t": 29.16983233476344,
+       "est_kwh_t": 13.033183093498208,
+       "precision": 1.0,
+       "recall": 0.36761363636363636,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9818181818181818,
+      "recall": 0.9848024316109423,
+      "share": 0.7477272727272727,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.6682184980273018,
+     "excess_r": 0.9800404304489605,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.534353555566215,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 4.9620393447504965,
+       "true": 4.72546875
+      },
+      "part_power": {
+       "est": 8.219215732572076,
+       "true": 5.12612896425904
+      },
+      "slow_charge": {
+       "est": 14.196534198293197,
+       "true": 10.357466536530945
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.806968298984307
+      },
+      "lid_open": {
+       "est": 13.033183093498208,
+       "true": 29.16983233476344
+      }
+     },
+     "unexplained_kwh_t": 15.024891790433076
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9947228537943371,
+       "mae_kwh_t": 1.3765882756751169,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 16.308159910912455,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9929292345592454,
+       "mae_kwh_t": 0.20094124438495595,
+       "true_kwh_t": 3.54375,
+       "est_kwh_t": 3.6544186499921545,
+       "precision": 0.9830508474576272,
+       "recall": 0.9886363636363636,
+       "present_share": 0.4,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.6244662394732639,
+       "mae_kwh_t": 3.2527871612485924,
+       "true_kwh_t": 3.5475089292556063,
+       "est_kwh_t": 3.1440961283064675,
+       "precision": 0.9959677419354839,
+       "recall": 0.5393013100436681,
+       "present_share": 0.26022727272727275,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9970799097598096,
+       "mae_kwh_t": 4.622681233759673,
+       "true_kwh_t": 12.102272727272718,
+       "est_kwh_t": 16.72495396103239,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18522727272727274,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.27569560961147,
+       "true_kwh_t": 6.27569560961147,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.39431818181818185,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.7118400664508141,
+       "mae_kwh_t": 21.02738471565938,
+       "true_kwh_t": 34.46456591133582,
+       "est_kwh_t": 15.304442897732082,
+       "precision": 1.0,
+       "recall": 0.35397727272727275,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9684813753581661,
+      "recall": 0.9461161651504548,
+      "share": 0.8119318181818181,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.112179127205224,
+     "excess_r": 0.909864820088156,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 16.308159910912455,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 3.6544186499921545,
+       "true": 3.54375
+      },
+      "part_power": {
+       "est": 3.144096128306468,
+       "true": 3.5475089292556063
+      },
+      "slow_charge": {
+       "est": 16.72495396103239,
+       "true": 12.10227272727272
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.27569560961147
+      },
+      "lid_open": {
+       "est": 15.304442897732082,
+       "true": 34.46456591133582
+      }
+     },
+     "unexplained_kwh_t": 19.635776139555986
+    }
+   },
+   "holdout_overlap": {
+    "heats": 4899,
+    "causes": {
+     "cold_start": {
+      "r": 0.9926147427169273,
+      "mae_kwh_t": 2.3673146650575414,
+      "true_kwh_t": 21.01653398652786,
+      "est_kwh_t": 23.286670153229583,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.17513778322106552,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9915297136966742,
+      "mae_kwh_t": 0.2323746022915553,
+      "true_kwh_t": 4.167452541334966,
+      "est_kwh_t": 4.300820012138628,
+      "precision": 0.981904761904762,
+      "recall": 0.9875478927203065,
+      "present_share": 0.4262094304960196,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.6768508731675151,
+      "mae_kwh_t": 4.106240135831483,
+      "true_kwh_t": 4.701537174932058,
+      "est_kwh_t": 4.541123198842077,
+      "precision": 0.9944690265486725,
+      "recall": 0.5785070785070785,
+      "present_share": 0.31720759338640536,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9922756673677837,
+      "mae_kwh_t": 5.577929881211228,
+      "true_kwh_t": 14.23046145638836,
+      "est_kwh_t": 19.747093848458814,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.21779955092876097,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.552174653714214,
+      "true_kwh_t": 6.552174653714214,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.4188609920391917,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.6376724737952151,
+      "mae_kwh_t": 22.451213487207784,
+      "true_kwh_t": 38.458294364812886,
+      "est_kwh_t": 17.77893621435788,
+      "precision": 1.0,
+      "recall": 0.3968156766687079,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9721693625118935,
+     "recall": 0.9620998116760828,
+     "share": 0.8671157379056951,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 2.3937688832649306,
+    "excess_r": 0.9043421412530405,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 21.904686430308214,
+      "true": 19.87748851454824
+     },
+     "holding": {
+      "est": 4.195144921315927,
+      "true": 4.0689701378254215
+     },
+     "part_power": {
+      "est": 4.25221039562965,
+      "true": 4.518284834053939
+     },
+     "slow_charge": {
+      "est": 19.400993201278933,
+      "true": 14.174785557925187
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.675731904917619
+     },
+     "lid_open": {
+      "est": 17.480644094148577,
+      "true": 37.38402982469172
+     }
+    },
+    "unexplained_kwh_t": 19.651158249070722
+   },
+   "holdout_no_overlap": {
+    "heats": 2911,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999550826072899,
+      "mae_kwh_t": 0.06887280059262862,
+      "true_kwh_t": 9.975953280659567,
+      "est_kwh_t": 9.969662880362568,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.0831329440054964,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9982671498596101,
+      "mae_kwh_t": 0.15285592353455776,
+      "true_kwh_t": 2.584833390587427,
+      "est_kwh_t": 2.737689314121985,
+      "precision": 0.984743411927878,
+      "recall": 1.0,
+      "present_share": 0.24390243902439024,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9409162779661436,
+      "mae_kwh_t": 4.231499286257732,
+      "true_kwh_t": 3.431476619832101,
+      "est_kwh_t": 7.618921666935179,
+      "precision": 1.0,
+      "recall": 0.996551724137931,
+      "present_share": 0.1992442459635864,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9931964786215588,
+      "mae_kwh_t": 3.7313083314890876,
+      "true_kwh_t": 7.384408199910214,
+      "est_kwh_t": 11.115716531399302,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.11301958090003435,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.21110032129068,
+      "true_kwh_t": 6.21110032129068,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.3816557883888698,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.7415737910432991,
+      "mae_kwh_t": 21.891016303406996,
+      "true_kwh_t": 31.755114718769008,
+      "est_kwh_t": 10.099908491064582,
+      "precision": 1.0,
+      "recall": 0.25798694606664374,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.979887745556595,
+     "recall": 0.9826454033771107,
+     "share": 0.7323943661971831,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.40340323033419684,
+    "excess_r": 0.9975535296443566,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 8.576149126694869,
+      "true": 8.581560283687944
+     },
+     "holding": {
+      "est": 2.515260053540459,
+      "true": 2.367508865248227
+     },
+     "part_power": {
+      "est": 7.3179105303350065,
+      "true": 3.289061179851656
+     },
+     "slow_charge": {
+      "est": 10.208621955057213,
+      "true": 6.815635469694987
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.244368560518522
+     },
+     "lid_open": {
+      "est": 9.600517435676142,
+      "true": 31.27244052111945
+     }
+    },
+    "unexplained_kwh_t": 19.96159918595786
+   }
+  },
+  "site_15min_log": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 8,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 2,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9855478984797224,
+      "mae_kwh_t": 2.2501653559251418,
+      "true_kwh_t": 16.901408450704224,
+      "est_kwh_t": 19.066417664126902,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.7310409888512913,
+      "mae_kwh_t": 4.057559270427523,
+      "true_kwh_t": 3.5775672215108836,
+      "est_kwh_t": 7.406821486697257,
+      "precision": 0.7730473751600512,
+      "recall": 0.8631165117941386,
+      "present_share": 0.35825864276568503,
+      "threshold_kwh_t": 8
+     },
+     "part_power": {
+      "r": 0.3315757065732737,
+      "mae_kwh_t": 4.111375235377648,
+      "true_kwh_t": 4.228150968031165,
+      "est_kwh_t": 2.2259138807903547,
+      "precision": 0.6653905053598775,
+      "recall": 0.4072164948453608,
+      "present_share": 0.27323943661971833,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.4772752638544998,
+      "mae_kwh_t": 9.46584402392419,
+      "true_kwh_t": 11.678750697155596,
+      "est_kwh_t": 2.389262465732757,
+      "precision": 0.9665178571428571,
+      "recall": 0.31017191977077363,
+      "present_share": 0.1787451984635083,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.8496966037818122,
+      "mae_kwh_t": 2.785197779135259,
+      "true_kwh_t": 6.4250469479927155,
+      "est_kwh_t": 4.4854238045113375,
+      "precision": 0.8547641073080481,
+      "recall": 0.8763831805248182,
+      "present_share": 0.40499359795134443,
+      "threshold_kwh_t": 2
+     },
+     "lid_open": {
+      "r": 0.6277528310910806,
+      "mae_kwh_t": 10.268071941857963,
+      "true_kwh_t": 35.959836496741985,
+      "est_kwh_t": 44.25993606614142,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9264208389715832,
+     "recall": 0.8584639498432602,
+     "share": 0.8169014084507042,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 5.9110890778641405,
+    "excess_r": 0.43585337405444047,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 18.631305055596783,
+      "true": 16.470588235294116
+     },
+     "holding": {
+      "est": 7.622130935825295,
+      "true": 3.555802139037433
+     },
+     "part_power": {
+      "est": 1.8250896071564877,
+      "true": 4.14754572123571
+     },
+     "slow_charge": {
+      "est": 1.6631140692845663,
+      "true": 11.95523440831993
+     },
+     "overshoot": {
+      "est": 4.72084868472597,
+      "true": 6.5456308748421685
+     },
+     "lid_open": {
+      "est": 44.92234181960809,
+      "true": 35.540748344897736
+     }
+    },
+    "unexplained_kwh_t": -0.9757522053188775
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9866192026350309,
+       "mae_kwh_t": 2.4004549409434564,
+       "true_kwh_t": 16.0,
+       "est_kwh_t": 18.314842095546688,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.6469485909702573,
+       "mae_kwh_t": 4.689350795330159,
+       "true_kwh_t": 3.4656363636363636,
+       "est_kwh_t": 8.035740556025356,
+       "precision": 0.7208672086720868,
+       "recall": 0.8580645161290322,
+       "present_share": 0.37575757575757573,
+       "threshold_kwh_t": 8
+      },
+      "part_power": {
+       "r": 0.29421573429942666,
+       "mae_kwh_t": 4.0948488214773295,
+       "true_kwh_t": 4.4060534645160025,
+       "est_kwh_t": 1.6166403151667983,
+       "precision": 0.8220064724919094,
+       "recall": 0.4774436090225564,
+       "present_share": 0.32242424242424245,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": null,
+       "mae_kwh_t": 13.107083100948122,
+       "true_kwh_t": 13.107083100948122,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.2006060606060606,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9357323158988383,
+       "mae_kwh_t": 2.340237079573774,
+       "true_kwh_t": 7.404325744842327,
+       "est_kwh_t": 6.010202966460976,
+       "precision": 0.8724100327153762,
+       "recall": 0.9962640099626401,
+       "present_share": 0.4866666666666667,
+       "threshold_kwh_t": 2
+      },
+      "lid_open": {
+       "r": 0.4936250142576317,
+       "mae_kwh_t": 13.038596084323459,
+       "true_kwh_t": 34.704992355301,
+       "est_kwh_t": 47.17500911525564,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9056,
+      "recall": 0.8317413666421749,
+      "share": 0.8248484848484848,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 7.8474663754478176,
+     "excess_r": 0.259106796740353,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 18.314842095546684,
+       "true": 16.0
+      },
+      "holding": {
+       "est": 8.035740556025356,
+       "true": 3.4656363636363636
+      },
+      "part_power": {
+       "est": 1.6166403151667983,
+       "true": 4.4060534645160025
+      },
+      "slow_charge": {
+       "est": 0.0,
+       "true": 13.107083100948122
+      },
+      "overshoot": {
+       "est": 6.010202966460976,
+       "true": 7.404325744842327
+      },
+      "lid_open": {
+       "est": 47.175009115255634,
+       "true": 34.704992355301
+      }
+     },
+     "unexplained_kwh_t": -1.4959501129175892
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999762173573635,
+       "mae_kwh_t": 0.07708947353423477,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 14.998125598748326,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.8799350683849223,
+       "mae_kwh_t": 1.8950462091301576,
+       "true_kwh_t": 2.4197727272727274,
+       "est_kwh_t": 3.8152886383208826,
+       "precision": 0.9942196531791907,
+       "recall": 0.7166666666666667,
+       "present_share": 0.2727272727272727,
+       "threshold_kwh_t": 8
+      },
+      "part_power": {
+       "r": 0.7077018821698933,
+       "mae_kwh_t": 2.851544894359771,
+       "true_kwh_t": 2.760976024781544,
+       "est_kwh_t": 4.587064342935261,
+       "precision": 0.5311572700296736,
+       "recall": 1.0,
+       "present_share": 0.2034090909090909,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9616319207013587,
+       "mae_kwh_t": 2.005190821122783,
+       "true_kwh_t": 11.434049079754592,
+       "est_kwh_t": 10.632116222713107,
+       "precision": 0.9390243902439024,
+       "recall": 1.0,
+       "present_share": 0.175,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9486673723976603,
+       "mae_kwh_t": 1.7183595191892769,
+       "true_kwh_t": 5.716942463045607,
+       "est_kwh_t": 5.515109497248191,
+       "precision": 0.7575757575757576,
+       "recall": 0.9969325153374233,
+       "present_share": 0.3704545454545455,
+       "threshold_kwh_t": 2
+      },
+      "lid_open": {
+       "r": 0.9453128137984764,
+       "mae_kwh_t": 2.600577295744163,
+       "true_kwh_t": 40.89343107537654,
+       "est_kwh_t": 38.90800497651701,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9904632152588556,
+      "recall": 0.9958904109589041,
+      "share": 0.8295454545454546,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.39662497956252524,
+     "excess_r": 0.9980509753751466,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.998125598748326,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 3.8152886383208826,
+       "true": 2.4197727272727274
+      },
+      "part_power": {
+       "est": 4.587064342935261,
+       "true": 2.760976024781544
+      },
+      "slow_charge": {
+       "est": 10.632116222713105,
+       "true": 11.434049079754594
+      },
+      "overshoot": {
+       "est": 5.515109497248191,
+       "true": 5.716942463045607
+      },
+      "lid_open": {
+       "est": 38.90800497651702,
+       "true": 40.89343107537655
+      }
+     },
+     "unexplained_kwh_t": -0.3108523541600371
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9851906472246127,
+       "mae_kwh_t": 4.896001638195607,
+       "true_kwh_t": 22.5,
+       "est_kwh_t": 27.326268177727947,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.6534229731217849,
+       "mae_kwh_t": 5.132043741600387,
+       "true_kwh_t": 3.147315340909091,
+       "est_kwh_t": 8.236154145617187,
+       "precision": 0.6901960784313725,
+       "recall": 0.8859060402684564,
+       "present_share": 0.3386363636363636,
+       "threshold_kwh_t": 8
+      },
+      "part_power": {
+       "r": null,
+       "mae_kwh_t": 4.577618891749124,
+       "true_kwh_t": 4.577618891749124,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3176136363636364,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": null,
+       "mae_kwh_t": 11.359802007808135,
+       "true_kwh_t": 11.359802007808135,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.17386363636363636,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.5572615625929904,
+       "mae_kwh_t": 4.485342095483549,
+       "true_kwh_t": 5.628455305809411,
+       "est_kwh_t": 1.3366833325742444,
+       "precision": 0.9389830508474576,
+       "recall": 0.4196969696969697,
+       "present_share": 0.375,
+       "threshold_kwh_t": 2
+      },
+      "lid_open": {
+       "r": 0.4322652805853686,
+       "mae_kwh_t": 13.02142104048178,
+       "true_kwh_t": 42.95473033741034,
+       "est_kwh_t": 53.99333894598299,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9041697147037308,
+      "recall": 0.8005181347150259,
+      "share": 0.8772727272727273,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 9.263873201172396,
+     "excess_r": 0.2713645373819896,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 27.326268177727947,
+       "true": 22.5
+      },
+      "holding": {
+       "est": 8.236154145617187,
+       "true": 3.1473153409090906
+      },
+      "part_power": {
+       "est": 0.0,
+       "true": 4.577618891749124
+      },
+      "slow_charge": {
+       "est": 0.0,
+       "true": 11.359802007808135
+      },
+      "overshoot": {
+       "est": 1.3366833325742444,
+       "true": 5.628455305809411
+      },
+      "lid_open": {
+       "est": 53.99333894598299,
+       "true": 42.95473033741034
+      }
+     },
+     "unexplained_kwh_t": -0.729264329635276
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9888787317431632,
+       "mae_kwh_t": 0.7501920560836919,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 15.61455606259464,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.8768487350489478,
+       "mae_kwh_t": 2.8451863301933855,
+       "true_kwh_t": 4.72546875,
+       "est_kwh_t": 7.000657513774273,
+       "precision": 0.896124031007752,
+       "recall": 0.9059561128526645,
+       "present_share": 0.3625,
+       "threshold_kwh_t": 8
+      },
+      "part_power": {
+       "r": 0.4262436223737094,
+       "mae_kwh_t": 4.892114515192534,
+       "true_kwh_t": 5.12612896425904,
+       "est_kwh_t": 5.826507274924156,
+       "precision": 0.6549413735343383,
+       "recall": 0.9630541871921182,
+       "present_share": 0.23068181818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9524151801893325,
+       "mae_kwh_t": 5.252122303382484,
+       "true_kwh_t": 10.357466536530946,
+       "est_kwh_t": 5.2862940803325555,
+       "precision": 0.9823943661971831,
+       "recall": 1.0,
+       "present_share": 0.15852272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9766462941359895,
+       "mae_kwh_t": 2.0803779570811125,
+       "true_kwh_t": 6.806968298984307,
+       "est_kwh_t": 5.618487818711717,
+       "precision": 0.8278388278388278,
+       "recall": 0.9970588235294118,
+       "present_share": 0.38636363636363635,
+       "threshold_kwh_t": 2
+      },
+      "lid_open": {
+       "r": 0.7224265425447185,
+       "mae_kwh_t": 6.842486452806648,
+       "true_kwh_t": 29.16983233476344,
+       "est_kwh_t": 32.97966205276198,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.970566037735849,
+      "recall": 0.9772036474164134,
+      "share": 0.7477272727272727,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.9990194232220483,
+     "excess_r": 0.9511070237954687,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.61455606259464,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 7.000657513774273,
+       "true": 4.72546875
+      },
+      "part_power": {
+       "est": 5.826507274924156,
+       "true": 5.12612896425904
+      },
+      "slow_charge": {
+       "est": 5.286294080332556,
+       "true": 10.357466536530945
+      },
+      "overshoot": {
+       "est": 5.618487818711717,
+       "true": 6.806968298984307
+      },
+      "lid_open": {
+       "est": 32.97966205276198,
+       "true": 29.16983233476344
+      }
+     },
+     "unexplained_kwh_t": -1.3078947241332632
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9880821303199325,
+       "mae_kwh_t": 2.0499438287369096,
+       "true_kwh_t": 15.0,
+       "est_kwh_t": 16.997176880291356,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.6749745261562424,
+       "mae_kwh_t": 4.684399715541261,
+       "true_kwh_t": 3.54375,
+       "est_kwh_t": 8.189807597393404,
+       "precision": 0.7534246575342466,
+       "recall": 0.859375,
+       "present_share": 0.4,
+       "threshold_kwh_t": 8
+      },
+      "part_power": {
+       "r": 0.0948888311897956,
+       "mae_kwh_t": 3.5098009827317727,
+       "true_kwh_t": 3.5475089292556063,
+       "est_kwh_t": 0.24185310414653827,
+       "precision": 0.7142857142857143,
+       "recall": 0.0982532751091703,
+       "present_share": 0.26022727272727275,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": null,
+       "mae_kwh_t": 12.102272727272718,
+       "true_kwh_t": 12.102272727272718,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.18522727272727274,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.8737523526134693,
+       "mae_kwh_t": 2.7404430706529994,
+       "true_kwh_t": 6.27569560961147,
+       "est_kwh_t": 4.5567769515518375,
+       "precision": 0.8837803320561941,
+       "recall": 0.9971181556195965,
+       "present_share": 0.39431818181818185,
+       "threshold_kwh_t": 2
+      },
+      "lid_open": {
+       "r": 0.4510657607224325,
+       "mae_kwh_t": 12.176689271780955,
+       "true_kwh_t": 34.46456591133582,
+       "est_kwh_t": 45.749891760946895,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 1.0,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.8867313915857605,
+      "recall": 0.7669699090272918,
+      "share": 0.8119318181818181,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 8.412252941864088,
+     "excess_r": 0.23877871992037422,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 16.997176880291356,
+       "true": 15.0
+      },
+      "holding": {
+       "est": 8.189807597393404,
+       "true": 3.54375
+      },
+      "part_power": {
+       "est": 0.24185310414653827,
+       "true": 3.5475089292556063
+      },
+      "slow_charge": {
+       "est": 0.0,
+       "true": 12.10227272727272
+      },
+      "overshoot": {
+       "est": 4.5567769515518375,
+       "true": 6.27569560961147
+      },
+      "lid_open": {
+       "est": 45.7498917609469,
+       "true": 34.46456591133582
+      }
+     },
+     "unexplained_kwh_t": -0.6114643081694032
+    }
+   },
+   "holdout_overlap": {
+    "heats": 4899,
+    "causes": {
+     "cold_start": {
+      "r": 0.9845461232990936,
+      "mae_kwh_t": 3.5431793334653725,
+      "true_kwh_t": 21.01653398652786,
+      "est_kwh_t": 24.472174670265854,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.17513778322106552,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.6569603486201481,
+      "mae_kwh_t": 5.208004179592134,
+      "true_kwh_t": 4.167452541334966,
+      "est_kwh_t": 9.150889369309388,
+      "precision": 0.7332261952591402,
+      "recall": 0.8740421455938697,
+      "present_share": 0.4262094304960196,
+      "threshold_kwh_t": 8
+     },
+     "part_power": {
+      "r": 0.2018428445980171,
+      "mae_kwh_t": 4.63006693340466,
+      "true_kwh_t": 4.701537174932058,
+      "est_kwh_t": 1.1028722428375408,
+      "precision": 0.7737068965517241,
+      "recall": 0.231016731016731,
+      "present_share": 0.31720759338640536,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.3066126173187951,
+      "mae_kwh_t": 13.318995607387624,
+      "true_kwh_t": 14.23046145638836,
+      "est_kwh_t": 0.9114658490007365,
+      "precision": 1.0,
+      "recall": 0.12371134020618557,
+      "present_share": 0.21779955092876097,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.801348985860614,
+      "mae_kwh_t": 3.1891167701744143,
+      "true_kwh_t": 6.552174653714214,
+      "est_kwh_t": 4.092132637787327,
+      "precision": 0.8858921161825726,
+      "recall": 0.8323586744639376,
+      "present_share": 0.4188609920391917,
+      "threshold_kwh_t": 2
+     },
+     "lid_open": {
+      "r": 0.5297361609175308,
+      "mae_kwh_t": 11.87551268491775,
+      "true_kwh_t": 38.458294364812886,
+      "est_kwh_t": 48.70256680807174,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.8972185430463576,
+     "recall": 0.797316384180791,
+     "share": 0.8671157379056951,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 9.143898161010227,
+    "excess_r": 0.2624398347219793,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 22.973928595788312,
+      "true": 19.87748851454824
+     },
+     "holding": {
+      "est": 9.067801890777554,
+      "true": 4.0689701378254215
+     },
+     "part_power": {
+      "est": 0.964335186578982,
+      "true": 4.518284834053939
+     },
+     "slow_charge": {
+      "est": 0.5698406322428035,
+      "true": 14.174785557925187
+     },
+     "overshoot": {
+      "est": 4.539657860767778,
+      "true": 6.675731904917619
+     },
+     "lid_open": {
+      "est": 47.88075277877869,
+      "true": 37.38402982469172
+     }
+    },
+    "unexplained_kwh_t": 1.1387156647005634
+   },
+   "holdout_no_overlap": {
+    "heats": 2911,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999476287842672,
+      "mae_kwh_t": 0.07411744250377728,
+      "true_kwh_t": 9.975953280659567,
+      "est_kwh_t": 9.968924165990613,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.0831329440054964,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9067814982291267,
+      "mae_kwh_t": 2.121444667199277,
+      "true_kwh_t": 2.584833390587427,
+      "est_kwh_t": 4.471682854984159,
+      "precision": 0.9291338582677166,
+      "recall": 0.8309859154929577,
+      "present_share": 0.24390243902439024,
+      "threshold_kwh_t": 8
+     },
+     "part_power": {
+      "r": 0.5390374225925363,
+      "mae_kwh_t": 3.2384550606492626,
+      "true_kwh_t": 3.431476619832101,
+      "est_kwh_t": 4.115910783686553,
+      "precision": 0.6057007125890737,
+      "recall": 0.8793103448275862,
+      "present_share": 0.1992442459635864,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.8735929300420171,
+      "mae_kwh_t": 2.981271846875973,
+      "true_kwh_t": 7.384408199910214,
+      "est_kwh_t": 4.876286040232986,
+      "precision": 0.9525316455696202,
+      "recall": 0.9148936170212766,
+      "present_share": 0.11301958090003435,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9340192480464213,
+      "mae_kwh_t": 2.1054316722644857,
+      "true_kwh_t": 6.21110032129068,
+      "est_kwh_t": 5.147304060705403,
+      "precision": 0.8091254752851711,
+      "recall": 0.9576957695769577,
+      "present_share": 0.3816557883888698,
+      "threshold_kwh_t": 2
+     },
+     "lid_open": {
+      "r": 0.660760450339486,
+      "mae_kwh_t": 7.562866788903687,
+      "true_kwh_t": 31.755114718769008,
+      "est_kwh_t": 36.783313598014786,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 1.0,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9780065512400562,
+     "recall": 0.9803001876172608,
+     "share": 0.7323943661971831,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.4705079379353605,
+    "excess_r": 0.9966891885167082,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 8.575513666429869,
+      "true": 8.581560283687944
+     },
+     "holding": {
+      "est": 4.274531171343642,
+      "true": 2.367508865248227
+     },
+     "part_power": {
+      "est": 3.8182549853022727,
+      "true": 3.289061179851656
+     },
+     "slow_charge": {
+      "est": 4.1947011415833995,
+      "true": 6.815635469694987
+     },
+     "overshoot": {
+      "est": 5.140414670700083,
+      "true": 6.244368560518522
+     },
+     "lid_open": {
+      "est": 38.07183700989746,
+      "true": 31.27244052111945
+     }
+    },
+    "unexplained_kwh_t": -5.872020003626306
+   }
+  },
+  "1min_log_lids": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 5,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999989596124795,
+      "mae_kwh_t": 0.017293024854331842,
+      "true_kwh_t": 16.3943661971831,
+      "est_kwh_t": 16.393123608161556,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.998675137568084,
+      "mae_kwh_t": 0.14374729957334578,
+      "true_kwh_t": 3.5872855313700382,
+      "est_kwh_t": 3.7295527279490095,
+      "precision": 0.9879901095019428,
+      "recall": 1.0,
+      "present_share": 0.3581306017925736,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9632299389685512,
+      "mae_kwh_t": 0.783660162584024,
+      "true_kwh_t": 4.140533081811218,
+      "est_kwh_t": 3.84830732670021,
+      "precision": 0.9985486211901307,
+      "recall": 0.9980657640232108,
+      "present_share": 0.2647887323943662,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9988018639445162,
+      "mae_kwh_t": 0.41584660016064223,
+      "true_kwh_t": 11.409537088678185,
+      "est_kwh_t": 11.56424346624136,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.18002560819462227,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9614679770665394,
+      "mae_kwh_t": 1.5433100935703863,
+      "true_kwh_t": 6.426345131807094,
+      "est_kwh_t": 6.665134715073747,
+      "precision": 0.9720723579815932,
+      "recall": 0.9742366412213741,
+      "present_share": 0.40256081946222794,
+      "threshold_kwh_t": 5
+     },
+     "lid_open": {
+      "r": 0.9974458881331058,
+      "mae_kwh_t": 0.7098589777627401,
+      "true_kwh_t": 15.293373546436447,
+      "est_kwh_t": 15.555563873145692,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.4413572343149808,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9966715206989807,
+     "recall": 0.9979171006040408,
+     "share": 0.6147247119078105,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.05410434983846614,
+    "excess_r": 0.9999710941259735,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 15.975264797527723,
+      "true": 15.976470588235294
+     },
+     "holding": {
+      "est": 3.678916440511692,
+      "true": 3.5402941176470586
+     },
+     "part_power": {
+      "est": 3.8091441165701303,
+      "true": 4.110198647849025
+     },
+     "slow_charge": {
+      "est": 11.704354676696488,
+      "true": 11.568334372231876
+     },
+     "overshoot": {
+      "est": 6.757629966348221,
+      "true": 6.530966248840038
+     },
+     "lid_open": {
+      "est": 15.71819148016948,
+      "true": 15.398350723563727
+     }
+    },
+    "unexplained_kwh_t": -0.3344518754083609
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989970490294,
+       "mae_kwh_t": 0.0162675666037292,
+       "true_kwh_t": 15.520000000000001,
+       "est_kwh_t": 15.518660380740233,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9984953915297101,
+       "mae_kwh_t": 0.13781650355935976,
+       "true_kwh_t": 3.5028636363636365,
+       "est_kwh_t": 3.639377551499427,
+       "precision": 0.9861111111111112,
+       "recall": 1.0,
+       "present_share": 0.38727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9533755113170427,
+       "mae_kwh_t": 1.0361951408768995,
+       "true_kwh_t": 4.589414851732622,
+       "est_kwh_t": 3.7511650977621196,
+       "precision": 0.9981617647058824,
+       "recall": 0.9981617647058824,
+       "present_share": 0.3296969696969697,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9995698805826421,
+       "mae_kwh_t": 0.3154711367555587,
+       "true_kwh_t": 11.638377021751248,
+       "est_kwh_t": 11.872661159813168,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18363636363636363,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9476655114414658,
+       "mae_kwh_t": 1.8658016687857013,
+       "true_kwh_t": 7.489217999951449,
+       "est_kwh_t": 7.425601840169415,
+       "precision": 0.9814356435643564,
+       "recall": 0.9742014742014742,
+       "present_share": 0.49333333333333335,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9972342793522736,
+       "mae_kwh_t": 1.0270816633847866,
+       "true_kwh_t": 16.190536615788897,
+       "est_kwh_t": 17.209368970066915,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.4696969696969697,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.99812382739212,
+      "recall": 0.9990610328638497,
+      "share": 0.6454545454545455,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05115762514345722,
+     "excess_r": 0.9999732708078312,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.518660380740233,
+       "true": 15.52
+      },
+      "holding": {
+       "est": 3.639377551499427,
+       "true": 3.5028636363636365
+      },
+      "part_power": {
+       "est": 3.7511650977621196,
+       "true": 4.589414851732622
+      },
+      "slow_charge": {
+       "est": 11.872661159813168,
+       "true": 11.638377021751248
+      },
+      "overshoot": {
+       "est": 7.425601840169416,
+       "true": 7.489217999951449
+      },
+      "lid_open": {
+       "est": 17.209368970066915,
+       "true": 16.190536615788897
+      }
+     },
+     "unexplained_kwh_t": -0.09147067569234432
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999988532533439,
+       "mae_kwh_t": 0.016033346609661884,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.548767627962095,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.998581618873127,
+       "mae_kwh_t": 0.121803761909171,
+       "true_kwh_t": 2.4299147727272725,
+       "est_kwh_t": 2.5505473555570988,
+       "precision": 0.9790794979079498,
+       "recall": 1.0,
+       "present_share": 0.26590909090909093,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9658724419063587,
+       "mae_kwh_t": 0.45575405498258015,
+       "true_kwh_t": 2.594600288533607,
+       "est_kwh_t": 2.2928367926995934,
+       "precision": 0.9880952380952381,
+       "recall": 0.9940119760479041,
+       "present_share": 0.18977272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9970773721101572,
+       "mae_kwh_t": 0.7566003014824295,
+       "true_kwh_t": 12.459401143335185,
+       "est_kwh_t": 12.331833690729896,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1965909090909091,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9363442314063408,
+       "mae_kwh_t": 1.7630509608713612,
+       "true_kwh_t": 5.547139300024433,
+       "est_kwh_t": 6.068164455814086,
+       "precision": 0.9614147909967846,
+       "recall": 0.9614147909967846,
+       "present_share": 0.3534090909090909,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9986427271870404,
+       "mae_kwh_t": 0.6188709016668671,
+       "true_kwh_t": 16.861512464258563,
+       "est_kwh_t": 17.13618562436718,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.4284090909090909,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9981308411214953,
+      "recall": 0.9981308411214953,
+      "share": 0.6079545454545454,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05002143774487202,
+     "excess_r": 0.9999743660048319,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.548767627962095,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 2.5505473555570988,
+       "true": 2.4299147727272725
+      },
+      "part_power": {
+       "est": 2.2928367926995934,
+       "true": 2.5946002885336075
+      },
+      "slow_charge": {
+       "est": 12.331833690729898,
+       "true": 12.459401143335185
+      },
+      "overshoot": {
+       "est": 6.068164455814086,
+       "true": 5.5471393000244325
+      },
+      "lid_open": {
+       "est": 17.13618562436718,
+       "true": 16.861512464258563
+      }
+     },
+     "unexplained_kwh_t": -0.8562758676387668
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989411805533,
+       "mae_kwh_t": 0.022960488128043875,
+       "true_kwh_t": 21.825000000000003,
+       "est_kwh_t": 21.823943779078064,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9987224402563721,
+       "mae_kwh_t": 0.12941173507831316,
+       "true_kwh_t": 3.1857954545454548,
+       "est_kwh_t": 3.313567324921965,
+       "precision": 0.9884297520661157,
+       "recall": 1.0,
+       "present_share": 0.3397727272727273,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9654016558889471,
+       "mae_kwh_t": 0.7220729433504687,
+       "true_kwh_t": 4.2284321108112515,
+       "est_kwh_t": 3.8553753733383744,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.29261363636363635,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9992377259306968,
+       "mae_kwh_t": 0.4711282981499052,
+       "true_kwh_t": 11.343096416620183,
+       "est_kwh_t": 11.737178511890725,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17897727272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9668266334514868,
+       "mae_kwh_t": 1.4111255049735403,
+       "true_kwh_t": 5.827065122250585,
+       "est_kwh_t": 5.693822950894211,
+       "precision": 0.9800307219662059,
+       "recall": 0.9451851851851852,
+       "present_share": 0.3835227272727273,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9991733378525665,
+       "mae_kwh_t": 0.4070990606001024,
+       "true_kwh_t": 13.905684363807163,
+       "est_kwh_t": 14.031159792929179,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.3340909090909091,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9952516619183286,
+      "recall": 0.9961977186311787,
+      "share": 0.5977272727272728,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05155916681868287,
+     "excess_r": 0.9999775189818662,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 21.823943779078064,
+       "true": 21.825
+      },
+      "holding": {
+       "est": 3.313567324921965,
+       "true": 3.1857954545454548
+      },
+      "part_power": {
+       "est": 3.855375373338375,
+       "true": 4.2284321108112515
+      },
+      "slow_charge": {
+       "est": 11.737178511890725,
+       "true": 11.343096416620183
+      },
+      "overshoot": {
+       "est": 5.693822950894211,
+       "true": 5.827065122250586
+      },
+      "lid_open": {
+       "est": 14.031159792929179,
+       "true": 13.905684363807163
+      }
+     },
+     "unexplained_kwh_t": -0.3313081883471523
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989027011534,
+       "mae_kwh_t": 0.015687280213044965,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.54833134513545,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9987040919831187,
+       "mae_kwh_t": 0.1924395759342096,
+       "true_kwh_t": 4.86703125,
+       "est_kwh_t": 5.0578471495849096,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9671090679604993,
+       "mae_kwh_t": 0.9261987995794108,
+       "true_kwh_t": 5.0189824659589695,
+       "est_kwh_t": 4.868640011641611,
+       "precision": 1.0,
+       "recall": 0.9948979591836735,
+       "present_share": 0.22272727272727272,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9996436711660815,
+       "mae_kwh_t": 0.2018233368665954,
+       "true_kwh_t": 9.938713050752922,
+       "est_kwh_t": 10.114304341696284,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15681818181818183,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9772746867048786,
+       "mae_kwh_t": 1.3810552594335035,
+       "true_kwh_t": 6.798268436169913,
+       "est_kwh_t": 7.345274382008336,
+       "precision": 0.9674074074074074,
+       "recall": 0.9878971255673222,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9983639513504882,
+       "mae_kwh_t": 0.5483041214388809,
+       "true_kwh_t": 15.227763765968268,
+       "est_kwh_t": 15.252906082974821,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.5164772727272727,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9962581852198317,
+      "recall": 0.9962581852198317,
+      "share": 0.6073863636363637,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.06304944869021613,
+     "excess_r": 0.9999602632463029,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.54833134513545,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 5.0578471495849096,
+       "true": 4.86703125
+      },
+      "part_power": {
+       "est": 4.868640011641611,
+       "true": 5.0189824659589695
+      },
+      "slow_charge": {
+       "est": 10.114304341696284,
+       "true": 9.938713050752922
+      },
+      "overshoot": {
+       "est": 7.345274382008337,
+       "true": 6.798268436169913
+      },
+      "lid_open": {
+       "est": 15.252906082974821,
+       "true": 15.227763765968268
+      }
+     },
+     "unexplained_kwh_t": -0.8271401005803293
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999990327940844,
+       "mae_kwh_t": 0.01482251245418165,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.549082966078371,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9986461859251239,
+       "mae_kwh_t": 0.12592247780271384,
+       "true_kwh_t": 3.3668607954545453,
+       "est_kwh_t": 3.491285623457593,
+       "precision": 0.9808259587020649,
+       "recall": 1.0,
+       "present_share": 0.3778409090909091,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9767119279061444,
+       "mae_kwh_t": 0.6299102564733443,
+       "true_kwh_t": 3.5263244060009216,
+       "est_kwh_t": 3.6897127017504125,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.2556818181818182,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9983943084434163,
+       "mae_kwh_t": 0.4983133117467984,
+       "true_kwh_t": 12.207332334076959,
+       "est_kwh_t": 12.168310845169229,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.19261363636363638,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9662625058578979,
+       "mae_kwh_t": 1.4255432308892702,
+       "true_kwh_t": 6.096861439006779,
+       "est_kwh_t": 6.541854012171333,
+       "precision": 0.9631728045325779,
+       "recall": 0.9956076134699854,
+       "present_share": 0.3880681818181818,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9957050403728821,
+       "mae_kwh_t": 0.9222715215265049,
+       "true_kwh_t": 15.121512673104935,
+       "est_kwh_t": 15.041872589558688,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.45340909090909093,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.996309963099631,
+      "recall": 1.0,
+      "share": 0.6136363636363636,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05250844445486731,
+     "excess_r": 0.9999706406462926,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.549082966078371,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 3.491285623457593,
+       "true": 3.3668607954545458
+      },
+      "part_power": {
+       "est": 3.6897127017504125,
+       "true": 3.5263244060009216
+      },
+      "slow_charge": {
+       "est": 12.168310845169229,
+       "true": 12.207332334076959
+      },
+      "overshoot": {
+       "est": 6.541854012171333,
+       "true": 6.096861439006779
+      },
+      "lid_open": {
+       "est": 15.04187258955869,
+       "true": 15.121512673104933
+      }
+     },
+     "unexplained_kwh_t": -0.18701848302914506
+    }
+   }
+  },
+  "1min_nolog_lids": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 0.5,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999989596124795,
+      "mae_kwh_t": 0.017293024854331842,
+      "true_kwh_t": 16.3943661971831,
+      "est_kwh_t": 16.393123608161556,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.998675137568084,
+      "mae_kwh_t": 0.14374729957334578,
+      "true_kwh_t": 3.5872855313700382,
+      "est_kwh_t": 3.7295527279490095,
+      "precision": 0.9879901095019428,
+      "recall": 1.0,
+      "present_share": 0.3581306017925736,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9604121387636193,
+      "mae_kwh_t": 3.1975170597729816,
+      "true_kwh_t": 4.140533081811218,
+      "est_kwh_t": 7.21312102051505,
+      "precision": 0.9985486211901307,
+      "recall": 0.9980657640232108,
+      "present_share": 0.2647887323943662,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9968552189282843,
+      "mae_kwh_t": 2.849538382401667,
+      "true_kwh_t": 11.409537088678185,
+      "est_kwh_t": 14.259075471079854,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.18002560819462227,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.426345131807094,
+      "true_kwh_t": 6.426345131807094,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.40256081946222794,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.7369765716759707,
+      "mae_kwh_t": 8.055007174222217,
+      "true_kwh_t": 15.293373546436447,
+      "est_kwh_t": 7.810301661526971,
+      "precision": 0.9985785358919688,
+      "recall": 0.40760081230055123,
+      "present_share": 0.4413572343149808,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9966715206989807,
+     "recall": 0.9979171006040408,
+     "share": 0.6147247119078105,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.05410434983846614,
+    "excess_r": 0.9999710941259735,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 15.975264797527723,
+      "true": 15.976470588235294
+     },
+     "holding": {
+      "est": 3.678916440511692,
+      "true": 3.5402941176470586
+     },
+     "part_power": {
+      "est": 7.285853652694433,
+      "true": 4.110198647849025
+     },
+     "slow_charge": {
+      "est": 14.398634599267899,
+      "true": 11.568334372231876
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.530966248840038
+     },
+     "lid_open": {
+      "est": 8.095145721871498,
+      "true": 15.398350723563727
+     }
+    },
+    "unexplained_kwh_t": 7.8752343905421265
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989970490294,
+       "mae_kwh_t": 0.0162675666037292,
+       "true_kwh_t": 15.520000000000001,
+       "est_kwh_t": 15.518660380740233,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9984953915297101,
+       "mae_kwh_t": 0.13781650355935976,
+       "true_kwh_t": 3.5028636363636365,
+       "est_kwh_t": 3.639377551499427,
+       "precision": 0.9861111111111112,
+       "recall": 1.0,
+       "present_share": 0.38727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.971436576057686,
+       "mae_kwh_t": 3.3128223048382957,
+       "true_kwh_t": 4.589414851732622,
+       "est_kwh_t": 7.799281950690343,
+       "precision": 0.9981617647058824,
+       "recall": 0.9981617647058824,
+       "present_share": 0.3296969696969697,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9995648538387939,
+       "mae_kwh_t": 3.277659525498456,
+       "true_kwh_t": 11.638377021751248,
+       "est_kwh_t": 14.916036547249703,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18363636363636363,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 7.489217999951449,
+       "true_kwh_t": 7.489217999951449,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.49333333333333335,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.7670377874216113,
+       "mae_kwh_t": 7.115226399843782,
+       "true_kwh_t": 16.190536615788897,
+       "est_kwh_t": 9.769510621574911,
+       "precision": 1.0,
+       "recall": 0.49548387096774194,
+       "present_share": 0.4696969696969697,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.99812382739212,
+      "recall": 0.9990610328638497,
+      "share": 0.6454545454545455,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05115762514345722,
+     "excess_r": 0.9999732708078312,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.518660380740233,
+       "true": 15.52
+      },
+      "holding": {
+       "est": 3.639377551499427,
+       "true": 3.5028636363636365
+      },
+      "part_power": {
+       "est": 7.799281950690344,
+       "true": 4.589414851732622
+      },
+      "slow_charge": {
+       "est": 14.916036547249703,
+       "true": 11.638377021751248
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 7.489217999951449
+      },
+      "lid_open": {
+       "est": 9.769510621574911,
+       "true": 16.190536615788897
+      }
+     },
+     "unexplained_kwh_t": 7.682497272604315
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999988532533439,
+       "mae_kwh_t": 0.016033346609661884,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.548767627962095,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.998581618873127,
+       "mae_kwh_t": 0.121803761909171,
+       "true_kwh_t": 2.4299147727272725,
+       "est_kwh_t": 2.5505473555570988,
+       "precision": 0.9790794979079498,
+       "recall": 1.0,
+       "present_share": 0.26590909090909093,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9530564781556683,
+       "mae_kwh_t": 2.5648144428295443,
+       "true_kwh_t": 2.594600288533607,
+       "est_kwh_t": 5.0802507162304105,
+       "precision": 0.9880952380952381,
+       "recall": 0.9940119760479041,
+       "present_share": 0.18977272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.989907031677323,
+       "mae_kwh_t": 3.2802640486261163,
+       "true_kwh_t": 12.459401143335185,
+       "est_kwh_t": 15.7396651919613,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1965909090909091,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.547139300024433,
+       "true_kwh_t": 5.547139300024433,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3534090909090909,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6462250882421525,
+       "mae_kwh_t": 11.303775346915277,
+       "true_kwh_t": 16.861512464258563,
+       "est_kwh_t": 5.846821882851219,
+       "precision": 1.0,
+       "recall": 0.2572944297082228,
+       "present_share": 0.4284090909090909,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9981308411214953,
+      "recall": 0.9981308411214953,
+      "share": 0.6079545454545454,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05002143774487202,
+     "excess_r": 0.9999743660048319,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.548767627962095,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 2.5505473555570988,
+       "true": 2.4299147727272725
+      },
+      "part_power": {
+       "est": 5.08025071623041,
+       "true": 2.5946002885336075
+      },
+      "slow_charge": {
+       "est": 15.739665191961302,
+       "true": 12.459401143335185
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.5471393000244325
+      },
+      "lid_open": {
+       "est": 5.846821882851219,
+       "true": 16.861512464258563
+      }
+     },
+     "unexplained_kwh_t": 10.30600690492906
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989411805533,
+       "mae_kwh_t": 0.022960488128043875,
+       "true_kwh_t": 21.825000000000003,
+       "est_kwh_t": 21.823943779078064,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9987224402563721,
+       "mae_kwh_t": 0.12941173507831316,
+       "true_kwh_t": 3.1857954545454548,
+       "est_kwh_t": 3.313567324921965,
+       "precision": 0.9884297520661157,
+       "recall": 1.0,
+       "present_share": 0.3397727272727273,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9656042723487102,
+       "mae_kwh_t": 3.1797202787499277,
+       "true_kwh_t": 4.2284321108112515,
+       "est_kwh_t": 7.292683500205641,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.29261363636363635,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.996934615122461,
+       "mae_kwh_t": 2.964464294245006,
+       "true_kwh_t": 11.343096416620183,
+       "est_kwh_t": 14.307560710865188,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17897727272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.827065122250585,
+       "true_kwh_t": 5.827065122250585,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3835227272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.7130514449149266,
+       "mae_kwh_t": 8.090741591316256,
+       "true_kwh_t": 13.905684363807163,
+       "est_kwh_t": 6.356536410136764,
+       "precision": 0.9953051643192489,
+       "recall": 0.36054421768707484,
+       "present_share": 0.3340909090909091,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9952516619183286,
+      "recall": 0.9961977186311787,
+      "share": 0.5977272727272728,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05155916681868287,
+     "excess_r": 0.9999775189818662,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 21.823943779078064,
+       "true": 21.825
+      },
+      "holding": {
+       "est": 3.313567324921965,
+       "true": 3.1857954545454548
+      },
+      "part_power": {
+       "est": 7.29268350020564,
+       "true": 4.2284321108112515
+      },
+      "slow_charge": {
+       "est": 14.30756071086519,
+       "true": 11.343096416620183
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.827065122250586
+      },
+      "lid_open": {
+       "est": 6.356536410136764,
+       "true": 13.905684363807163
+      }
+     },
+     "unexplained_kwh_t": 7.0294478194977446
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999989027011534,
+       "mae_kwh_t": 0.015687280213044965,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.54833134513545,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9987040919831187,
+       "mae_kwh_t": 0.1924395759342096,
+       "true_kwh_t": 4.86703125,
+       "est_kwh_t": 5.0578471495849096,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9738956732149641,
+       "mae_kwh_t": 2.9010119544861857,
+       "true_kwh_t": 5.0189824659589695,
+       "est_kwh_t": 7.73632316282321,
+       "precision": 1.0,
+       "recall": 0.9948979591836735,
+       "present_share": 0.22272727272727272,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9985717270548916,
+       "mae_kwh_t": 2.641892877902071,
+       "true_kwh_t": 9.938713050752922,
+       "est_kwh_t": 12.580605928654993,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15681818181818183,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.798268436169913,
+       "true_kwh_t": 6.798268436169913,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.8011936660059626,
+       "mae_kwh_t": 7.485988495409252,
+       "true_kwh_t": 15.227763765968268,
+       "est_kwh_t": 8.4299259175587,
+       "precision": 1.0,
+       "recall": 0.4081408140814081,
+       "present_share": 0.5164772727272727,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9962581852198317,
+      "recall": 0.9962581852198317,
+      "share": 0.6073863636363637,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.06304944869021613,
+     "excess_r": 0.9999602632463029,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.54833134513545,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 5.0578471495849096,
+       "true": 4.86703125
+      },
+      "part_power": {
+       "est": 7.7363231628232105,
+       "true": 5.0189824659589695
+      },
+      "slow_charge": {
+       "est": 12.580605928654993,
+       "true": 9.938713050752922
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.798268436169913
+      },
+      "lid_open": {
+       "est": 8.4299259175587,
+       "true": 15.227763765968268
+      }
+     },
+     "unexplained_kwh_t": 8.00712970870382
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999990327940844,
+       "mae_kwh_t": 0.01482251245418165,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.549082966078371,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9986461859251239,
+       "mae_kwh_t": 0.12592247780271384,
+       "true_kwh_t": 3.3668607954545453,
+       "est_kwh_t": 3.491285623457593,
+       "precision": 0.9808259587020649,
+       "recall": 1.0,
+       "present_share": 0.3778409090909091,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9610844876242151,
+       "mae_kwh_t": 3.720071587305819,
+       "true_kwh_t": 3.5263244060009216,
+       "est_kwh_t": 7.127265678619284,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.2556818181818182,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9984128916569563,
+       "mae_kwh_t": 2.32553157029246,
+       "true_kwh_t": 12.207332334076959,
+       "est_kwh_t": 14.53286390436942,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.19261363636363638,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.096861439006779,
+       "true_kwh_t": 6.096861439006779,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3880681818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.7484895231359429,
+       "mae_kwh_t": 7.8449518255743955,
+       "true_kwh_t": 15.121512673104935,
+       "est_kwh_t": 7.789424146178382,
+       "precision": 0.9970760233918129,
+       "recall": 0.4273182957393484,
+       "present_share": 0.45340909090909093,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.996309963099631,
+      "recall": 1.0,
+      "share": 0.6136363636363636,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.05250844445486731,
+     "excess_r": 0.9999706406462926,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.549082966078371,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 3.491285623457593,
+       "true": 3.3668607954545458
+      },
+      "part_power": {
+       "est": 7.127265678619284,
+       "true": 3.5263244060009216
+      },
+      "slow_charge": {
+       "est": 14.532863904369417,
+       "true": 12.207332334076959
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.096861439006779
+      },
+      "lid_open": {
+       "est": 7.789424146178382,
+       "true": 15.121512673104933
+      }
+     },
+     "unexplained_kwh_t": 7.805177936453434
+    }
+   }
+  },
+  "site_1min_log_lids": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 5,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9924468419549717,
+      "mae_kwh_t": 1.2729863629284508,
+      "true_kwh_t": 16.3943661971831,
+      "est_kwh_t": 17.52703309688113,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9905571417128769,
+      "mae_kwh_t": 0.2827598046761131,
+      "true_kwh_t": 3.5872855313700382,
+      "est_kwh_t": 3.627978470343975,
+      "precision": 0.985080058224163,
+      "recall": 0.9678226671433678,
+      "present_share": 0.3581306017925736,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.7193686068885133,
+      "mae_kwh_t": 2.542194483851248,
+      "true_kwh_t": 4.140533081811218,
+      "est_kwh_t": 1.7776179521232989,
+      "precision": 0.9960876369327074,
+      "recall": 0.6155705996131529,
+      "present_share": 0.2647887323943662,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9840776271155096,
+      "mae_kwh_t": 1.7712871555367853,
+      "true_kwh_t": 11.409537088678185,
+      "est_kwh_t": 9.803872924887557,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.18002560819462227,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9558755285493218,
+      "mae_kwh_t": 1.9164954180823925,
+      "true_kwh_t": 6.426345131807094,
+      "est_kwh_t": 7.644186470413716,
+      "precision": 0.953308596165739,
+      "recall": 0.9805979643765903,
+      "present_share": 0.40256081946222794,
+      "threshold_kwh_t": 5
+     },
+     "lid_open": {
+      "r": 0.98170802166541,
+      "mae_kwh_t": 1.8012904937257082,
+      "true_kwh_t": 15.293373546436447,
+      "est_kwh_t": 15.773479735638874,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.4413572343149808,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.950925348305261,
+     "recall": 0.9525098937721308,
+     "share": 0.6147247119078105,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 1.4819801264936776,
+    "excess_r": 0.9431760663153361,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 17.12429225072048,
+      "true": 15.976470588235294
+     },
+     "holding": {
+      "est": 3.57574142251818,
+      "true": 3.5402941176470586
+     },
+     "part_power": {
+      "est": 1.4684272203090962,
+      "true": 4.110198647849025
+     },
+     "slow_charge": {
+      "est": 9.721094641097983,
+      "true": 11.568334372231876
+     },
+     "overshoot": {
+      "est": 7.902683844133925,
+      "true": 6.530966248840038
+     },
+     "lid_open": {
+      "est": 16.134734049427383,
+      "true": 15.398350723563727
+     }
+    },
+    "unexplained_kwh_t": 1.3737105454958287
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9925634119233867,
+       "mae_kwh_t": 1.3388586252334225,
+       "true_kwh_t": 15.520000000000001,
+       "est_kwh_t": 16.708353658021622,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.989629975879247,
+       "mae_kwh_t": 0.2640771417030064,
+       "true_kwh_t": 3.5028636363636365,
+       "est_kwh_t": 3.5491567155503723,
+       "precision": 0.9839743589743589,
+       "recall": 0.9608763693270735,
+       "present_share": 0.38727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.6353182340097389,
+       "mae_kwh_t": 3.5109056322940786,
+       "true_kwh_t": 4.589414851732622,
+       "est_kwh_t": 1.0785092194385437,
+       "precision": 0.9970059880239521,
+       "recall": 0.6121323529411765,
+       "present_share": 0.3296969696969697,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9829886225465451,
+       "mae_kwh_t": 3.1484551746204814,
+       "true_kwh_t": 11.638377021751248,
+       "est_kwh_t": 8.489921847130766,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18363636363636363,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9493146152384436,
+       "mae_kwh_t": 2.5870227469150353,
+       "true_kwh_t": 7.489217999951449,
+       "est_kwh_t": 9.41212998214333,
+       "precision": 0.9570917759237187,
+       "recall": 0.9864864864864865,
+       "present_share": 0.49333333333333335,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9827324822358312,
+       "mae_kwh_t": 2.580901321719491,
+       "true_kwh_t": 16.190536615788897,
+       "est_kwh_t": 18.025988297200573,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.4696969696969697,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9435707678075855,
+      "recall": 0.9577464788732394,
+      "share": 0.6454545454545455,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 1.8957919106036878,
+     "excess_r": 0.9105296707278498,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 16.708353658021622,
+       "true": 15.52
+      },
+      "holding": {
+       "est": 3.5491567155503723,
+       "true": 3.5028636363636365
+      },
+      "part_power": {
+       "est": 1.078509219438544,
+       "true": 4.589414851732622
+      },
+      "slow_charge": {
+       "est": 8.489921847130766,
+       "true": 11.638377021751248
+      },
+      "overshoot": {
+       "est": 9.41212998214333,
+       "true": 7.489217999951449
+      },
+      "lid_open": {
+       "est": 18.025988297200573,
+       "true": 16.190536615788897
+      }
+     },
+     "unexplained_kwh_t": 2.1072507168890615
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999828573821972,
+       "mae_kwh_t": 0.06616210782888421,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.53778697901711,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9954335010679727,
+       "mae_kwh_t": 0.18086616933938507,
+       "true_kwh_t": 2.4299147727272725,
+       "est_kwh_t": 2.486708505359145,
+       "precision": 0.9788135593220338,
+       "recall": 0.9871794871794872,
+       "present_share": 0.26590909090909093,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9628573922061575,
+       "mae_kwh_t": 0.44679656725465144,
+       "true_kwh_t": 2.594600288533607,
+       "est_kwh_t": 2.344062718208583,
+       "precision": 0.9880952380952381,
+       "recall": 0.9940119760479041,
+       "present_share": 0.18977272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9971871795748448,
+       "mae_kwh_t": 0.7257926871286289,
+       "true_kwh_t": 12.459401143335185,
+       "est_kwh_t": 12.311085010438033,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1965909090909091,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9320127128200223,
+       "mae_kwh_t": 1.8173439158860094,
+       "true_kwh_t": 5.547139300024433,
+       "est_kwh_t": 5.954023811943877,
+       "precision": 0.9675324675324676,
+       "recall": 0.9581993569131833,
+       "present_share": 0.3534090909090909,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9982187086922633,
+       "mae_kwh_t": 0.6832372226263903,
+       "true_kwh_t": 16.861512464258563,
+       "est_kwh_t": 17.068571404062027,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.4284090909090909,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9906367041198502,
+      "recall": 0.9887850467289719,
+      "share": 0.6079545454545454,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.3387851238576329,
+     "excess_r": 0.9987997443232771,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.537786979017111,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 2.486708505359145,
+       "true": 2.4299147727272725
+      },
+      "part_power": {
+       "est": 2.3440627182085834,
+       "true": 2.5946002885336075
+      },
+      "slow_charge": {
+       "est": 12.311085010438033,
+       "true": 12.459401143335185
+      },
+      "overshoot": {
+       "est": 5.954023811943877,
+       "true": 5.5471393000244325
+      },
+      "lid_open": {
+       "est": 17.068571404062023,
+       "true": 16.861512464258563
+      }
+     },
+     "unexplained_kwh_t": -0.8293165772632092
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9909830484031321,
+       "mae_kwh_t": 2.5337733101085926,
+       "true_kwh_t": 21.825000000000003,
+       "est_kwh_t": 24.173984888107753,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9823596394053234,
+       "mae_kwh_t": 0.32853300917331246,
+       "true_kwh_t": 3.1857954545454548,
+       "est_kwh_t": 3.158337486072755,
+       "precision": 0.9827586206896551,
+       "recall": 0.9531772575250836,
+       "present_share": 0.3397727272727273,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.543296136562138,
+       "mae_kwh_t": 3.5407786963197467,
+       "true_kwh_t": 4.2284321108112515,
+       "est_kwh_t": 0.6911534744409977,
+       "precision": 0.9913793103448276,
+       "recall": 0.44660194174757284,
+       "present_share": 0.29261363636363635,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9859645724701148,
+       "mae_kwh_t": 2.3447688610065227,
+       "true_kwh_t": 11.343096416620183,
+       "est_kwh_t": 8.99832755561366,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17897727272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9516278233327746,
+       "mae_kwh_t": 1.8690963436073458,
+       "true_kwh_t": 5.827065122250585,
+       "est_kwh_t": 6.8987067698289986,
+       "precision": 0.9473684210526315,
+       "recall": 0.96,
+       "present_share": 0.3835227272727273,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9837064813168671,
+       "mae_kwh_t": 1.7014261670089539,
+       "true_kwh_t": 13.905684363807163,
+       "est_kwh_t": 13.831059194890765,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.3340909090909091,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9276190476190476,
+      "recall": 0.9258555133079848,
+      "share": 0.5977272727272728,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.1171741312572365,
+     "excess_r": 0.9240209452306937,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 24.173984888107753,
+       "true": 21.825
+      },
+      "holding": {
+       "est": 3.1583374860727544,
+       "true": 3.1857954545454548
+      },
+      "part_power": {
+       "est": 0.6911534744409977,
+       "true": 4.2284321108112515
+      },
+      "slow_charge": {
+       "est": 8.99832755561366,
+       "true": 11.343096416620183
+      },
+      "overshoot": {
+       "est": 6.8987067698289986,
+       "true": 5.827065122250586
+      },
+      "lid_open": {
+       "est": 13.831059194890765,
+       "true": 13.905684363807163
+      }
+     },
+     "unexplained_kwh_t": 2.4207919271861997
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9947685926764736,
+       "mae_kwh_t": 0.507388751914211,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.942177258860658,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.995669708899968,
+       "mae_kwh_t": 0.29175528365459863,
+       "true_kwh_t": 4.86703125,
+       "est_kwh_t": 5.001265616997053,
+       "precision": 1.0,
+       "recall": 0.9969742813918305,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9448690732033562,
+       "mae_kwh_t": 1.101171697437474,
+       "true_kwh_t": 5.0189824659589695,
+       "est_kwh_t": 4.551950962078498,
+       "precision": 1.0,
+       "recall": 0.9770408163265306,
+       "present_share": 0.22272727272727272,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9981360874790941,
+       "mae_kwh_t": 0.5014029889659978,
+       "true_kwh_t": 9.938713050752922,
+       "est_kwh_t": 9.883523810544755,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15681818181818183,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9771299996229466,
+       "mae_kwh_t": 1.4398370733211607,
+       "true_kwh_t": 6.798268436169913,
+       "est_kwh_t": 7.586826742767022,
+       "precision": 0.961764705882353,
+       "recall": 0.989409984871407,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9896418366806525,
+       "mae_kwh_t": 0.9883209839973391,
+       "true_kwh_t": 15.227763765968268,
+       "est_kwh_t": 14.765358191773654,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.5164772727272727,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9740740740740741,
+      "recall": 0.9840972871842844,
+      "share": 0.6073863636363637,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.5475050306081553,
+     "excess_r": 0.9914181150516241,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.942177258860658,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 5.001265616997053,
+       "true": 4.86703125
+      },
+      "part_power": {
+       "est": 4.551950962078498,
+       "true": 5.0189824659589695
+      },
+      "slow_charge": {
+       "est": 9.883523810544755,
+       "true": 9.938713050752922
+      },
+      "overshoot": {
+       "est": 7.586826742767022,
+       "true": 6.798268436169913
+      },
+      "lid_open": {
+       "est": 14.765358191773654,
+       "true": 15.227763765968268
+      }
+     },
+     "unexplained_kwh_t": -0.3527234452907336
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.99217579416121,
+       "mae_kwh_t": 1.3194539084014214,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 15.727072176537773,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9842795716087572,
+       "mae_kwh_t": 0.2964529354060797,
+       "true_kwh_t": 3.3668607954545453,
+       "est_kwh_t": 3.3688626855735344,
+       "precision": 0.975346687211094,
+       "recall": 0.9518796992481203,
+       "present_share": 0.3778409090909091,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.3945311898685191,
+       "mae_kwh_t": 3.1241653144296677,
+       "true_kwh_t": 3.5263244060009216,
+       "est_kwh_t": 0.461941473699716,
+       "precision": 1.0,
+       "recall": 0.35777777777777775,
+       "present_share": 0.2556818181818182,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9939205527056506,
+       "mae_kwh_t": 1.6993418329509489,
+       "true_kwh_t": 12.207332334076959,
+       "est_kwh_t": 10.50799050112601,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.19261363636363638,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": 0.9676295414472176,
+       "mae_kwh_t": 1.8615092176362604,
+       "true_kwh_t": 6.096861439006779,
+       "est_kwh_t": 7.6346601856335345,
+       "precision": 0.9405255878284924,
+       "recall": 0.9956076134699854,
+       "present_share": 0.3880681818181818,
+       "threshold_kwh_t": 5
+      },
+      "lid_open": {
+       "r": 0.9702384846752137,
+       "mae_kwh_t": 2.542265814476319,
+       "true_kwh_t": 15.121512673104935,
+       "est_kwh_t": 15.964749209576537,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.45340909090909093,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9379699248120301,
+      "recall": 0.924074074074074,
+      "share": 0.6136363636363636,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 1.9649101713305288,
+     "excess_r": 0.9203280665383471,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.727072176537773,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 3.3688626855735344,
+       "true": 3.3668607954545458
+      },
+      "part_power": {
+       "est": 0.461941473699716,
+       "true": 3.5263244060009216
+      },
+      "slow_charge": {
+       "est": 10.50799050112601,
+       "true": 12.207332334076959
+      },
+      "overshoot": {
+       "est": 7.634660185633535,
+       "true": 6.096861439006779
+      },
+      "lid_open": {
+       "est": 15.964749209576539,
+       "true": 15.121512673104933
+      }
+     },
+     "unexplained_kwh_t": 1.5764497200525285
+    }
+   },
+   "holdout_overlap": {
+    "heats": 4522,
+    "causes": {
+     "cold_start": {
+      "r": 0.9910443264141466,
+      "mae_kwh_t": 2.154775020350291,
+      "true_kwh_t": 22.21432994250332,
+      "est_kwh_t": 24.174578009586746,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.19084475895621406,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9860117551713706,
+      "mae_kwh_t": 0.33736420234157083,
+      "true_kwh_t": 4.250834807607253,
+      "est_kwh_t": 4.250447011195761,
+      "precision": 0.982078853046595,
+      "recall": 0.9609218436873748,
+      "present_share": 0.44139761167624947,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.5677472259049245,
+      "mae_kwh_t": 3.5756416446468062,
+      "true_kwh_t": 4.5010495356898055,
+      "est_kwh_t": 1.0041220132971334,
+      "precision": 0.9967948717948718,
+      "recall": 0.45836403831982314,
+      "present_share": 0.30008845643520565,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.983230979951284,
+      "mae_kwh_t": 2.688693515884517,
+      "true_kwh_t": 14.47783094510002,
+      "est_kwh_t": 11.875972479836221,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.22843874391862007,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.9569302182241177,
+      "mae_kwh_t": 2.0516990173441223,
+      "true_kwh_t": 6.608713813821342,
+      "est_kwh_t": 8.05726195198552,
+      "precision": 0.9525510204081633,
+      "recall": 0.9810825013137152,
+      "present_share": 0.4208314904909332,
+      "threshold_kwh_t": 5
+     },
+     "lid_open": {
+      "r": 0.9761054540228433,
+      "mae_kwh_t": 2.3164956277069337,
+      "true_kwh_t": 16.268695235294903,
+      "est_kwh_t": 16.72552806957445,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.4336576735957541,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9438311688311688,
+     "recall": 0.9401681759379042,
+     "share": 0.6837682441397611,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 2.2494851716938844,
+    "excess_r": 0.9154818125399807,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 22.770979981429836,
+      "true": 20.986467413864677
+     },
+     "holding": {
+      "est": 4.174368145643435,
+      "true": 4.172893316728933
+     },
+     "part_power": {
+      "est": 0.8542215748615116,
+      "true": 4.368977815341558
+     },
+     "slow_charge": {
+      "est": 11.763014459987222,
+      "true": 14.4784728535884
+     },
+     "overshoot": {
+      "est": 8.25730248105424,
+      "true": 6.69969160080254
+     },
+     "lid_open": {
+      "est": 17.10825337670434,
+      "true": 16.4046731186428
+     }
+    },
+    "unexplained_kwh_t": 2.826036865941141
+   },
+   "holdout_no_overlap": {
+    "heats": 3288,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999522442624283,
+      "mae_kwh_t": 0.06025877507517771,
+      "true_kwh_t": 8.39014598540146,
+      "est_kwh_t": 8.38463708250923,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.07208029197080291,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9962873002120466,
+      "mae_kwh_t": 0.2076621507092031,
+      "true_kwh_t": 2.6747034671532846,
+      "est_kwh_t": 2.7718949114231175,
+      "precision": 0.9924528301886792,
+      "recall": 0.9850187265917603,
+      "present_share": 0.24361313868613138,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9151757601965537,
+      "mae_kwh_t": 1.1208903290101544,
+      "true_kwh_t": 3.6447133116047175,
+      "est_kwh_t": 2.8414101161658536,
+      "precision": 0.9954128440366973,
+      "recall": 0.9156118143459916,
+      "present_share": 0.21624087591240876,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9945464613758723,
+      "mae_kwh_t": 0.5095743935257019,
+      "true_kwh_t": 7.189699856701442,
+      "est_kwh_t": 6.954105836238572,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.11344282238442822,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": 0.957120314027392,
+      "mae_kwh_t": 1.730549348781437,
+      "true_kwh_t": 6.175532729109882,
+      "est_kwh_t": 7.076082052023299,
+      "precision": 0.9544740973312402,
+      "recall": 0.9798549556809025,
+      "present_share": 0.3774330900243309,
+      "threshold_kwh_t": 5
+     },
+     "lid_open": {
+      "r": 0.9921099248078251,
+      "mae_kwh_t": 1.0927267419425262,
+      "true_kwh_t": 13.952009593572113,
+      "est_kwh_t": 14.464123724064459,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.4519464720194647,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9635627530364372,
+     "recall": 0.9748390871854886,
+     "share": 0.5197688564476886,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.4264272632347558,
+    "excess_r": 0.9973639513192833,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 6.904254126544039,
+      "true": 6.908790383170549
+     },
+     "holding": {
+      "est": 2.49227652694437,
+      "true": 2.3953418482344104
+     },
+     "part_power": {
+      "est": 2.58008867777208,
+      "true": 3.6418297413955987
+     },
+     "slow_charge": {
+      "est": 6.025388522612498,
+      "true": 6.3012242282890725
+     },
+     "overshoot": {
+      "est": 7.260853418633522,
+      "true": 6.225587306031874
+     },
+     "lid_open": {
+      "est": 14.372744523198847,
+      "true": 13.576990355610693
+     }
+    },
+    "unexplained_kwh_t": -1.2548800675415548
+   }
+  },
+  "site_1min_nolog_lids": {
+   "thresholds": {
+    "cold_start": 0.5,
+    "holding": 5,
+    "part_power": 0.5,
+    "slow_charge": 0.5,
+    "overshoot": 0.5,
+    "lid_open": 0.5,
+    "abnormal": 30
+   },
+   "holdout_all": {
+    "heats": 7810,
+    "causes": {
+     "cold_start": {
+      "r": 0.9924468419549717,
+      "mae_kwh_t": 1.2729863629284508,
+      "true_kwh_t": 16.3943661971831,
+      "est_kwh_t": 17.52703309688113,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.14084507042253522,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9905571417128769,
+      "mae_kwh_t": 0.2827598046761131,
+      "true_kwh_t": 3.5872855313700382,
+      "est_kwh_t": 3.627978470343975,
+      "precision": 0.985080058224163,
+      "recall": 0.9678226671433678,
+      "present_share": 0.3581306017925736,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.8204853429166875,
+      "mae_kwh_t": 2.896977856394865,
+      "true_kwh_t": 4.140533081811218,
+      "est_kwh_t": 4.665052890773207,
+      "precision": 0.9949748743718593,
+      "recall": 0.7659574468085106,
+      "present_share": 0.2647887323943662,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9910763096265855,
+      "mae_kwh_t": 1.7461915932536023,
+      "true_kwh_t": 11.409537088678185,
+      "est_kwh_t": 12.929733476326808,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.18002560819462227,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.426345131807094,
+      "true_kwh_t": 6.426345131807094,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.40256081946222794,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.6652410988650999,
+      "mae_kwh_t": 9.270597881825783,
+      "true_kwh_t": 15.293373546436447,
+      "est_kwh_t": 6.963016943428596,
+      "precision": 0.9856573705179282,
+      "recall": 0.3588627792283145,
+      "present_share": 0.4413572343149808,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.950925348305261,
+     "recall": 0.9525098937721308,
+     "share": 0.6147247119078105,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 1.4819801264936776,
+    "excess_r": 0.9431760663153361,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 17.12429225072048,
+      "true": 15.976470588235294
+     },
+     "holding": {
+      "est": 3.57574142251818,
+      "true": 3.5402941176470586
+     },
+     "part_power": {
+      "est": 4.42371785507614,
+      "true": 4.110198647849025
+     },
+     "slow_charge": {
+      "est": 12.931334654790641,
+      "true": 11.568334372231876
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.530966248840038
+     },
+     "lid_open": {
+      "est": 7.186053462799042,
+      "true": 15.398350723563727
+     }
+    },
+    "unexplained_kwh_t": 12.059539192990616
+   },
+   "holdout_by_unit": {
+    "kolhapur_medium": {
+     "heats": 1650,
+     "causes": {
+      "cold_start": {
+       "r": 0.9925634119233867,
+       "mae_kwh_t": 1.3388586252334225,
+       "true_kwh_t": 15.520000000000001,
+       "est_kwh_t": 16.708353658021622,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.13333333333333333,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.989629975879247,
+       "mae_kwh_t": 0.2640771417030064,
+       "true_kwh_t": 3.5028636363636365,
+       "est_kwh_t": 3.5491567155503723,
+       "precision": 0.9839743589743589,
+       "recall": 0.9608763693270735,
+       "present_share": 0.38727272727272727,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.7420026759935507,
+       "mae_kwh_t": 3.286565008332855,
+       "true_kwh_t": 4.589414851732622,
+       "est_kwh_t": 4.802692215755877,
+       "precision": 0.9975062344139651,
+       "recall": 0.7352941176470589,
+       "present_share": 0.3296969696969697,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9903061293887614,
+       "mae_kwh_t": 1.4912938455881466,
+       "true_kwh_t": 11.638377021751248,
+       "est_kwh_t": 12.535690053008121,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.18363636363636363,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 7.489217999951449,
+       "true_kwh_t": 7.489217999951449,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.49333333333333335,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6514280693790905,
+       "mae_kwh_t": 9.427292868016826,
+       "true_kwh_t": 16.190536615788897,
+       "est_kwh_t": 8.537254669267202,
+       "precision": 0.9782608695652174,
+       "recall": 0.4064516129032258,
+       "present_share": 0.4696969696969697,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9435707678075855,
+      "recall": 0.9577464788732394,
+      "share": 0.6454545454545455,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 1.8957919106036878,
+     "excess_r": 0.9105296707278498,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 16.708353658021622,
+       "true": 15.52
+      },
+      "holding": {
+       "est": 3.5491567155503723,
+       "true": 3.5028636363636365
+      },
+      "part_power": {
+       "est": 4.802692215755877,
+       "true": 4.589414851732622
+      },
+      "slow_charge": {
+       "est": 12.535690053008121,
+       "true": 11.638377021751248
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 7.489217999951449
+      },
+      "lid_open": {
+       "est": 8.537254669267202,
+       "true": 16.190536615788897
+      }
+     },
+     "unexplained_kwh_t": 13.238163124771075
+    },
+    "kolhapur_small": {
+     "heats": 880,
+     "causes": {
+      "cold_start": {
+       "r": 0.9999828573821972,
+       "mae_kwh_t": 0.06616210782888421,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.53778697901711,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9954335010679727,
+       "mae_kwh_t": 0.18086616933938507,
+       "true_kwh_t": 2.4299147727272725,
+       "est_kwh_t": 2.486708505359145,
+       "precision": 0.9788135593220338,
+       "recall": 0.9871794871794872,
+       "present_share": 0.26590909090909093,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9523367485860149,
+       "mae_kwh_t": 2.5857147789251895,
+       "true_kwh_t": 2.594600288533607,
+       "est_kwh_t": 5.099627168067677,
+       "precision": 0.9880952380952381,
+       "recall": 0.9940119760479041,
+       "present_share": 0.18977272727272726,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9901411397635935,
+       "mae_kwh_t": 3.215841198222057,
+       "true_kwh_t": 12.459401143335185,
+       "est_kwh_t": 15.675242341557242,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1965909090909091,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.547139300024433,
+       "true_kwh_t": 5.547139300024433,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3534090909090909,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6454762318618588,
+       "mae_kwh_t": 11.32915530778012,
+       "true_kwh_t": 16.861512464258563,
+       "est_kwh_t": 5.882743454668462,
+       "precision": 1.0,
+       "recall": 0.2572944297082228,
+       "present_share": 0.4284090909090909,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9906367041198502,
+      "recall": 0.9887850467289719,
+      "share": 0.6079545454545454,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.3387851238576329,
+     "excess_r": 0.9987997443232771,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.537786979017111,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 2.486708505359145,
+       "true": 2.4299147727272725
+      },
+      "part_power": {
+       "est": 5.099627168067677,
+       "true": 2.5946002885336075
+      },
+      "slow_charge": {
+       "est": 15.67524234155724,
+       "true": 12.459401143335185
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.5471393000244325
+      },
+      "lid_open": {
+       "est": 5.8827434546684625,
+       "true": 16.861512464258563
+      }
+     },
+     "unexplained_kwh_t": 10.190813403095929
+    },
+    "rajkot_shared3": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9909830484031321,
+       "mae_kwh_t": 2.5337733101085926,
+       "true_kwh_t": 21.825000000000003,
+       "est_kwh_t": 24.173984888107753,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.1875,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9823596394053234,
+       "mae_kwh_t": 0.32853300917331246,
+       "true_kwh_t": 3.1857954545454548,
+       "est_kwh_t": 3.158337486072755,
+       "precision": 0.9827586206896551,
+       "recall": 0.9531772575250836,
+       "present_share": 0.3397727272727273,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.7076979418874457,
+       "mae_kwh_t": 2.6461802071233005,
+       "true_kwh_t": 4.2284321108112515,
+       "est_kwh_t": 3.2214291269797646,
+       "precision": 0.9915014164305949,
+       "recall": 0.6796116504854369,
+       "present_share": 0.29261363636363635,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9954021866114908,
+       "mae_kwh_t": 1.1528409384176377,
+       "true_kwh_t": 11.343096416620183,
+       "est_kwh_t": 12.049940643601287,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.17897727272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 5.827065122250585,
+       "true_kwh_t": 5.827065122250585,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3835227272727273,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6433766359370038,
+       "mae_kwh_t": 9.215918814161839,
+       "true_kwh_t": 13.905684363807163,
+       "est_kwh_t": 5.23501015406358,
+       "precision": 0.9735449735449735,
+       "recall": 0.3129251700680272,
+       "present_share": 0.3340909090909091,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9276190476190476,
+      "recall": 0.9258555133079848,
+      "share": 0.5977272727272728,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 2.1171741312572365,
+     "excess_r": 0.9240209452306937,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 24.173984888107753,
+       "true": 21.825
+      },
+      "holding": {
+       "est": 3.1583374860727544,
+       "true": 3.1857954545454548
+      },
+      "part_power": {
+       "est": 3.221429126979764,
+       "true": 4.2284321108112515
+      },
+      "slow_charge": {
+       "est": 12.049940643601287,
+       "true": 11.343096416620183
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 5.827065122250586
+      },
+      "lid_open": {
+       "est": 5.23501015406358,
+       "true": 13.905684363807163
+      }
+     },
+     "unexplained_kwh_t": 12.333626262916415
+    },
+    "belagavi_changeover": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.9947685926764736,
+       "mae_kwh_t": 0.507388751914211,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 14.942177258860658,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.995669708899968,
+       "mae_kwh_t": 0.29175528365459863,
+       "true_kwh_t": 4.86703125,
+       "est_kwh_t": 5.001265616997053,
+       "precision": 1.0,
+       "recall": 0.9969742813918305,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.9512101868156424,
+       "mae_kwh_t": 3.0028731595014997,
+       "true_kwh_t": 5.0189824659589695,
+       "est_kwh_t": 7.429900368488222,
+       "precision": 1.0,
+       "recall": 0.9770408163265306,
+       "present_share": 0.22272727272727272,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9958188971915874,
+       "mae_kwh_t": 2.4878513129772406,
+       "true_kwh_t": 9.938713050752922,
+       "est_kwh_t": 12.426564363730163,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.15681818181818183,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.798268436169913,
+       "true_kwh_t": 6.798268436169913,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3755681818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.766254389407111,
+       "mae_kwh_t": 8.00746567557174,
+       "true_kwh_t": 15.227763765968268,
+       "est_kwh_t": 7.80930266618709,
+       "precision": 0.9972527472527473,
+       "recall": 0.39933993399339934,
+       "present_share": 0.5164772727272727,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9740740740740741,
+      "recall": 0.9840972871842844,
+      "share": 0.6073863636363637,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 0.5475050306081553,
+     "excess_r": 0.9914181150516241,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 14.942177258860658,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 5.001265616997053,
+       "true": 4.86703125
+      },
+      "part_power": {
+       "est": 7.429900368488222,
+       "true": 5.0189824659589695
+      },
+      "slow_charge": {
+       "est": 12.426564363730161,
+       "true": 9.938713050752922
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.798268436169913
+      },
+      "lid_open": {
+       "est": 7.80930266618709,
+       "true": 15.227763765968268
+      }
+     },
+     "unexplained_kwh_t": 8.769168863467721
+    },
+    "agra_night": {
+     "heats": 1760,
+     "causes": {
+      "cold_start": {
+       "r": 0.99217579416121,
+       "mae_kwh_t": 1.3194539084014214,
+       "true_kwh_t": 14.55,
+       "est_kwh_t": 15.727072176537773,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.125,
+       "threshold_kwh_t": 0.5
+      },
+      "holding": {
+       "r": 0.9842795716087572,
+       "mae_kwh_t": 0.2964529354060797,
+       "true_kwh_t": 3.3668607954545453,
+       "est_kwh_t": 3.3688626855735344,
+       "precision": 0.975346687211094,
+       "recall": 0.9518796992481203,
+       "present_share": 0.3778409090909091,
+       "threshold_kwh_t": 5
+      },
+      "part_power": {
+       "r": 0.6657958748010118,
+       "mae_kwh_t": 2.8322737863527676,
+       "true_kwh_t": 3.5263244060009216,
+       "est_kwh_t": 2.9975051710331497,
+       "precision": 0.9930313588850174,
+       "recall": 0.6333333333333333,
+       "present_share": 0.2556818181818182,
+       "threshold_kwh_t": 0.5
+      },
+      "slow_charge": {
+       "r": 0.9979715797770509,
+       "mae_kwh_t": 1.1020243643180658,
+       "true_kwh_t": 12.207332334076959,
+       "est_kwh_t": 13.309356698395025,
+       "precision": 1.0,
+       "recall": 1.0,
+       "present_share": 0.19261363636363638,
+       "threshold_kwh_t": 0.5
+      },
+      "overshoot": {
+       "r": null,
+       "mae_kwh_t": 6.096861439006779,
+       "true_kwh_t": 6.096861439006779,
+       "est_kwh_t": 0.0,
+       "precision": NaN,
+       "recall": 0.0,
+       "present_share": 0.3880681818181818,
+       "threshold_kwh_t": 0.5
+      },
+      "lid_open": {
+       "r": 0.6425962165319515,
+       "mae_kwh_t": 9.412228893212498,
+       "true_kwh_t": 15.121512673104935,
+       "est_kwh_t": 6.909026886441493,
+       "precision": 0.9823321554770318,
+       "recall": 0.3483709273182957,
+       "present_share": 0.45340909090909093,
+       "threshold_kwh_t": 0.5
+      }
+     },
+     "abnormal": {
+      "precision": 0.9379699248120301,
+      "recall": 0.924074074074074,
+      "share": 0.6136363636363636,
+      "threshold_kwh_t": 30
+     },
+     "kwh_per_t_error_pct": 1.9649101713305288,
+     "excess_r": 0.9203280665383471,
+     "monthly_avoidable": {
+      "cold_start": {
+       "est": 15.727072176537773,
+       "true": 14.55
+      },
+      "holding": {
+       "est": 3.3688626855735344,
+       "true": 3.3668607954545458
+      },
+      "part_power": {
+       "est": 2.9975051710331497,
+       "true": 3.5263244060009216
+      },
+      "slow_charge": {
+       "est": 13.309356698395025,
+       "true": 12.207332334076959
+      },
+      "overshoot": {
+       "est": 0.0,
+       "true": 6.096861439006779
+      },
+      "lid_open": {
+       "est": 6.909026886441493,
+       "true": 15.121512673104933
+      }
+     },
+     "unexplained_kwh_t": 12.929902334218658
+    }
+   },
+   "holdout_overlap": {
+    "heats": 4522,
+    "causes": {
+     "cold_start": {
+      "r": 0.9910443264141466,
+      "mae_kwh_t": 2.154775020350291,
+      "true_kwh_t": 22.21432994250332,
+      "est_kwh_t": 24.174578009586746,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.19084475895621406,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9860117551713706,
+      "mae_kwh_t": 0.33736420234157083,
+      "true_kwh_t": 4.250834807607253,
+      "est_kwh_t": 4.250447011195761,
+      "precision": 0.982078853046595,
+      "recall": 0.9609218436873748,
+      "present_share": 0.44139761167624947,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.7140822860039463,
+      "mae_kwh_t": 3.0799315170626134,
+      "true_kwh_t": 4.5010495356898055,
+      "est_kwh_t": 3.5883825615465765,
+      "precision": 0.9943246311010215,
+      "recall": 0.6455416359616801,
+      "present_share": 0.30008845643520565,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9927631698277471,
+      "mae_kwh_t": 1.7876383700224876,
+      "true_kwh_t": 14.47783094510002,
+      "est_kwh_t": 15.905436526563047,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.22843874391862007,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.608713813821342,
+      "true_kwh_t": 6.608713813821342,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.4208314904909332,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.6693356283716478,
+      "mae_kwh_t": 9.293603045515155,
+      "true_kwh_t": 16.268695235294903,
+      "est_kwh_t": 8.197101436283207,
+      "precision": 0.9810201660735468,
+      "recall": 0.42172361040285566,
+      "present_share": 0.4336576735957541,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9438311688311688,
+     "recall": 0.9401681759379042,
+     "share": 0.6837682441397611,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 2.2494851716938844,
+    "excess_r": 0.9154818125399807,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 22.770979981429836,
+      "true": 20.986467413864677
+     },
+     "holding": {
+      "est": 4.174368145643435,
+      "true": 4.172893316728933
+     },
+     "part_power": {
+      "est": 3.4521059524262436,
+      "true": 4.368977815341558
+     },
+     "slow_charge": {
+      "est": 15.829490131440705,
+      "true": 14.4784728535884
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.69969160080254
+     },
+     "lid_open": {
+      "est": 8.461427668702724,
+      "true": 16.4046731186428
+     }
+    },
+    "unexplained_kwh_t": 13.06579703413109
+   },
+   "holdout_no_overlap": {
+    "heats": 3288,
+    "causes": {
+     "cold_start": {
+      "r": 0.9999522442624283,
+      "mae_kwh_t": 0.06025877507517771,
+      "true_kwh_t": 8.39014598540146,
+      "est_kwh_t": 8.38463708250923,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.07208029197080291,
+      "threshold_kwh_t": 0.5
+     },
+     "holding": {
+      "r": 0.9962873002120466,
+      "mae_kwh_t": 0.2076621507092031,
+      "true_kwh_t": 2.6747034671532846,
+      "est_kwh_t": 2.7718949114231175,
+      "precision": 0.9924528301886792,
+      "recall": 0.9850187265917603,
+      "present_share": 0.24361313868613138,
+      "threshold_kwh_t": 5
+     },
+     "part_power": {
+      "r": 0.9655797096662265,
+      "mae_kwh_t": 2.6453609301358756,
+      "true_kwh_t": 3.6447133116047175,
+      "est_kwh_t": 6.145802047939517,
+      "precision": 0.9957805907172996,
+      "recall": 0.9957805907172996,
+      "present_share": 0.21624087591240876,
+      "threshold_kwh_t": 0.5
+     },
+     "slow_charge": {
+      "r": 0.9920531489820968,
+      "mae_kwh_t": 1.6891896697289976,
+      "true_kwh_t": 7.189699856701442,
+      "est_kwh_t": 8.837236763076113,
+      "precision": 1.0,
+      "recall": 1.0,
+      "present_share": 0.11344282238442822,
+      "threshold_kwh_t": 0.5
+     },
+     "overshoot": {
+      "r": null,
+      "mae_kwh_t": 6.175532729109882,
+      "true_kwh_t": 6.175532729109882,
+      "est_kwh_t": 0.0,
+      "precision": NaN,
+      "recall": 0.0,
+      "present_share": 0.3774330900243309,
+      "threshold_kwh_t": 0.5
+     },
+     "lid_open": {
+      "r": 0.6527843672905757,
+      "mae_kwh_t": 9.238958785048611,
+      "true_kwh_t": 13.952009593572113,
+      "est_kwh_t": 5.265775435919914,
+      "precision": 0.9951456310679612,
+      "recall": 0.2759084791386272,
+      "present_share": 0.4519464720194647,
+      "threshold_kwh_t": 0.5
+     }
+    },
+    "abnormal": {
+     "precision": 0.9635627530364372,
+     "recall": 0.9748390871854886,
+     "share": 0.5197688564476886,
+     "threshold_kwh_t": 30
+    },
+    "kwh_per_t_error_pct": 0.4264272632347558,
+    "excess_r": 0.9973639513192833,
+    "monthly_avoidable": {
+     "cold_start": {
+      "est": 6.904254126544039,
+      "true": 6.908790383170549
+     },
+     "holding": {
+      "est": 2.49227652694437,
+      "true": 2.3953418482344104
+     },
+     "part_power": {
+      "est": 6.182255100368101,
+      "true": 3.6418297413955987
+     },
+     "slow_charge": {
+      "est": 7.685912759035567,
+      "true": 6.3012242282890725
+     },
+     "overshoot": {
+      "est": 0.0,
+      "true": 6.225587306031874
+     },
+     "lid_open": {
+      "est": 4.87773155294031,
+      "true": 13.576990355610693
+     }
+    },
+    "unexplained_kwh_t": 10.238295662331412
+   }
   }
  }
 }

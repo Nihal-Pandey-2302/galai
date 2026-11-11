@@ -32,7 +32,7 @@ import json
 import statistics as st
 
 from .profile import ShopProfile
-from .shop import from_profile
+from .shop import from_profile, window_of
 
 MELT_FLOOR = 0.25       # below a quarter of rated the melt is over (holding draws ~5-15%)
 BELOW_RATED = 0.08      # a minute counts as below rated when 8 points under the reference level
@@ -90,7 +90,8 @@ def infer_log(meter: dict, profile: ShopProfile) -> list[dict]:
     return out
 
 
-def _features(h: dict, kw: list[float], i0: int, i1: int, kind, cold: bool, rated: float, use: set) -> dict:
+def _features(h: dict, kw: list[float], i0: int, i1: int, kind, cold: bool, rated: float, use: set,
+              shared: list[bool] | None = None) -> dict:
     """Measure one heat from its furnace's minute kW between switch-on (i0) and tap (i1)."""
     reheat = len(kind.cold_pre_kw) * 15 if cold else 0
     seg = kw[i0:i1]
@@ -99,7 +100,9 @@ def _features(h: dict, kw: list[float], i0: int, i1: int, kind, cold: bool, rate
     end = max((j for j, v in enumerate(rest) if v >= MELT_FLOOR * rated), default=-1) + 1
     melt, hold = rest[:end], rest[end:]
     body = melt[:-1] or melt                                  # the last minute draws what is left
-    levels = [v / rated for v in body]
+    # on a split site meter, minutes shared with another heat say little about this heat's level
+    mask = shared[i0 + reheat:i0 + reheat + len(body)] if shared else [False] * len(body)
+    levels = [v / rated for v, sh in zip(body, mask) if not sh] or [v / rated for v in body]
     med = st.median(levels) if levels else 1.0
     slow = med < SLOW_MEDIAN
     ref = med if slow else 1.0
@@ -120,6 +123,123 @@ def _features(h: dict, kw: list[float], i0: int, i1: int, kind, cold: bool, rate
                 "part_power": part, "slow_charge": 1.0 if slow else 0.0,
                 "lid_open": len(melt) if lid else 0.0, "overshoot": over or 0.0},
             "lid_known": lid is not None, "over_known": over is not None, "level": med, "part_min": part_n}
+
+
+def _cold_flags(log: list[dict], recharge: int, cold_gap: int) -> dict:
+    prev: dict[str, dt.datetime] = {}
+    out = {}
+    for h in sorted(log, key=lambda h: (h["switch_on"], h["furnace"])):
+        on = _t(h["switch_on"])
+        last = prev.get(h["furnace"])
+        out[h["heat_id"]] = last is None or (on - last).total_seconds() / 60 - recharge >= cold_gap
+        prev[h["furnace"]] = _t(h["tap"])
+    return out
+
+
+def disaggregate(profile: ShopProfile, meter: dict, log: list[dict]) -> dict:
+    """A site meter (the incomer: furnaces + the rest of the works) split into per-furnace kW with the
+    heat log. The works' load is the site's median on each day's minutes with no heat on (in and out
+    of the shift apart; the profile's base load if too few). Above it, a minute with one heat on is that
+    heat's; with several, each gets a share in proportion to its expected draw then (lining re-heat,
+    rated until its nominal energy is in, holding to its logged tap), none above its rated kW, what is
+    left going to the others. Returns a meter dict with "furnace_kw" (and "works_kw")."""
+    shop = from_profile(profile)
+    step = meter.get("interval_min", 1)
+    start = dt.datetime.fromisoformat(meter["start"])
+    site = _minutes(meter["site_kw"], step)
+    n = len(site)
+    window = [tuple(w) for w in window_of(profile.shifts)]
+    shift_mod = {(s * 15 + j) % 1440 for a, b in window for s in range(a, b) for j in range(15)}
+    base_in = shop.base_kw * shop.shift_slots / sum(b - a for a, b in window)
+    fi = {f.id: i for i, f in enumerate(profile.furnaces)}
+    gi = {g.name: i for i, g in enumerate(profile.grades)}
+    cold = _cold_flags(log, profile.tap_recharge_min, shop.cold_gap_slots * 15)
+    active: list[list] = [[] for _ in range(n)]                       # minute -> [(heat index, expected kW)]
+    heats = []
+    for h in log:
+        if h.get("status", "tapped") != "tapped":
+            continue
+        k = shop.kinds[fi[h["furnace"]]][gi.get(h.get("grade"), 0)]
+        i0 = int((_t(h["switch_on"]) - start).total_seconds() // 60)
+        i1 = int((_t(h["tap"]) - start).total_seconds() // 60)
+        rated = max(k.kw_slots)
+        exp = []
+        if cold[h["heat_id"]]:
+            for v in k.cold_pre_kw:
+                exp += [v] * 15
+        exp += [rated] * int(round(k.kwh / rated * 60))
+        hi = len(heats)
+        heats.append((h["furnace"], rated))
+        for j, m in enumerate(range(max(0, i0), min(n, i1))):
+            e = exp[m - i0] if m - i0 < len(exp) else k.hold_kw
+            active[m].append((hi, e))
+    clock0 = start.hour * 60 + start.minute
+    on_any = [bool(a) for a in active]
+    if step > 1:          # a coarse interval with a heat in any of its minutes carries heat energy throughout
+        for a0 in range(0, n, step):
+            if any(on_any[a0:a0 + step]):
+                on_any[a0:a0 + step] = [True] * len(on_any[a0:a0 + step])
+    works = [0.0] * n
+    for d0 in range(0, n, 1440):                                      # the works' load, day by day
+        idx = range(d0, min(n, d0 + 1440))
+        for in_shift in (True, False):
+            free = [site[i] for i in idx if not on_any[i] and (((clock0 + i) % 1440) in shift_mod) == in_shift]
+            lvl = st.median(free) if len(free) >= 30 else (base_in if in_shift else profile.off_shift_kw)
+            for i in idx:
+                if (((clock0 + i) % 1440) in shift_mod) == in_shift:
+                    works[i] = lvl
+    fkw = {f.id: [0.0] * n for f in profile.furnaces}
+    shared = {f.id: [False] * n for f in profile.furnaces}
+    for m in range(n):
+        for hi, _e in active[m]:
+            if len(active[m]) > 1:
+                shared[heats[hi][0]][m] = True
+    if step > 1:
+        # a coarse meter: share each interval's energy above the works' load among the heats in it, by
+        # their expected energy there (a heat may cover part of the interval), then over their minutes
+        for a0 in range(0, n, step):
+            mins = range(a0, min(n, a0 + step))
+            E = sum(max(0.0, site[m] - works[m]) for m in mins)          # kW-minutes
+            exp: dict[int, list] = {}
+            for m in mins:
+                for hi, e in active[m]:
+                    exp.setdefault(hi, []).append((m, max(1.0, e)))
+            tot = sum(e for v in exp.values() for _m, e in v)
+            if not tot:
+                continue
+            for hi, v in exp.items():
+                for m, e in v:
+                    fkw[heats[hi][0]][m] += E * e / tot
+        return {"start": meter["start"], "interval_min": 1, "furnace_kw": fkw, "works_kw": works, "from_site": True,
+                "shared": shared}
+    for m in range(n):
+        a = active[m]
+        if not a:
+            continue
+        F = max(0.0, site[m] - works[m])
+        if len(a) == 1:
+            fkw[heats[a[0][0]][0]][m] += F
+            continue
+        alloc = {hi: 0.0 for hi, _e in a}
+        open_ = {hi: max(1.0, e) for hi, e in a}
+        left = F
+        for _ in range(len(a)):                                       # proportional, capped at rated
+            if left <= 1e-9 or not open_:
+                break
+            w = sum(open_.values())
+            give = {hi: left * e / w for hi, e in open_.items()}
+            left = 0.0
+            for hi, g in give.items():
+                cap = heats[hi][1] * 1.02 - alloc[hi]
+                take = min(g, cap)
+                alloc[hi] += take
+                left += g - take
+                if take < g:
+                    open_.pop(hi)
+        for hi, v in alloc.items():
+            fkw[heats[hi][0]][m] += v
+    return {"start": meter["start"], "interval_min": 1, "furnace_kw": fkw, "works_kw": works, "from_site": True,
+            "shared": shared}
 
 
 def nnls(rows: list[list[float]], y: list[float], iters: int = 3000) -> list[float]:
@@ -152,8 +272,13 @@ def analyse(profile: ShopProfile, meter: dict, log: list[dict] | None = None, us
     (one or more days back to back); `log`: the heat log (None: heats inferred from the load)."""
     shop = from_profile(profile)
     step = meter.get("interval_min", 1)
+    site = "furnace_kw" not in meter
+    if site:                                   # the incomer's meter: split it with the log first
+        if log is None:
+            raise ValueError("a site meter needs the heat log to split it into heats")
+        meter = disaggregate(profile, meter, log)
     start = dt.datetime.fromisoformat(meter["start"])
-    series = {fid: _minutes(v, step) for fid, v in meter["furnace_kw"].items()}
+    series = {fid: _minutes(v, meter.get("interval_min", 1)) for fid, v in meter["furnace_kw"].items()}
     inferred = log is None
     log = infer_log(meter, profile) if inferred else log
     use = {"lid", "tap_temp_c"} if use_log_fields and not inferred else set()
@@ -175,7 +300,8 @@ def analyse(profile: ShopProfile, meter: dict, log: list[dict] | None = None, us
         prev_tap[h["furnace"]] = tap
         i0, i1 = int((on - start).total_seconds() // 60), int((tap - start).total_seconds() // 60)
         rated = max(kind.kw_slots)
-        m = _features(h, series[h["furnace"]], i0, i1, kind, cold, rated, use)
+        m = _features(h, series[h["furnace"]], i0, i1, kind, cold, rated, use,
+                      (meter.get("shared") or {}).get(h["furnace"]))
         rows.append({"log": h, "cut": False, "kind": kind, "cold": cold, "m": m, "rated": rated})
     ok = [r for r in rows if not r["cut"]]
     feats = [c for c in FEATURES if any(r["m"]["x"][c] for r in ok)]
@@ -184,6 +310,8 @@ def analyse(profile: ShopProfile, meter: dict, log: list[dict] | None = None, us
         b = nnls([[r["m"]["x"][c] for c in feats] for r in ok], [r["m"]["melt_kwh"] - r["kind"].kwh for r in ok])
         beta.update(zip(feats, b))
     quality = ("high" if step == 1 else "medium") if not inferred else "low"
+    if site:
+        quality = "medium" if step == 1 else "low"
     rev = hashlib.sha256(json.dumps(profile.to_dict(), sort_keys=True, default=str).encode()).hexdigest()[:12]
     heats = []
     for r in rows:
@@ -227,10 +355,12 @@ def analyse(profile: ShopProfile, meter: dict, log: list[dict] | None = None, us
             "kwh_per_t": m["total_kwh"] / t, "expected_kwh_per_t": expected / t,
             "causes": [{"cause": c, "kwh": v, "kwh_per_t": v / t, "confidence": conf[c]} for c, v in causes.items() if v > 0.05],
             "unexplained_kwh": unexplained,
-            "inputs": {"meter_min": step, "inferred_times": inferred, "log_fields": sorted(use)},
+            "inputs": {"meter_min": step, "meter": "site" if site else "furnace", "inferred_times": inferred,
+                       "log_fields": sorted(use)},
             "quality": quality,
         })
-    return {"heats": heats, "coefficients": beta, "features_fitted": feats, "quality": quality}
+    return {"heats": heats, "coefficients": beta, "features_fitted": feats, "quality": quality,
+            "meter": "site" if site else "furnace"}
 
 
 def flag(heats: list[dict], abnormal_kwh_t: float, cause_kwh_t: dict[str, float]) -> list[dict]:

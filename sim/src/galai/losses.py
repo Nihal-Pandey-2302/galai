@@ -51,6 +51,7 @@ ELASTICITY = 0.27                       # DERIVED from BEE_MAP p.137 (as simulat
 OVERSHOOT_KWH_T_C = 0.5                 # TERI14: >25 kWh/t per 50 C of extra superheat
 TAP_SPEC_C = 1450                       # ASSUMPTION: grey iron tapping temperature the shop aims at
 METER_NOISE = 0.005                     # ASSUMPTION: 0.5% per minute (class 0.5S meter, CT and ripple)
+BASE_SD = 0.05                          # ASSUMPTION: the works' load around its mean, sd 5%
 HEAT_SPREAD = 0.03                      # ASSUMPTION: heat-to-heat spread of the base melt energy (charge weight,
                                         # chemistry, scrap mix: BEE_MAP p.93), sd 3%, owed to no cause
 
@@ -191,8 +192,14 @@ def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates
     in_shift = set()
     for a, b in window:
         in_shift.update(range(a * 15 - o, b * 15 - o))
-    site = [sum(furnace_kw[f][i] for f in range(nf)) + (base if i in in_shift else profile.off_shift_kw)
-            for i in range(span)]
+    # the rest of the works (moulding line, sand plant, compressors cycling): ASSUMPTION, 5% sd around the
+    # base load with minute-to-minute persistence (AR(1), 0.9); the site meter sees it, the furnace meters do not
+    works, x = [], 0.0
+    for i in range(span):
+        x = 0.9 * x + noise.gauss(0, BASE_SD * math.sqrt(1 - 0.81))
+        lvl = base if i in in_shift else profile.off_shift_kw
+        works.append(max(0.0, lvl * (1 + x)))
+    site = [sum(furnace_kw[f][i] for f in range(nf)) + works[i] for i in range(span)]
     start = dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=o)
     return {"meter": {"start": start.isoformat(timespec="minutes"), "interval_min": 1,
                       "furnace_kw": {profile.furnaces[f].id: furnace_kw[f] for f in range(nf)}, "site_kw": site},

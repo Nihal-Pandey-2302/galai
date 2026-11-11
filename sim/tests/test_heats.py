@@ -114,3 +114,25 @@ def test_month_to_month_trend():
     tr = H.trend(*months)
     assert tr["avoidable_kwh_per_t"]["holding"]["change"] < 0
     assert set(tr["kwh_per_t"]) == {"previous", "current", "change"}
+
+
+def test_site_meter_split_with_the_log(dev):
+    """The incomer's meter (furnaces + the works) split into heats with the log: the furnaces' energy is
+    conserved within a few percent, the works' load comes out near the profile's base load, and each
+    heat's kWh/t is close at one minute. Without a log a site meter cannot be split."""
+    p, meter, log, _truth, _r = dev
+    site = {"start": meter["start"], "interval_min": 1, "site_kw": meter["site_kw"]}
+    d = H.disaggregate(p, site, log)
+    true_kwh = sum(sum(v) for v in meter["furnace_kw"].values()) / 60
+    got = sum(sum(v) for v in d["furnace_kw"].values()) / 60
+    assert got == pytest.approx(true_kwh, rel=0.03)
+    in_shift = [w for w in d["works_kw"] if w > 50]
+    assert sum(in_shift) / len(in_shift) == pytest.approx(138, rel=0.1)       # the archetype's 138 kW
+    rows, res = V.pairs("kolhapur_medium", 1, V.MODES["site_1min_log"], days=8)
+    s = V.score(rows)
+    assert res["meter"] == "site" and rows[0][0]["inputs"]["meter"] == "site" and rows[0][0]["quality"] == "medium"
+    assert s["kwh_per_t_error_pct"] < 3
+    for c in ("cold_start", "holding", "slow_charge"):
+        assert s["causes"][c]["r"] > 0.9, c
+    with pytest.raises(ValueError):
+        H.analyse(p, site, None)
