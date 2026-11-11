@@ -41,6 +41,10 @@ async function screenOk(name: string) {
 
 const go = (path: string) => page.goto(`${E2E.staticWeb}#${path}`)
 
+/** A localised string with placeholders filled by HOLE, as a pattern where each hole is any text. */
+const HOLE = '\u0000'
+const pattern = (s: string) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(HOLE, '.+')}$`)
+
 test('the demo opens as the auditor: five synthetic units', async () => {
   await go('/units?as=auditor')
   await expect(page.getByRole('heading', { level: 1, name: t('portfolio.title') })).toBeVisible()
@@ -95,11 +99,14 @@ test('owner card, workbench, pre-DPR and cluster', async () => {
   await go('/u/1/card')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
   await expect(page.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()      // P7: solar on the roof
+  await expect(page.getByText(t('owner.heats.line', { v: 'X', e: 'Y' }).split('X')[0].trim())).toBeVisible()      // P10: the month's kWh per tonne melted
   await screenOk('owner card')
   await go('/u/1/workbench')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
   await expect(page.getByRole('heading', { name: t('auditor.ecmTitle') })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
+  await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible()   // P10
+  await expect(page.getByText(pattern(t('auditor.heats.dayTitle', { date: HOLE, n: HOLE, flagged: HOLE })))).toBeVisible()
   await screenOk('workbench')
   await go('/u/1/dpr')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.dprTitle') })).toBeVisible()

@@ -47,4 +47,8 @@ export default {
     line: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels and {galai} more by planning heats around them. Payback {payback}.',
     grid: 'Grid power per tonne on Galai\'s plan: {before} kWh without panels, {after} kWh with them.',
   },
+  heats: {
+    line: 'This month your furnaces used {v} kWh per tonne melted; they should use {e}.',
+    top: 'The biggest avoidable part: {cause}, {v} kWh per tonne.',
+  },
 }

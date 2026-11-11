@@ -29,6 +29,7 @@ export type AuditOut = S['AuditOut']
 export type WhatIfIn = S['WhatIfIn']
 export type WhatIfOut = S['WhatIfOut']
 export type MeterOut = S['MeterOut']
+export type HeatsOut = S['HeatsOut']
 
 /** "unknown" = the owner's "I don't know": the server takes the archetype default. */
 export type Maybe<T> = T | 'unknown'

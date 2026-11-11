@@ -1,0 +1,1316 @@
+{
+ "precomputed": true,
+ "generated_by": "galai.demo_data.heats_file(\"kolhapur_medium\", \"2026-11-12\", today plan) on s-p9-learn 17c1ae3, for the web test",
+ "synthetic": true,
+ "unit": "kolhapur_medium",
+ "analytics_level": "Level 1",
+ "date": "2026-11-12",
+ "month": "2026-11",
+ "level": "the incomer's meter, split with the heat log, 1-minute readings, heat log with lid, tap_temp_c",
+ "meter": "site",
+ "meter_min": 1,
+ "log_fields": [
+  "lid",
+  "tap_temp_c"
+ ],
+ "heats": [
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H1",
+   "plan_heat_id": "H1",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": true,
+   "times": {
+    "switch_on": "07:00",
+    "start": "07:15",
+    "melt_end": "08:10",
+    "tap": "08:22"
+   },
+   "minutes": {
+    "cold_reheat": 15,
+    "melt": 55,
+    "melt_full": 55,
+    "melt_part": 0,
+    "holding": 12,
+    "total": 82
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 752.9398988107121,
+    "cold_reheat": 117.93535454706893,
+    "melt": 627.9709770433714,
+    "holding": 7.033567220271788
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 152.93989881071207,
+   "kwh_per_t": 752.9398988107121,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "cold_start",
+     "kwh": 117.93535454706893,
+     "kwh_per_t": 117.93535454706893,
+     "confidence": "high"
+    },
+    {
+     "cause": "holding",
+     "kwh": 6.3,
+     "kwh_per_t": 6.3,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 42.04812261663452,
+     "kwh_per_t": 42.04812261663452,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 8.472083353353405,
+     "kwh_per_t": 8.472083353353405,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -21.815661706344798,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "cold_start",
+   "cause_flags": [
+    "cold_start",
+    "holding",
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H2",
+   "plan_heat_id": "H2",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": true,
+   "times": {
+    "switch_on": "08:10",
+    "start": "08:25",
+    "melt_end": "09:45",
+    "tap": "09:54"
+   },
+   "minutes": {
+    "cold_reheat": 15,
+    "melt": 80,
+    "melt_full": 80,
+    "melt_part": 0,
+    "holding": 9,
+    "total": 104
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 870.0501696519931,
+    "cold_reheat": 130.72750896265407,
+    "melt": 728.8041983231672,
+    "holding": 10.518462366171823
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 270.0501696519931,
+   "kwh_per_t": 870.0501696519931,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "cold_start",
+     "kwh": 130.72750896265407,
+     "kwh_per_t": 130.72750896265407,
+     "confidence": "high"
+    },
+    {
+     "cause": "holding",
+     "kwh": 4.725,
+     "kwh_per_t": 4.725,
+     "confidence": "high"
+    },
+    {
+     "cause": "slow_charge",
+     "kwh": 44.31977281227889,
+     "kwh_per_t": 44.31977281227889,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 65.88736112451761,
+     "kwh_per_t": 65.88736112451761,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 7.3789113077594175,
+     "kwh_per_t": 7.3789113077594175,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 17.011615444783104,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "cold_start",
+   "cause_flags": [
+    "cold_start",
+    "slow_charge",
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H3",
+   "plan_heat_id": "H3",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "09:45",
+    "start": "09:45",
+    "melt_end": "10:37",
+    "tap": "10:37"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 52,
+    "melt_full": 52,
+    "melt_part": 0,
+    "holding": 0,
+    "total": 52
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 604.0983447033957,
+    "cold_reheat": 0.0,
+    "melt": 604.0983447033957,
+    "holding": 0.0
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 4.098344703395696,
+   "kwh_per_t": 604.0983447033957,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "lid_open",
+     "kwh": 39.061034192924765,
+     "kwh_per_t": 39.061034192924765,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 4.645981193774448,
+     "kwh_per_t": 4.645981193774448,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -39.608670683303515,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [],
+   "likely_cause": null,
+   "cause_flags": [
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H4",
+   "plan_heat_id": "H4",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "10:37",
+    "start": "10:37",
+    "melt_end": "11:30",
+    "tap": "11:30"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 53,
+    "melt_full": 53,
+    "melt_part": 0,
+    "holding": 0,
+    "total": 53
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 612.1450210049007,
+    "cold_reheat": 0.0,
+    "melt": 612.1450210049007,
+    "holding": 0.0
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 12.145021004900741,
+   "kwh_per_t": 612.1450210049007,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "lid_open",
+     "kwh": 39.81220792740409,
+     "kwh_per_t": 39.81220792740409,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -27.667186922503348,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [],
+   "likely_cause": null,
+   "cause_flags": [
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H5",
+   "plan_heat_id": "H5",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "11:30",
+    "start": "11:30",
+    "melt_end": "12:22",
+    "tap": "12:23"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 52,
+    "melt_full": 52,
+    "melt_part": 0,
+    "holding": 1,
+    "total": 53
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 601.3534895920058,
+    "cold_reheat": 0.0,
+    "melt": 600.388960934559,
+    "holding": 0.9645286574468322
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 1.353489592005758,
+   "kwh_per_t": 601.3534895920058,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 0.525,
+     "kwh_per_t": 0.525,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 39.500562850371594,
+     "kwh_per_t": 39.500562850371594,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 0.5465860227969939,
+     "kwh_per_t": 0.5465860227969939,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -39.21865928116283,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [],
+   "likely_cause": null,
+   "cause_flags": [
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H6",
+   "plan_heat_id": "H6",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "12:22",
+    "start": "12:22",
+    "melt_end": "13:18",
+    "tap": "13:31"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 56,
+    "melt_full": 56,
+    "melt_part": 0,
+    "holding": 13,
+    "total": 69
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 657.8148350083073,
+    "cold_reheat": 0.0,
+    "melt": 643.1784392694506,
+    "holding": 14.63639573885685
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 57.81483500830734,
+   "kwh_per_t": 657.8148350083073,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 6.825,
+     "kwh_per_t": 6.825,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 49.8771248696989,
+     "kwh_per_t": 49.8771248696989,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 1.1127101386084348,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "holding",
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H7",
+   "plan_heat_id": "H7",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "13:18",
+    "start": "13:18",
+    "melt_end": "14:12",
+    "tap": "14:12"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 54,
+    "melt_full": 54,
+    "melt_part": 0,
+    "holding": 0,
+    "total": 54
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 617.3452984372368,
+    "cold_reheat": 0.0,
+    "melt": 617.3452984372368,
+    "holding": 0.0
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 17.345298437236806,
+   "kwh_per_t": 617.3452984372368,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "lid_open",
+     "kwh": 40.56338166188341,
+     "kwh_per_t": 40.56338166188341,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 9.565255398947393,
+     "kwh_per_t": 9.565255398947393,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -32.783338623594,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [],
+   "likely_cause": null,
+   "cause_flags": [
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H8",
+   "plan_heat_id": "H8",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "14:11",
+    "start": "14:11",
+    "melt_end": "15:08",
+    "tap": "15:21"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 57,
+    "melt_full": 57,
+    "melt_part": 0,
+    "holding": 13,
+    "total": 70
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 673.93762811122,
+    "cold_reheat": 0.0,
+    "melt": 659.7486893530905,
+    "holding": 14.188938758129435
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 73.93762811121996,
+   "kwh_per_t": 673.93762811122,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 6.825,
+     "kwh_per_t": 6.825,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 50.18084162345082,
+     "kwh_per_t": 50.18084162345082,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 4.645981193774448,
+     "kwh_per_t": 4.645981193774448,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 12.285805293994699,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "holding",
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H9",
+   "plan_heat_id": "H9",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "15:08",
+    "start": "15:08",
+    "melt_end": "16:04",
+    "tap": "16:05"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 56,
+    "melt_full": 56,
+    "melt_part": 0,
+    "holding": 1,
+    "total": 57
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 657.0430829236551,
+    "cold_reheat": 0.0,
+    "melt": 654.3336262536959,
+    "holding": 2.7094566699591067
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 57.043082923655106,
+   "kwh_per_t": 657.0430829236551,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 0.525,
+     "kwh_per_t": 0.525,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 44.25018580080116,
+     "kwh_per_t": 44.25018580080116,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 11.47830647873687,
+     "kwh_per_t": 11.47830647873687,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 0.7895906441170766,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H10",
+   "plan_heat_id": "H10",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "16:04",
+    "start": "16:04",
+    "melt_end": "17:08",
+    "tap": "17:09"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 64,
+    "melt_full": 53,
+    "melt_part": 11,
+    "holding": 1,
+    "total": 65
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 673.2034849332819,
+    "cold_reheat": 0.0,
+    "melt": 672.8258780830212,
+    "holding": 0.3776068502608085
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 73.20348493328186,
+   "kwh_per_t": 673.2034849332819,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 0.3776068502608085,
+     "kwh_per_t": 0.3776068502608085,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 48.07511900667664,
+     "kwh_per_t": 48.07511900667664,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 6.559032273563926,
+     "kwh_per_t": 6.559032273563926,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 18.191726802780487,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H11",
+   "plan_heat_id": "H11",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "17:08",
+    "start": "17:08",
+    "melt_end": "18:04",
+    "tap": "18:31"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 56,
+    "melt_full": 50,
+    "melt_part": 6,
+    "holding": 27,
+    "total": 83
+   },
+   "hold_planned_min": 15,
+   "kwh": {
+    "total": 649.4720639035256,
+    "cold_reheat": 0.0,
+    "melt": 618.7243507658608,
+    "holding": 30.747713137664736
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 607.875,
+   "excess_kwh": 41.59706390352562,
+   "kwh_per_t": 649.4720639035256,
+   "expected_kwh_per_t": 607.875,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 6.3,
+     "kwh_per_t": 6.3,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 58.63844226850679,
+     "kwh_per_t": 58.63844226850679,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -23.341378364981168,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "holding",
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H12",
+   "plan_heat_id": "H12",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "18:04",
+    "start": "18:04",
+    "melt_end": "18:58",
+    "tap": "19:28"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 54,
+    "melt_full": 54,
+    "melt_part": 0,
+    "holding": 30,
+    "total": 84
+   },
+   "hold_planned_min": 30,
+   "kwh": {
+    "total": 663.9943600744972,
+    "cold_reheat": 0.0,
+    "melt": 628.6842830092808,
+    "holding": 35.31007706521643
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 615.75,
+   "excess_kwh": 48.244360074497195,
+   "kwh_per_t": 663.9943600744972,
+   "expected_kwh_per_t": 615.75,
+   "causes": [
+    {
+     "cause": "lid_open",
+     "kwh": 60.123458727099845,
+     "kwh_per_t": 60.123458727099845,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 1.0931720455939877,
+     "kwh_per_t": 1.0931720455939877,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -12.972270698196638,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H13",
+   "plan_heat_id": "H13",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "18:57",
+    "start": "18:57",
+    "melt_end": "19:52",
+    "tap": "19:52"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 55,
+    "melt_full": 55,
+    "melt_part": 0,
+    "holding": 0,
+    "total": 55
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 647.6917163029354,
+    "cold_reheat": 0.0,
+    "melt": 647.6917163029354,
+    "holding": 0.0
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 47.69171630293545,
+   "kwh_per_t": 647.6917163029354,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "lid_open",
+     "kwh": 41.314555396362735,
+     "kwh_per_t": 41.314555396362735,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 10.658427444541381,
+     "kwh_per_t": 10.658427444541381,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -4.281266537968669,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "lid_open",
+    "overshoot"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H14",
+   "plan_heat_id": "H14",
+   "furnace": "B",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "19:52",
+    "start": "19:52",
+    "melt_end": "21:06",
+    "tap": "21:07"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 74,
+    "melt_full": 74,
+    "melt_part": 0,
+    "holding": 1,
+    "total": 75
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 637.9645698860719,
+    "cold_reheat": 0.0,
+    "melt": 637.5616437103629,
+    "holding": 0.4029261757090852
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 37.9645698860719,
+   "kwh_per_t": 637.9645698860719,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "holding",
+     "kwh": 0.4029261757090852,
+     "kwh_per_t": 0.4029261757090852,
+     "confidence": "high"
+    },
+    {
+     "cause": "slow_charge",
+     "kwh": 44.31977281227889,
+     "kwh_per_t": 44.31977281227889,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 55.58685635146986,
+     "kwh_per_t": 55.58685635146986,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": -62.344985453385945,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "slow_charge",
+    "lid_open"
+   ]
+  },
+  {
+   "unit": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "date": "2026-11-12",
+   "heat_id": "H15",
+   "plan_heat_id": "H15",
+   "furnace": "A",
+   "grade": "Grey iron",
+   "tonnes": 1.0,
+   "status": "tapped",
+   "cold": false,
+   "times": {
+    "switch_on": "21:00",
+    "start": "21:00",
+    "melt_end": "22:21",
+    "tap": "22:21"
+   },
+   "minutes": {
+    "cold_reheat": 0,
+    "melt": 81,
+    "melt_full": 81,
+    "melt_part": 0,
+    "holding": 0,
+    "total": 81
+   },
+   "hold_planned_min": 0,
+   "kwh": {
+    "total": 753.4169658394934,
+    "cold_reheat": 0.0,
+    "melt": 753.4169658394934,
+    "holding": 0.0
+   },
+   "nominal": {
+    "melt_minutes": 51.42857142857142,
+    "kwh_warm": 600.0,
+    "rated_kw": 700,
+    "hold_kw": 31.5
+   },
+   "profile_rev": "80309b9acc16",
+   "expected_kwh": 600.0,
+   "excess_kwh": 153.4169658394934,
+   "kwh_per_t": 753.4169658394934,
+   "expected_kwh_per_t": 600.0,
+   "causes": [
+    {
+     "cause": "slow_charge",
+     "kwh": 44.31977281227889,
+     "kwh_per_t": 44.31977281227889,
+     "confidence": "high"
+    },
+    {
+     "cause": "lid_open",
+     "kwh": 60.84507249282512,
+     "kwh_per_t": 60.84507249282512,
+     "confidence": "high"
+    },
+    {
+     "cause": "overshoot",
+     "kwh": 3.006223125383466,
+     "kwh_per_t": 3.006223125383466,
+     "confidence": "high"
+    }
+   ],
+   "unexplained_kwh": 45.24589740900592,
+   "inputs": {
+    "meter_min": 1,
+    "meter": "site",
+    "inferred_times": false,
+    "log_fields": [
+     "lid",
+     "tap_temp_c"
+    ]
+   },
+   "quality": "medium",
+   "flags": [
+    "abnormal"
+   ],
+   "likely_cause": "lid_open",
+   "cause_flags": [
+    "slow_charge",
+    "lid_open",
+    "overshoot"
+   ]
+  }
+ ],
+ "heats_day": {
+  "heats": 15,
+  "cut_short": 0,
+  "kwh": 10072.470929183231,
+  "expected_kwh": 9023.625,
+  "kwh_per_t": 671.4980619455488,
+  "expected_kwh_per_t": 601.575,
+  "avoidable_kwh": 1218.242001721383,
+  "avoidable_kwh_by_cause": {
+   "cold_start": 248.662863509723,
+   "holding": 32.805533025969886,
+   "lid_open": 735.7643269106278,
+   "overshoot": 68.04995983822575,
+   "slow_charge": 132.95931843683667
+  },
+  "unexplained_kwh": -169.3960725381512,
+  "abnormal": 11
+ },
+ "month_summary": {
+  "heats": 150,
+  "kwh_per_t": 675.2108820444016,
+  "kwh_per_t_p10": 610.6186403085126,
+  "kwh_per_t_p90": 758.5319597577238,
+  "expected_kwh_per_t": 601.575,
+  "avoidable_kwh_per_t": {
+   "cold_start": 16.47248915860795,
+   "holding": 2.8722486703392005,
+   "lid_open": 49.56725899855952,
+   "overshoot": 3.75686793002467,
+   "slow_charge": 6.204768193719042
+  },
+  "unexplained_kwh_per_t": -5.237750906848821
+ },
+ "trend": {
+  "kwh_per_t": {
+   "previous": 683.4451250582108,
+   "current": 675.2108820444016,
+   "change": -8.234243013809191
+  },
+  "avoidable_kwh_per_t": {
+   "cold_start": {
+    "previous": 16.400328499894858,
+    "current": 16.47248915860795,
+    "change": 0.07216065871309141
+   },
+   "holding": {
+    "previous": 3.5585614494427515,
+    "current": 2.8722486703392005,
+    "change": -0.686312779103551
+   },
+   "lid_open": {
+    "previous": 51.14152770295232,
+    "current": 49.56725899855952,
+    "change": -1.5742687043928
+   },
+   "overshoot": {
+    "previous": 3.332773236439106,
+    "current": 3.75686793002467,
+    "change": 0.42409469358556384
+   },
+   "slow_charge": {
+    "previous": 6.818426586504443,
+    "current": 6.204768193719042,
+    "change": -0.6136583927854007
+   }
+  },
+  "heats": {
+   "previous": 195,
+   "current": 150
+  }
+ },
+ "thresholds": {
+  "mode": "site_1min_log",
+  "values": {
+   "cold_start": 0.5,
+   "holding": 5,
+   "part_power": 0.5,
+   "slow_charge": 0.5,
+   "overshoot": 3,
+   "lid_open": 0.5,
+   "abnormal": 30
+  },
+  "source": "chosen on development seeds [1, 2, 3] of the synthetic fleet, then frozen (data/heats_validation.json, tests/test_heats.py); ASSUMPTION until a real unit's heats set them"
+ },
+ "fitted_on": {
+  "from": "2026-10-17",
+  "to": "2026-11-12",
+  "heats": 345
+ },
+ "coefficients": {
+  "part_power": 0.0,
+  "slow_charge": 44.31977281227889,
+  "lid_open": 0.7511737344793225,
+  "overshoot": 0.27329301139849693
+ },
+ "sources": {
+  "expected_kwh_per_t": {
+   "Grey iron": "ASSUMPTION: the profile's nominal kWh per tonne"
+  },
+  "coefficients": "fitted on the heats in fitted_on (heats.analyse, non-negative least squares)",
+  "thresholds": "chosen on development seeds [1, 2, 3] of the synthetic fleet, then frozen (data/heats_validation.json, tests/test_heats.py); ASSUMPTION until a real unit's heats set them"
+ },
+ "status": "ok"
+}

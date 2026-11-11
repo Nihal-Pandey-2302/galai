@@ -10,7 +10,7 @@ import {
   type Session, type TariffSummary, type Unit, type UnitSummary,
 } from './types'
 import { provenanceOf } from '../../views/shell/onboarding/form'
-import { demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
+import { demoHeats, demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
@@ -209,6 +209,13 @@ export function mockApi(): Api {
         const audit = (await views())?.units?.[s.fleet_key ?? '']?.audit
         if (audit) return audit
         throw needsServer('The audit')
+      },
+      heats: async (id) => {
+        // the static demo holds one measured day per fleet unit (demo/heats/<key>.json); other dates need the server
+        const { s } = await find(id)
+        const h = s.fleet_key ? await demoHeats(s.fleet_key).catch(() => null) : null
+        if (h) return h as never
+        throw needsServer('Measured heats')
       },
     },
     tariffs: {

@@ -79,3 +79,17 @@
 /* P7 solar: the recommended size; long source URLs wrap */
 .r9 tr.r9-rec td { background: var(--galai-soft, rgba(0,0,0,0.04)); font-weight: 600; }
 .r9-break { overflow-wrap: anywhere; }
+
+/* measured heats (P10) */
+.r9-causes { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 2px; }
+.r9-causes li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 14px; }
+.r9-causes li b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r9-causes .r9-unexplained { color: var(--ink-2); font-style: italic; }
+.r9-heats { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 4px; }
+.r9-heats li { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.r9-heats li.r9-heat-flagged { border-left: 4px solid var(--warn); }
+.r9-heats summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; min-height: 36px; font-size: 14px; }
+.r9-heat-id { font-weight: 600; }
+.r9-flag { color: var(--warn); font-weight: 600; font-size: 12px; border: 1px solid currentColor; border-radius: 99px; padding: 0 6px; }
+.r9-owner-heats { margin: 8px 0 0; font-size: 14px; color: var(--ink-2); }
+.r9 .r9-subhead { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--ink); }

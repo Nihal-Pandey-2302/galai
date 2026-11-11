@@ -3,7 +3,7 @@
 // data/results.json) and fixtures, so the app runs on a static host today.
 // Method names follow the API paths in web/src/api/openapi.json.
 import type {
-  AuditOut, BillIn, BillOut, Calibration, MeterOut, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
+  AuditOut, BillIn, BillOut, Calibration, HeatsOut, MeterOut, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
   TapIn, TapOut, TariffSummary, Unit, UnitSummary, WhatIfIn, WhatIfOut,
 } from './types'
 
@@ -38,6 +38,8 @@ export interface Api {
     savings(id: Id, month?: string): Promise<SavingsOut>
     /** GET /units/{id}/audit: benchmark, free-money flags, ECM ranking */
     audit(id: Id): Promise<AuditOut>
+    /** GET /units/{id}/heats: measured heats from the meter and heat log (P10): a day, its month so far, the trend */
+    heats(id: Id, q?: { date?: string; month?: string }): Promise<HeatsOut>
   }
   tariffs: { list(): Promise<TariffSummary[]> }
   plans: {

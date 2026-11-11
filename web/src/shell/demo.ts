@@ -54,6 +54,8 @@ export const demoIndex = () => load<DemoIndex>('index.json')
 export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
 export const demoWhatIf = (file: string) => load<DemoWhatIf>(file)
 export const demoRig = (key: string) => load<DemoRig>(`rig/${key}.json`)
+/** One day of measured heats (P10): GET /units/{id}/heats?date= for the demo date */
+export const demoHeats = (key: string) => load<Json>(`heats/${key}.json`)
 
 /** Playback: 2 s of real time per recorded frame (15 simulated minutes), 8 s on a frame where
  * something happens (a demand alert, a fault, a re-plan) so it can be read. The day starts two

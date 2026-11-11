@@ -137,6 +137,9 @@ test('the auditor workbench', async () => {
   await page.goto(`/#/u/${unitId}/workbench`)
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
+  // P10: the demo unit's measured heats (the API stores them on the first request, about 5 s)
+  await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(t('auditor.heats.kwhT')).first()).toBeVisible({ timeout: 30_000 })
   await screenOk('workbench')
 })
 

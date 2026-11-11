@@ -3,6 +3,7 @@ import { PairBars, TableView } from '../auditor/charts'
 import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
 import { OwnerSolarLine } from '../auditor/Solar'
+import { OwnerHeatsLine, lidsOf } from '../auditor/Heats'
 import '../auditor/row9.css'
 
 /** The owner's monthly card (docs/PRODUCT.md 3.3): this bill against the unit's own
@@ -40,6 +41,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
 
         <Card title={t('owner.actionTitle')}>
           <p className="r9-action">{actionText(s, t, fmt)}</p>
+          <OwnerHeatsLine unit={params.unit} lids={lidsOf(unit.data?.profile)} />
         </Card>
 
         <Card title={t('owner.compareTitle')}>

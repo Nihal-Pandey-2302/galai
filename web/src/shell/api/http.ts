@@ -88,6 +88,10 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
         return call('GET', `${u(id)}/savings?month=${encodeURIComponent(m)}`)
       },
       audit: (id) => call('GET', `${u(id)}/audit`),
+      heats: (id, q) => {
+        const qs = new URLSearchParams(Object.entries(q ?? {}).filter(([, v]) => v) as [string, string][]).toString()
+        return call('GET', `${u(id)}/heats${qs ? `?${qs}` : ''}`)
+      },
     },
     tariffs: { list: () => call('GET', '/tariffs') },
     plans: {
