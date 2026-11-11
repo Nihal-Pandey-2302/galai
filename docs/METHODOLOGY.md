@@ -146,3 +146,24 @@ The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from th
 - **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
+
+## 10. Source documents
+
+Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file.
+
+| Source | Link |
+|---|---|
+| MERC Case 75 of 2025 (tariff order, 25 Mar 2026) | https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf |
+| MERC MYT order, Case 217 of 2024 | https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf |
+| MERC MTR order, Case 226 of 2022 | https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf |
+| MSEDCL public HT-IA bill, Dec 2025 | https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf |
+| GERC tariff schedule from 1 Apr 2026 | https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA== |
+| KERC tariff order 2025, Annexure-2 (republished by HRECS) | https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf |
+| UPERC tariff order FY2026-27, Annexure-I (hosted by PVVNL) | https://pvvnl.org/uploads/pdf_file/1783407079.pdf |
+| TNERC Tariff Order No. 6 of 2025 | https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf |
+| SAMEEEKSHA, Kolhapur (Foundry) cluster profile | https://sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf |
+| SAMEEEKSHA, Kolhapur case study K5 (K1, K3, K8, K10 at the same path) | https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf |
+| BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025) | https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf |
+| UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
+| Inductotherm, Indian Foundry Congress 2013 | https://foundryinfo-india.org/images/pdf/3B1.pdf |
+| Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021) | https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List |
