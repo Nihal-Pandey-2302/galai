@@ -599,6 +599,9 @@ def test_demo_cue_is_one_rule_for_the_rig_and_the_static_demo(km):
     else:
         assert cue["label"] == DEMO_NO_WAIT_LABEL or cue["label"].startswith("no overlap today")
         assert ev["response"] == "started" and ev["reason"]
+    from galai.rig.driver import demo_trip
+    assert demo_trip("09:45", "13:05") == "13:05" and demo_trip("13:15", "13:05") == "14:20"
+    assert demo_trip("12:30", "13:05") == "13:35" and demo_trip("13:15", None) is None
     hand = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None)
     assert hand.scenario["placement"]["label"] == "placed by hand (--overrun-at)"
 

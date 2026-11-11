@@ -208,8 +208,11 @@ class Driver:
                  "reason": "placed by hand", "tried": []}
             if cue["due"] is None:
                 raise NoDemoCue(f"demo: {cue['reason']}")
-            self.scenario = self._demo(cue["due"], trip_at, overrun_factor)
+            trip = demo_trip(cue["due"], trip_at)
+            self.scenario = self._demo(cue["due"], trip, overrun_factor)
             self.scenario["placement"] = cue
+            if self.scenario["trip"] and trip != trip_at:
+                self.scenario["trip"]["moved_from"] = trip_at
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
         self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
@@ -590,6 +593,18 @@ DEMO_NO_WAIT_LABEL = "no overlap today allows waiting within the mould rule; the
 
 class NoDemoCue(ValueError):
     """The plan has no heat that falls due beside another furnace's heat: no demo overrun to script."""
+
+
+def demo_trip(cue: str, trip_at: str | None) -> str | None:
+    """The scripted trip is kept clear of the alert's story: one within an hour of the cue (either side)
+    would cut the overrunning heat or the waiting one, so it moves to 65 min after the cue."""
+    if trip_at is None:
+        return None
+    m = lambda x: int(x[:2]) * 60 + int(x[3:])               # noqa: E731
+    if abs(m(trip_at) - m(cue)) >= 60:
+        return trip_at
+    t = (m(cue) + 65) % 1440
+    return f"{t // 60:02d}:{t % 60:02d}"
 
 
 def demo_candidates(plan: dict, shift0_slot: int) -> list[dict]:
