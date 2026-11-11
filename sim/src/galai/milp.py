@@ -423,6 +423,28 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         k = min(k, len(F))
         return min(base_at(t) for t in shift if t in counted) + k * kw_min / shop.pf if k else 0.0
 
+    # ---- on-site PV (P7, solar.py): the grid sees the load less the PV it uses. s_t, the PV used in
+    # slot t, is at most the PV and at most the load. Zero export: each kWh used saves that slot's price
+    # (or its grid CO2), which is what moves heats into the sun. Net metering: export is credited
+    # against the same zone's import, so a kWh used is worth no more than one exported; s_t then only
+    # lowers the import the demand charge sees (and the grid CO2, which exports do not cut).
+    from .solar import pv_day
+    pv = pv_day(shop, month, day.pv)
+    solar_on = pv is not None
+    pv_self = {}
+    if solar_on:
+        pv_priced = shop.solar.arrangement != "net_metering" or objective == "co2"
+        for t in sorted(load_kva):
+            g = pv[(o + t) % SLOTS]
+            if g <= 1e-9:
+                continue
+            s_t = pulp.LpVariable(f"pv_self_{t}", lowBound=0, upBound=g)
+            m += s_t <= shop.pf * load_kva[t]
+            if pv_priced:
+                obj.append(-price[t] * SLOT_H * s_t)
+            pv_self[t] = s_t
+            load_kva[t] = load_kva[t] - s_t / shop.pf
+
     # ---- demand charge, once the plan can move the billed demand
     excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
     seasons = [(len(s["months"]), zones(tariff, s["months"][0])) for s in tariff["tod"]["seasons"]]
@@ -431,7 +453,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     peaks = {round(max(k.kw_slots + k.cold_pre_kw), 9) for k in K.values()}
     peak_fixed = (one_changeover and len(peaks) == 1 and all(k.hold_kw <= max(peaks) for k in K.values())
                   and not any(z[(o + t) % SLOTS] in excluded for _n, z in seasons for t in load_kva)
-                  and not day.no_power and not lost)
+                  and not day.no_power and not lost and not solar_on)
     cd_binds = base_kva + shop.melt_kw / shop.pf > shop.contract_demand_kva + 1e-9
     month_mode = day.demand_threshold_kva is not None
     if (objective == "cost" and not peak_fixed) or cd_binds:
@@ -448,16 +470,17 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         env_margin = {j: busy_margin.get((j[0], j[1]), 0) for j in x
                       if j not in fixed and foot[j][0].tap >= seg_end(j[2]) - END_WINDOW_SLOTS}
         md_load = _late_start_load(x, c, foot, env_margin, base_at, shop.pf, load_kva)
+        md_load = {t: e - pv_self[t] / shop.pf if t in pv_self else e for t, e in md_load.items()}
     if objective == "cost" and not peak_fixed:
         if month_mode:
             zm = zones(tariff, month or 1)
             counted = [t for t in md_load if zm[(o + t) % SLOTS] not in excluded]
             obj.append(_demand_rise_rs(m, tariff, counted, md_load, day.demand_threshold_kva,
-                                       day.demand_spread_days, None if replanning else md_floor))
+                                       day.demand_spread_days, None if replanning or solar_on else md_floor))
             demand_terms = "month"
         else:
             obj.append(_demand_rs_day(m, shop, tariff, seasons, excluded, md_load, o,
-                                      None if replanning else md_floor))
+                                      None if replanning or solar_on else md_floor))
             demand_terms = "year"
 
     # ---- throughput: each grade's heats (or tonnes, when furnaces differ in
@@ -778,11 +801,13 @@ def objective_value(schedule, shop: Shop, window, tariff: dict, day: Day, terms:
     """What solve()'s objective would say of `schedule`, from the evaluator:
     the heats' energy (Rs, or kg CO2), the demand term solve() held (a year
     of identical days, or the rise above the month's threshold) and the
-    shortfall penalty. The base load is the same for every plan, so it is
-    left out, as in solve()."""
+    shortfall penalty. The base load's own cost is the same for every plan,
+    so it is left out, as in solve(): priced without PV, since solve() credits
+    all the PV the plant uses (base load included) to the plan."""
     ec, month = terms.get("energy_charge"), terms.get("month")
     sc = score(schedule, shop, window, tariff, ec, month, day)
-    empty = score([], shop, window, tariff, ec, month, day)
+    bare = replace(shop, solar=None, pv_site=None) if getattr(shop, "solar", None) is not None else shop
+    empty = score([], bare, window, tariff, ec, month, day)
     if terms.get("objective", "cost") == "co2":
         val = sc.co2 - empty.co2
     else:

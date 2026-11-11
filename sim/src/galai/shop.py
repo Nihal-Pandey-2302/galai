@@ -7,7 +7,7 @@ contract demand. The retrofit (ECM) package is applied to the profile first.
 """
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
 from . import params
@@ -63,6 +63,9 @@ class Day:
     # last shift's end, the base load running until the last tap (the crew stays
     # to pour; the shop simulator allows every policy the same, Disturbances.overtime_min).
     overtime_slots: int = 0
+    # Which PV day the plan is made or scored on (P7, solar.py): "mean" (the
+    # expected day: every reported number) or "p10" (a cloudy day: plans).
+    pv: str = "mean"
 
     def off(self, f: int) -> frozenset[int]:
         return next((s for g, s in self.furnace_off if g == f), frozenset())
@@ -127,6 +130,8 @@ class Shop:
     ecm_capex_lakh: float = 0.0
     melt_kw: float = 0.0       # most kW the furnaces can draw together (supply caps applied)
     off_shift_kw: float = 0.0  # load outside the shift window on an operating day
+    solar: object | None = field(default=None, compare=False)   # profile.Solar (P7); None: no PV
+    pv_site: dict | None = field(default=None, compare=False, repr=False)   # data/pv/<site>.json
 
     # ---- summaries for a shop whose heats all look alike (the archetype)
     @property
@@ -339,7 +344,14 @@ def from_profile(p: ShopProfile, ecm: bool | tuple[str, ...] = False, catalogue:
         balance_furnaces=p.balance_furnaces,
         ecm_capex_lakh=capex,
         off_shift_kw=p.off_shift_kw,
+        solar=p.solar,
+        pv_site=_pv_site(p.solar.site) if p.solar is not None and p.solar.kwp > 0 else None,
     )
+
+
+def _pv_site(site: str) -> dict:
+    from .solar import load_profile
+    return load_profile(site)
 
 
 def archetype_shop(ecm: bool | tuple[str, ...] = False, **sheet_overrides) -> Shop:

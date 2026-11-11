@@ -42,8 +42,8 @@ Why the numbers moved from the first draft: the MSEDCL values were corrected fro
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 349 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode (re-plans priced for the month so far), calibration recovers known settings from synthetic bills and from each synthetic fleet unit's year, the shop simulator matches the evaluator on a calm day, meter CSVs round-trip to the same bills, the gateway reads the simulated meter over Modbus to the watt-hour
-uv run galai simulate    # writes ../data/results.json; about 6 min on a 12-thread laptop, every plan proven optimal
+uv run pytest            # 376 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode (re-plans priced for the month so far), calibration recovers known settings from synthetic bills and from each synthetic fleet unit's year, the shop simulator matches the evaluator on a calm day, meter CSVs round-trip to the same bills, the gateway reads the simulated meter over Modbus to the watt-hour
+uv run galai simulate    # writes ../data/results.json (the same to the byte on every run; wall-clock time in results_timing.json); every plan proven optimal
 uv run galai fleet       # writes ../data/fleet.json (the same to the byte on every run; wall-clock times in fleet_timing.json): five synthetic units, a year of bills each, calibration, 1,000 disturbed days per unit; about 9 min
 # simulate, fleet and views use at most min(6, half the cores) worker processes; GALAI_WORKERS=N (or galai fleet --workers N) changes it, never the results
 uv run galai rig         # software-in-the-loop rig at 60x: simulated meter (EM6400NG register map, Modbus TCP), the day's plan run by the shop simulator, a gateway process reading the meter; type "trip A 30", "cut 20" or "stop 30" for a live re-plan; state at http://127.0.0.1:8765/state

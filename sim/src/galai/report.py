@@ -124,6 +124,8 @@ def build() -> dict:
         util_jobs = [ex.submit(_utilisation_row, tpa) for tpa in UTILISATION_TPA]
         power_jobs = [ex.submit(_utilisation_power_row, k) for k in UTILISATION_KW_PER_T]
         v1_job = ex.submit(v1_fixture)
+        from .solar import section as solar_section
+        solar = solar_section(ex)
         runs = {k: j.result() for k, j in tariff_jobs.items()}
         ecm = ecm_ranking(runs["msedcl"], ex)
         sens = [j.result() for j in sens_jobs]
@@ -157,6 +159,7 @@ def build() -> dict:
             "cost_t": "Rs per tonne of good castings: every per-unit bill line and duty; demand charges are in annual_cost_lakh",
         },
         "v1_fixture": v1,
+        "solar": solar,                     # P7: on-site PV, sizing, grid kWh/t and tCO2/t (solar.section)
         "ecm": [{"name": m["name"], "capex_lakh": from_profile(profile, ecm=(m["name"],)).ecm_capex_lakh,
                  "effect": m["effect"]} for m in params.ECM],
         "sources": params.SOURCES,
@@ -194,6 +197,9 @@ def main() -> None:
     fl.add_argument("--replan-node-limit", type=int, default=None,
                     help="branch-and-bound nodes per re-plan (default: fleet.REPLAN_NODE_LIMIT, reproducible); "
                          "0: the live 3 s wall-clock limit instead (results vary with machine load)")
+    pv = sub.add_parser("pv-profiles", help="data/pv/<site>.json from PVGIS hourly series (solar.py)")
+    pv.add_argument("--raw", required=True, help="folder of <site>_series_2005_2023_t10.json downloads")
+    pv.add_argument("--fetch", action="store_true", help="download missing series from PVGIS first")
     vw = sub.add_parser("views", help="owner card, audit and cluster data for the web views; writes views.json")
     vw.add_argument("-o", "--out", default=str(ROOT / "data" / "views.json"))
     vw.add_argument("--fleet", default=str(ROOT / "data" / "fleet.json"))
@@ -213,6 +219,12 @@ def main() -> None:
     if args.cmd == "rig":
         from .rig.cli import main as rig_main
         rig_main(args)
+        return
+
+    if args.cmd == "pv-profiles":
+        from .solar import build_profiles
+        for site, y in build_profiles(args.raw, fetch=args.fetch).items():
+            print(f"{site:12} {y:,.1f} kWh/kWp/yr")
         return
 
     if args.cmd == "views":
@@ -251,9 +263,13 @@ def main() -> None:
 
     if args.cmd == "simulate":
         res = build()
+        secs = res.pop("generated_s")         # wall clock: kept out of results.json so a rerun gives the same bytes
         Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
+        tpath = Path(args.out).with_name(Path(args.out).stem + "_timing.json")
+        tpath.write_text(json.dumps({"note": "wall-clock seconds, measured; they vary with machine load",
+                                     "generated_s": secs}, indent=1))
         for r in res["msedcl"]:
             print(f"{r['code']:4} {r['cost_t']:9,.0f} Rs/t  {r['cost_t_vs_B2_pct']:5.1f}% cost  "
                   f"{r['kwh_t_vs_B2_pct']:5.1f}% kWh  {r['co2_flat_t_vs_B2_pct']:5.1f}% CO2(flat)  "
                   f"net Rs {r['net_saving_lakh_vs_B2']:5.1f} L/yr")
-        print(f"wrote {args.out} in {res['generated_s']} s")
+        print(f"wrote {args.out} and {tpath.name} in {secs} s")

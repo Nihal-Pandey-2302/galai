@@ -54,6 +54,23 @@ class Moulding:
 
 
 @dataclass(frozen=True)
+class Solar:
+    """On-site PV (P7, solar.py). kWp is AC. Arrangements:
+    "btm_zero_export": behind the meter, export curtailed (no MSEDCL charge found: ASSUMPTION);
+    "net_metering": export settled by ToD zone (MSEDCL rules; solar.settle_month)."""
+    kwp: float
+    arrangement: str = "btm_zero_export"
+    site: str = "kolhapur"                 # data/pv/<site>.json (PVGIS-ERA5)
+    degradation_pct_yr: float = 0.8       # ASSUMPTION (AIS18 field mean 1.22, international 0.6-0.8); swept 0.5-2.0
+    year: int = 1                         # years in service: output x (1 - degradation)^(year - 1)
+    yield_scale: float = 1.0              # ASSUMPTION sweep of the resource (Kolhapur ERA5 1,431 vs NSRDB 1,554 kWh/kWp)
+    roof_m2: float | None = None          # usable roof; None: solar.ROOF_M2_PER_TPA x tonnage (ASSUMPTION)
+
+
+ARRANGEMENTS = ("btm_zero_export", "net_metering")
+
+
+@dataclass(frozen=True)
 class ShopProfile:
     name: str
     good_t_month: float               # good castings
@@ -77,6 +94,7 @@ class ShopProfile:
     balance_furnaces: bool = True     # identical furnaces take equal heats (lining wear, crew routine)
     off_shift_kw: float = 0.0         # load outside the shifts on an operating day (lighting, security, idle auxiliaries); fitted from the bill
     calibration: dict | None = field(default=None, compare=False)   # calibrate.calibrate(): fitted values, ranges, residual, confidence
+    solar: Solar | None = None        # on-site PV (P7); None: none
     sources: dict[str, str] = field(default_factory=dict, compare=False)
 
     @property
@@ -84,7 +102,10 @@ class ShopProfile:
         return self.good_t_month * 12 / self.operating_days
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        if d.get("solar") is None:
+            d.pop("solar", None)          # profiles without PV serialise exactly as before P7
+        return d
 
     @staticmethod
     def from_dict(d: dict) -> "ShopProfile":
@@ -94,6 +115,8 @@ class ShopProfile:
         d["supplies"] = tuple(Supply(**s) for s in d.get("supplies", ()))
         d["shifts"] = tuple(tuple(s) for s in d["shifts"])
         d["moulding"] = Moulding(**d["moulding"])
+        if d.get("solar") is not None:
+            d["solar"] = Solar(**d["solar"])
         return ShopProfile(**d)
 
 
@@ -102,6 +125,11 @@ def validate(p: ShopProfile) -> None:
         raise ValueError(f"{p.name}: no furnace available")
     if len({f.id for f in p.furnaces}) != len(p.furnaces):
         raise ValueError(f"{p.name}: furnace ids must be unique")
+    if p.solar is not None:
+        if p.solar.arrangement not in ARRANGEMENTS:
+            raise ValueError(f"{p.name}: solar arrangement {p.solar.arrangement}")
+        if p.solar.kwp < 0 or p.solar.kwp > p.contract_demand_kva + 1e-9:
+            raise ValueError(f"{p.name}: solar {p.solar.kwp} kWp must be within the contract demand (RT23 Reg 2.1(j))")
     supplies = {s.id: s for s in p.supplies}
     for s in p.supplies:
         if s.kind not in ("changeover", "shared"):

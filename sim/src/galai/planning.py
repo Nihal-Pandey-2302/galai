@@ -423,6 +423,7 @@ def _good_t(shop: Shop, schedule) -> float:
 def _numbers(schedule, shop: Shop, window, tariff, month, day: Day | None) -> dict:
     """The day's numbers, from the evaluator."""
     s = with_overrides(shop, good_t_day=_good_t(shop, schedule) or shop.good_t_day)
+    day = replace(day, pv="mean") if day is not None else None     # numbers on the expected PV day (P7)
     sc = score(schedule, s, window, tariff, month=month, day=day)
     yr = annualise(sc, s, tariff)
     demand_day = yr["annual_demand_cost_lakh"] * 1e5 / s.operating_days
@@ -446,6 +447,16 @@ def _numbers(schedule, shop: Shop, window, tariff, month, day: Day | None) -> di
         "kwh_by_cause": kwh_breakdown(schedule, s, window, day),
         "load_kw": sc.load_kw,
         "counted_md_kva": counted_md_kva(tariff, sc.load_kw, s.pf, month),
+        **({"pv": {"kwp": s.solar.kwp, "arrangement": s.solar.arrangement, "pv_kwh": sc.pv_kwh,
+                   "self_kwh": sc.self_kwh, "export_kwh": sc.export_kwh, "curtailed_kwh": sc.curtailed_kwh,
+                   "grid_kwh": sc.grid_kwh, "grid_kwh_t": sc.grid_kwh / s.good_t_day,
+                   "gsc_rs": sc.gsc_rs, "surplus_rs": sc.surplus_rs, "site_load_kw": sc.site_load_kw,
+                   **sc.pv_slots,
+                   # per slot, % of the plant's load that the plant's own PV covered
+                   "solar_share_pct": [100 * s_ / l if l > 1e-9 else 0.0
+                                       for s_, l in zip(sc.pv_slots["self_kw"], sc.site_load_kw)],
+                   "source": s.pv_site.get("source"), "planned_on": "p10", "priced_on": "mean"}}
+           if getattr(s, "solar", None) is not None and s.solar.kwp else {}),
     }
 
 
@@ -578,6 +589,8 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
     if any(v is not None for v in ctx.values()):
         thr, _floor = _threshold(tariff, shop, md_so_far_kva, demand_cap_kva, demand_floor_kva)
         day = replace(day, demand_threshold_kva=thr, demand_spread_days=float(demand_spread_days))
+    if profile.solar is not None and profile.solar.kwp:
+        day = replace(day, pv="p10")       # plan on a cloudy day: no heat waits for sun that may not come
     p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit,
                            floors=_usual_floors(shop, window, day, targets))
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,
@@ -663,7 +676,8 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
         moulds = float(ready[-1]["tonnes"])
     else:
         moulds = _moulds_estimate(plan, shop, window, now, kept, day)
-    day = replace(day, moulds_ready=moulds, demand_threshold_kva=thr, demand_spread_days=1.0)
+    day = replace(day, moulds_ready=moulds, demand_threshold_kva=thr, demand_spread_days=1.0,
+                  pv="p10" if profile.solar is not None and profile.solar.kwp else "mean")
 
     # the floor: the current plan's remainder (started heats as they ran, the planned heats not
     # started, matched by id, as planned), and the greedy plan

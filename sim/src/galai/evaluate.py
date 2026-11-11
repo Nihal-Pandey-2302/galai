@@ -162,7 +162,17 @@ class Score:
     kwh_t: float
     co2_t: float
     co2_flat_t: float
-    load_kw: list[float]
+    load_kw: list[float]      # kW the grid meter sees per clock slot (the plant's load, less PV it uses)
+    # P7 (solar.py). Without PV: grid = total, the rest 0, site_load_kw = load_kw
+    grid_kwh: float = 0.0     # drawn from the grid (CO2 and the bill's units come from this)
+    pv_kwh: float = 0.0       # generated
+    self_kwh: float = 0.0     # generated and used on site
+    export_kwh: float = 0.0   # sent to the grid (net metering)
+    curtailed_kwh: float = 0.0   # generated but not used (zero export)
+    gsc_rs: float = 0.0       # grid support charge on generation (net metering)
+    surplus_rs: float = 0.0   # year-end payout for credit left over (net metering)
+    site_load_kw: list[float] | None = None   # the plant's own load per slot
+    pv_slots: dict | None = None    # per clock slot, kW: pv, self (used on site), export, curtailed
 
 
 def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | None = None,
@@ -172,23 +182,40 @@ def score(schedule, shop: Shop, window, tariff: dict, energy_charge: float | Non
     (no base load) and the draw of a heat cut short. Per tonne is per
     shop.good_t_day."""
     kwh = energy_profile(schedule, shop, window, day)
-    price = kwh_price(tariff, shop.pf, energy_charge, month)
-    cost = sum(k * p for k, p in zip(kwh, price))
-    ci = hourly_ci()
-    co2 = sum(k * c for k, c in zip(kwh, ci))
     total = sum(kwh)
-    co2_flat = total * FLAT_CI
     kw = load_kw(schedule, shop, window, day=day)
     br = kwh_breakdown(schedule, shop, window, day)
-    peak_kva = max(kw) / shop.pf
     t = shop.good_t_day
+    from .solar import day_cost, pv_day
+    pv = pv_day(shop, month, day.pv if day else "mean")
+    extra = {}
+    if pv is None:
+        price = kwh_price(tariff, shop.pf, energy_charge, month)
+        cost = sum(k * p for k, p in zip(kwh, price))
+        grid, grid_kw = kwh, kw
+        extra["grid_kwh"] = total
+    else:            # P7: the grid sees the load less the PV it uses; CO2 and the bill come from that
+        dc = day_cost(shop, tariff, month, kwh, pv, energy_charge)
+        cost, grid = dc["cost"], dc["flows"]["import"]
+        grid_kw = [max(k - p, 0.0) for k, p in zip(kw, pv)]
+        fl = dc["flows"]
+        extra = {"grid_kwh": sum(grid), "pv_kwh": sum(fl["generation"]), "self_kwh": sum(fl["self"]),
+                 "export_kwh": sum(fl["export"]), "curtailed_kwh": sum(fl["curtailed"]),
+                 "gsc_rs": dc["gsc_rs"], "surplus_rs": dc["surplus_rs"],
+                 "pv_slots": {k: [v * 4 for v in fl[src]] for k, src in
+                              (("pv_kw", "generation"), ("self_kw", "self"), ("export_kw", "export"),
+                               ("curtailed_kw", "curtailed"))}}
+    ci = hourly_ci()
+    co2 = sum(k * c for k, c in zip(grid, ci))
+    co2_flat = sum(grid) * FLAT_CI
+    peak_kva = max(grid_kw) / shop.pf
     return Score(
         cost=cost, kwh=total, co2=co2, co2_flat=co2_flat, peak_kva=peak_kva,
         cold_starts=len(cold_starts(schedule, shop)),
         hold_slots=sum(as_heat(h).hold for h in schedule),
         kwh_cold_start=br["cold_start"], kwh_holding=br["holding"],
         cost_t=cost / t, kwh_t=total / t, co2_t=co2 / t, co2_flat_t=co2_flat / t,
-        load_kw=kw,
+        load_kw=grid_kw, site_load_kw=kw, **extra,
     )
 
 
