@@ -31,6 +31,7 @@ TAGS = [
     {"name": "calibration", "description": "Fit the unit from its bills; the baseline pattern"},
     {"name": "plans", "description": "Daily plan, re-plan, why-this-time, tap log, standing plans"},
     {"name": "savings", "description": "Monthly check from the bill; audit; pre-DPR; what-if"},
+    {"name": "heats", "description": "Measured heats: where each heat's kWh went, from the meter and the heat log"},
     {"name": "share", "description": "Supervisor view by share token, no login"},
     {"name": "fleet", "description": "The synthetic fleet run (data/fleet.json)"},
     {"name": "rig", "description": "Software-in-the-loop meter rig (simulated meter, EM6400NG register map, Modbus TCP)"},
@@ -41,9 +42,10 @@ def create_app(database_url: str | None = None, seed: bool | None = None, reset:
     app = FastAPI(title="Galai API", version=VERSION, openapi_tags=TAGS,
                   description=__doc__.split("\n\n")[0] + " Every number comes from the evaluator or the bill engine.")
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-    from . import learn_api  # its table must be known before the tables are created
+    from . import heats_api, learn_api  # their tables must be known before the tables are created
     routes.setup(app, database_url, seed, reset)
     learn_api.register(app)
+    heats_api.register(app)
     limit = [Depends(routes.rate_limit)]          # solver endpoints: per-IP rate limit
 
     # ---- auth

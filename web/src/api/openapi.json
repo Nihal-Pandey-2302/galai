@@ -158,6 +158,209 @@
     }
    }
   },
+  "/units/{unit_id}/heats/data": {
+   "post": {
+    "tags": [
+     "heats"
+    ],
+    "summary": "Post Data",
+    "description": "Store a meter series and its heat log (validated); overlapping data is replaced only on request.",
+    "operationId": "post_data_units__unit_id__heats_data_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HeatDataIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HeatDataOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/heats": {
+   "get": {
+    "tags": [
+     "heats"
+    ],
+    "summary": "Get Heats",
+    "description": "Measured heats (P10): each heat's kWh/t against plan and its causes, the day, the month's\navoidable kWh/t by cause and the trend against the month before.",
+    "operationId": "get_heats_units__unit_id__heats_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM-DD; default the latest day with heats",
+       "title": "Date"
+      },
+      "description": "YYYY-MM-DD; default the latest day with heats"
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default the month of `date`",
+       "title": "Month"
+      },
+      "description": "YYYY-MM; default the month of `date`"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HeatsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/share/{token}/heats": {
+   "get": {
+    "tags": [
+     "share"
+    ],
+    "summary": "Share Heats",
+    "description": "Supervisor: the day's measured heats (as GET /units/{id}/heats).",
+    "operationId": "share_heats_share__token__heats_get",
+    "parameters": [
+     {
+      "name": "token",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Token"
+      }
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM-DD; default the latest day with heats",
+       "title": "Date"
+      },
+      "description": "YYYY-MM-DD; default the latest day with heats"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HeatsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/login": {
    "post": {
     "tags": [
@@ -2929,6 +3132,103 @@
     ],
     "title": "Health"
    },
+   "HeatDataIn": {
+    "properties": {
+     "meter": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meter",
+      "description": "{start: 'YYYY-MM-DDTHH:MM', interval_min: 1..15, furnace_kw: {id: [kW]} | site_kw: [kW]}; omitted: the unit's stored billing meter export, read as the incomer"
+     },
+     "log": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Log",
+      "description": "The heat log: {heat_id, furnace, switch_on, tap ('YYYY-MM-DD HH:MM'), grade?, tonnes?, status? ('tapped'), hold_planned_min?, plan_heat_id?, lid? ('open'|'closed'), tap_temp_c?}"
+     },
+     "replace": {
+      "type": "boolean",
+      "title": "Replace",
+      "description": "Replace stored data that overlaps this series (else 409)",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "log"
+    ],
+    "title": "HeatDataIn"
+   },
+   "HeatDataOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "start": {
+      "type": "string",
+      "title": "Start"
+     },
+     "end": {
+      "type": "string",
+      "title": "End"
+     },
+     "days": {
+      "type": "integer",
+      "title": "Days"
+     },
+     "heats_logged": {
+      "type": "integer",
+      "title": "Heats Logged"
+     },
+     "meter": {
+      "type": "string",
+      "title": "Meter",
+      "description": "'furnace' (per-furnace meters) or 'site' (the incomer, split with the log)"
+     },
+     "meter_min": {
+      "type": "integer",
+      "title": "Meter Min"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "replaced": {
+      "type": "integer",
+      "title": "Replaced",
+      "description": "Stored series this one replaced",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "unit_id",
+     "start",
+     "end",
+     "days",
+     "heats_logged",
+     "meter",
+     "meter_min",
+     "source"
+    ],
+    "title": "HeatDataOut"
+   },
    "HeatRow": {
     "properties": {
      "id": {
@@ -3067,6 +3367,145 @@
      "ok"
     ],
     "title": "HeatWhy"
+   },
+   "HeatsOut": {
+    "properties": {
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Date",
+      "description": "The day of `heats` and `heats_day` (default: the latest day with heats)"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "level": {
+      "type": "string",
+      "title": "Level",
+      "description": "What the analytics read, in words: meter, interval, log"
+     },
+     "meter": {
+      "type": "string",
+      "title": "Meter",
+      "description": "'furnace' | 'site'"
+     },
+     "meter_min": {
+      "type": "integer",
+      "title": "Meter Min"
+     },
+     "log_fields": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Log Fields",
+      "description": "Optional log fields present (lid, tap_temp_c): causes they reveal"
+     },
+     "heats": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Heats",
+      "description": "heats.analyse + flag, one per heat of the day"
+     },
+     "heats_day": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Heats Day",
+      "description": "heats.day_summary of the day"
+     },
+     "month_summary": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Month Summary",
+      "description": "heats.monthly of the month: kWh/t, p10/p90, expected, avoidable kWh/t by cause, unexplained"
+     },
+     "trend": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trend",
+      "description": "heats.trend against the month before (null without its heats)"
+     },
+     "thresholds": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Thresholds",
+      "description": "{mode, values}: flag thresholds frozen on development seeds (data/heats_validation.json)"
+     },
+     "fitted_on": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Fitted On",
+      "description": "{from, to, heats}: the heats the cause costs were fitted on"
+     },
+     "coefficients": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Coefficients"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "unit_id",
+     "date",
+     "month",
+     "level",
+     "meter",
+     "meter_min",
+     "log_fields",
+     "heats",
+     "heats_day",
+     "month_summary",
+     "trend",
+     "thresholds",
+     "fitted_on",
+     "coefficients"
+    ],
+    "title": "HeatsOut"
    },
    "JobOut": {
     "properties": {
@@ -5287,6 +5726,10 @@
   {
    "name": "savings",
    "description": "Monthly check from the bill; audit; pre-DPR; what-if"
+  },
+  {
+   "name": "heats",
+   "description": "Measured heats: where each heat's kWh went, from the meter and the heat log"
   },
   {
    "name": "share",

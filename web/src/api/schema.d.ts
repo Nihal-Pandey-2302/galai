@@ -48,6 +48,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/units/{unit_id}/heats/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Data
+         * @description Store a meter series and its heat log (validated); overlapping data is replaced only on request.
+         */
+        post: operations["post_data_units__unit_id__heats_data_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{unit_id}/heats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Heats
+         * @description Measured heats (P10): each heat's kWh/t against plan and its causes, the day, the month's
+         *     avoidable kWh/t by cause and the trend against the month before.
+         */
+        get: operations["get_heats_units__unit_id__heats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share/{token}/heats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share Heats
+         * @description Supervisor: the day's measured heats (as GET /units/{id}/heats).
+         */
+        get: operations["share_heats_share__token__heats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1089,6 +1150,59 @@ export interface components {
              */
             highs_threads: number;
         };
+        /** HeatDataIn */
+        HeatDataIn: {
+            /**
+             * Meter
+             * @description {start: 'YYYY-MM-DDTHH:MM', interval_min: 1..15, furnace_kw: {id: [kW]} | site_kw: [kW]}; omitted: the unit's stored billing meter export, read as the incomer
+             */
+            meter?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Log
+             * @description The heat log: {heat_id, furnace, switch_on, tap ('YYYY-MM-DD HH:MM'), grade?, tonnes?, status? ('tapped'), hold_planned_min?, plan_heat_id?, lid? ('open'|'closed'), tap_temp_c?}
+             */
+            log: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Replace
+             * @description Replace stored data that overlaps this series (else 409)
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** HeatDataOut */
+        HeatDataOut: {
+            /** Id */
+            id: number;
+            /** Unit Id */
+            unit_id: number;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** Days */
+            days: number;
+            /** Heats Logged */
+            heats_logged: number;
+            /**
+             * Meter
+             * @description 'furnace' (per-furnace meters) or 'site' (the incomer, split with the log)
+             */
+            meter: string;
+            /** Meter Min */
+            meter_min: number;
+            /** Source */
+            source: string;
+            /**
+             * Replaced
+             * @description Stored series this one replaced
+             * @default 0
+             */
+            replaced: number;
+        };
         /** HeatRow */
         HeatRow: {
             /** Id */
@@ -1165,6 +1279,83 @@ export interface components {
              * @description Change in the day's Rs if moved (+ costs more)
              */
             rs?: number | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** HeatsOut */
+        HeatsOut: {
+            /** Unit Id */
+            unit_id: number;
+            /**
+             * Date
+             * @description The day of `heats` and `heats_day` (default: the latest day with heats)
+             */
+            date: string | null;
+            /** Month */
+            month: string;
+            /**
+             * Level
+             * @description What the analytics read, in words: meter, interval, log
+             */
+            level: string;
+            /**
+             * Meter
+             * @description 'furnace' | 'site'
+             */
+            meter: string;
+            /** Meter Min */
+            meter_min: number;
+            /**
+             * Log Fields
+             * @description Optional log fields present (lid, tap_temp_c): causes they reveal
+             */
+            log_fields: string[];
+            /**
+             * Heats
+             * @description heats.analyse + flag, one per heat of the day
+             */
+            heats: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Heats Day
+             * @description heats.day_summary of the day
+             */
+            heats_day: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Month Summary
+             * @description heats.monthly of the month: kWh/t, p10/p90, expected, avoidable kWh/t by cause, unexplained
+             */
+            month_summary: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Trend
+             * @description heats.trend against the month before (null without its heats)
+             */
+            trend: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Thresholds
+             * @description {mode, values}: flag thresholds frozen on development seeds (data/heats_validation.json)
+             */
+            thresholds: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Fitted On
+             * @description {from, to, heats}: the heats the cause costs were fitted on
+             */
+            fitted_on: {
+                [key: string]: unknown;
+            };
+            /** Coefficients */
+            coefficients: {
+                [key: string]: number;
+            };
         } & {
             [key: string]: unknown;
         };
@@ -2315,6 +2506,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_data_units__unit_id__heats_data_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeatDataIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatDataOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_heats_units__unit_id__heats_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default the latest day with heats */
+                date?: string | null;
+                /** @description YYYY-MM; default the month of `date` */
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_heats_share__token__heats_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM-DD; default the latest day with heats */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatsOut"];
                 };
             };
             /** @description Validation Error */
