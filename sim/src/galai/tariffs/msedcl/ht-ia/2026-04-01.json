@@ -122,23 +122,26 @@
   "ratchet_months": 11,
   "ratchet_basis": "billing_demand",
   "ratchet_cap_cd": true,
-  "cd_floor_pct": 75
+  "cd_floor_pct": 75,
+  "round_kva": "half_up"
  },
  "not_modelled": [
-  "prompt payment discount (1% if paid within 7 days)",
   "bulk and incremental consumption rebates",
   "PF incentive or penalty: none for HT since kVAh billing from 1 Apr 2020 (MERC_M para 7.16.7-7.16.11 p.585-586)",
-  "charges for demand above contract demand",
   "single-shift HT industry demand charge at 60% (MERC_M p.784)",
   "bulk consumption rebate 7 to 11 ps/unit above 0.1 MU/month (MERC_M p.783)"
  ],
  "sources": {
   "BILL_DEC25": "MSEDCL sample HT-IA bill, tariff 155, Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)",
   "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
-  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
+  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
   "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026, w.e.f. 1 Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
   "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
-  "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)"
+  "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)",
+  "BILL_SOLAR_DEC25": "MSEDCL sample HT-IA bill with rooftop solar (net metering), Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf)",
+  "BILL_OA_NOV24": "MSEDCL sample HT-IA open-access bill, Nov 2024 (https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf)",
+  "RRE19": "MERC (Grid Interactive Rooftop Renewable Energy Generating Systems) Regulations, 2019 (https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)",
+  "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)"
  },
  "provenance": {
   "effective_from": "MERC_F p.99-100: FY2026-27 rates from 1 Apr 2026",
@@ -150,9 +153,14 @@
   "tax_on_sale": "CC354: 27.90 ps/kWh outside city areas (28.94 in city areas), w.e.f. 1 Dec 2025",
   "duty": "ASSUMPTION: BILL_DEC25 p.3 rate and base (7.5% of demand + wheeling + energy + ToD + FAC) unchanged; duty is set under the state duty act, not the tariff order; CC329: 7.5% of consumption charges for Part F industrial",
   "tod": "MERC_F Table 8 p.76-77 and paras 18.12-18.15: zone A 0% (the -10% night rebate removed, para 18.13 p.76); zone C -15% Apr-Sep, -25% Oct-Mar for FY2025-26 and FY2026-27, -20%/-30% from FY2027-28 (Table 8 note p.77). Zone D: Table 8 prints '+20%#' without the # note; the note '[For HT & LT Industrial & Commercial Categories = +25%]' is in MERC_M Table 403 p.565, kept in force by MERC_F para 25 p.87. BILL_DEC25 p.2 confirms Oct-Mar in practice: zone C 7,825 U, Rs -16,980.25 (-25%); zone D 6,788 U, Rs 14,729.96 (+25%); zones A and B Rs 0",
-  "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice",
+  "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice; INFERRED: billing demand is billed in whole kVA, 0.5 and above rounded up: BILL_SOLAR_DEC25 p.2 bills 143 kVA where 75% of the 190 kVA CD is 142.5 (one observation; consistent with KERC's written rule); BILL_OA_NOV24 shows the same rounding (75% of 1,010 = 757.5, billed 758)",
   "options": "CC354 (GoM notification 19 Dec 2025, w.e.f. 1 Dec 2025): tax on sale for industry 27.90 ps/unit in 'any other area', 28.94 ps in MSEDCL city areas (was 18.00 and 19.04). Default non_city: a Kolhapur MIDC or rural unit; BILL_DEC25 p.3 (rural) bills 27.90 on kWh",
-  "lf_incentive": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII only; needs no arrears, payment within 7 days, and no CD overrun that month. LF = monthly consumption / (CD kVA x unity PF x (hours in month - interruption hours)). ASSUMPTION: base is the energy charge line without ToD, and the incentive is credited after duty (the bill lists it with rebates)"
+  "lf_incentive": "MERC_M p.784-785 (not modified by MERC_F): LF above 75% up to 85%, 0.75% of energy charges per point above 75; above 85%, 1% per point above 85; ceiling 15% of energy charges; HT I, HT II, HT VIII only; needs no arrears, payment within 7 days, and no CD overrun that month. LF = monthly consumption / (CD kVA x unity PF x (hours in month - interruption hours)). ASSUMPTION: base is the energy charge line without ToD, and the incentive is credited after duty (the bill lists it with rebates)",
+  "excess_demand": "MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged an additional amount at the rate of 150% of the applicable Demand Charge (only for the Demand in excess of the Contract Demand)'; not modified by MERC_F (searched). ASSUMPTION: the excess is the month's recorded MD (all hours) above CD. ASSUMPTION: the charge is outside the duty base (BILL_DEC25 p.3 prints 'Charges For Excess Demand' as its own line after duty). The LF incentive is not payable in a month CD is exceeded (MERC_M p.784-785)",
+  "kwh_lines_units": "INFERRED: per-kWh lines (tax on sale) are charged on billed kVAh x billed PF. The HT bill layout rounds that to whole units: BILL_DEC25 21,121 x 0.953 -> 20,128; BILL_SOLAR_DEC25 4,691 x 0.964 -> 4,522 (it prints 4,523 kWh but charges 1,261.64 = 4,522 x 0.279). The open-access layout does not round: BILL_OA_NOV24 49,123 x 0.958 = 47,059.83 x 0.1904 = 8,960.19",
+  "units_total": "INFERRED: energy, wheeling and FAC use the bill's total units, the ToD line the printed zone units, which can differ by a unit of rounding (BILL_SOLAR_DEC25: 4,691 vs zones 4,692; BILL_OA_NOV24: 49,123 vs zones 49,122)",
+  "prompt_payment_discount": "MERC_M p.780: 'one percent of the monthly bill (excluding Taxes and Duties)' for payment within 7 days. INFERRED: the base is the duty base, rounded to the rupee on the HT bill layout: BILL_DEC25 3,248 = 1% of 3,24,821.63, BILL_SOLAR_DEC25 1,406 = 1% of 1,40,639.96 (nearest and rounding down both fit); the open-access layout prints it to the paisa (BILL_OA_NOV24 note: 8,709.56 = 1% of 8,70,955.73)",
+  "net_metering": "Same zone first: RRE19 Reg 11.4(d), p.13. Moves between zones: MERC_F para 18.21 (DOA Reg 20.3 banking) applied to ToD net metering by para 18.22, p.79: banked in 00-06/06-09 may be drawn in the same slots and in solar hours, not in peak; banked in solar hours (09-17) only in solar hours; banked in peak (17-24) in peak, normal and solar hours. Order across allowed zones: ASSUMPTION. Grid support charge (HT, Rs/kWh of generation): MERC_F Table 9 row N, p.83-84; effective only on reaching 5,000 MW of rooftop capacity, up to 10 kW exempt (para 21.12, p.84); the banking charge falls away once GSC applies (para 21.13, p.84). Year-end purchase of unused credit at the Generic Tariff: RRE19 Reg 11.4(c), p.12; Generic Tariff FY2026-27 Rs 2.82/kWh: GT26 p.7. Banking charge before GSC: 7.5% of exported energy in kind (Case 322 of 2019 para 8.20.29, quoted in MERC Case 231; SECONDARY here). The Dec 2025 solar bill (BILL_SOLAR_DEC25) zone split comes from a meter-change adjustment and is not evidence of the order"
  },
  "options": {
   "area": {
@@ -176,5 +184,64 @@
   "base": [
    "energy"
   ]
+ },
+ "excess_demand": {
+  "kind": "extra_multiple",
+  "multiple": 1.5,
+  "basis": "recorded_md",
+  "in_duty_base": false,
+  "revision": {
+   "year": "calendar",
+   "more_than": 3,
+   "text": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
+   "source": "MERC_M Annexure I p.785"
+  }
+ },
+ "kwh_lines_units": "billed_units_x_pf_rounded",
+ "prompt_payment_discount": {
+  "pct": 1,
+  "base": [
+   "demand",
+   "energy",
+   "tod",
+   "wheeling",
+   "fac"
+  ],
+  "round": "rupee"
+ },
+ "net_metering": {
+  "same_zone_first": true,
+  "banking_moves": {
+   "A": [
+    "A",
+    "B",
+    "C"
+   ],
+   "B": [
+    "A",
+    "B",
+    "C"
+   ],
+   "C": [
+    "C"
+   ],
+   "D": [
+    "D",
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "order_across_zones": "dearest first (ASSUMPTION)",
+  "grid_support_charge_rs_per_kwh": {
+   "FY2025-26": 1.4,
+   "FY2026-27": 1.42,
+   "FY2027-28": 1.38,
+   "FY2028-29": 1.55,
+   "FY2029-30": 1.77
+  },
+  "grid_support_charge_effective": "only once state rooftop capacity reaches 5,000 MW (whether reached: NOT FOUND); systems up to 10 kW exempt",
+  "year_end_payout_rs_per_kwh": 2.82,
+  "banking_charge_before_gsc_pct_in_kind": 7.5
  }
 }

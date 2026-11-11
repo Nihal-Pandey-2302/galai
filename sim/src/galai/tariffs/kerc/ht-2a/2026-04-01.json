@@ -108,12 +108,12 @@
   "md_excluded_zones": [],
   "ratchet_pct": 0,
   "ratchet_months": 0,
-  "cd_floor_pct": 90
+  "cd_floor_pct": 90,
+  "round_kva": "half_up"
  },
  "not_modelled": [
   "electricity tax: the schedule says tariffs are subject to tax decided by the State Government (KERC_A2 general condition 5); no rate found in a primary source",
   "PF surcharge 3 ps/unit per 0.01 below 0.90 (KERC_A2 HT condition 2); none at the archetype's 0.95",
-  "demand above CD at twice the normal rate (KERC_A2 HT condition 1B)",
   "Discounted Energy Rate Scheme (ToD does not apply to energy billed under it)",
   "a true-up or pension surcharge on FY2026-27 bills reported in May 2026 news (secondary, amount not found)"
  ],
@@ -126,7 +126,14 @@
   "demand_charge": "KERC_A2 PDF p.29: Rs 350/kVA/month of billing demand FY2026-27 (345 FY26, 355 FY28)",
   "billing_unit": "KERC_A2 PDF p.29: energy per kWh, demand per kVA; PF from kWh/kVAh (HT condition 2)",
   "tod": "KERC_A2 PDF p.31, ToD for HT-2(a), (b), c(i), c(ii): Dec-Jun +100 ps 06-09 and 18-22, -100 ps 22-06, 0 09-18; Jul-Nov (monsoon) 0 throughout. Compulsory at CD 500 kVA and above (PDF p.6, condition 26). No solar-hour rebate",
-  "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded",
-  "scope": "HESCOM was out of scope in the spec; added because Belagavi is an ADEETIE foundry cluster (to be confirmed by Nihal). The HRECS copy is the KERC annexure; a HESCOM-specific copy was not checked"
+  "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded; KERC_A2 HT condition 1(D): billing demand of 0.5 kVA and above rounded to the next higher kVA, below 0.5 ignored",
+  "scope": "Included because Belagavi is an ADEETIE foundry cluster; HESCOM applies KERC's uniform tariff. The HRECS copy is the KERC annexure; a HESCOM-specific copy was not checked",
+  "excess_demand": "KERC_A2 HT condition 1(B), printed p.119 (PDF p.24): 'the Consumer shall pay for the quantum of excess demand at two times the normal rate per KVA per month as deterrent charges as per Section 126(6) of the Electricity Act, 2003'. ASSUMPTION: read as twice the rate in all for the excess (1x extra), not 2x on top of the normal charge"
+ },
+ "excess_demand": {
+  "kind": "extra_multiple",
+  "multiple": 1.0,
+  "basis": "recorded_md",
+  "in_duty_base": false
  }
 }

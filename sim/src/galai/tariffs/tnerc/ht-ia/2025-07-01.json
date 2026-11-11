@@ -87,7 +87,8 @@
   "CPI-linked revision from 1 Jul 2026 (order p.23-24, capped at 6%): no revision order found as of Nov 2026"
  ],
  "sources": {
-  "TNERC_TO6": "TNERC suo-motu Tariff Order No. 6 of 2025, 30 Jun 2025, effective 1 Jul 2025 (https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)"
+  "TNERC_TO6": "TNERC suo-motu Tariff Order No. 6 of 2025, 30 Jun 2025, effective 1 Jul 2025 (https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)",
+  "TNSC23": "Tamil Nadu Electricity Supply Code, Regulation 5(2) as substituted by TNERC Notification No. TNERC/SC/7-48 of 02.09.2023, TN Govt Gazette Extraordinary No. 335, 8 Sep 2023 (https://tnerc.tn.gov.in/Regulation/files/Reg-150920232017Eng.pdf)"
  },
  "provenance": {
   "energy_charge": "TNERC_TO6 p.24 para 3.1.2: 750 paise per unit (kWh)",
@@ -96,6 +97,13 @@
   "tod": "TNERC_TO6 p.23 para 3.1.1.9-10: +25% 06-10 and 18-22; -5% 22-05; no seasons",
   "billing_demand": "TNERC_TO6 p.22-23 para 3.1.1.7-8: higher of recorded kVA MD and 90% of contracted demand; no ratchet, no hours excluded",
   "duty": "ASSUMPTION: electricity tax 5% of consumption charges (TN Tax on Consumption or Sale of Electricity Act 2003, secondary annotation, not verified); the order says it is levied extra (p.23 para 3.1.1.14)",
-  "effective_from": "TNERC_TO6: revision effective 1 Jul 2025. Verified only to this revision: a CPI-linked revision from 1 Jul 2026 is provided for (p.23-24, capped at 6%) but no 2026 order was found (TNERC order list to 21 Oct 2026; TNPDCL tariff page of 6 Nov 2026 still links T.O. 6/2025)"
+  "effective_from": "TNERC_TO6: revision effective 1 Jul 2025. Verified only to this revision: a CPI-linked revision from 1 Jul 2026 is provided for (p.23-24, capped at 6%) but no 2026 order was found (TNERC order list to 21 Oct 2026; TNPDCL tariff page of 6 Nov 2026 still links T.O. 6/2025)",
+  "excess_demand": "TNSC23 Reg 5(2)(i), p.2: 'In the case of HT supply, the maximum demand charges for any month shall be based on the kVA demand recorded in that month ... The exceeded demand shall alone be charged at double the normal rate.' Read as the excess billed at twice the rate in all (1x extra). ASSUMPTION: outside the tax base. No contract-demand revision rule found for HT"
+ },
+ "excess_demand": {
+  "kind": "extra_multiple",
+  "multiple": 1.0,
+  "basis": "recorded_md",
+  "in_duty_base": false
  }
 }

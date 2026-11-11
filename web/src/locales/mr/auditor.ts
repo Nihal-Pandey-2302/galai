@@ -35,9 +35,15 @@ export default {
     },
     contract_demand_exceeded: {
       title: 'करार मागणी ओलांडली',
-      on: '{months} पैकी {months_over} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली (सर्वोच्च {max_md_kva} kVA). जादा मागणीचे शुल्क अजून मॉडेलमध्ये नाही.',
+      on: '{months} पैकी {months_over} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली (सर्वोच्च {max_md_kva} kVA, {max_excess_kva} kVA जास्त). या टॅरिफच्या जादा मागणी दराने त्याचा खर्च वर्षात सुमारे {rs_year_before_duty} झाला, ड्युटीपूर्वी.',
       off: 'सर्व {months} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या आत राहिली.',
       none: '',
+    },
+    contract_demand_revision: {
+      title: 'DISCOM कडून करार मागणी वाढवणे',
+      on: '{year} मध्ये {overruns} वेळा मागणी जास्त झाली. एका वर्षात {trigger_overruns} वेळा झाल्यास DISCOM करार मागणी वाढवू शकते.',
+      off: 'कोणत्याही एका वर्षात जास्तीत जास्त {overruns} वेळा; DISCOM {trigger_overruns} वेळा झाल्यास करार मागणी वाढवू शकते.',
+      none: 'या टॅरिफमध्ये वारंवार जादा मागणीवर करार मागणी वाढवण्याचा नियम सापडला नाही.',
     },
     load_factor: {
       title: 'लोड फॅक्टर',

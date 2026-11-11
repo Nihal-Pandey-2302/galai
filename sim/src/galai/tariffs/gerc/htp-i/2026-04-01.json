@@ -100,7 +100,6 @@
   "FPPAS fuel and power purchase surcharge: reported Rs 2.30/kWh Apr-Jun 2026 and Rs 2.45/kWh plus 3.99% from 1 Jul 2026 (deshgujarat.com, 23 Oct 2026, secondary only); a flat per-unit line, so it moves Rs/t but not when to melt",
   "PF adjustment: penalty below 0.90, rebate 0.5% of energy charges per 1% above 0.95; none at the archetype's 0.95",
   "voltage rebate 1% of energy charges at 11/22 kV",
-  "demand above contract demand at Rs 555/kVA",
   "energy charge and peak adder are for billing demand 500-2,500 kVA (4.00 and +0.45 up to 500 kVA; 4.30 above 2,500 kVA); the archetype bills about 1,340 kVA"
  ],
  "sources": {
@@ -113,6 +112,12 @@
   "tod": "GERC_TS26 p.15 para 11.3: peak 07-11 and 18-22, +0.85 Rs/kWh above 500 kVA billing demand; p.17 para 11.10: solar hours 11-17 -0.60 Rs/kWh (11-15 in FY2025-26); no night concession, no seasons",
   "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
   "duty": "ASSUMPTION: Gujarat electricity duty 15% of consumption charges for HT industry (Gujarat Electricity Duty Act 1958 Schedule I, not verified); GERC_TS26 p.1 note 2 says duty is extra",
-  "sources_status": "PRIMARY: GERC_TS26 was read in full (gercin.org serves an incomplete TLS chain; the file was fetched with the missing Sectigo intermediate added to the CA bundle, verification kept on). An independent pass that could not reach gercin.org found the same values in secondary sources (GERC press note snippets): peak 07-11 and 18-22 +85 ps above 500 kVA (+45 ps up to 500 kVA), solar 11-17 -60 ps, kWh billing"
+  "sources_status": "PRIMARY: GERC_TS26 was read in full (gercin.org serves an incomplete TLS chain; the file was fetched with the missing Sectigo intermediate added to the CA bundle, verification kept on). An independent pass that could not reach gercin.org found the same values in secondary sources (GERC press note snippets): peak 07-11 and 18-22 +85 ps above 500 kVA (+45 ps up to 500 kVA), solar 11-17 -60 ps, kWh billing",
+  "excess_demand": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside the duty base"
+ },
+ "excess_demand": {
+  "kind": "rate_above_cd",
+  "rs_per_kva": 555,
+  "in_duty_base": false
  }
 }

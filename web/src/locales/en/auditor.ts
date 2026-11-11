@@ -35,9 +35,15 @@ export default {
     },
     contract_demand_exceeded: {
       title: 'Contract demand exceeded',
-      on: 'MD went above the {contract_demand_kva} kVA contract demand in {months_over} of {months} months (highest {max_md_kva} kVA). The excess-demand charge is not modelled yet.',
+      on: 'MD went above the {contract_demand_kva} kVA contract demand in {months_over} of {months} months (highest {max_md_kva} kVA, {max_excess_kva} kVA over). At this tariff’s excess-demand rate that cost about {rs_year_before_duty} in the year, before duty.',
       off: 'MD stayed within the {contract_demand_kva} kVA contract demand in all {months} months.',
       none: '',
+    },
+    contract_demand_revision: {
+      title: 'Contract demand raised by the DISCOM',
+      on: '{overruns} overruns in {year}. The DISCOM may raise contract demand at {trigger_overruns} in one year.',
+      off: 'At most {overruns} overruns in any one year; the DISCOM may raise contract demand at {trigger_overruns}.',
+      none: 'This tariff has no rule found for raising contract demand after overruns.',
     },
     load_factor: {
       title: 'Load factor',

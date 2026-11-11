@@ -161,7 +161,8 @@ def test_month_bill_reconciles_with_tariff_bill():
     for zz, k in zip(z, kw):
         units[zz] = units.get(zz, 0) + 25 * k * 0.25 / SHOP.pf
     md = max(k for zz, k in zip(z, kw) if zz != "A") / SHOP.pf
-    assert rec["billing_demand_kva"] == pytest.approx(max(md, 0.75 * P.contract_demand_kva))
+    # a monthly bill is in whole kVA, half up, as MSEDCL prints it (75% x 1,650 = 1,237.5 -> 1,238)
+    assert rec["billing_demand_kva"] == math.floor(max(md, 0.75 * P.contract_demand_kva) + 0.5)
     ref = bill(MSEDCL, 11, units, sum(kw) * 0.25 * 25, rec["billing_demand_kva"],
                contract_demand_kva=P.contract_demand_kva, hours=24 * 30)
     assert rec["charges"]["total"] == pytest.approx(ref["total"])

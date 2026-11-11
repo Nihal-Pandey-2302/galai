@@ -38,7 +38,8 @@ def aud():
 def test_galai_month_is_a_billed_synthetic_month(month):
     b = month["bill"]
     assert b["synthetic"] and b["month"] == "2026-04" and b["tonnage"] > 0
-    assert b["charges"]["total"] == pytest.approx(sum(v for k, v in b["charges"].items() if k != "total"))
+    # the prompt payment discount is printed after the total, as a credit, not in it
+    assert b["charges"]["total"] == pytest.approx(sum(v for k, v in b["charges"].items() if k not in ("total", "ppd")))
     assert b["policy"].startswith("replan")
     # every re-plan proven, so the month reproduces exactly
     assert b["replans"]["unproven"] == 0 and b["replans"]["time_limit_s"] == views.OFFLINE_REPLAN_S
@@ -110,11 +111,18 @@ def test_audit_package_and_adeetie(aud):
 
 def test_audit_flags(aud):
     codes = {f["code"]: f for f in aud["flags"]}
-    assert set(codes) == {"contract_demand", "load_factor", "contract_demand_exceeded", "zone_a_demand", "power_factor"}
+    assert set(codes) == {"contract_demand", "load_factor", "contract_demand_exceeded", "contract_demand_revision",
+                          "zone_a_demand", "power_factor"}
     # a two-shift 07-23 unit never reaches zone A (00-06), and LF ~25% is far from the 75% incentive
     assert not codes["zone_a_demand"]["applies"]
     assert not codes["load_factor"]["applies"]
-    assert codes["contract_demand_exceeded"]["applies"] == (codes["contract_demand_exceeded"]["evidence"]["months_over"] > 0)
+    ex = codes["contract_demand_exceeded"]
+    assert ex["applies"] == (ex["evidence"]["months_over"] > 0)
+    # rupees only when a month went over, at MSEDCL's 150% extra on the excess (MYT p.785)
+    assert (ex["evidence"]["rs_year_before_duty"] > 0) == ex["applies"]
+    rev = codes["contract_demand_revision"]
+    assert rev["evidence"]["year_kind"] == "calendar" and rev["evidence"]["trigger_overruns"] == 4
+    assert rev["applies"] == (rev["evidence"]["triggered"] or rev["evidence"]["one_more_triggers"])
     for f in aud["flags"]:
         assert f["rule"] and f["source"]
 

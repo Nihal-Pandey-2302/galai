@@ -208,15 +208,28 @@ def _flags(p: ShopProfile, t: dict, bills: list[dict]) -> list[dict]:
         "rule": ("LF incentive on energy charges from 75% LF (MERC_MYT p.784-785); 'applies' within "
                  f"{LF_NEAR_POINTS} points of it (ASSUMPTION)") if inc else "this tariff has no load-factor incentive",
         "source": t["provenance"].get("lf_incentive", "")[:200] if inc else t["id"]})
-    over = [b["md_kva"] for b in bills if b["md_kva"] > cd + 0.5]
+    over = [b for b in bills if b["md_kva"] > cd + 0.5]
+    excess_rs = sum(tariffs.excess_demand_rs(t, b["md_kva"], b.get("contract_demand_kva") or cd,
+                                             b["billing_demand_kva"]) for b in bills)
     out.append({
         "code": "contract_demand_exceeded", "applies": bool(over),
         "evidence": {"months_over": len(over), "months": len(bills), "contract_demand_kva": cd,
-                     "max_md_kva": max(b["md_kva"] for b in bills)},
-        "rule": "MD above contract demand is charged extra (MSEDCL: a further 150% of the demand charge, "
-                "MERC_MYT p.785; KERC and UPPCL: 2x; GERC Rs 555/kVA): keep furnaces from drawing full power "
-                "together, or raise CD. The extra charge is listed under the tariff's not_modelled",
-        "source": t["id"]})
+                     "max_md_kva": max(b["md_kva"] for b in bills), "max_excess_kva": max(
+                         (b["md_kva"] - cd for b in over), default=0.0),
+                     "rs_year_before_duty": excess_rs, "lakh_year": excess_rs / 1e5},
+        "rule": "demand above contract demand is billed at the tariff's excess-demand rate (tariff excess_demand); "
+                "the rupees are the year's bills priced with it",
+        "source": t["provenance"].get("excess_demand", t["id"])[:240]})
+    risk = tariffs.cd_revision_risk(t, {b["month"]: b["md_kva"] for b in bills}, cd)
+    out.append({
+        "code": "contract_demand_revision",
+        "applies": bool(risk) and (risk["triggered"] or risk["one_more_triggers"]),
+        "evidence": ({"year": risk["worst_year"], "overruns": risk["worst_overruns"],
+                      "trigger_overruns": risk["trigger_overruns"], "triggered": risk["triggered"],
+                      "one_more_triggers": risk["one_more_triggers"], "by_year": risk["overruns_by_year"],
+                      "year_kind": risk["year"]} if risk else {}),
+        "rule": risk["rule"] if risk else "no contract-demand revision rule found for this tariff",
+        "source": risk["source"] if risk else t["id"]})
     excl = rule.get("md_excluded_zones", [])
     zl = tariffs.zones(t, 1)
     from .shop import window_of, window_slots

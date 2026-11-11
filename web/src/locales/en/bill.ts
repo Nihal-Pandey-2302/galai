@@ -65,6 +65,10 @@ export default {
     duty: 'Electricity duty',
     tax_on_sale: 'Tax on sale',
     lf_incentive: 'Load factor incentive',
+    excess_demand: 'Charge for demand above contract demand',
+    tcs: 'Tax collected at source',
+    debit_adjustment: 'Debit adjustment',
+    ppd: 'Prompt payment discount',
     total: 'Total',
   },
 }

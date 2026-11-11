@@ -724,13 +724,13 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
     bd_base = bd_of(md_base)
     # the comparable months' MD spread (one trip can set a month's MD), as a range on the demand charge
     duty = 1 + t["duty"]["pct"] / 100 * ("demand" in t["duty"]["base"])
-    dem = lambda md: tariffs.demand_rs(t, bd_of(md)) * duty
+    dem = lambda md: tariffs.demand_rs(t, bd_of(md)) * duty + tariffs.excess_demand_rs(t, md, cd, bd_of(md))
     md_spread = (dem(md_lo) - dem(md_base), dem(md_hi) - dem(md_base))
 
     def price(Ez):
         units = {z: (Ez[z] / pf_b if kvah else Ez[z]) for z in labels}
         return tariffs.bill(t, month, units, kwh=sum(Ez.values()), billing_demand_kva=bd_base,
-                            energy_charge=ec, contract_demand_kva=cd, hours=hours)
+                            energy_charge=ec, contract_demand_kva=cd, hours=hours, md_kva=md_base)
 
     bb = price(E)
     # cost per kWh in each zone (the bill is linear in the units, LF incentive aside)

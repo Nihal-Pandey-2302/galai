@@ -35,9 +35,15 @@ export default {
     },
     contract_demand_exceeded: {
       title: 'अनुबंध माँग से ज़्यादा',
-      on: '{months} में से {months_over} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर गई (सबसे ऊँची {max_md_kva} kVA)। अतिरिक्त माँग का शुल्क अभी मॉडल में नहीं है।',
+      on: '{months} में से {months_over} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर गई (सबसे ऊँची {max_md_kva} kVA, {max_excess_kva} kVA ज़्यादा)। इस टैरिफ़ की अतिरिक्त माँग दर पर इसका खर्च साल में लगभग {rs_year_before_duty} रहा, ड्यूटी से पहले।',
       off: 'सभी {months} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग के भीतर रही।',
       none: '',
+    },
+    contract_demand_revision: {
+      title: 'DISCOM द्वारा अनुबंध माँग बढ़ाना',
+      on: '{year} में {overruns} बार माँग ज़्यादा हुई। एक साल में {trigger_overruns} बार होने पर DISCOM अनुबंध माँग बढ़ा सकता है।',
+      off: 'किसी एक साल में ज़्यादा से ज़्यादा {overruns} बार; DISCOM {trigger_overruns} बार पर अनुबंध माँग बढ़ा सकता है।',
+      none: 'इस टैरिफ़ में बार-बार ज़्यादा माँग पर अनुबंध माँग बढ़ाने का कोई नियम नहीं मिला।',
     },
     load_factor: {
       title: 'लोड फ़ैक्टर',

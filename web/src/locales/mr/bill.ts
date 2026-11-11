@@ -64,6 +64,10 @@ export default {
     duty: 'वीज शुल्क',
     tax_on_sale: 'विक्री कर',
     lf_incentive: 'लोड फॅक्टर प्रोत्साहन',
+    excess_demand: 'करार मागणीपेक्षा जास्त मागणीचे शुल्क',
+    tcs: 'स्रोतावर कर संकलन',
+    debit_adjustment: 'डेबिट समायोजन',
+    ppd: 'त्वरित भरणा सवलत',
     total: 'एकूण',
   },
 }

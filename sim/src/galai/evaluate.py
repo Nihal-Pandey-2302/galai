@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from . import params
 from .shop import Day, Heat, Shop, as_heat, base_kw_in, window_slots
-from .tariff import (SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, kwh_price, lf_incentive_frac,
+from .tariff import (SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs, excess_demand_rs, kwh_price, lf_incentive_frac,
                      load_factor_pct, zones)
 
 
@@ -224,18 +224,22 @@ def annualise(sc: Score, shop: Shop, tariff: dict) -> dict:
     monthly_kva = annual_billing_demand(tariff, sc.load_kw, shop.pf, shop.contract_demand_kva)
     duty = 1 + tariff["duty"]["pct"] / 100 * ("demand" in tariff["duty"]["base"])
     demand_rs_month = sum(demand_rs(tariff, kva) for kva in monthly_kva) / 12 * duty
+    # the tariff's charge for demand above contract demand (outside the duty base), any month the peak passes CD
+    peak = max(sc.load_kw) / shop.pf
+    excess_rs_month = sum(excess_demand_rs(tariff, peak, shop.contract_demand_kva, kva) for kva in monthly_kva) / 12
     energy_lakh = sc.cost * shop.operating_days / 1e5
-    demand_lakh = demand_rs_month * 12 / 1e5
+    demand_lakh = (demand_rs_month + excess_rs_month) * 12 / 1e5
     # Load-factor incentive on energy charges (MSEDCL), assuming prompt payment;
-    # it pays only above 75% LF, far above a two-shift foundry's.
+    # it pays only above 75% LF, far above a two-shift foundry's (and not in a month CD is exceeded).
     units_month = sc.kwh * (1 / shop.pf if bills_kvah(tariff) else 1) * shop.operating_days / 12
     lf = load_factor_pct(units_month, shop.contract_demand_kva, 8760 / 12)
-    lf_lakh = lf_incentive_frac(tariff, lf) * units_month * tariff["energy_charge"] * 12 / 1e5
+    lf_lakh = 0.0 if excess_rs_month else lf_incentive_frac(tariff, lf) * units_month * tariff["energy_charge"] * 12 / 1e5
     return {
         "load_factor_pct": lf,
         "lf_incentive_lakh": lf_lakh,
         "billing_demand_kva": sum(monthly_kva) / 12,
         "demand_rs_month": demand_rs_month,
+        "excess_demand_rs_month": excess_rs_month,
         "annual_energy_cost_lakh": energy_lakh,
         "annual_demand_cost_lakh": demand_lakh,
         "annual_cost_lakh": energy_lakh + demand_lakh - lf_lakh,
@@ -328,7 +332,7 @@ standby load is billed). `month` is "YYYY-MM";
             units[z] = units.get(z, 0.0) + k * SLOT_H * (1 / pf if kvah_unit else 1.0)
             md[z] = max(md.get(z, 0.0), k / pf)
     rule = tariff["billing_demand"]
-    bd, basis = billing_demand(tariff, md, contract_demand_kva, list(history))
+    bd, basis = billing_demand(tariff, md, contract_demand_kva, list(history), whole_kva=True)
     n = rule.get("ratchet_months", 0)
     ratchet = rule.get("ratchet_pct", 0) / 100 * max(list(history)[-n:], default=0.0) if n else 0.0
     excluded = set(rule.get("md_excluded_zones", []))
@@ -336,7 +340,7 @@ standby load is billed). `month` is "YYYY-MM";
         import calendar
         calendar_days = calendar.monthrange(int(month[:4]), m)[1]
     charges = tariff_bill(tariff, m, units, kwh, bd, contract_demand_kva=contract_demand_kva,
-                          hours=24 * calendar_days)
+                          hours=24 * calendar_days, md_kva=max(md.values(), default=0.0))
     rec = {
         "month": month, "tariff_id": tariff.get("id"), "billing_unit": "kVAh" if kvah_unit else "kWh",
         "kwh": kwh, "kvah": kvah, "rkvah_lag": (kvah ** 2 - kwh ** 2) ** 0.5, "rkvah_lead": 0.0,

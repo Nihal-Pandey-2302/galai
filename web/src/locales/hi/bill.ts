@@ -64,6 +64,10 @@ export default {
     duty: 'बिजली शुल्क',
     tax_on_sale: 'बिक्री कर',
     lf_incentive: 'लोड फैक्टर प्रोत्साहन',
+    excess_demand: 'अनुबंध माँग से ज़्यादा माँग का शुल्क',
+    tcs: 'स्रोत पर कर संग्रह',
+    debit_adjustment: 'डेबिट समायोजन',
+    ppd: 'शीघ्र भुगतान छूट',
     total: 'कुल',
   },
 }

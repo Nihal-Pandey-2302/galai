@@ -75,6 +75,7 @@ export function Flags({ a, t, fmt }: P) {
         // a tariff with no zone exclusion or no LF incentive gets its own wording
         const none = (fl.code === 'zone_a_demand' && !(fl.evidence.excluded_zones as string[]).length)
           || (fl.code === 'load_factor' && fl.evidence.incentive_from_pct == null)
+          || (fl.code === 'contract_demand_revision' && !Object.keys(fl.evidence).length)
         const which = fl.applies ? 'on' : none ? 'none' : 'off'
         return (
           <div key={fl.code} className={`r9-flag ${fl.applies ? 'on' : 'off'}`}>

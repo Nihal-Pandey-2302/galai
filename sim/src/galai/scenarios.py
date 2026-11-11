@@ -228,6 +228,8 @@ SENSITIVITY = [
     ("No cold-start penalty", {"profile": _f(cold_start_frac=0)}),
     ("30% SG iron (727 kWh/t median, pours at once)", {"profile": _f(grades=SG_MIX)}),
     ("No APFC (PF 0.85)", {"profile": _f(pf_baseline=0.85)}),
+    ("Contract demand 10% above the derived 1,650 kVA (1,815 kVA; no source on real headroom)",
+     {"profile": _f(contract_demand_kva=1815)}),
     ("250 operating days", {"profile": _f(operating_days=250)}),
     ("MSEDCL FY2025-26 tariff (bill-verified: 8.68 Rs/kVAh, Rs 600/kVA, wheeling 0.74)",
      {"tariff": load("msedcl/ht-ia/2025-07-01")}),

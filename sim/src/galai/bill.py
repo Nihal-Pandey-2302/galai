@@ -177,6 +177,8 @@ def _first(pattern: str, text: str, flags=re.I) -> re.Match | None:
 
 
 def _parse(text: str, words: list[dict] | None) -> dict:
+    if re.search(r"Bill for MSEDCL consumption", text, re.I):
+        return _parse_oa(text)
     src: dict[str, str] = {}
     warn: list[str] = []
 
@@ -206,6 +208,12 @@ def _parse(text: str, words: list[dict] | None) -> dict:
         d1, d0 = (dt.datetime.strptime(x.group(1), "%d/%m/%Y").date() for x in (cur, prev))
         days = (d1 - d0).days
         src["days"] = "meter reading dates"
+        y, mo = (int(x) for x in month.split("-"))
+        if days < 0.8 * calendar.monthrange(y, mo)[1]:
+            warn.append(f"meter readings cover {days} days ({prev.group(1)} to {cur.group(1)}): meter replaced "
+                        f"or a part reading; the bill month's calendar days are used")
+            days = calendar.monthrange(y, mo)[1]
+            src["days"] = "calendar month (meter readings cover part of it)"
     else:
         y, mo = (int(x) for x in month.split("-"))
         days = calendar.monthrange(y, mo)[1]
@@ -301,6 +309,132 @@ def _parse(text: str, words: list[dict] | None) -> dict:
     return b
 
 
+# ---------------------------------------------------------------- open-access bill layout
+OA_LINES = {   # printed label -> key, in the "Bill for MSEDCL consumption" and "Bill for Open Access" blocks
+    "demand": r"Demand Charges", "energy": r"Energy Charges", "tod": r"TOD Tariff EC", "fac": r"FAC Charges",
+    "duty": r"Electricity Duty", "tax_on_sale": r"Tax on Sale", "wheeling": r"Wheeling Charges",
+    "transmission": r"Transmission Charges", "operating": r"Operating Charges",
+    "additional_surcharge": r"Additional Surcharge", "cross_subsidy_surcharge": r"Cross Subsidy Surcharge",
+    "green_tariff": r"Green Tariff Amount", "solar_rooftop_credit": r"Solar Rooftop Credit",
+    "bulk_rebate": r"Bulk Consumption Rebate", "incremental_rebate": r"Incremental Consumption Rebate",
+    "demand_penalty": r"Demand Penalty", "debit_adjustment": r"Debit Bill Adjustment",
+}
+
+
+def _oa_block(block: str) -> tuple[dict[str, float], dict[str, str]]:
+    """Each line's amount (the last money figure on it) and the line text."""
+    out, txt = {}, {}
+    for line in block.splitlines():
+        for key, label in OA_LINES.items():
+            if key in out or not re.match(r"\s*" + label, line, re.I):
+                continue
+            amounts = re.findall(r"-?\s?\d[\d,]*\.\d{2}", line)
+            if amounts:
+                out[key] = _num(amounts[-1])
+                txt[key] = re.sub(r"\s+", " ", line.strip())
+    return out, txt
+
+
+def _parse_oa(text: str) -> dict:
+    """The MSEDCL open-access bill (typed layout: 'Bill for MSEDCL consumption'
+    then 'Bill for Open Access'). Part A becomes the Bill record; part B goes
+    to `open_access`, each line with its printed text."""
+    src: dict[str, str] = {}
+    warn: list[str] = []
+    m = _first(r"Bill Month\s+([A-Z]{3})-(\d{4})", text)
+    if not m:
+        raise ValueError("open-access bill: no bill month found")
+    month = f"{int(m.group(2)):04d}-{MONTHS[m.group(1).upper()]:02d}"
+    m = _first(r"Tariff\s+\**\s*(\d+)\s+(HT-I\s?A|HT-I\(A\)|HT-IA)\b", text)
+    code, category = (m.group(1), "HT-IA") if m else (None, None)
+    tariff_id = tariff_for("msedcl/ht-ia", month) if category else None
+    t = tariffs.load(tariff_id) if tariff_id else None
+    cd = _value(r"MSEDCL CD \(KVA\)\s+([\d,.]+)", text)
+    total_cd = _value(r"Total Contract Demand \(KVA\)\s+([\d,.]+)", text)
+    per = _first(r"(\d{2})-([A-Z]{3})-(\d{4})\s+TO\s+(\d{2})-([A-Z]{3})-(\d{4})", text)
+    days = None
+    if per:
+        d0 = dt.date(int(per.group(3)), MONTHS[per.group(2)], int(per.group(1)))
+        d1 = dt.date(int(per.group(6)), MONTHS[per.group(5)], int(per.group(4)))
+        days = (d1 - d0).days + 1
+        src["days"] = "printed billing period"
+    a0, a1 = text.find("Bill for MSEDCL consumption"), text.find("Total Bill for MSEDCL consumption")
+    b0, b1 = text.find("Bill for Open Access"), text.find("Total Bill for Open Access")
+    part_a, txt_a = _oa_block(text[a0:a1])
+    part_b, txt_b = _oa_block(text[b0:b1])
+    total_a = _value(r"Total Bill for MSEDCL consumption \(A\)\s+([\d,.]+)", text)
+    total_b = _value(r"Total Bill for Open Access \(B\)\s+([\d,.]+)", text)
+    total = _value(r"TOTAL CURRENT BILL \(A \+ B\)\s+([\d,.]+)", text)
+
+    # part A: duty line carries tax collection at source; ToD line lists the zone kVAh
+    duty_m = _first(r"Electricity Duty\s*\((\d[\d,]*\.\d{2})@([\d.]+)%\)\s*\+\s*Tax Collection at Source\s*\((\d[\d,]*\.\d{2})\)",
+                    text[a0:a1])
+    if duty_m:
+        part_a["duty"], part_a["tcs"] = _num(duty_m.group(1)), _num(duty_m.group(3))
+        src["charges.duty"] = "printed: duty part of the 'Electricity Duty ... + Tax Collection at Source' line"
+    zm = _first(r"TOD Tariff EC\s+KVAH Units:\s*([\d+\s]+)", text[a0:a1])
+    zone_units = {}
+    if zm and t:
+        vals = [float(v) for v in re.findall(r"\d+", zm.group(1))]
+        labels = sorted(set(tariffs.zones(t, int(month[5:]))))
+        if len(vals) == len(labels):
+            zone_units = dict(zip(labels, vals))
+            src["zone_units"] = "printed: ToD line 'KVAH Units: A+B+C+D', zones in MSEDCL's bill order"
+    kvah = _value(r"Energy Charges\s+KVAH Units:\s*([\d,]+)", text[a0:a1])
+    rates = {
+        "energy": _value(r"Energy Charges\s+KVAH Units:\s*[\d,]+\s+([\d.]+)", text[a0:a1]),
+        "demand": _value(r"Demand Charges\s+([\d.]+)\s+[\d,]+\.\d{2}", text[a0:a1]),
+        "wheeling": None,
+        "fac": None, "tax_on_sale": None,
+    }
+    fm = _first(r"FAC Charges\s*@\s*([\d.]+)", text[a0:a1])
+    if fm:
+        rates["fac"] = round(float(fm.group(1)) * 100, 4)             # printed in Rs/unit; stored in paise
+    tm = _first(r"Tax on Sale\s+([\d.]+)\s+[\d,]+\.\d{2}", text[a0:a1])
+    if tm:
+        rates["tax_on_sale"] = round(float(tm.group(1)) * 100, 4)
+    if part_a.get("wheeling") and kvah:
+        rates["wheeling"] = round(part_a["wheeling"] / kvah, 4)
+        src["rates.wheeling"] = "wheeling charges / kVAh (the line prints no rate)"
+    bd = _value(r"Billed Demand\s+([\d,.]+)", text)
+    kwh = _value(r"Units @\s*MSEDCL\s*Tariff[\s\S]*?\n[^\n]*?\d{2}-[A-Z]{3}-\d{4}[^\n]*", text)
+    row = _first(r"\d{2}-[A-Z]{3}-\d{4}\s+TO\s+\d{2}-[A-Z]{3}-\d{4}\s+([\d,\s]+)$", text, re.M)
+    summary = [_num(x) for x in re.findall(r"\d[\d,]*", row.group(1))] if row else []
+    # columns: drawal, injection, units @ MSEDCL tariff, units @ temp tariff, offset current month, offset banked, over-injected
+    drawal, injection, kwh = (summary + [None] * 3)[:3]
+    hr = _first(r"Highest Recorded Demand\s+([\d,.]+)\s+([\d,]+)\s+([\d.]+)\s+(\d+)", text)
+    md, pf = (_num(hr.group(1)), float(hr.group(3))) if hr else (None, None)
+    src["pf"] = "printed: P.F. in the 'Highest Recorded Demand' row" if hr else "not read"
+    md_msedcl = _value(r"Highest Recorded\s+MSEDCL Demand\s+([\d,.]+)", text) or \
+        _value(r"MSEDCL Demand\s+([\d,.]+)", text)
+    charges = {k: v for k, v in part_a.items()}
+    charges["total"] = total_a
+    lines_a = sum(v for k, v in part_a.items())
+    if total_a is not None and abs(lines_a - total_a) > 0.005:
+        warn.append(f"part A lines add up to {lines_a:,.2f}, the bill prints {total_a:,.2f}")
+    oa = {"lines": part_b, "text": txt_b, "total": total_b, "kvah": None}
+    wm = _first(r"Wheeling Charges\s*\((\d[\d,]*)@([\d.]+)\)", text[b0:b1])
+    if wm:
+        oa["kvah"], oa["wheeling_rate"] = _num(wm.group(1)), float(wm.group(2))
+    oa["permissions"] = [{"term": m.group(1), "type": m.group(2), "oa_cd": _num(m.group(3))} for m in
+                         re.finditer(r"(Short|Medium|Long)\s+Term\s+([A-Z]+)\s+(\d[\d,]*)\s+(?:Captive|IPP|CPP|Third)",
+                                     text, re.I)]
+    b = {
+        "month": month, "tariff_id": tariff_id, "tariff_code": code, "category": category,
+        "billing_unit": "kVAh", "kwh": kwh, "kvah": kvah, "rkvah_lag": None, "rkvah_lead": None,
+        "zone_units": zone_units, "zone_md_kva": {z: None for z in zone_units}, "md_kva": md_msedcl,
+        "md_kva_all_drawal": md, "billing_demand_kva": bd, "billing_demand_inputs": {},
+        "contract_demand_kva": cd, "total_contract_demand_kva": total_cd, "pf": pf,
+        "area": "city" if re.search(r"Area Type\s+Municipal Corporation", text) else None,
+        "rates": rates, "charges": charges, "tod_rs": {}, "days": days,
+        "drawal_kwh": drawal, "injection_kwh": injection, "open_access": oa, "total_a_plus_b": total,
+        "layout": "open_access",
+        "tonnage": None, "operating_days": None, "synthetic": False,
+        "source": src, "warnings": warn, "missing": ["tonnage", "operating_days"],
+    }
+    return b
+
+
 def _value(pattern: str, text: str, flags=re.I) -> float | None:
     m = re.search(pattern, text, flags)
     if not m:
@@ -325,7 +459,8 @@ def _consumption(text: str) -> tuple[float | None, ...] | None:
     m = _first(r"^\s*Total Consumption\s+([\d.,\s]+)$", text, re.I | re.M)
     if not m:
         return None
-    nums = [_num(x) for x in m.group(1).split()]
+    row = re.sub(r"(\d)\s+\.(\d)", r"\1.\2", m.group(1))          # OCR: "4691 .000" (solar sample)
+    nums = [_num(x) for x in row.split()]
     if len(nums) != 6:
         return None
     v = dict(zip(order, nums))
@@ -420,6 +555,14 @@ def _zones(text: str, t: dict | None, month: str, kvah: float | None, ec: float 
                 printed[lbl] = num
             lbl = num = None
 
+    # a zone printed as "<zone>-0" carries no units (the solar sample: A-0, B read "8-0", C read "९-0");
+    # only a printed zero is taken this way, other values must match their share or ToD charge below
+    for mm in re.finditer(r"(?<![\w:])([A-D8९])\s?-\s?(\d[\d,]*)(?![\d:,.])", block):
+        z = ZONE_OCR.get(mm.group(1), "C" if mm.group(1) == "९" else None)
+        if z in units and units[z] is None and _num(mm.group(2)) == 0:
+            units[z] = 0.0
+            src[f"zone_units.{z}"] = "printed 0"
+
     if not kvah:
         warn.append("total units not read; zone units not derived")
         return units, tod_rs, src, warn
@@ -431,6 +574,8 @@ def _zones(text: str, t: dict | None, month: str, kvah: float | None, ec: float 
         return z in pct and abs(u - pct[z] * total / 100) <= 0.005 * total / 100 + 0.5
 
     for z in labels:
+        if units[z] is not None:
+            continue
         p = printed.get(z)
         if p and fits_pct(z, _num(p)):
             units[z] = _num(p)
@@ -533,19 +678,77 @@ def bill_tariff(b: dict) -> dict:
 
 def reconcile(b: dict, t: dict | None = None) -> dict:
     """Rebuild the bill with tariff.bill() from the bill's own units, demand and
-    rates, and compare line by line with the print. ok = every line within a paisa."""
+    rates, and compare line by line with the print. ok = every line within a paisa.
+
+    The model gets the bill's total units (energy, wheeling and FAC use them;
+    the ToD line uses the zone units), its recorded MD (any excess over contract
+    demand) and its printed PF (per-kWh lines, where the tariff says so).
+    Printed lines the tariff does not make (tax collection at source, debit
+    adjustments) enter the total as printed and are listed as such. A model
+    line of zero that the bill does not print is not a difference."""
     t = t or bill_tariff(b)
     month = int(b["month"][5:])
     ec = (b.get("rates") or {}).get("energy")
+    total_units = b.get("kvah") if t["billing_unit"] == "kVAh" else b.get("kwh")
     model = tariffs.bill(t, month, b["zone_units"], kwh=b["kwh"], billing_demand_kva=b["billing_demand_kva"],
                          energy_charge=ec, contract_demand_kva=b.get("contract_demand_kva"),
-                         hours=24 * b["days"] if b.get("days") else None)
+                         hours=24 * b["days"] if b.get("days") else None, md_kva=b.get("md_kva"),
+                         units_total=total_units, billed_pf=b.get("pf"),
+                         round_kwh_lines=b.get("layout") != "open_access")
+    passthrough = {k: b["charges"][k] for k in ("tcs", "debit_adjustment") if b["charges"].get(k)}
+    model["total"] += sum(passthrough.values())
     lines = {}
     for k, v in model.items():
         printed = b["charges"].get(k)
-        if printed is None and k == "lf_incentive":
+        if printed is None and (k == "lf_incentive" or abs(v) < 0.005):
+            continue
+        if k == "ppd" and printed is None:
             continue
         lines[k] = {"printed": printed, "model": round(v, 2),
                     "diff": None if printed is None else round(v - printed, 2)}
+    for k, v in passthrough.items():
+        lines[k] = {"printed": v, "model": v, "diff": 0.0, "as_printed": True}
     ok = all(x["diff"] is not None and abs(x["diff"]) <= 0.01 for x in lines.values())
-    return {"tariff_id": t["id"], "ok": ok, "lines": lines}
+    out = {"tariff_id": t["id"], "ok": ok, "lines": lines}
+    if b.get("open_access"):
+        out["open_access"] = reconcile_open_access(b, t)
+    return out
+
+
+def reconcile_open_access(b: dict, t: dict) -> dict:
+    """The open-access lines (part B), each reproduced from a sourced rate,
+    reproduced only as printed rate x units, or not reproduced, with why."""
+    oa, r = b["open_access"], t.get("open_access") or {}
+    kvah = oa.get("kvah")
+    printed = oa["lines"]
+    lines: dict[str, dict] = {}
+
+    def put(key, model, status, why):
+        p = printed.get(key)
+        lines[key] = {"printed": p, "model": None if model is None else round(model, 2),
+                      "diff": None if model is None or p is None else round(model - p, 2), "status": status, "why": why}
+
+    if kvah and r.get("wheeling_rs_per_kvah") is not None:
+        put("wheeling", kvah * r["wheeling_rs_per_kvah"], "reproduced",
+            f"{kvah:,.0f} OA kVAh x {r['wheeling_rs_per_kvah']} Rs/kVAh (tariff open_access.wheeling, sourced)")
+    if oa.get("permissions") and r.get("operating_rs_per_permission"):
+        rate = r["operating_rs_per_permission"]
+        each = [rate["up_to_5_mw"] if p["oa_cd"] <= 5000 else rate["above_5_mw"] for p in oa["permissions"]]
+        put("operating", sum(each), "reproduced",
+            f"{len(each)} permissions x Rs {each[0]:,} (tariff open_access.operating, sourced)")
+    if kvah and printed.get("transmission"):
+        rate = printed["transmission"] / kvah
+        put("transmission", round(rate, 4) * kvah, "rate as printed",
+            f"{kvah:,.0f} OA kVAh x {rate:.2f} Rs/kVAh; the rate's source is NOT FOUND (sheet: short-term "
+            f"{r.get('transmission_short_term_rs_per_kvah')} Rs/kVAh, medium/long-term "
+            f"Rs {r.get('transmission_medium_long_term_rs_per_kw_month')}/kW/month)")
+    if printed.get("duty"):
+        put("duty", None, "not reproduced",
+            "electricity duty on open-access energy: no rate or base found (the printed base equals the amount)")
+    nonzero = {k for k, v in printed.items() if v}
+    for k in sorted(nonzero - set(lines)):
+        put(k, None, "not reproduced", "no rule in the library")
+    return {"lines": lines, "total": oa.get("total"),
+            "reproduced_rs": sum(v["model"] for v in lines.values() if v["status"] == "reproduced" and v["model"]),
+            "rate_as_printed_rs": sum(v["model"] for v in lines.values() if v["status"] == "rate as printed"),
+            "not_reproduced_rs": sum(v["printed"] or 0 for v in lines.values() if v["status"] == "not reproduced")}

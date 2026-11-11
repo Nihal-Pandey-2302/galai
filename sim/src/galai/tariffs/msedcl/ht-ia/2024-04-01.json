@@ -13,11 +13,27 @@
    "line": "wheeling",
    "rs": 0.6,
    "per": "billed"
+  },
+  {
+   "line": "fac",
+   "rs": 0.0,
+   "per": "billed"
+  },
+  {
+   "line": "tax_on_sale",
+   "rs": 0.18,
+   "per": "kwh"
   }
  ],
  "duty": {
-  "pct": 0,
-  "base": []
+  "pct": 7.5,
+  "base": [
+   "demand",
+   "energy",
+   "tod",
+   "wheeling",
+   "fac"
+  ]
  },
  "tod": {
   "kind": "rs",
@@ -40,37 +56,37 @@
     ],
     "bands": [
      {
-      "zone": "night",
+      "zone": "A",
       "start_h": 0,
       "end_h": 6,
       "value": -1.5
      },
      {
-      "zone": "morning",
+      "zone": "B",
       "start_h": 6,
       "end_h": 9,
       "value": 0.0
      },
      {
-      "zone": "peak1",
+      "zone": "C",
       "start_h": 9,
       "end_h": 12,
       "value": 0.8
      },
      {
-      "zone": "day",
+      "zone": "B",
       "start_h": 12,
       "end_h": 18,
       "value": 0.0
      },
      {
-      "zone": "peak2",
+      "zone": "D",
       "start_h": 18,
       "end_h": 22,
       "value": 1.1
      },
      {
-      "zone": "night",
+      "zone": "A",
       "start_h": 22,
       "end_h": 24,
       "value": -1.5
@@ -84,28 +100,87 @@
   "ratchet_pct": 75,
   "ratchet_months": 11,
   "ratchet_basis": "recorded_md",
-  "cd_floor_pct": 75
+  "cd_floor_pct": 75,
+  "round_kva": "half_up"
  },
  "not_modelled": [
-  "FAC, electricity duty and tax on sale (not in the order; the legacy check holds them at today's values)",
-  "prompt payment discount (1% if paid within 7 days)",
   "load factor incentive (LF above 75%)",
   "bulk and incremental consumption rebates",
-  "PF incentive or penalty: kVAh billing already prices PF",
-  "charges for demand above contract demand"
+  "PF incentive or penalty: kVAh billing already prices PF"
  ],
  "sources": {
   "MERC_MTR": "MERC Case 226 of 2022, MSEDCL mid-term review order, 31 Mar 2023 (https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)",
-  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)",
-  "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)"
+  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
+  "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
+  "BILL_SOLAR_DEC25": "MSEDCL sample HT-IA bill with rooftop solar (net metering), Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf)",
+  "BILL_OA_NOV24": "MSEDCL sample HT-IA open-access bill, Nov 2024 (https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf)",
+  "RRE19": "MERC (Grid Interactive Rooftop Renewable Energy Generating Systems) Regulations, 2019 (https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)",
+  "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)",
+  "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)",
+  "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
+  "OA_CHARGES": "MSEDCL 'Open Access Charges' sheet, FY2023-24 and FY2024-25 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/05/OA-Charges_April_23-1.pdf)"
  },
  "provenance": {
   "energy_charge": "MERC_MTR p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh",
   "demand_charge": "MERC_MTR p.621: 549 Rs/kVA/month",
   "billing_unit": "MERC_MTR p.621 (Rs/kVAh)",
   "wheeling": "MERC_MTR p.621: HT wheeling 0.60 per unit",
-  "tod": "MERC_MTR HT-I schedule p.621, 'ToD tariff (in addition to above base tariffs) (Rs/kVAh)': 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10, per kVAh. The same slots are the 'Existing ToD Slabs' in MERC_M Table 402 p.561",
-  "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone",
-  "effective_from": "MERC_MTR p.621 (FY2023-24 and FY2024-25); stayed in force for Apr-Jun 2025 while the MYT order was stayed (MERC_F para 1.2)"
+  "tod": "MERC_MTR HT-I schedule p.621, 'ToD tariff (in addition to above base tariffs) (Rs/kVAh)': 22-06 -1.50, 06-09 0, 09-12 +0.80, 12-18 0, 18-22 +1.10, per kVAh. The same slots are the 'Existing ToD Slabs' in MERC_M Table 402 p.561; zone letters as MSEDCL bills them, confirmed by BILL_OA_NOV24 (A 22-06 -1.50, B 06-09 and 12-18 0, C 09-12 +0.80, D 18-22 +1.10: units 20,098 / 16,497 / 2,970 / 9,557 give the printed ToD -17,258.30 exactly)",
+  "billing_demand": "ASSUMPTION: as FY2025-26 without the zone exclusion; used only by the legacy check, which reads this file's ToD alone; INFERRED: billing demand is billed in whole kVA, 0.5 and above rounded up: BILL_SOLAR_DEC25 p.2 bills 143 kVA where 75% of the 190 kVA CD is 142.5 (one observation; consistent with KERC's written rule); INFERRED rounding also seen on BILL_OA_NOV24: 75% of the 1,010 kVA MSEDCL CD = 757.5, billed 758",
+  "effective_from": "MERC_MTR p.621 (FY2023-24 and FY2024-25); stayed in force for Apr-Jun 2025 while the MYT order was stayed (MERC_F para 1.2)",
+  "excess_demand": "ASSUMPTION: as FY2025-26 (MERC_M p.785); the FY2024-25 schedule (MERC_MTR) was not checked for this clause",
+  "kwh_lines_units": "INFERRED: per-kWh lines (tax on sale) are charged on billed kVAh x billed PF. The HT bill layout rounds that to whole units: BILL_DEC25 21,121 x 0.953 -> 20,128; BILL_SOLAR_DEC25 4,691 x 0.964 -> 4,522 (it prints 4,523 kWh but charges 1,261.64 = 4,522 x 0.279). The open-access layout does not round: BILL_OA_NOV24 49,123 x 0.958 = 47,059.83 x 0.1904 = 8,960.19",
+  "units_total": "INFERRED: energy, wheeling and FAC use the bill's total units, the ToD line the printed zone units, which can differ by a unit of rounding (BILL_SOLAR_DEC25: 4,691 vs zones 4,692; BILL_OA_NOV24: 49,123 vs zones 49,122)",
+  "prompt_payment_discount": "MERC_M p.780: 'one percent of the monthly bill (excluding Taxes and Duties)' for payment within 7 days. INFERRED: the base is the duty base, rounded to the rupee on the HT bill layout: BILL_DEC25 3,248 = 1% of 3,24,821.63, BILL_SOLAR_DEC25 1,406 = 1% of 1,40,639.96 (nearest and rounding down both fit); the open-access layout prints it to the paisa (BILL_OA_NOV24 note: 8,709.56 = 1% of 8,70,955.73)",
+  "options": "CC354 (MSEDCL Commercial Circular 354): before 1 Dec 2025 tax on sale was 18.00 ps/unit in 'any other area' and 19.04 ps in MSEDCL city areas; BILL_OA_NOV24 (Municipal Corporation area) charges 0.1904 x 47,060 = 8,960.19",
+  "fac": "FAC is reset monthly and printed on each bill; 0 here, a bill's printed rate is used (BILL_OA_NOV24: 0.65 Rs/kVAh)",
+  "duty": "CC329 (MSEDCL Commercial Circular 329, 1 Sep 2020): 7.5% for Part F industrial; BILL_OA_NOV24 bills 7.5% of 8,70,955.73 = 65,321.68 on demand + energy + ToD + FAC + wheeling",
+  "open_access": "OA_CHARGES: C wheeling 0.60 Rs/kVAh (FY2024-25, HT); F operating charges Rs 15,450 per permission for OA capacity up to 5 MW, Rs 29,830 above; D transmission (MERC Case 239 of 2022, 31.03.2023) short-term 0.48 Rs/kVAh, long/medium-term Rs 310.98/kW/month. BILL_OA_NOV24 charges transmission at 0.96 Rs/kVAh, which neither rate gives: that rate's source is NOT FOUND. The electricity duty on open-access energy (BILL_OA_NOV24 Rs 1,00,382.64) is not reproduced: no rate or base found"
+ },
+ "excess_demand": {
+  "kind": "extra_multiple",
+  "multiple": 1.5,
+  "basis": "recorded_md",
+  "in_duty_base": false,
+  "revision": {
+   "year": "calendar",
+   "more_than": 3,
+   "text": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
+   "source": "MERC_M Annexure I p.785"
+  }
+ },
+ "kwh_lines_units": "billed_units_x_pf_rounded",
+ "prompt_payment_discount": {
+  "pct": 1,
+  "base": [
+   "demand",
+   "energy",
+   "tod",
+   "wheeling",
+   "fac"
+  ],
+  "round": "rupee"
+ },
+ "options": {
+  "area": {
+   "default": "non_city",
+   "choices": {
+    "non_city": {
+     "tax_on_sale": 0.18
+    },
+    "city": {
+     "tax_on_sale": 0.1904
+    }
+   }
+  }
+ },
+ "open_access": {
+  "wheeling_rs_per_kvah": 0.6,
+  "operating_rs_per_permission": {
+   "up_to_5_mw": 15450,
+   "above_5_mw": 29830
+  },
+  "transmission_short_term_rs_per_kvah": 0.48,
+  "transmission_medium_long_term_rs_per_kw_month": 310.98
  }
 }

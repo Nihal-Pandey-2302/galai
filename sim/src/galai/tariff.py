@@ -14,6 +14,7 @@ scheduler and the day evaluator. A test checks the two agree.
 """
 
 import json
+import math
 from functools import cache
 from pathlib import Path
 
@@ -163,26 +164,69 @@ def lf_incentive_frac(t: dict, lf_pct: float) -> float:
     return min(r["cap_pct"], pts1 * r["rate_below_step"] + pts2 * r["rate_above_step"]) / 100
 
 
+def excess_demand_rs(t: dict, md_kva: float | None, contract_demand_kva: float | None,
+                     billing_demand_kva: float) -> float:
+    """The charge for demand above contract demand (tariff `excess_demand`), before duty.
+
+    "extra_multiple": `multiple` x the demand rate on the recorded MD above CD,
+    on top of the normal demand charge (MSEDCL 1.5, UPPCL 2.0; TNERC and KERC
+    1.0, i.e. the excess billed at twice the normal rate in all).
+    "rate_above_cd": billing demand above CD at `rs_per_kva` in place of the
+    slab rate (GERC Rs 555). Each tariff file cites its clause."""
+    r = t.get("excess_demand")
+    if not r or not contract_demand_kva or md_kva is None:
+        return 0.0
+    if r["kind"] == "extra_multiple":
+        excess = max(0.0, md_kva - contract_demand_kva)
+        if not excess:
+            return 0.0
+        rate = (demand_rs(t, billing_demand_kva) - demand_rs(t, max(0.0, billing_demand_kva - excess))) / excess \
+            if billing_demand_kva >= excess else demand_rs(t, 1.0)
+        return r["multiple"] * rate * excess
+    if r["kind"] == "rate_above_cd":
+        over = max(0.0, billing_demand_kva - contract_demand_kva)
+        return r["rs_per_kva"] * over - (demand_rs(t, billing_demand_kva) - demand_rs(t, billing_demand_kva - over))
+    raise ValueError(f"{t['id']}: excess_demand kind {r['kind']}")
+
+
 def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
          billing_demand_kva: float, energy_charge: float | None = None,
          contract_demand_kva: float | None = None, hours: float | None = None,
-         prompt_payment: bool = True, cd_exceeded: bool = False) -> dict[str, float]:
+         prompt_payment: bool = True, cd_exceeded: bool = False, md_kva: float | None = None,
+         units_total: float | None = None, billed_pf: float | None = None,
+         round_kwh_lines: bool = True) -> dict[str, float]:
     """A month's bill as the DISCOM prints it: one Rs amount per line, then duty and total.
 
-    zone_units are billed units (kVAh or kWh per `billing_unit`) per ToD zone.
+    zone_units are billed units (kVAh or kWh per `billing_unit`) per ToD zone;
+    the ToD line uses them. Energy, wheeling and FAC use `units_total` when
+    given (a printed bill's total can differ from its zone units' sum by a
+    unit of rounding), else the zones' sum.
+    md_kva: the month's recorded MD (all hours); above contract demand it
+    adds `excess_demand` and stops the load-factor incentive.
+    billed_pf: a real bill's printed PF; with it, per-kWh lines use
+    billed units x PF when the tariff says so (`kwh_lines_units`), rounded to
+    whole units unless round_kwh_lines is False (the open-access layout).
     The load-factor incentive is computed only when contract demand and supply
     hours are given; it needs prompt payment and no contract-demand overrun.
-    """
+    `ppd` (prompt payment discount, a credit) is reported after the total,
+    not in it, as the bill prints it."""
     ec = t["energy_charge"] if energy_charge is None else energy_charge
     bands = {b["zone"]: b for b in season(t, month)["bands"]}
-    units = sum(zone_units.values())
+    units = sum(zone_units.values()) if units_total is None else units_total
+    kwh_lines = kwh
+    rule = t.get("kwh_lines_units")
+    if rule == "billed_units_x_pf_rounded" and billed_pf and bills_kvah(t):
+        kwh_lines = float(round(units * billed_pf)) if round_kwh_lines else units * billed_pf
     out = {
         "demand": demand_rs(t, billing_demand_kva),
         "energy": units * ec,
         "tod": sum(u * tod_adder(t, bands[z], ec) for z, u in zone_units.items()),
     }
     for line in ("wheeling", "fac", "tax_on_sale"):
-        out[line] = units * _line_rs(t, line, "billed") + kwh * _line_rs(t, line, "kwh")
+        out[line] = units * _line_rs(t, line, "billed") + kwh_lines * _line_rs(t, line, "kwh")
+    out["excess_demand"] = excess_demand_rs(t, md_kva, contract_demand_kva, billing_demand_kva)
+    if out["excess_demand"] > 0:
+        cd_exceeded = True
     out["duty"] = t["duty"]["pct"] / 100 * sum(out[k] for k in t["duty"]["base"])
     out["lf_incentive"] = 0.0
     if contract_demand_kva and hours and prompt_payment and not cd_exceeded:
@@ -190,7 +234,70 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
         out["lf_incentive"] = -lf_incentive_frac(t, lf) * sum(out[k] for k in t["lf_incentive"]["base"]) \
             if t.get("lf_incentive") else 0.0
     out["total"] = sum(out.values())
+    ppd = t.get("prompt_payment_discount")
+    if ppd:
+        out["ppd"] = -float(math.floor(ppd["pct"] / 100 * sum(out[k] for k in ppd["base"]) + 0.5))
     return out
+
+
+def cd_revision_risk(t: dict, months_md: dict[str, float], contract_demand_kva: float) -> dict | None:
+    """How close a unit is to the DISCOM raising its contract demand for repeated
+    overruns (tariff `excess_demand.revision`): overruns counted per calendar or
+    financial year from {"YYYY-MM": recorded MD}. None if the tariff has no rule."""
+    r = (t.get("excess_demand") or {}).get("revision")
+    if not r:
+        return None
+    by_year: dict[str, int] = {}
+    for month, md in months_md.items():
+        y, m = (int(x) for x in month.split("-"))
+        key = str(y) if r["year"] == "calendar" else f"FY{y if m >= 4 else y - 1}-{(y + 1 if m >= 4 else y) % 100:02d}"
+        by_year.setdefault(key, 0)
+        if md > contract_demand_kva:
+            by_year[key] += 1
+    worst = max(by_year.items(), key=lambda kv: kv[1], default=(None, 0))
+    trigger = r["more_than"] + 1 if "more_than" in r else r["at_least"]
+    return {"year": r["year"], "trigger_overruns": trigger, "overruns_by_year": by_year,
+            "worst_year": worst[0], "worst_overruns": worst[1],
+            "triggered": worst[1] >= trigger, "one_more_triggers": worst[1] == trigger - 1,
+            "rule": r["text"], "source": r["source"]}
+
+
+def net_meter(t: dict, month: int, import_by_zone: dict[str, float], export_by_zone: dict[str, float],
+              credit_in: dict[str, float] | None = None) -> dict:
+    """Net metering of rooftop generation per ToD zone (tariff `net_metering`).
+
+    Within each zone, consumption is first offset by that zone's injection
+    (and by credit banked in that zone earlier); what is left of a zone's
+    surplus may offset consumption only in the zones `banking_moves` allows
+    (MSEDCL: MERC Case 75 of 2025 para 18.21-18.22, p.79). Across allowed
+    zones the dearest is offset first (ASSUMPTION, the consumer-favourable
+    order). Returns the billed units per zone, the surplus carried as credit
+    per zone, and every transfer as (from_zone, to_zone, units)."""
+    nm = t.get("net_metering")
+    if not nm:
+        raise ValueError(f"{t['id']}: no net_metering rules")
+    bands = {b["zone"]: b for b in season(t, month)["bands"]}
+    labels = sorted(set(import_by_zone) | set(export_by_zone) | set(credit_in or {}) | set(bands))
+    need = {z: float(import_by_zone.get(z, 0.0)) for z in labels}
+    have = {z: float(export_by_zone.get(z, 0.0)) + float((credit_in or {}).get(z, 0.0)) for z in labels}
+    applied = []
+    for z in labels:                                   # same zone first
+        u = min(need[z], have[z])
+        if u > 0:
+            need[z] -= u
+            have[z] -= u
+            applied.append((z, z, u))
+    moves = nm["banking_moves"]
+    for src in labels:
+        targets = sorted((z for z in moves.get(src, [src]) if z != src and z in need),
+                         key=lambda z: -bands[z]["value"] if z in bands else 0.0)
+        for z in targets:
+            u = min(need[z], have[src])
+            if u > 0:
+                need[z] -= u
+                have[src] -= u
+                applied.append((src, z, u))
+    return {"billed_units": need, "credit_out": {z: v for z, v in have.items() if v > 0}, "applied": applied}
 
 
 def kwh_price(t: dict, pf: float, energy_charge: float | None = None, month: int | None = None) -> list[float]:
@@ -244,7 +351,7 @@ def bands_summary(t: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- billing demand
 def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kva: float,
-                   history: list[float] = ()) -> tuple[float, float]:
+                   history: list[float] = (), whole_kva: bool = False) -> tuple[float, float]:
     """(billing demand, value this month adds to the ratchet history).
 
     Billing demand = max(recorded MD outside the excluded zones,
@@ -255,6 +362,7 @@ def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kv
     (MSEDCL order text), "counted_md" (MD outside excluded zones, as the
     Dec 2025 bill applies it) or "recorded_md" (all zones).
     history holds the earlier months' basis values, oldest first.
+    whole_kva rounds as a printed bill does (the tariff's `round_kva`), for monthly bills.
     """
     rule = t["billing_demand"]
     excluded = set(rule.get("md_excluded_zones", []))
@@ -265,6 +373,10 @@ def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kv
     if rule.get("ratchet_cap_cd"):
         ratchet = min(ratchet, contract_demand_kva)
     bd = max(md_counted, ratchet, rule["cd_floor_pct"] / 100 * contract_demand_kva, rule.get("min_kva", 0.0))
+    # a printed bill is in whole kVA, 0.5 and above up (KERC 1(D); MSEDCL INFERRED); the model's
+    # year of identical days (annual_billing_demand, the scheduler's demand price) stays continuous
+    if whole_kva and rule.get("round_kva") == "half_up":
+        bd = float(math.floor(bd + 0.5))
     basis = {"billing_demand": bd, "recorded_md": md_all, "counted_md": md_counted}[rule.get("ratchet_basis", "billing_demand")]
     return bd, basis
 

@@ -1,0 +1,166 @@
+                                     Maharashtra State Electricity Distribution Co. Ltd.                                       Bill Date            05-Dec-24
+                                           Plot No. G-9, Prakashgad Bandra-400051                                              Due Date             19-Dec-24                11,98,360.00
+                                                       BILL OF SUPPLY                                                          If Paid Upto         11-Dec-24                11,89,650.00
+                                          HSN Code 27160000 & GSTIN of MSEDCL 27AAECM2933K1ZB                                  If Paid after 19-Dec-24                       12,13,340.00
+
+Circle              *************
+                    RASTAPETH CIRCLE                                        Bill Month                 NOV-2024                Last Rcpt Dt/No             *******************
+                                                                                                                                                            12-NOV-2024 / 0011650473
+Consumer Name        *******************
+                    M/S SIPOREX INDIA PVT LTD                               Consumer Number           *****************
+                                                                                                        170019002163           Last Month Payment                               15,17,160
+
+Address              *******************
+                    72/76 MUNDHWA PUNE                                      Tariff                    **155 HT-I A             Meter Number           :
+                                                                                                                                                                   ****************
+                                                                                                                                                                             Q0420750
+
+                                                                            OA Type                    Partial Open Access     Make                   :            ***         Secure
+                    *******************              *******
+                    MUNDHWA                           411036                Email ID        *******************
+                                                                                            ***adhav@shirke.co.in              Voltage Level          :                                  22
+
+Total Contract Demand (KVA)                          *******         1010 MSEDCL CD (KVA)                                  1010 Express feeder flag                                      No
+
+OA CD Conventional (KVA)                             *****              0                                                      Area Type            Municipal Corporation
+OA CD Non Conventional Non Solar (KVA)                               1360 Highest Recorded                                     Urban/Rural Flag                                           U
+OA CD Non Conventional Solar (KVA)                                      0 MSEDCL Demand                                    662 Date of Connection                             28-Sep-1971
+                                                            Summary of Energy Drawal                  All Figures in KWH
+
+                                             Total               Total                   Units @           Units @            Units Offset Against Drawal                       Over
+Period
+                                            Drawal             Injection                  MSEDCL             Temp            Current Month           Last Month              Injected
+                                             Units               Units                    Tariff            Tariff            Generation               Banked                  Units
+
+01-NOV-2024 TO 30-NOV-2024                     1,20,941               75,431                  47,060                  0                73,882                         0                   0
+Billed Demand                                758       RKVAH          P.F.       L.F.        Zone :         A Zone              B Zone                    C Zone              D Zone
+Highest Recorded Demand                   777.78       36258          0.958          6        Units               19,254               15,804                      2,845               9,156
+Bill for MSEDCL consumption                                                                                                           RATE                         AMOUNT Rs.
+Demand Charges                                                                                                                           549.00                              4,16,142.00
+Energy Charges KVAH Units: 49123                                                                                                           8.36                              4,10,668.28
+TOD Tariff EC   KVAH Units: 20098+16497+2970+9557                                                                                                                            - 17,258.30
+FAC Charges @ 0.65                                                                                                                                                             31,929.95
+Green Tariff Amount                                                                                                                          0.66                                   0.00
+
+
+Bulk Consumption Rebate                                                                                                                                                              0.00
+Electricity Duty   (65321.68@7.5%) + Tax Collection at Source (1528.48)                                                                                                         66,850.16
+Tax on Sale                                                                                                                              0.1904                                  8,960.19
+Incremental Consumption Rebate                                                                                                                                                       0.00
+Demand Penalty                                                                                                                                                                       0.00
+
+
+Additional Surcharge
+Cross Subsidy Surcharge
+Wheeling Charges                                                                                                                                                                29,473.80
+Transmission Charges
+Operating Charges
+Debit Bill Adjustment                                                                                                                                                                  0.00
+Total Bill for MSEDCL consumption (A)                                                                                                                                        9,46,766.08
+Bill for Open Access                                                                                                                  RATE                         AMOUNT Rs.
+Demand Charges
+Energy Charges KVAH Units: 0                                                                                                              16.51                                        0.00
+TOD Tariff EC
+FAC Charges @ 1                                                                                                                                                                        0.00
+Green Tariff Amount                                                                                                                          0.66                                      0.00
+Solar Rooftop Credit                                                                                                                                                                   0.00
+Bulk Consumption Rebate
+Electricity Duty    (100382.64@7.5%)                                                                                                                                         1,00,382.64
+Tax on Sale                                                                                                                              0.1904                                     0.00
+Incremental Consumption Rebate                                                                                                                                                      0.00
+Demand Penalty                                                                                                                                                                      0.00
+
+
+Additional Surcharge                                                                                                                                                                 0.00
+Cross Subsidy Surcharge                                                                                                                                                              0.00
+Wheeling Charges        (77120@.6)                                                                                                                                              46,272.00
+Transmission Charges                                                                                                                                                            74,035.20
+Operating Charges                                                                                                                                                               30,900.00
+
+
+Dispute Amount                                                                                                                                                                         0.00
+ Total Bill for Open Access (B)                                                                                                                                              2,51,589.84
+(In words) Rupees : ELEVEN LAKH NINETY -EIGHT THOUSAND              TOTAL CURRENT BILL (A + B)                                                                             11,98,355.92
+THREE HUNDRED SIXTY ONLY
+                                                                    Current Interest                                                                                                   0.00
+                                                                    Principal Arrears                                                                                                  4.35
+                                                                    Interest Arrears                                                                                                   0.00
+                                                                    Total Bill Amount (Rounded) Rs.                                                                         11,98,360.00
+Security Deposit Held Rs.                       ************
+                                                   38,86,700.00 Delay Payment Charges Rs.                                                                                       14,979.45
+Addl. S.D. Demanded Rs.                                        0.00 Amount (Rounded) Payable After                              19-Dec-2024                                 12,13,340.00
+S.D. Arrears Rs.                                               0.00
+For making Energy Bill payment through RTGS/NEFT mode, use following details
+        o Beneficiary Name: MSEDCL                                                                     Signature Not Verified
+                                       *******************
+        o Beneficiary Account Number: MSEDHT01170019002163                                             Digitally signed by DS MAHARASHTRA STATE
+                                                                                                       ELECTRICITY DISTRIBUTION COMPANY LTD 3
+                     ******************************************
+        o IFS Code: SBIN0008965 (fifth,sixth and seventh character is zero)
+                                                                                                       Date: 2024.12.04 19:34:28 IST
+        o Name of Bank: State Bank of India
+                                                                                                       Location: Mumbai
+        o Name of Branch: IFB, BKC Branch-MSEDCL
+Disclaimer: Please use above bank details only for payment against consumer number mentioned in beneficiary account number.
+ Note :-
+ 1. Bill amount shall be paid within 15 days through RTGS only. In case of non payment of bill on due date the Electricity
+    supply will be liable for disconnection under Sec.56(1) of Elect. Act 2003
+ 2. This bill is prepared as per the existing provisions of the EA 2003, subordinate regulation and the circulars issued in this regard and which is in force
+ 3. MSEDCL reserves right to modify/alter/amend the said bill in case it deems fit, subject to the provisions as above.
+ 4. E & O.E. and Subject to conditions overleaf.
+     For any clarification please contact on our email id :- cecomm@mahadiscom.in                                                                    Follow us on :
+                                                                                                                                                                     Page 2
+                                                                                                                                                Consumer No. : **********
+                                                                                                                                                               170019002163
+This bill for power supply cannot be treated or utilised as proof that the premises for which the power supply has been granted is an authorised structure nor would the issuance of
+the bill amount to proof of ownership of the premises.                                                                                                            *********
+$$ Incremental Consumption Rebate Ref consumption : 146643
+In case payment made through RTGS/NEFT/Cheque, the date of amount credited to MSEDCL's account will be treated as receipt date.
+As per Income Tax provision vide section 269 ST cash receipt of Rs. 2.00 lakhs and above will not be accepted by MSEDCL against any type of payment.
+RKVAH Lag consumption 23571.96; RKVAH Lead consumption 12685.796;
+  Dr Adj. Rs. 1528.48 of type TCS ; ;PROMPT DISCOUNT RS. 8709.56 IF PAID ON OR BEFORE 11-DEC-24;Tariff revised with effect from 01.04.2024;
+
+
+
+
+                                                                            Adjustment Details
+                                                                                                 Debit Amount                                  Credit Amount (incl
+                             Adjustment Type                                                    (incl in Bill)                                     in Arrears)
+                        PROMPT PAYMENT DISCOUNT                                                                               0.00                                       12,326.81
+
+
+
+                                                                                  TCS Details
+          Bill Date                                                  Amount for TCS                        TCS Rate                                                  TCS Amount
+
+          08-Nov-24                                                      15,28,484.80                             0.1%                                                   1,528.48
+
+Section 206C(1H) of the Income-tax Act, 1961 mandates MahaVitaran to collect tax at source ["TCS"] from its consumers at the rate of 0.1%* as and when
+the aggregate energy bill of a consumer** exceeds INR 50 lakhs in a financial year (i.e. the year starting from April and ending in March). Thus at
+any point in time, during a financial year if the aggregate energy bill of a consumer exceeds INR 50 lakhs then the consumer will be additionally
+required to pay TCS @ 0.1%* on the sales consideration. In case of incomplete/adhoc payments to MahaVitaran, MahaVitaran will adjust the payment(s) in
+a manner whereby the amount proportionate to the required TCS will be first adjusted and the balance will be considered as outstanding electricity
+charges to which the provisions of section 56 of the Electricity Act, 2003 - relating to disconnection of supply in default of payment will apply.
+For the financial year 01 April 2020 to 31 March 2021 the aggregate limit of INR 50 lakhs will be considered in respect of energy bills raised on and
+after 01 April 2020 onwards.
+* 0.075% if the amount is paid or credited during the period 14 May 2020 to 31 March 2021 in terms of the Press Release dated 13 May 2020 issued by
+the Central Board of Direct Taxes.
+** consumer - For the purpose of TCS, a consumer would mean an entity holding a valid Permanent Account Number ["PAN"]. In case a consumer holds
+various consumer ids/consumer numbers spread across the state of Maharashtra for the purpose of section 206C(1H) of the Income-tax Act, 1961 all the
+consumer ids/consumer numbers will be treated as one consumer based on its PAN.
+***if a consumer does not hold a valid PAN the rate of TCS will be applicable @ 1%
+
+
+
+                                                                         Open Access Permissions
+Generating Station                                            Term           Generation Type           OA CD        CPP/IPP           Agreement Period            Meter Number
+
+ *******************
+519S0236 - M/S SIPOREX INDIA PVT LTD, DEV NO- 9284,        Medium Term               WIND                 680         Captive        01-DEC-22 to 30-APR-25
+                                                                                                                                                                  ************
+                                                                                                                                                                   100-21002059
+
+ *******************
+519S0237 - M/S SIPOREX INDIA PVT LTD, DEV NO- 9284,        Medium Term               WIND                 680         Captive        01-DEC-22 to 30-APR-25       ************
+                                                                                                                                                                   100-21002056
+

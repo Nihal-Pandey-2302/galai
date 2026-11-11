@@ -9,8 +9,10 @@ export interface Reconcile {
   lines: Record<string, { printed: number | null; model: number; diff: number | null }>
 }
 
-/** Bill order: energy, ToD, demand, wheeling, FAC, duty, tax on sale, then the total. */
-const ORDER = ['energy', 'tod', 'demand', 'wheeling', 'fac', 'duty', 'tax_on_sale', 'lf_incentive', 'total']
+/** Bill order: energy, ToD, demand (and any excess), wheeling, FAC, duty, tax on sale, then the total;
+ *  the prompt payment discount is printed after it. */
+const ORDER = ['energy', 'tod', 'demand', 'excess_demand', 'wheeling', 'fac', 'duty', 'tax_on_sale', 'tcs',
+  'debit_adjustment', 'lf_incentive', 'total', 'ppd']
 const PAISA = 0.01
 
 export function asReconcile(x: unknown): Reconcile | null {

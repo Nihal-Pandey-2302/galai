@@ -110,7 +110,6 @@
  "not_modelled": [
   "FPPAS, set monthly: 10% for June 2026 bills (UPPCL circular of 29 May 2026, reported by Business Today and Zee Biz; secondary only)",
   "1% rebate for payment by the due date; 2% for prepaid meters",
-  "demand above contract demand at 200% of the normal rate",
   "rural schedule (7.5% rebate, no ToD)"
  ],
  "sources": {
@@ -124,6 +123,19 @@
   "tod": "UPERC_26 p.446: Apr-Sep 05-10 -15%, 10-19 0%, 19-03 +15%, 03-05 0%; Oct-Mar 05-17 0%, 17-23 +15%, 23-05 -15% (unchanged since the 10 Oct 2024 order, p.43-44 para 3.2.25)",
   "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
   "duty": "ASSUMPTION: UP electricity duty 7.5% of energy charges for industry (third-party bill calculator, no primary notification found under the UP Electricity (Duty) Act 1952)",
-  "category": "UPERC_26 p.445: HV-2 covers arc and induction furnaces, with a minimum load of 400 kVA per tonne of furnace capacity (the archetype's 2 x 1 t needs 800 kVA; its CD is 1,500 kVA). No solar rebate: UPERC declined to align off-peak with solar hours (p.40-43, paras 3.2.16, 3.2.25)"
+  "category": "UPERC_26 p.445: HV-2 covers arc and induction furnaces, with a minimum load of 400 kVA per tonne of furnace capacity (the archetype's 2 x 1 t needs 800 kVA; its CD is 1,500 kVA). No solar rebate: UPERC declined to align off-peak with solar hours (p.40-43, paras 3.2.16, 3.2.25)",
+  "excess_demand": "UPERC_26 General Provisions 7(ii)(b), p.411: the excess 'shall be levied equal to 200% of the normal rate apart from the normal fixed / demand charges ... as per the maximum load / demand recorded by the meter'. ASSUMPTION: outside the duty base"
+ },
+ "excess_demand": {
+  "kind": "extra_multiple",
+  "multiple": 2.0,
+  "basis": "recorded_md",
+  "in_duty_base": false,
+  "revision": {
+   "year": "financial",
+   "at_least": 3,
+   "text": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
+   "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
+  }
  }
 }
