@@ -29,8 +29,11 @@ export default {
   flag: {
     contract_demand: {
       title: 'अनुबंध माँग',
-      on: '{months} में से {months_at_floor} महीनों में बिल {floor_pct}% की न्यूनतम सीमा ({floor_kva} kVA) पर बना, जबकि सबसे ऊँची MD {max_md_kva} kVA थी। लगभग {new_contract_demand_kva} kVA अनुबंध माँग से ड्यूटी से पहले लगभग {rs_month_before_duty} महीना बचेंगे।',
-      off: 'बिल की गई माँग इकाई के अपने पीक के साथ चलती है (सबसे ऊँची MD {max_md_kva} kVA, न्यूनतम सीमा {floor_kva} kVA), इसलिए अनुबंध माँग से कोई अतिरिक्त खर्च नहीं।',
+      on_lower: '{months} में से {months_at_floor} महीनों में बिल {floor_pct}% की न्यूनतम सीमा पर बना। {new_contract_demand_kva} kVA अनुबंध माँग में भी सबसे ऊँची MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते।',
+      on_raise_saves: '{months} में से {months_over} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर गई (ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर सबसे ऊँची MD ({max_md_kva} kVA) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते।',
+      on_raise_costs: 'हर महीने के पीक पर {headroom_pct}% की गुंजाइश रखें तो {months} में से {months_over_with_margin} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर जाती (असल में {months_over} महीनों में गई: ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर इन बिलों पर साल में {rs_change_year} ज़्यादा लगते, पर ज़्यादा माँग का कोई शुल्क नहीं।',
+      off_lowest: '{contract_demand_kva} kVA पहले से ही 10 kVA के कदमों में वह सबसे कम अनुबंध माँग है जिसमें सबसे ऊँची MD ({max_md_kva} kVA) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है।',
+      off_no_gain: 'बिल की गई माँग इकाई के अपने पीक के साथ चलती है (सबसे ऊँची MD {max_md_kva} kVA, न्यूनतम सीमा {floor_kva} kVA), इसलिए कम अनुबंध माँग से इन बिलों पर कुछ नहीं बचता।',
       none: '',
     },
     contract_demand_exceeded: {
@@ -67,6 +70,11 @@ export default {
 
   ecmTitle: 'रेट्रोफ़िट, वापसी की अवधि के क्रम में',
   ecmSub: 'हर उपाय अकेले, इकाई की स्थायी योजना पर। छोटे धूसर आँकड़े प्रकाशित लागत और बचत के दायरे से हैं।',
+  ecmBasis: {
+    nominal: 'नाममात्र ऊर्जा पर लागू (सावधानी से): इकाई की मापी गई ऊर्जा नाममात्र से {gap}% ज़्यादा है।',
+    measured: 'इकाई की मापी गई ऊर्जा पर लागू (सावधानी से): यह नाममात्र से {gap}% कम है।',
+    nominal_uncalibrated: 'नाममात्र ऊर्जा पर लागू: प्रोफ़ाइल के स्रोत वाले आँकड़े, बिलों से कैलिब्रेशन से पहले।',
+  },
   colMeasure: 'उपाय',
   colCapex: 'लागत',
   colSaving: 'हर साल बचत',

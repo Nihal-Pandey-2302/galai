@@ -462,7 +462,7 @@ class AuditOut(Open):
     status: Literal["quick", "computing", "done"] = Field(
         description="quick: views.audit not available; computing: the full audit is running (poll again); done")
     benchmark: dict[str, Any] = Field(description="kWh/t, Rs/t, tCO2/t on the usual day against the cluster range")
-    flags: list[dict[str, Any]] = Field(description="Free-money flags: {code, text, rs_month?}")
+    flags: list[dict[str, Any]] = Field(description="Free-money flags. Quick audit: {code, text, rs_month?, recommended_kva?} (over_contracted / under_contracted from the contract-demand optimiser, load_factor); full audit: {code, applies, evidence, rule, source}")
     ecm: list[dict[str, Any]] = Field(
         description="Retrofit measures ranked by payback: {name, capex_lakh, saving_lakh_yr, payback_yr, "
                     "kwh_t_cut_pct}; each from the evaluator on this unit")

@@ -73,12 +73,15 @@ export function Flags({ a, t, fmt }: P) {
     <Card title={t('auditor.flagsTitle')}>
       {a.flags.map((fl) => {
         const ev: Record<string, string | number> = Object.fromEntries(Object.entries(fl.evidence).map(([k, v]) =>
-          [k, typeof v === 'number' ? (k.startsWith('rs_') ? fmt.rs(v) : fmt.num(v, k.startsWith('pf') || k === 'target' ? 3 : 0)) : Array.isArray(v) ? v.join(', ') : String(v ?? '')]))
+          [k, typeof v === 'number' ? (k.startsWith('rs_') ? fmt.rs(v) : fmt.num(v, k.startsWith('pf') || k === 'target' ? 3 : k === 'headroom_pct' ? 1 : 0)) : Array.isArray(v) ? v.join(', ') : String(v ?? '')]))
         // a tariff with no zone exclusion or no LF incentive gets its own wording
         const none = (fl.code === 'zone_a_demand' && !(fl.evidence.excluded_zones as string[]).length)
           || (fl.code === 'load_factor' && fl.evidence.incentive_from_pct == null)
           || (fl.code === 'contract_demand_revision' && !Object.keys(fl.evidence).length)
-        const which = fl.applies ? 'on' : none ? 'none' : 'off'
+        // a flag with several wordings names its variant (contract demand: lower, raise_saves, raise_costs,
+        // lowest, no_gain)
+        const variant = typeof fl.evidence.variant === 'string' ? `_${fl.evidence.variant}` : ''
+        const which = fl.applies ? `on${variant}` : none ? 'none' : `off${variant}`
         return (
           <div key={fl.code} className={`r9-flag ${fl.applies ? 'on' : 'off'}`}>
             <span className="ic" aria-hidden>{fl.applies ? '!' : '✓'}</span>
@@ -100,6 +103,10 @@ export function Retrofits({ a, t, fmt, print }: P & { print?: boolean }) {
   return (
     <Card title={<>{t('auditor.ecmTitle')} <Marker kind="model" /></>}>
       <p className="r9-sub">{t('auditor.ecmSub')}</p>
+      {a.ecm_basis && (
+        <p className="r9-sub">{t(`auditor.ecmBasis.${a.ecm_basis.code}`, {
+          gap: fmt.num(Math.abs(a.ecm_basis.measured_above_nominal_pct ?? 0), 1) })}</p>
+      )}
       <div className="r9-scroll" tabIndex={0}>
         <table>
           <thead><tr>

@@ -29,8 +29,11 @@ export default {
   flag: {
     contract_demand: {
       title: 'Contract demand',
-      on: 'Billed at the {floor_pct}% floor ({floor_kva} kVA) in {months_at_floor} of {months} months while the highest MD was {max_md_kva} kVA. A contract demand of about {new_contract_demand_kva} kVA would save about {rs_month_before_duty} a month before duty.',
-      off: 'Billed demand follows the unit’s own peak (highest MD {max_md_kva} kVA against a {floor_kva} kVA floor), so contract demand costs nothing extra.',
+      on_lower: 'Billed at the {floor_pct}% floor in {months_at_floor} of {months} months. A contract demand of {new_contract_demand_kva} kVA still keeps the highest MD ({max_md_kva} kVA in {max_md_month}) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills.',
+      on_raise_saves: 'MD went above the {contract_demand_kva} kVA contract demand in {months_over} of {months} months ({rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA keeps the highest MD ({max_md_kva} kVA) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills.',
+      on_raise_costs: 'With a {headroom_pct}% margin on each month’s peak, MD would pass the {contract_demand_kva} kVA contract demand in {months_over_with_margin} of {months} months (it did in {months_over}: {rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA would have cost {rs_change_year} more a year on these bills, with no overrun charges.',
+      off_lowest: '{contract_demand_kva} kVA is already the lowest contract demand, in 10 kVA steps, that keeps the highest MD ({max_md_kva} kVA) inside it with a {headroom_pct}% margin.',
+      off_no_gain: 'Billed demand follows the unit’s own peak (highest MD {max_md_kva} kVA against a {floor_kva} kVA floor), so a lower contract demand would save nothing on these bills.',
       none: '',
     },
     contract_demand_exceeded: {
@@ -67,6 +70,11 @@ export default {
 
   ecmTitle: 'Retrofits, ranked by payback',
   ecmSub: 'Each measure alone on the unit’s standing plan. Small grey figures are the range from the published cost and saving ranges.',
+  ecmBasis: {
+    nominal: 'Applied to nominal energy (conservative): the unit’s measured energy is {gap}% above nominal.',
+    measured: 'Applied to the unit’s measured energy (conservative): it is {gap}% below nominal.',
+    nominal_uncalibrated: 'Applied to nominal energy: the profile’s sourced figures, before any calibration from bills.',
+  },
   colMeasure: 'Measure',
   colCapex: 'Cost',
   colSaving: 'Saving per year',

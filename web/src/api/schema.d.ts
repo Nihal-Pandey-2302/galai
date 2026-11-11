@@ -932,7 +932,7 @@ export interface components {
             };
             /**
              * Flags
-             * @description Free-money flags: {code, text, rs_month?}
+             * @description Free-money flags. Quick audit: {code, text, rs_month?, recommended_kva?} (over_contracted / under_contracted from the contract-demand optimiser, load_factor); full audit: {code, applies, evidence, rule, source}
              */
             flags: {
                 [key: string]: unknown;

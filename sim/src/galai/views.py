@@ -22,7 +22,7 @@ import datetime as dt
 import math
 
 from .workers import default_workers
-from . import params
+from . import contract, params
 from . import tariff as tariffs
 from .baselines import as_moulds_come
 from .calibrate import calibrate, savings
@@ -76,7 +76,6 @@ ECM_RANGES = {
 }
 
 # ---------------------------------------------------------------- free-money thresholds
-CD_HEADROOM = 0.9          # ASSUMPTION: keep the peak at <= 90% of the billing-demand floor (as calibrate._action)
 PF_TARGET = 0.95           # ASSUMPTION: an APFC panel holds 0.95 or better (IGBT furnaces 0.95-0.98, UNIDO_CBE p.32)
 LF_NEAR_POINTS = 10        # ASSUMPTION: "within reach" of the LF incentive = within 10 LF points of its start
 ADEETIE_ENERGY_PCT = 10    # PIB_ADEETIE
@@ -180,27 +179,37 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
 
 
 # ---------------------------------------------------------------- auditor
-def _flags(p: ShopProfile, t: dict, bills: list[dict]) -> list[dict]:
+def _cd_variant(r: dict) -> str:
+    """Which wording the contract-demand flag takes (web: auditor.flag.contract_demand.<on|off>_<variant>)."""
+    if r["direction"] == "lower":
+        return "lower"
+    if r["direction"] == "raise":
+        return "raise_saves" if r["saving_rs_year"] >= 0 else "raise_costs"
+    return "lowest" if r["recommended_kva"] == contract.safe_cd([r["max_md_kva"]], r["headroom_pct"] / 100,
+                                                                r["step_kva"]) else "no_gain"
+
+
+def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = None) -> list[dict]:
     """Free money visible on the bills (docs/PRODUCT.md 3.4): contract demand,
     load factor, zone-A demand, power factor. `applies` says whether the unit
     can act on it; `evidence` holds the bill numbers behind it."""
     out = []
     rule = t["billing_demand"]
     cd = bills[-1].get("contract_demand_kva") or p.contract_demand_kva
-    floor = rule["cd_floor_pct"] / 100 * cd
-    md = [b["billing_demand_inputs"]["md_counted_kva"] for b in bills]
-    bd = [b["billing_demand_kva"] for b in bills]
-    at_floor = [i for i, (x, y) in enumerate(zip(md, bd)) if y <= floor + 0.5 and x < floor * CD_HEADROOM]
-    new_cd = math.ceil(max(md) / (rule["cd_floor_pct"] / 100) / CD_HEADROOM / 10) * 10
-    rs_month = tariffs.demand_rs(t, floor) - tariffs.demand_rs(t, rule["cd_floor_pct"] / 100 * new_cd) if new_cd < cd else 0.0
+    r = cd_rec or contract.recommend(bills, cd)
     out.append({
-        "code": "contract_demand", "applies": len(at_floor) == len(bills) and new_cd < cd,
-        "evidence": {"months_at_floor": len(at_floor), "months": len(bills), "contract_demand_kva": cd,
-                     "floor_pct": rule["cd_floor_pct"], "floor_kva": floor, "max_md_kva": max(md),
-                     "new_contract_demand_kva": new_cd, "rs_month_before_duty": rs_month},
-        "rule": f"billed demand is at least {rule['cd_floor_pct']}% of contract demand ({t['id']} billing_demand); "
-                f"a new CD keeps the year's highest MD within {CD_HEADROOM:.0%} of the new floor (ASSUMPTION)",
-        "source": t["provenance"].get("billing_demand", "")[:200]})
+        "code": "contract_demand", "applies": r["direction"] != "keep",
+        "evidence": {"variant": _cd_variant(r), "months": len(bills), "contract_demand_kva": cd,
+                     "new_contract_demand_kva": r["recommended_kva"], "floor_pct": rule["cd_floor_pct"],
+                     "floor_kva": rule["cd_floor_pct"] / 100 * cd, "months_at_floor": r["current"]["months_at_floor"],
+                     "max_md_kva": r["max_md_kva"], "max_md_month": r["max_md_month"], "headroom_pct": r["headroom_pct"],
+                     "months_over": r["current"]["months_over"],
+                     "months_over_with_margin": r["current"]["months_over_with_margin"],
+                     "rs_excess_year": r["current"]["excess_rs_year"],
+                     "rs_change_year": abs(r["saving_rs_year"]), "saving_rs_year": r["saving_rs_year"]},
+        "rule": r["rule"],
+        "source": "; ".join(v for v in (t["provenance"].get("billing_demand", "")[:160],
+                                        t["provenance"].get("excess_demand", "")[:160]) if v)})
     lf = [tariffs.load_factor_pct(_units(b), cd, 24 * b.get("days", _days(b["month"]))) for b in bills]
     inc = t.get("lf_incentive")
     out.append({
@@ -271,6 +280,26 @@ def _plan(p: ShopProfile, t: dict, time_limit: float) -> dict:
     return plan_day(p, t, None, {}, time_limit=time_limit, why=False)
 
 
+def _ecm_basis(p: ShopProfile, t: dict, calibration: dict | None, base: dict, time_limit: float):
+    """The profile retrofit rows, the package and the ADEETIE test run on: the lower of nominal and measured
+    energy. Retrofit effects are sourced as cuts on nominal energy; a calibrated unit above nominal keeps
+    its excess (an open lid, poor practice) out of the retrofit's saving, and one below nominal is not
+    credited with energy it does not use. The scheduler row stays on the profile as given (calibrated)."""
+    nd = (calibration or {}).get("nominal_profile")
+    if not nd:
+        return p, base, {"code": "nominal_uncalibrated", "measured_above_nominal_pct": None,
+                         "text": "applied to nominal energy: the profile's sourced priors (no calibration)"}
+    nom = ShopProfile.from_dict(nd)
+    nbase = _plan(nom, t, time_limit)
+    gap = 100 * (base["numbers"]["kwh_t"] / nbase["numbers"]["kwh_t"] - 1)
+    if gap >= 0:
+        return nom, nbase, {"code": "nominal", "measured_above_nominal_pct": gap,
+                            "text": f"applied to nominal energy (conservative): the unit's measured energy is "
+                                    f"{gap:.1f}% above nominal"}
+    return p, base, {"code": "measured", "measured_above_nominal_pct": gap,
+                     "text": f"applied to the unit's measured energy (conservative): it is {-gap:.1f}% below nominal"}
+
+
 def _ecm_row(name: str, capex: float, base: dict, plan: dict, p: ShopProfile) -> dict:
     r = ECM_RANGES[name]
     days = p.operating_days
@@ -305,16 +334,18 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
     p = _profile(profile)
     t = tariffs.load(tariff_id)
     good_t = sum(b["tonnage"] for b in bills)
+    cd_rec = contract.recommend(bills, bills[-1].get("contract_demand_kva") or p.contract_demand_kva)
     base = _plan(p, t, time_limit)
+    p_e, base_e, basis = _ecm_basis(p, t, calibration, base, time_limit)
     ecm = []
     for m in params.ECM:
-        q, capex = with_ecm(p, (m["name"],))
-        ecm.append(_ecm_row(m["name"], capex, base, _plan(q, t, time_limit), p))
+        q, capex = with_ecm(p_e, (m["name"],))
+        ecm.append(_ecm_row(m["name"], capex, base_e, _plan(q, t, time_limit), p_e) | {"basis": basis})
     ecm.sort(key=lambda e: e["payback_yr"] if e["payback_yr"] is not None else math.inf)
-    q, capex = with_ecm(p, True)
+    q, capex = with_ecm(p_e, True)
     pkg = _plan(q, t, time_limit)
-    pkg_saving = (base["numbers"]["total_rs"] - pkg["numbers"]["total_rs"]) * p.operating_days / 1e5
-    pkg_cut = 100 * (1 - pkg["numbers"]["kwh_t"] / base["numbers"]["kwh_t"])
+    pkg_saving = (base_e["numbers"]["total_rs"] - pkg["numbers"]["total_rs"]) * p_e.operating_days / 1e5
+    pkg_cut = 100 * (1 - pkg["numbers"]["kwh_t"] / base_e["numbers"]["kwh_t"])
     vs = base.get("vs_usual") or {}
     shop = from_profile(p)
     out = {
@@ -333,7 +364,10 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
         },
         "utilisation": {"melt_utilisation_pct": 100 * shop.melt_utilisation(),
                         "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"},
-        "flags": _flags(p, t, bills),
+        "flags": _flags(p, t, bills, cd_rec),
+        "contract_demand": {k: v for k, v in cd_rec.items() if k != "curve"} | {
+            "curve": [{k: c[k] for k in ("cd_kva", "year_rs", "months_over", "months_over_with_margin", "allowed")}
+                      for c in cd_rec["curve"]]},
         "scheduler": {"saving_lakh_yr": vs.get("saving_rs", 0.0) * p.operating_days / 1e5, "capex_lakh": 0.0,
                       "proven_optimal": base["solver"]["proven_optimal"],
                       "basis": "standing plan vs the usual day (B2), year's typical day, x operating days"},
@@ -341,7 +375,8 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
         "package": {"capex_lakh": capex, "saving_lakh_yr": pkg_saving,
                     "payback_yr": capex / pkg_saving if pkg_saving > 0 else None, "kwh_t_cut_pct": pkg_cut,
                     "adeetie_energy_pct": ADEETIE_ENERGY_PCT, "passes_adeetie_energy_test": pkg_cut >= ADEETIE_ENERGY_PCT,
-                    "proven_optimal": pkg["solver"]["proven_optimal"]},
+                    "proven_optimal": pkg["solver"]["proven_optimal"], "basis": basis},
+        "ecm_basis": basis,
         "sources": SOURCES,
     }
     return out

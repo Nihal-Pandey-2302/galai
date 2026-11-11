@@ -83,8 +83,10 @@ def test_action_contract_demand_params():
     a = _action(out, bill, t, 4, {b["zone"]: b for b in t["tod"]["seasons"][0]["bands"]})
     assert a["code"] == "contract_demand"
     p = a["params"]
-    assert p["new_contract_demand_kva"] < 1650
-    assert p["rs_month_before_duty"] == pytest.approx(0.75 * (1650 - p["new_contract_demand_kva"]) * 650)
+    # contract.safe_cd: 700 x 1.026 = 718.2, so 720 kVA; its 540 kVA floor is below the 700 kVA peak, so the
+    # month would be billed on the peak: (1,237.5 - 700) x Rs 650
+    assert p["new_contract_demand_kva"] == 720
+    assert p["rs_month_before_duty"] == pytest.approx((1237.5 - 700) * 650)
     assert f"{p['new_contract_demand_kva']:.0f}" in a["text"]
 
 
@@ -123,6 +125,11 @@ def test_audit_flags(aud):
     rev = codes["contract_demand_revision"]
     assert rev["evidence"]["year_kind"] == "calendar" and rev["evidence"]["trigger_overruns"] == 4
     assert rev["applies"] == (rev["evidence"]["triggered"] or rev["evidence"]["one_more_triggers"])
+    # the contract-demand flag is the optimiser's recommendation (contract.py), on the same bills
+    cdf, rec = codes["contract_demand"], aud["contract_demand"]
+    assert cdf["evidence"]["new_contract_demand_kva"] == rec["recommended_kva"]
+    assert cdf["applies"] == (rec["direction"] != "keep")
+    assert next(c for c in rec["curve"] if c["cd_kva"] == rec["recommended_kva"])["allowed"]
     for f in aud["flags"]:
         assert f["rule"] and f["source"]
 

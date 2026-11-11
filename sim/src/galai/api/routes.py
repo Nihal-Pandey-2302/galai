@@ -38,7 +38,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request,
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session, select
 
-from .. import params, planning
+from .. import contract, params, planning
 from .. import tariff as tariffs
 from ..baselines import as_moulds_come
 from ..bill import bill_record, read_bill, reconcile, tariff_for
@@ -906,28 +906,53 @@ def _audit(u: Unit, s: Session) -> dict:
         last = bills[-1]
         rule = t["billing_demand"]
         cd = last.get("contract_demand_kva") or p.contract_demand_kva
-        floor = rule["cd_floor_pct"] / 100 * cd
-        mds = [(b.get("billing_demand_inputs") or {}).get("md_counted_kva") or b.get("md_kva") for b in bills]
-        mds = [m for m in mds if m]
-        if mds and max(mds) < 0.9 * floor and not isinstance(t["demand_charge"], list):
-            new_cd = max(mds) / (rule["cd_floor_pct"] / 100) / 0.9
-            rs = (floor - rule["cd_floor_pct"] / 100 * new_cd) * t["demand_charge"]
-            flags.append({"code": "over_contracted", "rs_month": rs,
-                          "text": f"Billed demand sits at the {rule['cd_floor_pct']}% floor of {cd:.0f} kVA while the "
-                                  f"highest peak was {max(mds):.0f} kVA"})
+        # the contract-demand optimiser (contract.py), the same rule as the full audit's flag
+        try:
+            r = contract.recommend(bills, cd)
+        except (ValueError, KeyError, TypeError):      # a bill without the fields to re-bill it
+            r = None
+        if r and r["direction"] != "keep":
+            lower = r["direction"] == "lower"
+            flags.append({
+                "code": "over_contracted" if lower else "under_contracted", "rs_month": r["saving_rs_year"] / 12,
+                "recommended_kva": r["recommended_kva"],
+                "text": (f"Billed demand sits at the {rule['cd_floor_pct']}% floor of {cd:.0f} kVA in "
+                         f"{r['current']['months_at_floor']} of {r['months']} months" if lower else
+                         f"With a {r['headroom_pct']:.1f}% margin on each month's MD, {r['current']['months_over_with_margin']}"
+                         f" of {r['months']} months would pass the {cd:.0f} kVA contract demand")
+                        + f": {r['recommended_kva']:.0f} kVA keeps the highest MD ({r['max_md_kva']:.0f} kVA) inside it, "
+                          f"{r['saving_rs_year']:+,.0f} Rs a year on these bills"})
         lf = [100 * (b.get("kvah") or b["kwh"]) / (cd * 24 * (b.get("days") or 30)) for b in bills if b.get("kwh")]
         if lf and t.get("lf_incentive") and max(lf) < t["lf_incentive"]["from_pct"]:
             flags.append({"code": "load_factor", "text": f"Load factor {max(lf):.0f}%: the incentive starts at "
                                                          f"{t['lf_incentive']['from_pct']}%"})
+    # retrofits on the lower of nominal and measured energy (views._ecm_basis, the same rule)
+    c = _latest_cal(s, u.id)
+    p_e, base_e = p, base
+    basis = {"code": "nominal_uncalibrated", "measured_above_nominal_pct": None,
+             "text": "applied to nominal energy: the profile's sourced priors (no calibration)"}
+    nd = (c.result or {}).get("nominal_profile") if c else None
+    if nd:
+        nom = ShopProfile.from_dict(nd)
+        nbase, _ = usual_numbers(nom, t)
+        gap = 100 * (base["kwh_t"] / nbase["kwh_t"] - 1)
+        if gap >= 0:
+            p_e, base_e = nom, nbase
+            basis = {"code": "nominal", "measured_above_nominal_pct": gap,
+                     "text": f"applied to nominal energy (conservative): the unit's measured energy is {gap:.1f}% "
+                             f"above nominal"}
+        else:
+            basis = {"code": "measured", "measured_above_nominal_pct": gap,
+                     "text": f"applied to the unit's measured energy (conservative): it is {-gap:.1f}% below nominal"}
     ecm = []
     yr = lambda n: (n["total_rs"]) * yr_days / 1e5
     for m in params.ECM:
-        q, capex = with_ecm(p, (m["name"],))
+        q, capex = with_ecm(p_e, (m["name"],))
         n, _ = usual_numbers(q, t)
-        saving = yr(base) - yr(n)
+        saving = yr(base_e) - yr(n)
         ecm.append({"name": m["name"], "capex_lakh": capex, "saving_lakh_yr": saving,
                     "payback_yr": capex / saving if saving > 0 else None,
-                    "kwh_t_cut_pct": 100 * (1 - n["kwh_t"] / base["kwh_t"])})
+                    "kwh_t_cut_pct": 100 * (1 - n["kwh_t"] / base_e["kwh_t"]), "basis": basis})
     ecm.sort(key=lambda e: e["payback_yr"] if e["payback_yr"] is not None else 1e9)
     return {"unit_id": u.id, "benchmark": benchmark, "flags": flags, "ecm": ecm, "synthetic": u.synthetic,
             "sources": {k: params.SOURCES[k] for k in ("SAM_KOL", "UNIDO_CBE", "SAM_K")}}

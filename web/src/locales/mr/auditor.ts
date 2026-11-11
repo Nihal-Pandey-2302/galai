@@ -29,8 +29,11 @@ export default {
   flag: {
     contract_demand: {
       title: 'करार मागणी',
-      on: '{months} पैकी {months_at_floor} महिन्यांत बिल {floor_pct}% किमान मर्यादेवर ({floor_kva} kVA) आले, तर सर्वोच्च MD {max_md_kva} kVA होती. सुमारे {new_contract_demand_kva} kVA करार मागणीने ड्युटीपूर्वी महिन्याला सुमारे {rs_month_before_duty} वाचतील.',
-      off: 'बिल केलेली मागणी युनिटच्या स्वतःच्या पीकप्रमाणे चालते (सर्वोच्च MD {max_md_kva} kVA, किमान मर्यादा {floor_kva} kVA), त्यामुळे करार मागणीचा जादा खर्च नाही.',
+      on_lower: '{months} पैकी {months_at_floor} महिन्यांत बिल {floor_pct}% किमान मर्यादेवर आले. {new_contract_demand_kva} kVA करार मागणीतही सर्वोच्च MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते.',
+      on_raise_saves: '{months} पैकी {months_over} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली (जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास सर्वोच्च MD ({max_md_kva} kVA) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते.',
+      on_raise_costs: 'प्रत्येक महिन्याच्या पीकवर {headroom_pct}% अंतर धरल्यास {months} पैकी {months_over_with_margin} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली असती (प्रत्यक्षात {months_over} महिन्यांत गेली: जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास या बिलांवर वर्षाला {rs_change_year} जास्त लागले असते, पण जादा मागणी शुल्क नाही.',
+      off_lowest: '{contract_demand_kva} kVA ही आधीच 10 kVA च्या टप्प्यांत अशी सर्वात कमी करार मागणी आहे जिच्यात सर्वोच्च MD ({max_md_kva} kVA) {headroom_pct}% अंतर ठेवून आत राहते.',
+      off_no_gain: 'बिल केलेली मागणी युनिटच्या स्वतःच्या पीकप्रमाणे चालते (सर्वोच्च MD {max_md_kva} kVA, किमान मर्यादा {floor_kva} kVA), त्यामुळे कमी करार मागणीने या बिलांवर काहीच वाचत नाही.',
       none: '',
     },
     contract_demand_exceeded: {
@@ -67,6 +70,11 @@ export default {
 
   ecmTitle: 'रेट्रोफिट, परतफेडीच्या कालावधीनुसार',
   ecmSub: 'प्रत्येक उपाय एकटा, युनिटच्या कायम योजनेवर. लहान राखाडी आकडे प्रकाशित खर्च व बचतीच्या श्रेणीतून आहेत.',
+  ecmBasis: {
+    nominal: 'नाममात्र ऊर्जेवर लागू (सावधपणे): युनिटची मोजलेली ऊर्जा नाममात्रापेक्षा {gap}% जास्त आहे.',
+    measured: 'युनिटच्या मोजलेल्या ऊर्जेवर लागू (सावधपणे): ती नाममात्रापेक्षा {gap}% कमी आहे.',
+    nominal_uncalibrated: 'नाममात्र ऊर्जेवर लागू: प्रोफाइलचे स्रोत असलेले आकडे, बिलांवरून कॅलिब्रेशनपूर्वी.',
+  },
   colMeasure: 'उपाय',
   colCapex: 'खर्च',
   colSaving: 'दरवर्षी बचत',

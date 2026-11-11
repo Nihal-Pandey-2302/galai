@@ -581,6 +581,7 @@ def calibrate(profile: ShopProfile | dict, bills: list[dict], tonnage: list[floa
     return {
         **calibration, "residuals": residuals, "checks": checks,
         "profile": cal_profile.to_dict(),
+        "nominal_profile": _nominal_profile(cal_profile, profile).to_dict(),
         "baseline": {"fit": fit, "x": x, "blocks": blocks_out, "pf": sum(r["pf"] for r in rows) / len(rows),
                      "md_counted_kva": _mean([r["md_counted_kva"] or r["billing_demand_kva"] for r in rows]),
                      "shifts": [list(s) for s in profile.shifts]},
@@ -643,6 +644,18 @@ def _calibrated_profile(p: ShopProfile, x: dict, K: float, mf: dict, rows, calib
                    contract_demand_kva=cd, good_t_month=T_month, sources=src,
                    calibration={k: calibration[k] for k in ("fitted", "pattern", "confidence", "reasons",
                                                             "residual_pct", "bills")})
+
+
+def _nominal_profile(cal: ShopProfile, hint: ShopProfile) -> ShopProfile:
+    """The calibrated unit (its furnaces, shifts, tonnage, PF and contract demand from the bills) with the
+    hint's sourced energy priors in place of the fitted ones: furnace kWh per tonne, base load, standby load.
+    Retrofit effects (IGBT 9%, lid 3%, VFD 6.5%) are sourced as cuts on nominal energy, so the audit applies
+    them here, not to a measured energy that may sit above nominal for reasons a retrofit does not fix."""
+    src = dict(cal.sources)
+    for k in ("base_load_kw", "off_shift_kw", "grades"):
+        src[k] = f"nominal: the hint's prior ({hint.sources.get(k, 'profile default')})"
+    return replace(cal, grades=hint.grades, base_load_kw=hint.base_load_kw, off_shift_kw=hint.off_shift_kw,
+                   calibration=None, sources=src)
 
 
 def _days_in(month: str) -> int:
@@ -787,7 +800,9 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
         pf_act = bill["kwh"] / bill["kvah"]
         out["pf"] = {"actual": pf_act, "baseline": pf_b,
                      "effect_rs": (bill["kwh"] / pf_b - bill["kvah"]) * sum(unit_rs.values()) / len(unit_rs) * pf_b}
-    out["action"] = _action(out, bill, t, month, bands)
+    # the recorded MD of every month at hand, for the contract-demand rule shared with the auditor's flag
+    md_history = [max(r["md"].values()) for r in base["fit"]["rows"] if r.get("md")]
+    out["action"] = _action(out, bill, t, month, bands, md_history)
     return out
 
 
@@ -808,7 +823,7 @@ def _band_hours(t: dict, month: int, zone: str) -> str:
     return ", ".join(f"{b['start_h']:02.0f}:00-{b['end_h']:02.0f}:00" for b in bands)
 
 
-def _action(out: dict, bill: dict, t: dict, month: int, bands: dict) -> dict:
+def _action(out: dict, bill: dict, t: dict, month: int, bands: dict, md_history: list[float] = ()) -> dict:
     """One recommended action, in plain words, with its code and the numbers in
     the text as `params`, so the UI can word it in any language."""
     bdi = bill.get("billing_demand_inputs") or {}
@@ -816,7 +831,6 @@ def _action(out: dict, bill: dict, t: dict, month: int, bands: dict) -> dict:
     cd = bill.get("contract_demand_kva")
     md = bdi.get("md_counted_kva")
     bd = out["billing_demand_kva"]
-    rate = t["demand_charge"] if not isinstance(t["demand_charge"], list) else None
     dear = max(bands, key=lambda z: bands[z]["value"])
     cheap = min(bands, key=lambda z: bands[z]["value"])
     zd = out["zones"].get(dear, {})
@@ -831,11 +845,15 @@ def _action(out: dict, bill: dict, t: dict, month: int, bands: dict) -> dict:
                 "text": f"Zone {dear} ({zd['hours']}) still carries {zd['actual_pct']:.0f}% of "
                         f"units: move the heats that melt then into zone {cheap} "
                         f"({_band_hours(t, month, cheap)})."}
-    if cd and md is not None and rate and bd["actual"] <= rule["cd_floor_pct"] / 100 * cd + 0.5 \
-            and md < rule["cd_floor_pct"] / 100 * cd * 0.9:
-        new_cd = math.ceil(md / (rule["cd_floor_pct"] / 100) / 0.9 / 10) * 10
-        per_month = (rule["cd_floor_pct"] / 100 * (cd - new_cd)) * rate
-        if new_cd < cd:
+    if cd and md is not None and bd["actual"] <= rule["cd_floor_pct"] / 100 * cd + 0.5:
+        # the auditor's rule (contract.py): the lowest contract demand that keeps every month's recorded MD,
+        # with the margin, inside it; the saving is this month's demand charge at the new floor
+        from .contract import safe_cd
+        new_cd = safe_cd([x for x in (bill.get("md_kva") or md, *md_history) if x])
+        bd_new = tariffs.bill_kva(t, max(md, bdi.get("ratchet_kva") or 0.0, rule["cd_floor_pct"] / 100 * new_cd,
+                                         rule.get("min_kva", 0.0)))
+        per_month = tariffs.demand_rs(t, bd["actual"]) - tariffs.demand_rs(t, bd_new)
+        if new_cd < cd and per_month > 0:
             return {"code": "contract_demand",
                     "params": {"floor_pct": rule["cd_floor_pct"], "contract_demand_kva": cd, "md_kva": md,
                                "new_contract_demand_kva": new_cd, "rs_month_before_duty": per_month},

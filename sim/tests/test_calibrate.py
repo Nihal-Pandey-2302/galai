@@ -211,3 +211,32 @@ def test_bill_to_plan_under_a_minute():
     total = read_s + time.perf_counter() - t1
     assert out["plan"]["heats"]
     assert total < 60
+
+
+def test_retrofits_run_on_nominal_energy_when_the_unit_measures_above_it():
+    """A unit whose furnaces use 12% more per tonne and whose base load is 20% higher than the hint's sourced
+    priors. Calibration recovers the measured energy; the audit's retrofit rows apply their sourced cuts to
+    nominal energy (the hint's priors on the unit's own furnaces, shifts, tonnage, PF and contract demand),
+    so the IGBT row is credited less than it would be on the measured energy, and says so."""
+    from galai.profile import ShopProfile
+    from galai.views import _ecm_basis, _ecm_row, _plan as view_plan
+    from galai.profile import with_ecm
+    hint = archetype()
+    true = replace(hint, grades=tuple(replace(g, kwh_per_t=g.kwh_per_t * 1.12) for g in hint.grades),
+                   base_load_kw=hint.base_load_kw * 1.2)
+    bills = [synth_bill(true, TID, f"2026-{7 + k:02d}", true.good_t_month * f, noise=0.0, seed=5)[0]
+             for k, f in enumerate((0.85, 1.0, 1.15))]
+    c = calibrate(hint, bills)
+    cal, nom = ShopProfile.from_dict(c["profile"]), ShopProfile.from_dict(c["nominal_profile"])
+    assert nom.grades == hint.grades and nom.base_load_kw == hint.base_load_kw
+    assert (nom.good_t_month, nom.pf, nom.contract_demand_kva, nom.shifts) == \
+        (cal.good_t_month, cal.pf, cal.contract_demand_kva, cal.shifts)
+    t = tariffs.load(TID)
+    base = view_plan(cal, t, 20)
+    p_e, base_e, basis = _ecm_basis(cal, t, c, base, 20)
+    assert basis["code"] == "nominal" and basis["measured_above_nominal_pct"] > 5
+    assert "conservative" in basis["text"] and p_e.base_load_kw == hint.base_load_kw
+    igbt = "Thyristor -> IGBT induction furnace"
+    on_nominal = _ecm_row(igbt, 0.0, base_e, view_plan(with_ecm(p_e, (igbt,))[0], t, 20), p_e)
+    on_measured = _ecm_row(igbt, 0.0, base, view_plan(with_ecm(cal, (igbt,))[0], t, 20), cal)
+    assert 0 < on_nominal["saving_lakh_yr"] < on_measured["saving_lakh_yr"]

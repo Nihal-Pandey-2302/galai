@@ -75,6 +75,8 @@ export type Audit = {
   flags: Flag[]
   scheduler: { saving_lakh_yr: number; capex_lakh: number; proven_optimal: boolean; basis: string }
   ecm: Ecm[]
+  /** what the retrofit rows are applied to: nominal energy, the measured one, or nominal with no calibration */
+  ecm_basis?: { code: 'nominal' | 'measured' | 'nominal_uncalibrated'; measured_above_nominal_pct: number | null; text: string }
   package: { capex_lakh: number; saving_lakh_yr: number; payback_yr: number | null; kwh_t_cut_pct: number; adeetie_energy_pct: number; passes_adeetie_energy_test: boolean; proven_optimal: boolean }
   sources: Record<string, string>
 }
