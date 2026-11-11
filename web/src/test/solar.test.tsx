@@ -1,0 +1,51 @@
+// On-site solar (P7) on the workbench and the owner card, read from the committed
+// results.json `solar` section (the model foundry on each tariff).
+import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { mockApi } from '../shell/api/mock'
+import { I18nProvider, loadLang, type Lang } from '../shell/i18n'
+import { SessionProvider } from '../shell/session'
+import { OwnerSolarLine, SolarCard } from '../views/auditor/Solar'
+
+const MSEDCL = 'msedcl/ht-ia/2026-04-01'
+const GERC = 'gerc/htp-i/2026-04-01'
+async function show(node: React.ReactNode, lang: Lang = 'en') {
+  await loadLang(lang)
+  render(<I18nProvider lang={lang}><SessionProvider api={mockApi()}>{node}</SessionProvider></I18nProvider>)
+}
+
+describe('solar on the roof', () => {
+  it('names the best size that fits the roof and both MSEDCL arrangements', async () => {
+    await show(<SolarCard tariffId={MSEDCL} />)
+    expect(await screen.findByText(/^Best size that fits the roof \(highest net value\): 288 kWp\./)).toBeTruthy()
+    expect(screen.getByText(/Payback 4\.0 years\./)).toBeTruthy()
+    const tables = screen.getAllByRole('table')
+    expect(tables.length).toBe(2)                                   // behind the meter; net metering
+    const rows = within(tables[0]).getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.firstChild!.textContent!.match(/^[\d,]+/)![0])).toEqual(['100', '250', '288', '500', '750', '1,000', '1,500'])
+    expect(rows[2].className).toBe('r9-rec')
+    expect(rows[3].textContent).toContain('larger than the roof')
+  })
+
+  it('shows zero export only for a tariff whose net metering is not modelled', async () => {
+    await show(<SolarCard tariffId={GERC} />)
+    await screen.findByText(/Best size that fits the roof/)
+    expect(screen.getAllByRole('table').length).toBe(1)
+    expect(screen.queryByText('Net metering (export credited by ToD zone)')).toBeNull()
+  })
+
+  it('gives the owner one line, grid kWh per tonne without and with panels, in Hindi too', async () => {
+    await show(<OwnerSolarLine tariffId={MSEDCL} />)
+    const line = (await screen.findByText(/^Solar: a model foundry on your tariff with 288 kWp/)).textContent!
+    expect(line).toContain('Grid power per tonne on Galai\'s plan: 1,195 kWh without panels, 1,077 kWh with them.')
+    document.body.innerHTML = ''
+    await show(<OwnerSolarLine tariffId={MSEDCL} />, 'hi')
+    expect((await screen.findByText(/^सोलर: आपके टैरिफ पर एक मॉडल फाउंड्री/)).textContent).toContain('1,077')
+  })
+
+  it('shows nothing for a tariff the solar runs do not cover', async () => {
+    await show(<><OwnerSolarLine tariffId="nowhere/x/2026" /><SolarCard tariffId="nowhere/x/2026" /><p>end</p></>)
+    await screen.findByText('end')
+    expect(screen.queryByText(/Solar/)).toBeNull()
+  })
+})

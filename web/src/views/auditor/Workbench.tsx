@@ -5,6 +5,7 @@ import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
 import { signed, yrs, type Audit, type FleetUnit } from './lib'
 import { QuickAudit } from './Quick'
+import { SolarCard } from './Solar'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -31,6 +32,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
         <Benchmark a={a} t={t} fmt={fmt} />
         <Flags a={a} t={t} fmt={fmt} />
         <Retrofits a={a} t={t} fmt={fmt} />
+        <SolarCard tariffId={a.tariff_id} />
         {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         {d.f && <Calibration f={d.f} t={t} fmt={fmt} />}
         <Drawer title={t('auditor.sourcesTitle')}>

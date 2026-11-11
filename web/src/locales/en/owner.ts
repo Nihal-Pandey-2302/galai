@@ -43,4 +43,8 @@ export default {
     cd: 'You are billed at {floor}% of your {cd} kVA contract demand while your peak was {md} kVA. Ask the DISCOM to lower contract demand to about {newCd} kVA (about {rs} a month before duty).',
     keep: 'Keep to the plan. This bill shows the shift is holding.',
   },
+  solar: {
+    line: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels and {galai} more by planning heats around them. Payback {payback}.',
+    grid: 'Grid power per tonne on Galai\'s plan: {before} kWh without panels, {after} kWh with them.',
+  },
 }

@@ -2,6 +2,7 @@ import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useUni
 import { PairBars, TableView } from '../auditor/charts'
 import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
+import { OwnerSolarLine } from '../auditor/Solar'
 import '../auditor/row9.css'
 
 /** The owner's monthly card (docs/PRODUCT.md 3.3): this bill against the unit's own
@@ -50,6 +51,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
             <Tile k={t('owner.billedKva')} v={fmt.num(s.billing_demand_kva.actual)} s={t('owner.baselineWas', { v: fmt.num(s.billing_demand_kva.baseline) })} />
           </div>
           <p className="r9-muted">{t('owner.goodTonnes', { t: fmt.t(s.tonnage) })}</p>
+          <OwnerSolarLine tariffId={unit.data?.tariff_id} />
         </Card>
 
         <Card title={t('owner.zonesTitle')}>

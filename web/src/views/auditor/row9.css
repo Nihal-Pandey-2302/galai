@@ -1,5 +1,5 @@
 /* Row 9 views (owner, auditor, cluster). Shell tokens only; every class is r9-*. */
-.r9 { display: grid; gap: 16px; }
+.r9 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }   /* one column no wider than the page, whatever a card holds */
 .r9 table, .r9-table table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .r9 th, .r9 td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .r9 th { font-size: 12px; color: var(--ink-3); font-weight: 600; }
@@ -75,3 +75,7 @@
   .r9-noprint { display: none; }
   .r9-dpr table { font-size: 10.5px; }
 }
+
+/* P7 solar: the recommended size; long source URLs wrap */
+.r9 tr.r9-rec td { background: var(--galai-soft, rgba(0,0,0,0.04)); font-weight: 600; }
+.r9-break { overflow-wrap: anywhere; }

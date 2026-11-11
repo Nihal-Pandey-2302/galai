@@ -116,12 +116,14 @@ test('live meter, scripted demo: the demand alert, then a furnace trip re-planne
 test('the owner card', async () => {
   await page.goto(`/#/u/${unitId}/card`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
+  await expect(page.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()      // P7: solar on the roof
   await screenOk('owner card')
 })
 
 test('the auditor workbench', async () => {
   await page.goto(`/#/u/${unitId}/workbench`)
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   await screenOk('workbench')
 })
 
