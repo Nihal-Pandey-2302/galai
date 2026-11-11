@@ -64,8 +64,11 @@ export default {
     },
     power_factor: {
       title: 'Power factor',
-      on: 'Average power factor {pf_mean}, below the {target} an APFC panel holds. On {billing_unit} billing this shows in the bill.',
-      off: 'Average power factor {pf_mean}, at or above {target}.',
+      on_kvah: 'Average power factor {pf_mean} on these bills. On kVAh billing every point of PF is billed: raising the APFC target from {pf_mean} to {target} (about {added_kvar} kVAr added, {rs_capex}) would have saved {rs_saving_year} a year on them, paying back in {payback_yr} years.',
+      on_kwh: 'Average power factor {pf_mean} on these bills. Raising the APFC target from {pf_mean} to {target} (about {added_kvar} kVAr added, {rs_capex}) would have saved {rs_saving_year} a year through the kVA demand charge and this tariff’s power-factor clause, paying back in {payback_yr} years.',
+      off_kvah: 'Average power factor {pf_mean}. Raising the APFC target to {target} would save {rs_saving_year} a year on these bills, too little for its cost ({rs_capex}) to pay back within 3 years.',
+      off_kwh: 'Average power factor {pf_mean}. Raising the APFC target to {target} would save {rs_saving_year} a year on these bills, too little for its cost ({rs_capex}) to pay back within 3 years.',
+      off: 'Average power factor {pf_mean}.',
       none: '',
     },
   },

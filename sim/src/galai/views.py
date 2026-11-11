@@ -22,7 +22,7 @@ import datetime as dt
 import math
 
 from .workers import default_workers
-from . import contract, grid, params
+from . import apfc, contract, grid, params
 from . import tariff as tariffs
 from .baselines import as_moulds_come
 from .calibrate import calibrate, savings
@@ -76,7 +76,6 @@ ECM_RANGES = {
 }
 
 # ---------------------------------------------------------------- free-money thresholds
-PF_TARGET = 0.95           # ASSUMPTION: an APFC panel holds 0.95 or better (IGBT furnaces 0.95-0.98, UNIDO_CBE p.32)
 LF_NEAR_POINTS = 10        # ASSUMPTION: "within reach" of the LF incentive = within 10 LF points of its start
 ADEETIE_ENERGY_PCT = 10    # PIB_ADEETIE
 
@@ -191,7 +190,15 @@ def _cd_variant(r: dict) -> str:
                                                                 r["step_kva"]) else "no_gain"
 
 
-def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = None) -> list[dict]:
+def _apfc(bills: list[dict], p: ShopProfile | None = None) -> dict | None:
+    try:
+        return apfc.row(bills, profile=p)
+    except (ValueError, KeyError, ZeroDivisionError):   # bills without kWh and kVAh
+        return None
+
+
+def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = None,
+           pf_row: dict | None = None) -> list[dict]:
     """Free money visible on the bills (docs/PRODUCT.md 3.4): contract demand,
     load factor, zone-A demand, power factor. `applies` says whether the unit
     can act on it; `evidence` holds the bill numbers behind it."""
@@ -263,15 +270,22 @@ def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = Non
                 "raise the demand charge; it applies when the unit's shifts reach those hours" if excl
                 else "every hour's MD counts in this tariff",
         "source": t["provenance"].get("billing_demand", "")[:200]})
+    r = pf_row if pf_row is not None else _apfc(bills, p)
     pf = [b["kwh"] / b["kvah"] for b in bills if b.get("kvah")]
-    pf_mean = sum(pf) / len(pf) if pf else p.pf
+    pf_mean = r["pf_mean"] if r else (sum(pf) / len(pf) if pf else p.pf)
     out.append({
-        "code": "power_factor", "applies": pf_mean < PF_TARGET,
-        "evidence": {"pf_mean": pf_mean, "target": PF_TARGET, "billing_unit": t["billing_unit"]},
-        "rule": (f"kVAh billing: units = kWh / PF, so raising PF to {PF_TARGET} cuts billed units by "
-                 f"{max(0.0, 100 * (1 - pf_mean / PF_TARGET)):.1f}% (target ASSUMPTION)") if t["billing_unit"] == "kVAh"
-                else "kWh billing with a PF penalty below 0.90 (see the tariff's not_modelled list)",
-        "source": t["id"]})
+        "code": "power_factor", "applies": bool(r and r["flag"]),
+        "evidence": ({"variant": "kvah" if t["billing_unit"] == "kVAh" else "kwh", "pf_mean": pf_mean,
+                      "target": r["target_pf"], "added_kvar": r["added_kvar"], "rs_capex": 1e5 * r["capex_lakh"],
+                      "rs_saving_year": 1e5 * r["saving_lakh_yr"], "payback_yr": r["payback_yr"] or 0.0,
+                      "billing_unit": t["billing_unit"]} if r else
+                     {"pf_mean": pf_mean, "target": apfc.TARGET_PF, "billing_unit": t["billing_unit"]}),
+        "rule": ((f"PF from {r['pf_source']}. " if r else "")
+                 + f"Raising the APFC target to PF {apfc.TARGET_PF} (ASSUMPTION, swept {min(apfc.TARGET_SWEEP)}-"
+                 f"{max(apfc.TARGET_SWEEP)}): the unit's bills re-billed at it (kVAh and kVA fall by PF / target; "
+                 f"the tariff's PF clause on kWh billing); 'applies' when it pays back within "
+                 f"{apfc.PAYBACK_FLAG_YR:.0f} years (ASSUMPTION)"),
+        "source": (r["pf_clause"] if r else t["id"])[:240]})
     return out
 
 
@@ -341,6 +355,7 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
     t = tariffs.load(tariff_id)
     good_t = sum(b["tonnage"] for b in bills)
     cd_rec = contract.recommend(bills, bills[-1].get("contract_demand_kva") or p.contract_demand_kva, profile=p)
+    pf_row = _apfc(bills, p)
     base = _plan(p, t, time_limit)
     p_e, base_e, basis = _ecm_basis(p, t, calibration, base, time_limit)
     ecm = []
@@ -370,7 +385,8 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
         },
         "utilisation": {"melt_utilisation_pct": 100 * shop.melt_utilisation(),
                         "definition": "daily melt kWh / (melt kW x shift hours), in % (results.json definitions)"},
-        "flags": _flags(p, t, bills, cd_rec),
+        "flags": _flags(p, t, bills, cd_rec, pf_row),
+        "apfc": pf_row,
         "contract_demand": {k: v for k, v in cd_rec.items() if k != "curve"} | {
             "curve": [{k: c[k] for k in ("cd_kva", "year_rs", "months_over", "months_over_with_margin", "allowed")}
                       for c in cd_rec["curve"]]},

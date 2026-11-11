@@ -132,6 +132,11 @@ def test_audit_flags(aud):
     assert cdf["evidence"]["new_contract_demand_kva"] == rec["recommended_kva"]
     assert cdf["applies"] == (rec["direction"] != "keep")
     assert next(c for c in rec["curve"] if c["cd_kva"] == rec["recommended_kva"])["allowed"]
+    # the power-factor flag is the APFC row (apfc.py) on the same bills, outside the retrofit package
+    pff, pr = codes["power_factor"], aud["apfc"]
+    assert pff["applies"] == pr["flag"] and pff["evidence"]["added_kvar"] == pr["added_kvar"]
+    assert not pr["in_package"] and pr["kwh_t_cut_pct"] == 0
+    assert pr["name"] not in {e["name"] for e in aud["ecm"]}
     for f in aud["flags"]:
         assert f["rule"] and f["source"]
 

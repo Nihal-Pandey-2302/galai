@@ -83,7 +83,7 @@
   "cd_floor_pct": 90
  },
  "not_modelled": [
-  "PF penalty below 0.90 (1% to 2% of consumption charges per 0.01); none at the archetype's 0.95",
+  "PF penalty below 0.90 (pf_adjustment): billed by tariff.bill only when a bill's PF is given (the APFC row re-bills the unit's bills with it); the model's days and the synthetic fleet bills leave it out (none at the archetype's 0.95)",
   "CPI-linked revision from 1 Jul 2026 (order p.23-24, capped at 6%): no revision order found as of Nov 2026"
  ],
  "sources": {
@@ -138,5 +138,31 @@
    }
   },
   "source": "TN_MC22 para 3.16, Table 22, p.51 and p.69 (fee); TNSC23 Reg 9(1), p.7 (effect); the 2007 lock-in was omitted from 1 Apr 2009 (Notification TNERC/SC/7-12); minimum HT demand 63 kVA (consolidated Supply Code 2015 Reg 3(1)); no automatic revision for HT (TNSC23 Reg 5(2)(ii) is LT)"
+ },
+ "pf_adjustment": {
+  "kind": "slab_rate_on_whole_drop",
+  "from": 0.9,
+  "slabs": [
+   [
+    0.85,
+    1.0
+   ],
+   [
+    0.75,
+    1.5
+   ],
+   [
+    0.0,
+    2.0
+   ]
+  ],
+  "per": 0.01,
+  "count": "whole",
+  "pf_rounding": "round2",
+  "base": [
+   "energy"
+  ],
+  "source": "TNERC_TO6 para 3.1.1.6 'Low Power Factor Compensation', PDF p.22: below 0.90 and up to 0.85, 1% of the current consumption charges for every reduction of 0.01 from 0.90; below 0.85 up to 0.75, 1.5%; below 0.75, 2% (each 'from 0.90'). PF = kWh / kVAh over the billing month (TN Supply Code 2004 reg. 2(q)). No incentive declared",
+  "assumptions": "the slab's rate applies to the whole drop from 0.90, as written (read cumulatively it would be less); 'current consumption charges' read as energy charges (NOT FOUND); whole 0.01 steps of the PF rounded to 2 decimals; outside the duty base"
  }
 }

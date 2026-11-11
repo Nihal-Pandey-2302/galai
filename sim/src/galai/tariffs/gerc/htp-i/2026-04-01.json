@@ -97,8 +97,8 @@
   "min_kva": 100
  },
  "not_modelled": [
+  "PF penalty below 0.90 and rebate above 0.95 (pf_adjustment): billed by tariff.bill only when a bill's PF is given (the APFC row re-bills the unit's bills with it); the model's days and the synthetic fleet bills leave it out (none at the archetype's 0.95)",
   "FPPAS fuel and power purchase surcharge: reported Rs 2.30/kWh Apr-Jun 2026 and Rs 2.45/kWh plus 3.99% from 1 Jul 2026 (deshgujarat.com, 23 Oct 2026, secondary only); a flat per-unit line, so it moves Rs/t but not when to melt",
-  "PF adjustment: penalty below 0.90, rebate 0.5% of energy charges per 1% above 0.95; none at the archetype's 0.95",
   "voltage rebate 1% of energy charges at 11/22 kV",
   "energy charge and peak adder are for billing demand 500-2,500 kVA (4.00 and +0.45 up to 500 kVA; 4.30 above 2,500 kVA); the archetype bills about 1,340 kVA"
  ],
@@ -106,7 +106,8 @@
   "GERC_TS26": "GERC Tariff Schedules of State Owned DISCOMs (DGVCL, MGVCL, PGVCL, UGVCL) w.e.f. 01.04.2026, annexure to the FY2026-27 orders of 25 Mar 2026 (https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==)",
   "GSC": "GERC Supply Code 2015, consolidated with amendments 1-4 (Sep 2024) (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY4OTgwMF8xNTc1)",
   "GERC_REC": "GERC (Licensee's Power to Recover Expenditure ... and other Miscellaneous Charges) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw)",
-  "GERC_SD": "GERC (Security Deposit) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz)"
+  "GERC_SD": "GERC (Security Deposit) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz)",
+  "GERC_TO27": "GERC Order, Case 2583/2025, PGVCL truing up FY2024-25 and tariff FY2026-27, 25-03-2026 (https://gercin.org/viewdocument/T3JkZXJzX2ZpbGVzXzU2NTlfMjctMDctMjAyNl83MzY5OTM0)"
  },
  "provenance": {
   "energy_charge": "GERC_TS26 p.15 para 11.2: 4.20 Rs/kWh for billing demand above 500 up to 2,500 kVA, on all consumption",
@@ -185,5 +186,31 @@
    }
   },
   "source": "GERC_REC 8.2(A)(vi), (viii), p.9-10 (fees); GSC 4.93, p.38 (effect); GSC 4.100(6), 4.102, p.40 (agreement, 10% after a year); GERC_TS26 HTP-I applicability (100 kVA)"
+ },
+ "pf_adjustment": {
+  "kind": "steps",
+  "per": 0.01,
+  "count": "part",
+  "base": [
+   "energy"
+  ],
+  "penalty": [
+   {
+    "below": 0.9,
+    "floor": 0.85,
+    "pct_per_step": 1.0
+   },
+   {
+    "below": 0.85,
+    "floor": 0.0,
+    "pct_per_step": 2.0
+   }
+  ],
+  "rebate": {
+   "above": 0.95,
+   "pct_per_step": 0.5
+  },
+  "source": "GERC_TO27 tariff schedule para 11.6.1(a)-(b) and 11.6.2 (HTP-I), PDF p.173 (printed p.157): 1% of the month's energy charges (para 11.2 rates, ToU and demand outside) for every 1% drop or part thereof below 90%, plus 2% for every 1% or part below 85%; a rebate of 0.5% for every 1% or part above 95%",
+  "assumptions": "the month's average PF taken as kWh / kVAh (the order says 'average power factor during the month'; the method is NOT FOUND); outside the duty base"
  }
 }

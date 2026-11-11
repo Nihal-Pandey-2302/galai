@@ -112,8 +112,8 @@
   "round_kva": "half_up"
  },
  "not_modelled": [
+  "PF surcharge below 0.90 (pf_adjustment): billed by tariff.bill only when a bill's PF is given (the APFC row re-bills the unit's bills with it); the model's days and the synthetic fleet bills leave it out (none at the archetype's 0.95)",
   "electricity tax: the schedule says tariffs are subject to tax decided by the State Government (KERC_A2 general condition 5); no rate found in a primary source",
-  "PF surcharge 3 ps/unit per 0.01 below 0.90 (KERC_A2 HT condition 2); none at the archetype's 0.95",
   "Discounted Energy Rate Scheme (ToD does not apply to energy billed under it)",
   "a true-up or pension surcharge on FY2026-27 bills reported in May 2026 news (secondary, amount not found)"
  ],
@@ -167,5 +167,15 @@
    }
   },
   "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
+ },
+ "pf_adjustment": {
+  "kind": "ps_per_kwh",
+  "below": 0.9,
+  "ps_per_step": 3.0,
+  "per": 0.01,
+  "count": "whole",
+  "pf_rounding": "cut3_round2",
+  "source": "KERC Combined Tariff Order 2025, Annexure 9 (Electricity Tariff 2026), HT billing condition 2(i)-(ii), PDF p.561 (printed p.545), https://kerc.karnataka.gov.in/uploads/96731743148968.pdf: below 0.90 lag, 3 paise per unit for every 0.01 below 0.90 (no cap for HT); PF = kWh / kVAh cut to 3 decimals and rounded to 2. No incentive",
+  "assumptions": "outside the duty base (Karnataka duty not modelled)"
  }
 }

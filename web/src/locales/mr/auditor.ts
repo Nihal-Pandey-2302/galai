@@ -64,8 +64,11 @@ export default {
     },
     power_factor: {
       title: 'पॉवर फॅक्टर',
-      on: 'सरासरी पॉवर फॅक्टर {pf_mean}, जो APFC पॅनेलच्या {target} पेक्षा कमी आहे. {billing_unit} बिलिंगमध्ये हे बिलात दिसते.',
-      off: 'सरासरी पॉवर फॅक्टर {pf_mean}, {target} किंवा त्याहून जास्त.',
+      on_kvah: 'या बिलांवर सरासरी पॉवर फॅक्टर {pf_mean}. kVAh बिलिंगमध्ये PF चा प्रत्येक अंक बिल होतो: APFC चे लक्ष्य {pf_mean} वरून {target} करणे (सुमारे {added_kvar} kVAr जोडून, {rs_capex}) यांवर वर्षाला {rs_saving_year} वाचवले असते, {payback_yr} वर्षांत खर्च वसूल.',
+      on_kwh: 'या बिलांवर सरासरी पॉवर फॅक्टर {pf_mean}. APFC चे लक्ष्य {pf_mean} वरून {target} करणे (सुमारे {added_kvar} kVAr जोडून, {rs_capex}) kVA मागणी शुल्क आणि या टॅरिफच्या पॉवर फॅक्टर अटीतून वर्षाला {rs_saving_year} वाचवले असते, {payback_yr} वर्षांत खर्च वसूल.',
+      off_kvah: 'सरासरी पॉवर फॅक्टर {pf_mean}. APFC चे लक्ष्य {target} करणे या बिलांवर वर्षाला फक्त {rs_saving_year} वाचवेल, जे त्याचा खर्च ({rs_capex}) 3 वर्षांत वसूल होण्यास कमी आहे.',
+      off_kwh: 'सरासरी पॉवर फॅक्टर {pf_mean}. APFC चे लक्ष्य {target} करणे या बिलांवर वर्षाला फक्त {rs_saving_year} वाचवेल, जे त्याचा खर्च ({rs_capex}) 3 वर्षांत वसूल होण्यास कमी आहे.',
+      off: 'सरासरी पॉवर फॅक्टर {pf_mean}.',
       none: '',
     },
   },

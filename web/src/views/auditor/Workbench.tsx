@@ -75,7 +75,7 @@ export function Flags({ a, t, fmt }: P) {
     <Card title={t('auditor.flagsTitle')}>
       {a.flags.map((fl) => {
         const ev: Record<string, string | number> = Object.fromEntries(Object.entries(fl.evidence).map(([k, v]) =>
-          [k, typeof v === 'number' ? (k.startsWith('rs_') ? fmt.rs(v) : fmt.num(v, k.startsWith('pf') || k === 'target' ? 3 : k === 'headroom_pct' ? 1 : 0)) : Array.isArray(v) ? v.join(', ') : String(v ?? '')]))
+          [k, typeof v === 'number' ? (k.startsWith('rs_') ? fmt.rs(v) : fmt.num(v, k.startsWith('pf') || k === 'target' ? 3 : k === 'headroom_pct' || k === 'payback_yr' ? 1 : 0)) : Array.isArray(v) ? v.join(', ') : String(v ?? '')]))
         // a tariff with no zone exclusion or no LF incentive gets its own wording
         const none = (fl.code === 'zone_a_demand' && !(fl.evidence.excluded_zones as string[]).length)
           || (fl.code === 'load_factor' && fl.evidence.incentive_from_pct == null)

@@ -194,7 +194,7 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
          contract_demand_kva: float | None = None, hours: float | None = None,
          prompt_payment: bool = True, cd_exceeded: bool = False, md_kva: float | None = None,
          units_total: float | None = None, billed_pf: float | None = None,
-         round_kwh_lines: bool = True) -> dict[str, float]:
+         round_kwh_lines: bool = True, pf: float | None = None) -> dict[str, float]:
     """A month's bill as the DISCOM prints it: one Rs amount per line, then duty and total.
 
     zone_units are billed units (kVAh or kWh per `billing_unit`) per ToD zone;
@@ -206,6 +206,8 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
     billed_pf: a real bill's printed PF; with it, per-kWh lines use
     billed units x PF when the tariff says so (`kwh_lines_units`), rounded to
     whole units unless round_kwh_lines is False (the open-access layout).
+    pf: the month's average PF; with it, a tariff's power-factor clause adds
+    `pf_adjustment` (penalty +, rebate -), outside the duty base (ASSUMPTION).
     The load-factor incentive is computed only when contract demand and supply
     hours are given; it needs prompt payment and no contract-demand overrun.
     `ppd` (prompt payment discount, a credit) is reported after the total,
@@ -225,6 +227,9 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
     for line in ("wheeling", "fac", "tax_on_sale"):
         out[line] = units * _line_rs(t, line, "billed") + kwh_lines * _line_rs(t, line, "kwh")
     out["excess_demand"] = excess_demand_rs(t, md_kva, contract_demand_kva, billing_demand_kva)
+    if pf is not None and t.get("pf_adjustment"):      # only when the caller gives the month's PF
+        share, per_kwh = pf_adjustment(t, pf)
+        out["pf_adjustment"] = share * sum(out[k] for k in t["pf_adjustment"].get("base", [])) + per_kwh * kwh
     if out["excess_demand"] > 0:
         cd_exceeded = True
     out["duty"] = t["duty"]["pct"] / 100 * sum(out[k] for k in t["duty"]["base"])
@@ -238,6 +243,39 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
     if ppd:
         out["ppd"] = -float(math.floor(ppd["pct"] / 100 * sum(out[k] for k in ppd["base"]) + 0.5))
     return out
+
+
+def pf_adjustment(t: dict, pf: float | None) -> tuple[float, float]:
+    """The tariff's power-factor clause (`pf_adjustment`) for a month's average PF: (share of its base lines,
+    + penalty / - rebate; Rs per kWh). (0, 0) with no clause or no PF. Kinds:
+    slab_rate_on_whole_drop (TNERC: the slab's rate times the drop from `from`), steps (GERC: per step below
+    each threshold, a rebate per step above one), ps_per_kwh (KERC: paise per kWh per step below)."""
+    a = t.get("pf_adjustment")
+    if not a or not pf:
+        return 0.0, 0.0
+    from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+    if a.get("pf_rounding") == "cut3_round2":      # KERC: 0.8949 -> 0.89, 0.8951 -> 0.895 -> 0.90
+        pf = float(Decimal(repr(pf)).quantize(Decimal("0.001"), ROUND_DOWN).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    elif a.get("pf_rounding") == "round2":
+        pf = float(Decimal(repr(pf)).quantize(Decimal("0.01"), ROUND_HALF_UP))
+    per = a.get("per", 0.01)
+    steps = (lambda d: math.ceil(d / per - 1e-9)) if a.get("count") == "part" else (lambda d: math.floor(d / per + 1e-9))
+    kind = a["kind"]
+    if kind == "slab_rate_on_whole_drop":
+        if pf >= a["from"]:
+            return 0.0, 0.0
+        rate = next(r for lo, r in a["slabs"] if pf >= lo)
+        return rate * steps(a["from"] - pf) / 100, 0.0
+    if kind == "steps":
+        pct = sum(s["pct_per_step"] * steps(s["below"] - max(pf, s["floor"])) for s in a.get("penalty", [])
+                  if pf < s["below"])
+        r = a.get("rebate")
+        if r and pf > r["above"]:
+            pct -= r["pct_per_step"] * steps(pf - r["above"])
+        return pct / 100, 0.0
+    if kind == "ps_per_kwh":
+        return 0.0, (a["ps_per_step"] * steps(a["below"] - pf) / 100 if pf < a["below"] else 0.0)
+    raise ValueError(f"{t['id']}: unknown pf_adjustment kind {kind}")
 
 
 def cd_revision_risk(t: dict, months_md: dict[str, float], contract_demand_kva: float) -> dict | None:

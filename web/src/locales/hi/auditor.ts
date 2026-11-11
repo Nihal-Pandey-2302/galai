@@ -64,8 +64,11 @@ export default {
     },
     power_factor: {
       title: 'पावर फ़ैक्टर',
-      on: 'औसत पावर फ़ैक्टर {pf_mean}, जो APFC पैनल के {target} से कम है। {billing_unit} बिलिंग में यह बिल में दिखता है।',
-      off: 'औसत पावर फ़ैक्टर {pf_mean}, {target} या उससे ज़्यादा।',
+      on_kvah: 'इन बिलों पर औसत पावर फ़ैक्टर {pf_mean}। kVAh बिलिंग में PF का हर अंक बिल होता है: APFC का लक्ष्य {pf_mean} से {target} करना (लगभग {added_kvar} kVAr जोड़कर, {rs_capex}) इन पर साल में {rs_saving_year} बचाता, {payback_yr} साल में लागत वसूल।',
+      on_kwh: 'इन बिलों पर औसत पावर फ़ैक्टर {pf_mean}। APFC का लक्ष्य {pf_mean} से {target} करना (लगभग {added_kvar} kVAr जोड़कर, {rs_capex}) kVA माँग शुल्क और इस टैरिफ़ की पावर फ़ैक्टर शर्त से साल में {rs_saving_year} बचाता, {payback_yr} साल में लागत वसूल।',
+      off_kvah: 'औसत पावर फ़ैक्टर {pf_mean}। APFC का लक्ष्य {target} करना इन बिलों पर साल में {rs_saving_year} ही बचाता, जो इसकी लागत ({rs_capex}) 3 साल में वसूलने के लिए कम है।',
+      off_kwh: 'औसत पावर फ़ैक्टर {pf_mean}। APFC का लक्ष्य {target} करना इन बिलों पर साल में {rs_saving_year} ही बचाता, जो इसकी लागत ({rs_capex}) 3 साल में वसूलने के लिए कम है।',
+      off: 'औसत पावर फ़ैक्टर {pf_mean}।',
       none: '',
     },
   },
