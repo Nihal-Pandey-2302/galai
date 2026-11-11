@@ -154,3 +154,10 @@ test('the cluster view', async () => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText(t('cluster.title', { cluster: 'X' }).replace(/^X/, '').trim().slice(0, 12))
   await screenOk('cluster')
 })
+
+test('the simulated pilot (P17): results, or a plain note before it has run', async () => {
+  await page.goto('/#/pilot')
+  await expect(page.getByRole('heading', { level: 1, name: t('pilot.title') })).toBeVisible()
+  await expect(page.getByText(t('pilot.notComputed')).or(page.getByRole('heading', { level: 2, name: t('pilot.howTitle') }))).toBeVisible()
+  await screenOk('pilot')
+})

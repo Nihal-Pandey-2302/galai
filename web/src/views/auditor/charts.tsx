@@ -57,6 +57,45 @@ export function RangeRows({ rows, fmt, zeroLabel }: {
   )
 }
 
+/** A point estimate and its interval, one row each, against a zero line (the pilot's 95% intervals). */
+export function IntervalRows({ rows, fmt, zeroLabel }: {
+  rows: { label: string; mid: number; lo: number; hi: number; title: string }[]
+  fmt: (v: number) => string
+  zeroLabel: string
+}) {
+  const [ref, W] = useWidth()
+  const ticks = niceTicks(Math.min(0, ...rows.map((r) => r.lo)), Math.max(0, ...rows.map((r) => r.hi)), 5)
+  const lo = ticks[0], hi = ticks[ticks.length - 1]
+  const L = Math.min(220, W * 0.38), R = 24, rowH = 40
+  const x = (v: number) => L + ((v - lo) / (hi - lo || 1)) * (W - L - R)
+  const H = rows.length * rowH + 28
+  return (
+    <div ref={ref}>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img">
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={x(t)} x2={x(t)} y1={4} y2={H - 22} className="r9-grid" />
+          <text x={x(t)} y={H - 6} className="r9-tick" textAnchor="middle">{fmt(t)}</text>
+        </g>
+      ))}
+      <line x1={x(0)} x2={x(0)} y1={4} y2={H - 22} className="r9-zero"><title>{zeroLabel}</title></line>
+      {rows.map((r, i) => {
+        const y = 14 + i * rowH
+        return (
+          <g key={r.label} className="r9-hit">
+            <title>{r.title}</title>
+            <rect x={0} y={y - 6} width={W} height={rowH - 8} fill="transparent" />
+            <foreignObject x={0} y={y - 8} width={L - 10} height={rowH - 6}><div className="r9-rowlabel">{r.label}</div></foreignObject>
+            <line x1={x(r.lo)} x2={x(r.hi)} y1={y + 5} y2={y + 5} className="r9-whisker" />
+            <circle cx={x(r.mid)} cy={y + 5} r={5} className="r9-dot" />
+          </g>
+        )
+      })}
+    </svg>
+    </div>
+  )
+}
+
 /** Two series per category (baseline vs Galai), columns from one baseline. */
 export function PairBars({ cats, series, fmt }: {
   cats: { key: string; label: string; sub?: string }[]

@@ -4,6 +4,7 @@ import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
 import { OwnerSolarLine } from '../auditor/Solar'
 import { OwnerHeatsLine, lidsOf } from '../auditor/Heats'
+import { OwnerPilotLine } from '../pilot/Pilot'
 import '../auditor/row9.css'
 
 /** The owner's monthly card (docs/PRODUCT.md 3.3): this bill against the unit's own
@@ -37,6 +38,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
             {t('owner.range', { lo: lakh(s.saving_range_rs[0]), hi: lakh(s.saving_range_rs[1]) })}
           </p>
           {c.marker === 'synthetic' && <p className="r9-muted">{t('owner.simulated')}</p>}
+          <OwnerPilotLine fleetKey={unit.data?.fleet_key} onOpen={() => navigate('/pilot')} />
         </Card>
 
         <Card title={t('owner.actionTitle')}>

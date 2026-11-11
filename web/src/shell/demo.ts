@@ -6,6 +6,7 @@
 //                     scripted faults, the scripted day's MD alerts
 //   units/<key>.<kind>.json  a labelled what-if of the unit's plans (units/<key>.json what_ifs)
 //   rig/<key>.json    the scripted meter day, one frame per simulated 15 min
+//   pilot.json        the simulated pilot (P17) as GET /pilot, when it has run
 
 /** Where the live system's run instructions are. */
 export const RUN_LOCALLY = 'https://github.com/Nihal-Pandey-2302/galai/blob/main/deploy/README.md#2-the-full-live-system-locally'
@@ -19,6 +20,8 @@ export interface DemoIndex {
   date_tomorrow: string
   units: string[]
   faults: Array<{ kind: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; at: string; minutes: number }>
+  /** the simulated pilot's file (P17), null until `galai pilot` has run */
+  pilot?: string | null
 }
 
 export interface DemoReplan { fault: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; now: string; minutes: number; change: Json; plan: Json | null; error?: string }
@@ -54,6 +57,7 @@ export const demoIndex = () => load<DemoIndex>('index.json')
 export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
 export const demoWhatIf = (file: string) => load<DemoWhatIf>(file)
 export const demoRig = (key: string) => load<DemoRig>(`rig/${key}.json`)
+export const demoPilot = (file: string) => load<Json>(file)
 /** One day of measured heats (P10): GET /units/{id}/heats?date= for the demo date */
 export const demoHeats = (key: string) => load<Json>(`heats/${key}.json`)
 

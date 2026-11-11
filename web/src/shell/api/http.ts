@@ -116,5 +116,6 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
     results: () => staticResults(),
     fleet: () => call('GET', '/fleet'),
     cluster: () => call('GET', '/cluster'),
+    pilot: () => call('GET', '/pilot'),
   }
 }

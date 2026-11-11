@@ -34,6 +34,7 @@ export default {
   colKwhT: 'kWh per tonne saved',
   colMw: 'MW out of zone {zone}',
   colMwMt: 'MW per Mt/yr',
+  toPilot: 'The simulated pilot: a month as usual, then a month with Galai, unit by unit',
   defsTitle: 'Definitions',
   def: {
     shiftable_mw: 'Evening-peak MW',

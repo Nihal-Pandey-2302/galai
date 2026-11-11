@@ -71,6 +71,8 @@ export interface Api {
   fleet(): Promise<Record<string, unknown>>
   /** cluster and grid view (row 9; data/views.json if present) */
   cluster(): Promise<Record<string, unknown>>
+  /** GET /pilot: the simulated pilot (P17), per unit by follow-through level; status 'not_computed' until it has run */
+  pilot(): Promise<Record<string, unknown>>
 }
 
 export const RIG_DEFAULT = 'http://127.0.0.1:8765'

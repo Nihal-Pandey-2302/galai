@@ -1,0 +1,209 @@
+{
+ "status": "ok",
+ "synthetic": true,
+ "design": {
+  "observe_days": 30,
+  "galai_days": 30,
+  "levels": [
+   "0",
+   "0.4",
+   "0.6",
+   "0.8"
+  ],
+  "effect": "mid",
+  "seeds": [
+   201
+  ],
+  "guard_wait_min": 60,
+  "headline_rule": "fixed before the run: Level 1 at 60% follow-through (the middle of 40/60/80%), mid effect, Rs per good tonne (the whole bill)",
+  "synthetic": true,
+  "pilot": {
+   "days_per_period": 30,
+   "seeds": [
+    201
+   ],
+   "prompt_guard_min": 60
+  }
+ },
+ "units": {
+  "kolhapur_medium": {
+   "unit": "kolhapur_medium",
+   "tariff_id": "msedcl",
+   "standing_plan": {
+    "proven": true,
+    "gap": 0.0,
+    "heats": 15
+   },
+   "guard_wait_min": 60,
+   "observe_kwh_t": 820.0,
+   "prompted": {
+    "201": [
+     "holding"
+    ]
+   },
+   "results": {
+    "0": {
+     "rs_t": {
+      "before": 9000.0,
+      "after": 8820.0,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": 0.5,
+      "excludes_zero": false
+     },
+     "kwh_t": {
+      "before": 820.0,
+      "after": 803.6,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "tco2_t": {
+      "before": 0.59,
+      "after": 0.5782,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "throughput": {
+      "before_t_day": 11.8,
+      "after_t_day": 11.9,
+      "change_pct": 0.85,
+      "heats_tapped": 700,
+      "heats_planned": 720,
+      "observe_heats_tapped": 698,
+      "observe_heats_planned": 720
+     },
+     "replans_per_day": 5.9,
+     "replans_ok_share": 0.94
+    },
+    "0.4": {
+     "rs_t": {
+      "before": 9000.0,
+      "after": 8730.0,
+      "change_pct": -3.0,
+      "ci95_low_pct": -4.0,
+      "ci95_high_pct": -2.0,
+      "excludes_zero": true
+     },
+     "kwh_t": {
+      "before": 820.0,
+      "after": 803.6,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "tco2_t": {
+      "before": 0.59,
+      "after": 0.5782,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "throughput": {
+      "before_t_day": 11.8,
+      "after_t_day": 11.9,
+      "change_pct": 0.85,
+      "heats_tapped": 700,
+      "heats_planned": 720,
+      "observe_heats_tapped": 698,
+      "observe_heats_planned": 720
+     },
+     "replans_per_day": 5.9,
+     "replans_ok_share": 0.94
+    },
+    "0.6": {
+     "rs_t": {
+      "before": 9000.0,
+      "after": 8640.0,
+      "change_pct": -4.0,
+      "ci95_low_pct": -5.5,
+      "ci95_high_pct": -2.5,
+      "excludes_zero": true
+     },
+     "kwh_t": {
+      "before": 820.0,
+      "after": 803.6,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "tco2_t": {
+      "before": 0.59,
+      "after": 0.5782,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "throughput": {
+      "before_t_day": 11.8,
+      "after_t_day": 11.9,
+      "change_pct": 0.85,
+      "heats_tapped": 700,
+      "heats_planned": 720,
+      "observe_heats_tapped": 698,
+      "observe_heats_planned": 720
+     },
+     "replans_per_day": 5.9,
+     "replans_ok_share": 0.94
+    },
+    "0.8": {
+     "rs_t": {
+      "before": 9000.0,
+      "after": 8550.0,
+      "change_pct": -5.0,
+      "ci95_low_pct": -6.0,
+      "ci95_high_pct": -4.0,
+      "excludes_zero": true
+     },
+     "kwh_t": {
+      "before": 820.0,
+      "after": 803.6,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "tco2_t": {
+      "before": 0.59,
+      "after": 0.5782,
+      "change_pct": -2.0,
+      "ci95_low_pct": -3.0,
+      "ci95_high_pct": -1.0,
+      "excludes_zero": true
+     },
+     "throughput": {
+      "before_t_day": 11.8,
+      "after_t_day": 11.9,
+      "change_pct": 0.85,
+      "heats_tapped": 700,
+      "heats_planned": 720,
+      "observe_heats_tapped": 698,
+      "observe_heats_planned": 720
+     },
+     "replans_per_day": 5.9,
+     "replans_ok_share": 0.94
+    }
+   },
+   "headline": {
+    "level": "0.6",
+    "metric": "rs_t",
+    "change_pct": -4.0,
+    "ci95_low_pct": -5.5,
+    "ci95_high_pct": -2.5,
+    "excludes_zero": true
+   },
+   "split_kwh_t": {
+    "switchback": {
+     "prompts": -4.0
+    }
+   }
+  }
+ }
+}

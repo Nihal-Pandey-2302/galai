@@ -34,6 +34,7 @@ export default {
   colKwhT: 'प्रति टन वाचलेले kWh',
   colMw: 'झोन {zone} बाहेर MW',
   colMwMt: 'MW प्रति Mt/वर्ष',
+  toPilot: 'सिम्युलेटेड पायलट: एक महिना नेहमीप्रमाणे, मग एक महिना Galai सोबत, युनिटनुसार',
   defsTitle: 'व्याख्या',
   def: {
     shiftable_mw: 'संध्याकाळच्या पीकचे MW',

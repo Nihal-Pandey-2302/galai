@@ -67,6 +67,10 @@ export function ClusterView({ navigate }: ViewProps) {
               fmt.rs(u.rs_t_saving), fmt.num(u.kwh_t_saving, 2), fmt.num(u.shift.shifted_mw, 3), fmt.num(u.mw_per_mt_yr, 1)])} />
         </Card>
 
+        <nav className="r9-links">
+          <a href="#/pilot" onClick={(e) => { e.preventDefault(); navigate('/pilot') }}>{t('cluster.toPilot')}</a>
+        </nav>
+
         <Drawer title={t('cluster.defsTitle')}>
           <dl className="r9-kv">{Object.entries(c.definitions).map(([k, d]) => <Fragment key={k}><dt>{t(`cluster.def.${k}`)}</dt><dd className="r9-src">{d}</dd></Fragment>)}</dl>
         </Drawer>

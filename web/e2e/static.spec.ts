@@ -95,7 +95,7 @@ test('the meter: the scripted day plays back, with its demand alert', async () =
   await screenOk('meter playback')
 })
 
-test('owner card, workbench, pre-DPR and cluster', async () => {
+test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await go('/u/1/card')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
   await expect(page.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()      // P7: solar on the roof
@@ -114,6 +114,10 @@ test('owner card, workbench, pre-DPR and cluster', async () => {
   await go('/cluster')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await screenOk('cluster')
+  await go('/pilot')
+  await expect(page.getByRole('heading', { level: 1, name: t('pilot.title') })).toBeVisible()
+  await expect(page.getByText(t('pilot.notComputed')).or(page.getByRole('heading', { level: 2, name: t('pilot.howTitle') }))).toBeVisible()
+  await screenOk('pilot')
 })
 
 test('onboarding works in the browser; reading a bill PDF says it runs locally', async () => {

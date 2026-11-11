@@ -10,7 +10,7 @@ import {
   type Session, type TariffSummary, type Unit, type UnitSummary,
 } from './types'
 import { provenanceOf } from '../../views/shell/onboarding/form'
-import { demoHeats, demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
+import { demoHeats, demoIndex, demoPilot, demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
@@ -283,6 +283,11 @@ export function mockApi(): Api {
       const v = await views()
       if (v?.cluster) return v.cluster
       throw needsServer('The cluster view')
+    },
+    pilot: async () => {
+      // index.json names the pilot file once `galai pilot` has run (null before): no fetch of a missing file
+      const ix = await demoIndex()
+      return ix.pilot ? { status: 'ok', ...(await demoPilot(ix.pilot)) } : { status: 'not_computed', synthetic: true, units: {} }
     },
   }
   return api

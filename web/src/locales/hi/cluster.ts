@@ -34,6 +34,7 @@ export default {
   colKwhT: 'प्रति टन बचे kWh',
   colMw: 'ज़ोन {zone} से बाहर MW',
   colMwMt: 'MW प्रति Mt/वर्ष',
+  toPilot: 'सिम्युलेटेड पायलट: एक महीना हमेशा की तरह, फिर एक महीना Galai के साथ, इकाई दर इकाई',
   defsTitle: 'परिभाषाएँ',
   def: {
     shiftable_mw: 'शाम के पीक के MW',
