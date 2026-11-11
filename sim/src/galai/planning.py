@@ -845,7 +845,7 @@ def _day_of(plan: dict) -> Day:
 
 def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: float | None = None,
              profile: ShopProfile | dict | None = None, tariff: dict | str | None = None,
-             heat_id: str | None = None) -> dict | None:
+             heat_id: str | None = None, running_kw: dict[int, float] | None = None) -> dict | None:
     """Would starting the next heat now lift the month's billed demand? None if not.
 
     The heat is `heat_id`, else the planned heat most recently due: its first
@@ -864,7 +864,13 @@ def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: flo
                        instead of starting now (ToD zone, holding, cold start)
         wait_blocked   if waiting breaks a shop-floor rule first, its rules.violations code
                        (wait_min is then None): re-plan instead
-    md_so_far_kva defaults to the plan's; a meter reading in a counted slot raises it."""
+    md_so_far_kva defaults to the plan's; a meter reading in a counted slot raises it.
+
+    running_kw (optional): what the heats already running will draw, kW per timeline slot from now
+    (for a heat running long: the supervisor's view of when it will tap). Where it is above the
+    plan's draw for those heats, the difference is added to the load both for starting now and for
+    every wait, so wait_min covers the whole overrun. Without it the meter's excess counts for this
+    interval only and not for waits (the behaviour before)."""
     profile = profile or plan["profile"]
     profile = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     tariff = tariff or plan["tariff_id"]
@@ -893,6 +899,11 @@ def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: flo
     counted = {s for s, z in enumerate(zones(tariff, month or 1)) if z not in excluded}
     now_kva = meter_kva if meter_kva is not None else plan["numbers"]["load_kw"][t % SLOTS] / pf
     excess = max(0.0, now_kva * pf - base_kw[t % SLOTS]) if meter_kva is not None else 0.0
+    ahead: dict[int, float] = {}                 # slot -> kW the running heats draw above the plan
+    if running_kw is not None:
+        heats_only = [a - b for a, b in zip(load_kw(list(begun), shop, window, day=day), load_kw([], shop, window, day=day))]
+        ahead = {s: max(0.0, v - heats_only[s % SLOTS]) for s, v in running_kw.items() if s >= t}
+        ahead[t] = max(ahead.get(t, 0.0), excess)
 
     mi = plan.get("month_inputs") or {}
     md = md_so_far_kva if md_so_far_kva is not None else (mi.get("md_so_far_kva") or 0.0)
@@ -911,7 +922,10 @@ def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: flo
 
     def peak_kva(moved: Heat, with_excess: bool) -> float:
         kw = load_kw(others + [moved], shop, window, day=day)
-        if with_excess:
+        if running_kw is not None:
+            for s, e in ahead.items():
+                kw[s % SLOTS] += e
+        elif with_excess:
             kw[t % SLOTS] += excess
         return max((kw[x % SLOTS] / pf for x in _busy_slots(moved, shop, others) if x % SLOTS in counted), default=0.0)
 

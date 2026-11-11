@@ -140,7 +140,7 @@ class Driver:
                  start: str | int | None = None, tick_s: int = 60, speed: float = 60.0,
                  live_limit: float = LIVE_LIMIT_S, plan_limit: float = 60.0, out_dir: str | Path | None = None,
                  scenario: str | None = None, overrun_at: str = "09:45", trip_at: str | None = "13:05",
-                 md_response: str | None = None):
+                 md_response: str | None = None, overrun_factor: float = 1.3):
         if SLOT_S % tick_s:
             raise ValueError("tick_s must divide 900 s")
         if scenario not in (None, "demo"):
@@ -199,7 +199,7 @@ class Driver:
             raise ValueError(f"md_response is wait or start, not {self.md_response!r}")
         self.md_events: list[dict] = []
         self.hold: dict | None = None         # {"event", "heat_id", "until"} while a heat waits on its alert
-        self.scenario = self._demo(overrun_at, trip_at) if scenario == "demo" else None
+        self.scenario = self._demo(overrun_at, trip_at, overrun_factor) if scenario == "demo" else None
         self._process_slots(s0)
         self.kw_now = self.kw_at(s0)
         self.meter.start(self.clock(), self.kw_now, self.pf, self.powered(s0))
@@ -274,7 +274,7 @@ class Driver:
                 if self.o <= t:
                     self.inject(f)
 
-    def _demo(self, overrun_at: str, trip_at: str | None, factor: float = 1.16, trip_min: int = 30) -> dict:
+    def _demo(self, overrun_at: str, trip_at: str | None, factor: float = 1.3, trip_min: int = 30) -> dict:
         """The scripted demo day: the plan's heat that falls due at `overrun_at` on one furnace, and
         the heat running beside it on another furnace runs `factor` x its time at full power, so the
         due heat would start beside it (md_alert fires); optionally a furnace trip at `trip_at`.
@@ -297,8 +297,8 @@ class Driver:
                "overrun": {"heat_id": y["id"], "furnace": y["furnace"], "planned_tap": y["tap"], "time_factor": factor,
                            "beside": x["id"], "beside_furnace": x["furnace"], "due": overrun_at},
                "trip": None,
-               "note": "scripted on purpose for the demo: one slow charge runs 16% long at full power, through the "
-                       "quarter hour the next heat is due; waiting the alert's 15 min clears it"}
+               "note": "scripted on purpose for the demo: one slow charge (wet or heavy scrap) draws full power for "
+                       "30% longer"}
         if trip_at:
             fid = self.profile.furnaces[0].id
             T = _slot_of(trip_at, self.o) * SLOT_S + (int(trip_at[3:]) % 15) * 60
@@ -474,8 +474,12 @@ class Driver:
         # the meter as it reads at the first instant of quarter hour t: what is running now
         # (a heat that overruns included), before the due heat starts
         kva = self.kw_at(t) / self.pf
+        # what the heats already running will draw from now on (a heat running long included):
+        # ASSUMPTION, the supervisor knows from the furnace when the running heat will tap
+        running = [r for r in self.day.ran if r.cut is None and r.first < t and max(r.kw, default=-1) >= t]
+        ahead = {s: sum(r.kw.get(s, 0.0) for r in running) for s in range(t, t + 24)}
         a = md_alert(self.day.plan, t, meter_kva=kva, md_so_far_kva=md,
-                     profile=self.profile, tariff=self.tariff, heat_id=hid)
+                     profile=self.profile, tariff=self.tariff, heat_id=hid, running_kw=ahead)
         if a is None:
             return
         p = next(p for p in self.day.pending if p.id == hid)

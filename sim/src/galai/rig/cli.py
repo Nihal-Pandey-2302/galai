@@ -362,8 +362,8 @@ def add_parser(sub) -> None:
     p.add_argument("--start", help="clock time to start the day (default: 1 h before the shift)")
     p.add_argument("--scenario", choices=("demo",),
                    help="demo: a scripted day for the video, labelled 'scripted demo scenario' in /state and "
-                        "here: no random spread; one heat runs 16%% long at full power, through the quarter hour the next "
-                        "heat on the other furnace is due (the MD alert fires); a furnace trip later")
+                        "here: no random spread; one heat runs 30%% long at full power, so the next heat on the other "
+                        "furnace falls due beside it (the MD alert fires); a furnace trip later")
     p.add_argument("--md-response", choices=("wait", "start"),
                    help="what the floor does on a demand alert: wait = hold the heat until the alert's start time "
                         "(the supervisor follows it; default with --scenario demo), start = start it at once "

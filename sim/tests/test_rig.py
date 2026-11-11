@@ -671,3 +671,36 @@ def test_md_alert_wait_blocked_starts_and_says_why(km):
     assert waited and all(e["started_at"] and e["wait_min"] > 0 for e in waited)
     with pytest.raises(ValueError):
         Driver(km["profile"], km["tariff_id"], DATE, md_response="later")
+
+
+
+def test_md_alert_wait_covers_the_whole_overrun(km):
+    """planning.md_alert(running_kw=...): a heat running long keeps drawing past this quarter hour,
+    and the advice has to cover the whole overrun. At 1.5x the old reading (the excess lasts one
+    quarter hour) still says "wait 15 min", though the overrunning furnace is at full power then too;
+    the new reading sees that no wait clears it within the mould rule, so the heat starts and the
+    event says why. At 1.3x both agree on 15 min and the floor that waits meters no rise."""
+    from galai.planning import md_alert
+    for factor in (1.5, 1.3):
+        d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, overrun_factor=factor)
+        t = 39                                       # 09:45, when the beside heat falls due
+        d.advance(t * 900 - 60)                      # 09:44: the overrunning heat is running
+        hid = d.scenario["overrun"]["beside"]
+        running = [r for r in d.day.ran if r.cut is None and r.first < t and max(r.kw, default=-1) >= t]
+        ahead = {s: sum(r.kw.get(s, 0.0) for r in running) for s in range(t, t + 24)}
+        common = dict(meter_kva=d.kw_at(t) / d.pf, md_so_far_kva=d.metered_md_kva(), profile=d.profile,
+                      tariff=d.tariff, heat_id=hid)
+        old = md_alert(d.day.plan, t, **common)
+        new = md_alert(d.day.plan, t, running_kw=ahead, **common)
+        assert old["wait_min"] == 15
+        d.advance(10**7)
+        (ev,) = [e for e in d.md_events if e["heat_id"] == hid]
+        if factor == 1.5:
+            rated = km["profile"].furnaces[0].rated_kw
+            assert ahead[t + 1] >= 0.9 * rated            # still at full power when the old advice said start
+            assert new["wait_min"] is None and new["wait_blocked"] == "moulds"
+            assert ev["response"] == "started" and ev["reason"] == "wait_blocked:moulds"
+            assert ev["outcome"]["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
+        else:
+            assert new["wait_min"] == 15 and ev["response"] == "waited"
+            assert ev["outcome"]["md_kva"] <= ev["alert"]["threshold_kva"] + 1e-6 and ev["outcome"]["rs_month"] == 0
