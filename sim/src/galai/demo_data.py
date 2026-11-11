@@ -28,6 +28,17 @@ from files this command writes, every record tagged `"precomputed": true` with t
                                   GET /units/{id}/learn answer after the last week
       pilot.json, pilot/<key>.json the simulated pilot (P17, data/pilot.json) as GET /pilot and GET /pilot/{key}
                                   serve it; absent until `galai pilot` has run
+      bill_check.json             MSEDCL's public sample bills read and rebuilt line by line (bill.read_bill,
+                                  bill.reconcile: the code tests/test_tariff.py and test_bills_public.py run),
+                                  each line printed vs engine with its verdict, the rules read off the bill
+      units/<key>.mv.json         the savings verification report (mv.report, GET /units/{id}/mv's shape, invoice
+                                  on the lower bound) on the unit's 12 synthetic pre-Galai bills (data/fleet.json)
+                                  and MV_MONTHS simulated months on Galai (views.galai_month); truth: the same
+                                  months run the usual way. Labelled simulated
+      units/<key>.solar.json      a what-if, for SOLAR_UNIT only: the unit with the recommended rooftop PV (P7,
+                                  solar.roof_kwp, behind the meter, zero export) installed; today and tomorrow
+                                  planned on it (numbers.pv), the portfolio numbers on it. The unit file lists it
+                                  in what_ifs; the fleet unit and fleet.json are unchanged
 
 PlanOut is the API's shape (sim/src/galai/api/schemas.py): {id, unit_id, date, parent_id, kind, synthetic,
 wall_s, tod, md_alert, plan}. Plans are solved offline with a long limit (proven where HiGHS proves them
@@ -84,16 +95,23 @@ def _hhmm(minutes: int) -> str:
     return f"{minutes // 60 % 24:02d}:{minutes % 60:02d}"
 
 
-def unit_file(key: str, date: str, limit: float) -> dict:
+def unit_file_summary(key: str) -> dict:
+    """The portfolio row (UnitSummary shape) for a fleet unit, on its usual day."""
     from .api.routes import _furnaces_text, usual_numbers
     u = unit(key)
     p, t = u["profile"], tariffs.load(u["tariff_id"])
     usual, shop = usual_numbers(p, t)
-    summary = {"id": key, "name": p.name, "cluster": u["cluster"], "tariff_id": u["tariff_id"], "synthetic": True,
+    return {"id": key, "name": p.name, "cluster": u["cluster"], "tariff_id": u["tariff_id"], "synthetic": True,
                "planning_mode": "daily", "furnaces": _furnaces_text(p), "good_t_month": p.good_t_month,
                "rs_t": usual["rs_t"], "kwh_t": usual["kwh_t"], "melt_utilisation_pct": 100 * shop.melt_utilisation(),
                "calibration_confidence": None, "bills": 12, "status": "planning", "owner_id": None,
                "auditor_id": None, "fleet_key": key}
+
+
+def unit_file(key: str, date: str, limit: float) -> dict:
+    u = unit(key)
+    p, t = u["profile"], tariffs.load(u["tariff_id"])
+    summary = unit_file_summary(key)
     d0 = dt.date.fromisoformat(date)
     plans = {}
     for name, d in (("today", d0), ("tomorrow", d0 + dt.timedelta(days=1))):
@@ -119,6 +137,117 @@ def unit_file(key: str, date: str, limit: float) -> dict:
             "today": _plan_out(today, key, f"{key}-today", None, wall, t),
             "tomorrow": _plan_out(plans["tomorrow"][0], key, f"{key}-tomorrow", None, plans["tomorrow"][1], t),
             "replans": reps}
+
+
+SOLAR_UNIT = "kolhapur_medium"
+SOLAR_LABEL = "what-if: recommended rooftop solar installed"
+
+
+def solar_what_if(key: str) -> dict:
+    """The recommended rooftop PV for the unit: the roof's size (solar.roof_kwp), behind the meter, zero export."""
+    from .solar import OTHER_SITES, roof_kwp
+    u = unit(key)
+    p = u["profile"]
+    site = dict((("msedcl", "kolhapur"), *OTHER_SITES))[u["tariff_id"].split("/")[0]]   # the tariff site's PV profile
+    return {"kind": "solar", "kwp": round(roof_kwp(p)), "arrangement": "btm_zero_export", "site": site,
+            "source": "solar.roof_kwp", "label": SOLAR_LABEL, "file": f"units/{key}.solar.json"}
+
+
+def solar_file(key: str, date: str, limit: float) -> dict:
+    """The what-if unit file: unit_file's shape on the profile with the recommended PV, plans only (re-plans and
+    demand alerts: run it locally)."""
+    from dataclasses import replace
+
+    from .api.routes import usual_numbers
+    from .profile import Solar
+    w = solar_what_if(key)
+    u = unit(key)
+    t = tariffs.load(u["tariff_id"])
+    p = replace(u["profile"], solar=Solar(kwp=w["kwp"], arrangement=w["arrangement"], site=w["site"]))
+    usual, _shop = usual_numbers(p, t)
+    d0 = dt.date.fromisoformat(date)
+    out = {}
+    for name, d in (("today", d0), ("tomorrow", d0 + dt.timedelta(days=1))):
+        t0 = time.perf_counter()
+        plan = plan_day(p, t, d.isoformat(), {}, time_limit=limit)
+        out[name] = _plan_out(plan, key, f"{key}-solar-{name}", None, time.perf_counter() - t0, t)
+    base = unit_file_summary(key)
+    return {**TAG, "date": date, "what_if": {k: v for k, v in w.items() if k != "file"},
+            "unit": {**base, "rs_t": usual["rs_t"], "kwh_t": usual["kwh_t"],
+                     "grid_kwh_t": (usual.get("pv") or {}).get("grid_kwh_t"), "what_if": w["label"],
+                     "profile": p.to_dict(), "provenance": u["provenance"]},
+            **out, "replans": [], "md_alerts": [], "md_events": []}
+
+
+BILLS_DIR = ROOT / "sim" / "tests" / "fixtures" / "bills"
+PUBLIC_BILLS = (   # fixture stem, kind, title, source (as in the tests' docstrings); absent fixtures are skipped
+    ("msedcl_ht-ia_2025-12", "normal", "MSEDCL sample HT-IA bill, tariff 155, Dec 2025",
+     "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf"),
+    ("msedcl_ht-ia_2025-12_solar", "solar", "MSEDCL sample HT-IA bill with rooftop solar (net metering), Dec 2025",
+     "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf"),
+    ("msedcl_ht-ia_2024-11_open-access", "open_access",
+     "MSEDCL HT-IA bill with wind power under medium-term open access, Nov 2024",
+     "https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf"),
+)
+
+
+def _verdict(x: dict) -> str:
+    if x.get("printed") is None:
+        return "not printed"
+    if x.get("as_printed"):
+        return "as printed"
+    return "match" if x.get("diff") is not None and abs(x["diff"]) <= 0.01 else "differs"
+
+
+def bill_check_file(bills_dir: Path = BILLS_DIR) -> dict:
+    """Each public bill as the tests read it: every printed line against the engine's, the rules read off it."""
+    from .bill import read_bill, reconcile
+    out = []
+    for stem, kind, title, url in PUBLIC_BILLS:
+        f = bills_dir / f"{stem}.txt"
+        if not f.exists():
+            continue
+        b = read_bill(f.read_text())
+        r = reconcile(b)
+        lines = [{"line": k, "printed": x.get("printed"), "engine": x.get("model"), "diff": x.get("diff"),
+                  "verdict": _verdict(x)} for k, x in r["lines"].items()]
+        out.append({"id": stem, "kind": kind, "title": title, "source_url": url, "month": b["month"],
+                    "tariff_id": r["tariff_id"], "ok": r["ok"], "lines": lines,
+                    "inferred": [{"field": k, "label": v} for k, v in (b.get("source") or {}).items()],
+                    "billing_demand": {"billed_kva": b.get("billing_demand_kva"),
+                                       "inputs": b.get("billing_demand_inputs")},
+                    "warnings": b.get("warnings") or [],
+                    **({"open_access": r["open_access"]} if "open_access" in r else {})})
+    return {"precomputed": True, "generated_by": TAG["generated_by"], "synthetic": False, "public": True,
+            "source": "galai.bill.read_bill + bill.reconcile on MSEDCL's public sample bills", "bills": out}
+
+
+MV_START, MV_MONTHS = "2026-04", 12      # a year on Galai: FEMP M&V 5.0's 9 reporting months and more
+MV_LABEL = ("simulated: synthetic bills from the shop simulator, priced by the tariff engine; model output, "
+            "not a measured result")
+
+
+def mv_file(key: str, fleet_unit: dict, start: str = MV_START, months: int = MV_MONTHS) -> dict:
+    """mv.report on the unit's pre-Galai year and `months` simulated months on Galai (re-plan policy, the unit's
+    headline guard), as GET /units/{id}/mv answers; truth: the same months run the usual way."""
+    from . import mv
+    from .views import galai_month
+    pre = fleet_unit["year"]["bills"]
+    guard = fleet_unit.get("headline_guard") == "guard"
+    y0, m0 = (int(v) for v in start.split("-"))
+    post, usual = [], []
+    for i in range(months):
+        y, m = y0 + (m0 - 1 + i) // 12, (m0 - 1 + i) % 12 + 1
+        mo = f"{y:04d}-{m:02d}"
+        post.append(galai_month(key, mo, guard=guard, baseline_bills=pre + post)["bill"])     # the ratchet sees
+        usual.append(galai_month(key, mo, baseline_bills=pre + usual, policy="usual")["bill"])  # the months before
+    r = mv.report(pre, post, invoice_on="lower_bound")
+    rs = lambda bs: sum(b["charges"]["total"] for b in bs)
+    kwh = lambda bs: sum(b["kwh"] for b in bs)
+    return {"precomputed": True, "generated_by": TAG["generated_by"], **r, "unit_id": key,
+            "unit_name": unit(key)["profile"].name, "synthetic": True, "label": MV_LABEL,
+            "truth": {"avoided_rs": rs(usual) - rs(post), "avoided_kwh": kwh(usual) - kwh(post),
+                      "how": "the same months, days and disturbances run the usual way, billed alike"}}
 
 
 def rig_file(key: str, date: str, plan: dict | None = None) -> dict:
@@ -262,7 +391,8 @@ def pilot_files(out: Path) -> str | None:
 
 
 def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None, rig_keys: list[str] | None = None,
-          limit: float = PLAN_LIMIT_S) -> dict:
+          limit: float = PLAN_LIMIT_S, fleet: dict | None = None) -> dict:
+    """fleet: data/fleet.json's units (the pre-Galai bills for the M&V reports); None reads the file."""
     keys = keys or list(FORMS)
     rig_keys = rig_keys if rig_keys is not None else keys
     (out / "units").mkdir(parents=True, exist_ok=True)
@@ -282,6 +412,10 @@ def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None,
             _write(out / "rig" / f"{k}.json", rf)
         else:
             uf["md_alerts"], uf["md_events"] = [], []
+        if k == SOLAR_UNIT:
+            w = solar_what_if(k)
+            uf["what_ifs"] = [{x: w[x] for x in ("kind", "kwp", "arrangement", "site", "file")}]
+            _write(out / w["file"], solar_file(k, date, limit))
         _write(out / "units" / f"{k}.json", uf)
         hf = heats_file(k, date, uf["today"]["plan"])
         (out / "heats").mkdir(parents=True, exist_ok=True)
@@ -291,10 +425,20 @@ def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None,
                              "today_proven": uf["today"]["plan"]["solver"]["proven_optimal"],
                              "replans": [r["fault"] for r in uf["replans"] if r["plan"] is not None],
                              "md_alerts": len(uf["md_alerts"]), "md_events": len(uf["md_events"]),
-                             "heats": f"heats/{k}.json"}
+                             "heats": f"heats/{k}.json", **({"what_ifs": uf["what_ifs"]} if "what_ifs" in uf else {})}
         print(f"{k:22} today {'proven' if index['units'][k]['today_proven'] else 'unproven'}, "
               f"{len(index['units'][k]['replans'])} re-plans, {len(uf['md_alerts'])} MD alerts"
               + (f", {len(rf['frames'])} rig frames" if rf else ""))
+    if fleet is None:
+        from .api.routes import FLEET_JSON
+        fleet = json.loads(FLEET_JSON.read_text())["units"] if FLEET_JSON.exists() else {}
+    index["mv"] = {}
+    for k in keys:
+        if k in fleet:
+            _write(out / "units" / f"{k}.mv.json", mv_file(k, fleet[k]))
+            index["mv"][k] = f"units/{k}.mv.json"
+    _write(out / "bill_check.json", bill_check_file())
+    index["bill_check"] = "bill_check.json"
     (out / "learn").mkdir(parents=True, exist_ok=True)
     _write(out / "learn" / f"{LEARN_UNIT}.json", learn_file())
     index["learn"] = f"learn/{LEARN_UNIT}.json"

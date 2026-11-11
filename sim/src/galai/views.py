@@ -125,19 +125,23 @@ OFFLINE_REPLAN_S = 300.0
 
 
 def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = False,
-                baseline_bills: list[dict] | None = None, replan_limit_s: float = OFFLINE_REPLAN_S) -> dict:
+                baseline_bills: list[dict] | None = None, replan_limit_s: float = OFFLINE_REPLAN_S,
+                policy: str = "replan") -> dict:
     """A synthetic bill for one month a fleet unit runs Galai (replan policy),
     billed like its pre-Galai year (simulator.year): same disturbances, PF draw,
     meter noise, standby on days off, and the ratchet history of that year.
     baseline_bills: that year's bills if already at hand (fleet.json), else simulated again.
     replan_limit_s: the solver limit for each re-plan (OFFLINE_REPLAN_S by default, so
     every re-plan is proven and the month reproduces exactly); the bill records how
-    many re-plans ran and how many were not proven."""
+    many re-plans ran and how many were not proven.
+    policy="usual": the same month (same days, draws, PF and meter noise) run the usual way, for the
+    saving the simulation knows (the M&V demo's truth)."""
     import random
     from .fleet import _year_job, unit
     from .planning import plan_day
     from .shop import from_profile, window_of
     from .simulator import _heats_per_furnace, _rng, draw_day, operating_dates, run_day
+    from .baselines import as_moulds_come
     from .evaluate import month_bill
     u = unit(key)
     p, t = u["profile"], tariffs.load(u["tariff_id"])
@@ -145,7 +149,7 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
     shop = from_profile(p)
     window = [tuple(w) for w in window_of(p.shifts)]
     op = set(operating_dates(dt.date(y, m, 1), 1, round(p.operating_days / 12))[0])
-    plan = plan_day(p, t, None, {}, time_limit=120.0, why=False, month=m)
+    plan = plan_day(p, t, None, {}, time_limit=120.0, why=False, month=m) if policy != "usual" else None
     rng = random.Random(f"galai-month|{p.name}|{t['id']}|{month}|{seed}")
     pf = min(0.995, rng.gauss(p.pf, 0.01))                # as simulator.year
     days_kw, good_t = [], 0.0
@@ -154,8 +158,8 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
         date = dt.date(y, m, d)
         if date in op:
             draw = draw_day(_rng("day", p.name, seed, date), shop, window, u["disturbances"], _heats_per_furnace(shop))
-            res = run_day(p, t, "replan", draw, u["disturbances"], m, plan=plan, standby_kw=u["standby_kw"], guard=guard,
-                          live_limit=replan_limit_s)
+            res = run_day(p, t, policy, draw, u["disturbances"], m, plan=plan, standby_kw=u["standby_kw"], guard=guard,
+                          live_limit=replan_limit_s, schedule=as_moulds_come(shop, window) if policy == "usual" else None)
             replans["count"] += res.replans
             replans["failures"] += res.replan_failures
             replans["unproven"] += sum(1 for r in res.replan_log if not r["proven"])
@@ -170,7 +174,7 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
     history = [{"billing_demand": b["billing_demand_kva"], "counted_md": b["billing_demand_inputs"]["md_counted_kva"],
                 "recorded_md": b["md_kva"]}[basis_key] for b in year_bills]
     rec, _ = month_bill(t, month, days_kw, pf, p.contract_demand_kva, history, tonnage=good_t, operating_days=len(op))
-    rec["policy"] = "replan" + (" with peak guard" if guard else "")
+    rec["policy"] = "usual" if policy == "usual" else "replan" + (" with peak guard" if guard else "")
     rec["replans"] = replans
     return {"bill": rec, "baseline_bills": year_bills}
 

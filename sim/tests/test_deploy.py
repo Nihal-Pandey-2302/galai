@@ -71,3 +71,56 @@ def test_static_demo_cue_follows_the_rigs_rule():
         assert cue["label"] == DEMO_WAIT_LABEL and "can wait" in cue["reason"]
     else:
         assert cue["label"].startswith("no overlap today") and cue["reason"].startswith("no alert could wait")
+
+
+def test_demo_solar_what_if():
+    """Kolhapur medium with the recommended rooftop PV (P7: the roof's size, behind the meter, zero export), as a
+    labelled what-if beside the fleet unit, which stays without PV."""
+    from galai.demo_data import DEMO_DATE, SOLAR_UNIT, solar_file, solar_what_if
+    from galai.fleet import unit
+    w = solar_what_if(SOLAR_UNIT)
+    assert w["file"] == "units/kolhapur_medium.solar.json" and w["kwp"] == 288 and w["site"] == "kolhapur"
+    assert w["arrangement"] == "btm_zero_export" and w["label"] == "what-if: recommended rooftop solar installed"
+    f = solar_file(SOLAR_UNIT, DEMO_DATE, 60.0)
+    assert f["precomputed"] and f["synthetic"] and f["what_if"]["kwp"] == 288 and "file" not in f["what_if"]
+    assert f["unit"]["profile"]["solar"]["kwp"] == 288 and f["replans"] == [] and f["md_alerts"] == []
+    for name in ("today", "tomorrow"):
+        pv = f[name]["plan"]["numbers"]["pv"]
+        assert pv["kwp"] == 288 and pv["planned_on"] == "p10" and pv["priced_on"] == "mean" and pv["self_kwh"] > 0
+    assert f["unit"]["grid_kwh_t"] < f["unit"]["kwh_t"]                   # the panels cover part of the day
+    assert unit(SOLAR_UNIT)["profile"].solar is None                      # the fleet unit is unchanged
+
+
+def test_demo_bill_check():
+    """The public bills as the tests read them: every printed line against the engine's, to the paisa."""
+    from galai.demo_data import bill_check_file
+    f = bill_check_file()
+    assert f["public"] and f["synthetic"] is False and f["bills"][0]["id"] == "msedcl_ht-ia_2025-12"
+    for b in f["bills"]:
+        assert b["ok"] and b["source_url"].startswith("https://") and b["inferred"]
+        assert all(x["verdict"] in ("match", "as printed") for x in b["lines"] if x["printed"] is not None)
+    dec = f["bills"][0]
+    assert {x["line"]: x["printed"] for x in dec["lines"]}["total"] == 354798.96
+    assert dec["billing_demand"]["billed_kva"] == 210 and any(w.startswith("OCR:") for w in dec["warnings"])
+
+
+def test_demo_mv_report():
+    """The savings report on a fleet unit's synthetic year and months on Galai, as GET /units/{id}/mv answers,
+    with the saving the simulation knows; the first Galai month is the bill the owner card shows."""
+    import pytest
+
+    from galai.demo_data import MV_LABEL, mv_file
+    if not routes.FLEET_JSON.exists():
+        pytest.skip("no data/fleet.json")
+    fleet = json.loads(routes.FLEET_JSON.read_text())["units"]
+    r = mv_file("kolhapur_small", fleet["kolhapur_small"], months=3)
+    assert r["unit_id"] == "kolhapur_small" and r["synthetic"] and r["label"] == MV_LABEL
+    assert [m["month"] for m in r["months"]] == ["2026-04", "2026-05", "2026-06"]
+    assert r["invoice"]["invoice_on"] == "lower_bound" and r["total"]["months"] == 3
+    assert r["truth"]["avoided_rs"] > 0 and r["truth"]["how"]
+    views = routes.REPO / "data" / "views.json"
+    if views.exists():
+        v = json.loads(views.read_text())
+        if v["month"] == "2026-04":
+            card = v["units"]["kolhapur_small"]["owner"]["bill"]
+            assert r["months"][0]["actual"]["rs"] == pytest.approx(card["charges"]["total"])
