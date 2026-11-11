@@ -249,8 +249,9 @@ def busy_margin(shop: Shop, heat_time_p90: float | None = None) -> dict[tuple[in
     supplies = {shop.supply_of[f] for f in used}
     if len(used) < 2 or (len(supplies) == 1 and shop.supplies[next(iter(supplies))][0] == "changeover"):
         return {}            # one crucible draws at a time: a long heat cannot put two at full power
+    # the 90th-percentile heat-time factor: learned from the unit's own measured heats when there are enough
+    # (learn.margins "heat_time_p90", planning inputs "heat_time_p90"), else the simulator's spread (1.255)
     lo, hi = Disturbances().heat_time
-    # learned from the unit's own measured heats when there are enough (learn.margins), else the range above
     p90 = heat_time_p90 if heat_time_p90 is not None else lo + 0.9 * (hi - lo)
     el = Disturbances().heat_energy_elasticity
     out = {}
@@ -382,15 +383,18 @@ def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, t
     keeps busy_margin slots of slack after each heat on its furnace, and its
     last heats are priced as if they could start that late (milp._late_start_load).
     A day too tight for that slack is planned without it (solver.slack says
-    which). Re-plans keep no slack."""
+    which). Re-plans keep the same slack: Galai re-plans on events only (a trip,
+    a power cut, a moulding stop, a furnace down, the supervisor's "something
+    changed"), not on drift, and a re-plan on nominal heat times put the day's
+    last heats later than the floor runs them (P17 diagnosis, docs/PRODUCT.md 7.10)."""
     objective = inputs.get("objective", "cost")
     pen = inputs.get("shortfall_rs_per_heat")
     d = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=pen)
     t0 = time.perf_counter() if t_request is None else t_request
     budget = max(0.3, time_limit - EVAL_RESERVE_S)
-    # slack is for plans made ahead (standing and day plans); a re-plan (day.now set) reacts to
-    # what has happened, and late in a tight day the slack would only force crucibles together
-    margin = busy_margin(shop, inputs.get("heat_time_p90")) if inputs.get("slack", True) and day.now is None else {}
+    # slack for plans made ahead and for re-plans alike: the floor's heats run longer than nominal
+    # (busy_margin's p90); a re-plan too tight for it is made without it, as a day plan is
+    margin = busy_margin(shop, inputs.get("heat_time_p90")) if inputs.get("slack", True) else {}
     margins = [margin, {}] if any(margin.values()) else [{}]
     for k, mg in enumerate(margins):
         try:
@@ -745,7 +749,11 @@ def _moulds_estimate(plan: dict, shop: Shop, window, now: int, kept: list[Heat],
     moulds waiting at the last plan's state, plus what its moulding pace made
     since (less any slot the line was stopped), less what the started heats
     poured since; never less than the heats still melting need (their moulds
-    were made before now), and at most the floor's cap unless they need more."""
+    were made before now). Not clipped at the floor's cap (mould_max_waiting_t):
+    no floor-side count exists (row 5's simulator keeps none), so this timeline
+    is the only consistent one, and the re-plan's rows (milp, rules._mould_pass)
+    already raise the cap to what waits. Clipping deleted moulds the timeline
+    says were made, and a late day lost a heat to it (Agra, dev seed 301)."""
     o = window[0][0]
     st = plan.get("mould_state") or {"slot": o, "ready_t": 0.0}
     s0, r0 = st["slot"], st["ready_t"]
@@ -759,8 +767,6 @@ def _moulds_estimate(plan: dict, shop: Shop, window, now: int, kept: list[Heat],
         elif tap >= s0:
             poured += k.t
     est = max(0.0, r0 + made - poured)
-    if shop.mould_max_waiting_t is not None:
-        est = min(est, shop.mould_max_waiting_t)
     return max(est, waiting)
 
 

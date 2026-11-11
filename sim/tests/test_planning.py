@@ -181,7 +181,9 @@ def check(plan, profile=None):
 def test_replan_furnace_down(day_plan):
     now = to_slot("10:20", [(28, 92)], up=True)
     r = replan(day_plan, "10:20", {"kind": "furnace_down", "furnace": "B", "until": "14:00"})
-    assert r["solver"]["proven_optimal"]
+    # proven, or the current plan's remainder kept because the evaluator prices it below the re-plan's
+    # (row 3d's floor; with slack in re-plans, here Rs 1,59,780 against the slack plan's dearer one)
+    assert r["solver"]["proven_optimal"] or r["solver"]["status"] == "kept_rule_plan"
     check(r)
     lost = {(x["furnace"], x["start_slot"]) for x in r["lost"]}
     for h in started_before(day_plan, now):
@@ -225,6 +227,19 @@ def test_replan_mould_line_stop(day_plan):
     assert all(r["moulds_t"][s - o] == 0 for s in range(48, 52))
 
 
+def test_replan_keeps_the_moulds_a_late_day_left_waiting(day_plan):
+    """Heats running late leave the line's output waiting: the uncounted-moulds estimate is the
+    timeline's own count (last plan's pace less what was poured), not clipped at the floor's
+    cap, and the re-plan keeps every heat and stays rule-clean with more than the cap waiting."""
+    late = lambda t: f"{(int(t[:2]) * 60 + int(t[3:]) + 60) // 60:02d}:{(int(t[:2]) * 60 + int(t[3:]) + 60) % 60:02d}"
+    acts = [{"id": h["id"], "furnace": h["furnace"], "start": late(h["start"]), "grade": h["grade"]}
+            for h in day_plan["heats"][:3]]                      # the first three heats each an hour late
+    r = replan(day_plan, "10:30", [{"kind": "actual", "heats": acts}])
+    check(r)
+    assert r["mould_state"]["ready_t"] > archetype().moulding.max_waiting_t     # 1.94 t against a 1.5 t floor
+    assert len(r["heats"]) == len(day_plan["heats"]) and r["shortfall"] == 0
+
+
 def test_replan_from_the_tap_log(day_plan):
     first = day_plan["heats"][0]
     late = dict(furnace=first["furnace"], start=clock(first["start_slot"] + 1), grade=first["grade"], id=first["id"])
@@ -241,7 +256,7 @@ def test_replan_is_fast_with_the_seed(day_plan):
     t = time.perf_counter()
     r = planning.replan(day_plan, "12:00", {"kind": "furnace_down", "furnace": "A", "from": "13:00", "until": "15:00"})
     assert time.perf_counter() - t < LIVE_LIMIT_S
-    assert r["solver"]["proven_optimal"]
+    assert r["solver"]["proven_optimal"] or r["solver"]["status"] == "kept_rule_plan"     # as test_replan_furnace_down
     check(r)
 
 
@@ -522,9 +537,11 @@ def test_one_crucible_at_a_time_needs_no_slack():
     assert planning.busy_margin(from_profile(archetype(n_furnaces=1))) == {}
 
 
-def test_replans_keep_no_slack(day_plan):
+def test_event_replans_keep_slack(day_plan):
+    """An event re-plan keeps the plan's slack after each heat (the floor's heats run longer than nominal);
+    P17's diagnosis: re-plans without it put the day's last heats later than the floor could run them."""
     r = replan(day_plan, "12:00", {"kind": "furnace_down", "furnace": "A", "from": "12:00", "until": "13:00"})
-    assert not r["solver"]["slack"]
+    assert r["solver"]["slack"]
     check(r)
 
 
