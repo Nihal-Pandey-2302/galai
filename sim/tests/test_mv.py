@@ -126,6 +126,34 @@ def test_invoice_at_any_share(galai_months):
     assert sum(x["share_rs"] for x in i20["lines"]) >= i20["on_point_estimate_rs"] - 1e-6
 
 
+def test_an_overrun_month_does_not_overstate_the_saving():
+    """The charge for demand above contract demand (MERC_M p.785: a further 150% of the demand rate on the
+    excess) is in both sides: a reporting month over CD pays it, a baseline whose months ran over CD carries it,
+    and with a printed total it sits in the demand part, not in volume and other."""
+    t = tariffs.load(TID)
+    pre = _pre()
+    usual, _ = synth_bill(SHOP, TID, "2026-04", SHOP.good_t_month, noise=0.01, seed=4242)
+    cd = usual["contract_demand_kva"]
+    no_total = {k: v for k, v in usual["charges"].items() if k != "total"}
+    month = lambda md, charges=no_total: dict(usual, md_kva=md, charges=charges)
+    excess = tariffs.excess_demand_rs(t, cd + 40, cd, usual["billing_demand_kva"])
+    assert excess == pytest.approx(1.5 * 650 * 40)
+    within = report(pre, [month(cd - 10)])["months"][0]
+    over = report(pre, [month(cd + 40)])["months"][0]
+    extra = over["actual"]["rs"] - within["actual"]["rs"]
+    assert extra >= excess - 1e-6                     # the excess, and the load-factor incentive it stops
+    assert over["avoided"]["rs"] == pytest.approx(within["avoided"]["rs"] - extra)
+    # printed totals: the overrun lands in the demand part of the decomposition
+    within_p = report(pre, [month(cd - 10, dict(no_total, total=within["actual"]["rs"]))])["months"][0]
+    over_p = report(pre, [month(cd + 40, dict(no_total, total=over["actual"]["rs"]))])["months"][0]
+    assert over_p["decomposition"]["demand_rs"] == pytest.approx(within_p["decomposition"]["demand_rs"] - extra)
+    assert over_p["decomposition"]["volume_and_other_rs"] == pytest.approx(
+        within_p["decomposition"]["volume_and_other_rs"])
+    # a baseline whose months ran over contract demand carries the charge too
+    base_over = report([dict(b, md_kva=cd + 40) for b in pre], [month(cd - 10)])["months"][0]
+    assert base_over["baseline"]["rs"] - within["baseline"]["rs"] >= excess - 1e-6
+
+
 def test_needs_tonnage_and_enough_baseline():
     pre = _pre()
     with pytest.raises(ValueError):

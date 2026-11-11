@@ -167,16 +167,24 @@ def uncertainty(model: dict, predicted_total: float, m: int, confidence: float) 
 
 
 # ---------------------------------------------------------------- repricing
-def _reprice(b: dict, t: dict, month: int, billing_demand_kva: float | None = None) -> float:
+def _reprice(b: dict, t: dict, month: int, billing_demand_kva: float | None = None,
+             md_kva: float | None = None) -> float:
     """What bill b would have cost under tariff t (and its printed rates) in `month`'s ToD season;
-    billing_demand_kva=0 gives the energy lines alone (every line but the demand charge and its duty)."""
+    billing_demand_kva=0 gives the energy lines alone (every line but the demand charge and its duty).
+    md_kva, the recorded MD, adds the tariff's charge for demand above contract demand (and stops
+    the load-factor incentive); None leaves it out."""
     bands = {x["zone"] for x in tariffs.season(t, month)["bands"]}
     m = month if set(b["zone_units"]) <= bands else int(b["month"][5:])
     days = b.get("days") or 30
     bd = b["billing_demand_kva"] if billing_demand_kva is None else billing_demand_kva
     return tariffs.bill(t, m, b["zone_units"], kwh=b["kwh"], billing_demand_kva=bd,
                         energy_charge=(t.get("_rates") or {}).get("energy"),
-                        contract_demand_kva=b.get("contract_demand_kva"), hours=24 * days)["total"]
+                        contract_demand_kva=b.get("contract_demand_kva"), hours=24 * days, md_kva=md_kva)["total"]
+
+
+def _recorded_md(b: dict) -> float:
+    """The month's recorded MD in all hours, what the excess-demand charge is measured on (else the counted MD)."""
+    return float(b.get("md_kva") or _counted_md(b))
 
 
 def _counted_md(b: dict) -> float:
@@ -222,6 +230,7 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
     if invoice_on not in ("lower_bound", "point"):
         raise ValueError("invoice_on is 'lower_bound' or 'point'")
     md_pre = [_counted_md(b) for b in pre]
+    rec_pre = [_recorded_md(b) for b in pre]      # for the excess-demand charge, on both sides
 
     months, cost_models = [], {}
     for b in post:
@@ -235,15 +244,18 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
         x = np.array(_x(b))
         base_kwh = float(x @ np.array(kwh_model["beta"]))
         base_units = float(x @ np.array(unit_model["beta"]))
+        md_act = _recorded_md(b)
         act_rs = float(b["charges"]["total"]) if (b.get("charges") or {}).get("total") is not None \
-            else _reprice(b, t, mon)
+            else _reprice(b, t, mon, md_kva=md_act)
         # demand: the baseline's billed demand is the median counted MD of the baseline months, put through this
-        # month's rule (floor on contract demand, printed ratchet); the months' spread widens the interval
-        dem = lambda md: _reprice(b, t, mon, _billed_demand(t, md, b)) - _reprice(b, t, mon, 0.0)
+        # month's rule (floor on contract demand, printed ratchet); the months' spread widens the interval.
+        # Any charge for demand above contract demand is in the demand part on both sides: the baseline's at
+        # the median recorded MD of the baseline months, the actual month's at its own recorded MD.
+        dem = lambda md, rec: _reprice(b, t, mon, _billed_demand(t, md, b), md_kva=rec) - _reprice(b, t, mon, 0.0)
         bd_base = _billed_demand(t, float(np.median(md_pre)), b)
-        dem_base = dem(float(np.median(md_pre)))
-        dem_act = _reprice(b, t, mon) - _reprice(b, t, mon, 0.0)
-        dem_pre = [dem(md) for md in md_pre]
+        dem_base = dem(float(np.median(md_pre)), float(np.median(rec_pre)))
+        dem_act = _reprice(b, t, mon, md_kva=md_act) - _reprice(b, t, mon, 0.0)
+        dem_pre = [dem(md, rec) for md, rec in zip(md_pre, rec_pre)]
         tq_d = t_ppf(1 - (1 - confidence) / 2, max(len(pre) - 1, 1))
         dem_half = tq_d * float(np.std(dem_pre, ddof=1)) * math.sqrt(1 + 1 / len(pre)) if len(pre) > 1 else 0.0
         base_rs = float(x @ np.array(cm["beta"])) + dem_base
