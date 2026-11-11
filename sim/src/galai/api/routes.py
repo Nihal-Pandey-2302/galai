@@ -822,6 +822,9 @@ def get_mv(unit_id: int, user: CurrentUser, s: S,
            share: Annotated[float, Query(ge=0, le=1, description="Shared-savings share of the avoided cost "
                                                                    "(team business model, Phase 1 deck slide 10)")] = 0.20,
            confidence: Annotated[float, Query(gt=0.5, lt=1, description="Two-sided confidence of the interval")] = 0.90,
+           invoice_on: Annotated[str, Query(pattern="^(lower_bound|point)$",
+                                            description="Bill the share on the interval's lower bound (default, "
+                                                        "conservative) or on the point estimate")] = "lower_bound",
            baseline_from: Annotated[str | None, Query(description="YYYY-MM; default: the calibration's first bill")] = None,
            baseline_to: Annotated[str | None, Query(description="YYYY-MM; default: the calibration's last bill")] = None,
            reporting_from: Annotated[str | None, Query(description="YYYY-MM; default: the month after the baseline")] = None,
@@ -847,7 +850,7 @@ def get_mv(unit_id: int, user: CurrentUser, s: S,
     if not post:
         raise HTTPException(404, f"no reporting-period bill after {b1}: add the bills of the months on Galai")
     try:
-        out = mv.report(pre, post, share=share, confidence=confidence)
+        out = mv.report(pre, post, share=share, confidence=confidence, invoice_on=invoice_on)
     except (ValueError, KeyError) as e:
         raise HTTPException(422, f"M&V: {e}") from None
     return {**out, "unit_id": u.id, "unit_name": u.name, "synthetic": out["synthetic"] or u.synthetic}

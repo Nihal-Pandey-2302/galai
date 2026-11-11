@@ -118,6 +118,11 @@ def test_invoice_at_any_share(galai_months):
     assert i20["on_point_estimate_rs"] == pytest.approx(0.20 * r20["total"]["avoided_rs"])
     assert i35["on_point_estimate_rs"] == pytest.approx(i20["on_point_estimate_rs"] * 0.35 / 0.20)
     assert 0 <= i20["on_lower_bound_rs"] <= i20["on_point_estimate_rs"]
+    assert i20["invoice_on"] == "lower_bound" and i20["amount_due_rs"] == i20["on_lower_bound_rs"]   # conservative
+    on_point = report(pre, post, invoice_on="point")["invoice"]
+    assert on_point["amount_due_rs"] == pytest.approx(i20["on_point_estimate_rs"])
+    with pytest.raises(ValueError):
+        report(pre, post, invoice_on="mean")
     assert sum(x["share_rs"] for x in i20["lines"]) >= i20["on_point_estimate_rs"] - 1e-6
 
 
@@ -159,6 +164,8 @@ def test_api_mv_endpoint(galai_months):
         j = r.json()
         assert j["method"]["baseline_period"] == ["2025-04", "2026-03"] and len(j["months"]) == 3
         assert j["invoice"]["share"] == 0.25 and j["total"]["avoided_rs_low"] <= sum(truth) <= j["total"]["avoided_rs_high"]
+        assert j["invoice"]["invoice_on"] == "lower_bound"
+        assert c.get(f"/units/{uid}/mv", params={"baseline_to": "2026-03", "invoice_on": "x"}, headers=h).status_code == 422
         assert c.get(f"/units/{uid}/mv", params={"baseline_to": "2026-06"}, headers=h).status_code == 404
     finally:
         if keep is not None:

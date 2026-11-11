@@ -1550,6 +1550,19 @@
       "description": "Two-sided confidence of the interval"
      },
      {
+      "name": "invoice_on",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(lower_bound|point)$",
+       "description": "Bill the share on the interval's lower bound (default, conservative) or on the point estimate",
+       "default": "lower_bound",
+       "title": "Invoice On"
+      },
+      "description": "Bill the share on the interval's lower bound (default, conservative) or on the point estimate"
+     },
+     {
       "name": "baseline_from",
       "in": "query",
       "required": false,
@@ -3040,7 +3053,7 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Invoice",
-      "description": "share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note"
+      "description": "share, share_basis, invoice_on (lower_bound by default), amount_due_rs, avoided_rs, avoided_rs_lower_bound, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note"
      },
      "synthetic": {
       "type": "boolean",

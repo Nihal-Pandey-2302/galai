@@ -25,10 +25,17 @@ uncertainty of ASHRAE Guideline 14:
    "Foundry shares 20% of metered savings"), on the point estimate and on the lower bound.
 
 Checked on synthetic bills (tests/test_mv.py: 12 baseline months, 3 months on Galai's plan, 1% noise on
-each zone, the true saving known from the same months run the usual way): over 20 independent draws the 90%
-interval held the true saving 19 times; the point estimate ran on average 11% of the saving high (about 0.3%
-of the bill), inside its interval. A third term for days off changed neither (20 of 20, 9% high), so the
-model keeps two.
+each zone, the true saving known from the same months run the usual way), 40 independent draws:
+    first version (days + tonnes; demand charge inside the cost regression): the 90% interval held the true
+        saving 39 times, but the point estimate ran 6.8% of the saving high (Rs 23,199 over 3 months, 3.2
+        standard errors). Two causes: a heavy pre month's demand spike above the contract-demand floor was
+        spread over every month by the tonnage regression (about Rs 5,600 a month), and standby on days off
+        had no term (about 144 kWh a month, seen noise-free).
+    this version (days + tonnes + calendar days; energy lines regressed, demand from the median counted MD
+        under the month's rule): 39 of 40 inside, mean error 1.4% of the saving (Rs 4,586, 0.8 standard
+        errors, not distinguishable from zero); median FSU 43% at 90% confidence either way.
+The invoice is billed on the lower bound by default, so the foundry is not charged for savings the bills
+do not show at the stated confidence.
 
 Acceptance (stated, not enforced): FEMP M&V Guidelines 5.0 (2024) p. 25: Option C wants at least 12
 baseline months and 9 reporting months, and savings above about 10-15% of monthly use, else they risk
@@ -39,6 +46,7 @@ and 25-50% possibly acceptable at 80-90% confidence; Guideline 14: uncertainty b
 
 from __future__ import annotations
 
+import calendar
 import math
 
 import numpy as np
@@ -49,7 +57,7 @@ from .bill import bill_tariff
 SHARE = 0.20
 SHARE_LABEL = "team business model (Phase 1 deck, slide 10: 'Foundry shares 20% of metered savings')"
 CONFIDENCE = 0.90                 # LBNL M&V 2.0 guidance: 80-90%
-P = 2                             # model parameters (days, tonnes)
+P = 3                             # model parameters (operating days, good tonnes, calendar days)
 SOURCES = {
     "IPMVP": "EVO, International Performance Measurement and Verification Protocol, Core Concepts (2016) and "
              "Vol. I (EVO 10000-1:2012): Option C, whole facility",
@@ -123,25 +131,27 @@ def t_ppf(q: float, df: float) -> float:
 
 
 # ---------------------------------------------------------------- the baseline model
-def _x(b: dict) -> tuple[float, float]:
+def _x(b: dict) -> tuple[float, float, float]:
+    """Operating days (base load), good tonnes (melting) and calendar days (standby runs on days off too)."""
     if not b.get("tonnage") or not b.get("operating_days"):
         raise ValueError(f"bill {b['month']}: tonnage and operating days are needed")
-    return float(b["operating_days"]), float(b["tonnage"])
+    y, m = (int(v) for v in b["month"].split("-"))
+    return float(b["operating_days"]), float(b["tonnage"]), float(b.get("days") or calendar.monthrange(y, m)[1])
 
 
 def fit(X: np.ndarray, y: np.ndarray) -> dict:
     """Least squares y = X beta, no intercept, with Guideline 14's fit statistics."""
-    n = len(y)
+    n, p = len(y), X.shape[1]
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
     yhat = X @ beta
     r = y - yhat
-    dof = max(n - P, 1)
+    dof = max(n - p, 1)
     mse = float(r @ r) / dof
     ybar = float(y.mean())
     ss_tot = float(((y - ybar) ** 2).sum())
     rho = float(np.corrcoef(r[:-1], r[1:])[0, 1]) if n > 3 and r[:-1].std() > 0 and r[1:].std() > 0 else 0.0
     rho = 0.0 if math.isnan(rho) else rho
-    return {"beta": beta.tolist(), "n": n, "p": P, "dof": dof, "mse": mse, "mean": ybar,
+    return {"beta": beta.tolist(), "n": n, "p": p, "dof": dof, "mse": mse, "mean": ybar,
             "r2": 1 - float(r @ r) / ss_tot if ss_tot > 0 else None,
             "cv_rmse_pct": 100 * math.sqrt(mse) / ybar if ybar else None,
             "nmbe_pct": 100 * float(r.sum()) / (dof * ybar) if ybar else None,
@@ -157,14 +167,30 @@ def uncertainty(model: dict, predicted_total: float, m: int, confidence: float) 
 
 
 # ---------------------------------------------------------------- repricing
-def _reprice(b: dict, t: dict, month: int) -> float:
-    """What bill b would have cost under tariff t (and its printed rates) in `month`'s ToD season."""
+def _reprice(b: dict, t: dict, month: int, billing_demand_kva: float | None = None) -> float:
+    """What bill b would have cost under tariff t (and its printed rates) in `month`'s ToD season;
+    billing_demand_kva=0 gives the energy lines alone (every line but the demand charge and its duty)."""
     bands = {x["zone"] for x in tariffs.season(t, month)["bands"]}
     m = month if set(b["zone_units"]) <= bands else int(b["month"][5:])
     days = b.get("days") or 30
-    return tariffs.bill(t, m, b["zone_units"], kwh=b["kwh"], billing_demand_kva=b["billing_demand_kva"],
+    bd = b["billing_demand_kva"] if billing_demand_kva is None else billing_demand_kva
+    return tariffs.bill(t, m, b["zone_units"], kwh=b["kwh"], billing_demand_kva=bd,
                         energy_charge=(t.get("_rates") or {}).get("energy"),
                         contract_demand_kva=b.get("contract_demand_kva"), hours=24 * days)["total"]
+
+
+def _counted_md(b: dict) -> float:
+    """The month's recorded MD in the zones the tariff counts (else its billed demand)."""
+    return float((b.get("billing_demand_inputs") or {}).get("md_counted_kva") or b.get("md_kva")
+                 or b["billing_demand_kva"])
+
+
+def _billed_demand(t: dict, md: float, b: dict) -> float:
+    """Billed demand for an MD under this month's rule: its floor on contract demand, its ratchet as printed."""
+    rule = t["billing_demand"]
+    cd = b.get("contract_demand_kva") or 0.0
+    ratchet = (b.get("billing_demand_inputs") or {}).get("ratchet_kva") or 0.0
+    return max(md, ratchet, rule["cd_floor_pct"] / 100 * cd, rule.get("min_kva", 0.0))
 
 
 def _tariff_of(b: dict) -> dict:
@@ -179,7 +205,7 @@ def _units(b: dict) -> float:
 
 # ---------------------------------------------------------------- the report
 def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: float = CONFIDENCE,
-           synthetic: bool | None = None) -> dict:
+           synthetic: bool | None = None, invoice_on: str = "lower_bound") -> dict:
     """The M&V savings report: pre-period (baseline) bills and reporting-period bills, each a Bill record
     with tonnage and operating_days. Plain dict; see the module docstring for the method."""
     if len(pre) < P + 1:
@@ -193,7 +219,9 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
     unit_model = fit(X, np.array([_units(b) for b in pre]))
     zones = sorted({z for b in pre for z in b["zone_units"]})
     zone_models = {z: fit(X, np.array([float(b["zone_units"].get(z, 0.0)) for b in pre])) for z in zones}
-    bd_pre = [float(b["billing_demand_kva"]) for b in pre]
+    if invoice_on not in ("lower_bound", "point"):
+        raise ValueError("invoice_on is 'lower_bound' or 'point'")
+    md_pre = [_counted_md(b) for b in pre]
 
     months, cost_models = [], {}
     for b in post:
@@ -201,15 +229,24 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
         mon = int(b["month"][5:])
         # the baseline cost model is refitted at this month's tariff: every pre bill repriced with it
         key = (t["id"], tuple(sorted((t["_rates"] or {}).items())), mon)
-        if key not in cost_models:
-            cost_models[key] = fit(X, np.array([_reprice(p, t, mon) for p in pre]))
+        if key not in cost_models:      # the energy lines only: demand is not linear in tonnage (a floor, spikes)
+            cost_models[key] = fit(X, np.array([_reprice(p, t, mon, billing_demand_kva=0.0) for p in pre]))
         cm = cost_models[key]
         x = np.array(_x(b))
         base_kwh = float(x @ np.array(kwh_model["beta"]))
         base_units = float(x @ np.array(unit_model["beta"]))
-        base_rs = float(x @ np.array(cm["beta"]))
         act_rs = float(b["charges"]["total"]) if (b.get("charges") or {}).get("total") is not None \
             else _reprice(b, t, mon)
+        # demand: the baseline's billed demand is the median counted MD of the baseline months, put through this
+        # month's rule (floor on contract demand, printed ratchet); the months' spread widens the interval
+        dem = lambda md: _reprice(b, t, mon, _billed_demand(t, md, b)) - _reprice(b, t, mon, 0.0)
+        bd_base = _billed_demand(t, float(np.median(md_pre)), b)
+        dem_base = dem(float(np.median(md_pre)))
+        dem_act = _reprice(b, t, mon) - _reprice(b, t, mon, 0.0)
+        dem_pre = [dem(md) for md in md_pre]
+        tq_d = t_ppf(1 - (1 - confidence) / 2, max(len(pre) - 1, 1))
+        dem_half = tq_d * float(np.std(dem_pre, ddof=1)) * math.sqrt(1 + 1 / len(pre)) if len(pre) > 1 else 0.0
+        base_rs = float(x @ np.array(cm["beta"])) + dem_base
         # decomposition, all through the bill engine on this month's tariff
         zu = {z: max(0.0, float(x @ np.array(zone_models[z]["beta"]))) for z in zones}
         tot = sum(zu.values()) or 1.0
@@ -223,8 +260,7 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
         at_base_share = price({z: act_units * base_share[z] for z in zones}, b["billing_demand_kva"])
         as_billed = price({z: b["zone_units"].get(z, 0.0) for z in zones}, b["billing_demand_kva"])
         tod_rs = at_base_share["total"] - as_billed["total"]
-        bd_base = float(np.mean(bd_pre))
-        demand_rs = price({z: b["zone_units"].get(z, 0.0) for z in zones}, bd_base)["total"] - as_billed["total"]
+        demand_rs = dem_base - dem_act
         avoided = base_rs - act_rs
         # the ToD part's spread: this month's units at each pre month's own zone shares
         spread = []
@@ -247,7 +283,8 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
             "per_t": {"rs_actual": act_rs / b["tonnage"], "rs_baseline": base_rs / b["tonnage"],
                       "kwh_actual": b["kwh"] / b["tonnage"], "kwh_baseline": base_kwh / b["tonnage"]},
             "decomposition": {"tod_shift_rs": tod_rs, "tod_shift_rs_interval": tod_half,
-                              "demand_rs": demand_rs, "volume_and_other_rs": avoided - tod_rs - demand_rs},
+                              "demand_rs": demand_rs, "demand_rs_interval": dem_half,
+                              "volume_and_other_rs": avoided - tod_rs - demand_rs},
             "synthetic": bool(b.get("synthetic")),
         })
 
@@ -257,8 +294,12 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
     cm_last = cost_models[next(reversed(cost_models))]
     tot_base_rs = sum(x["baseline"]["rs"] for x in months)
     tot_rs = sum(x["avoided"]["rs"] for x in months)
-    half_rs = uncertainty(cm_last, tot_base_rs, m, confidence)
-    half_rs_68 = uncertainty(cm_last, tot_base_rs, m, 0.68)
+    # the energy lines' Guideline 14 interval, and the demand months' spread, combined in quadrature
+    dem_sq = sum((x["decomposition"]["demand_rs_interval"] or 0.0) ** 2 for x in months)
+    ratio68 = t_ppf(0.84, max(len(pre) - 1, 1)) / t_ppf(1 - (1 - confidence) / 2, max(len(pre) - 1, 1))
+    tot_base_energy = sum(x["baseline"]["rs"] for x in months)
+    half_rs = math.sqrt(uncertainty(cm_last, tot_base_energy, m, confidence) ** 2 + dem_sq)
+    half_rs_68 = math.sqrt(uncertainty(cm_last, tot_base_energy, m, 0.68) ** 2 + dem_sq * ratio68 ** 2)
     tot_base_kwh = sum(x["baseline"]["kwh"] for x in months)
     tot_kwh = sum(x["avoided"]["kwh"] for x in months)
     half_kwh = uncertainty(kwh_model, tot_base_kwh, m, confidence)
@@ -297,12 +338,14 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
     point = max(0.0, tot_rs) * share
     low = max(0.0, tot_rs - half_rs) * share
     invoice = {"share": share, "share_basis": SHARE_LABEL, "avoided_rs": tot_rs,
+               "avoided_rs_lower_bound": tot_rs - half_rs, "invoice_on": invoice_on,
+               "amount_due_rs": low if invoice_on == "lower_bound" else point,
                "on_point_estimate_rs": point, "on_lower_bound_rs": low,
                "lower_bound_confidence": confidence,
                "lines": [{"month": x["month"], "avoided_rs": x["avoided"]["rs"],
                           "share_rs": max(0.0, x["avoided"]["rs"]) * share} for x in months],
-               "note": "Invoiced on the lower bound, the foundry pays only for savings the bills show at the stated "
-                       "confidence; on the point estimate, on the best estimate."}
+               "note": "Billed on the lower bound of the interval by default (ESCO practice): the foundry pays only "
+                       "for savings its bills show at the stated confidence. The point estimate is shown alongside."}
     synth = any(b.get("synthetic") for b in pre + post) if synthetic is None else synthetic
     return {
         "title": "Savings verification report",
@@ -310,14 +353,16 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
             "name": "Whole-facility measurement from the utility bill (IPMVP Option C), Guideline 14 uncertainty",
             "baseline_period": [pre[0]["month"], pre[-1]["month"]], "baseline_months": [b["month"] for b in pre],
             "reporting_period": [post[0]["month"], post[-1]["month"]],
-            "model": "y = a x operating days + b x good tonnes (no intercept), least squares, per quantity",
+            "model": "y = a x operating days + b x good tonnes + c x calendar days (no intercept), least squares, "
+                     "for kWh, billed units, each zone and the energy lines in Rs; the demand charge from the "
+                     "baseline months' median counted MD under this month's billing-demand rule",
             "coefficients": {"kwh": kwh_model["beta"], "units": unit_model["beta"], "rs": cm_last["beta"]},
             "fit": {"kwh": fit_stats(kwh_model), "units": fit_stats(unit_model), "rs": fit_stats(cm_last)},
             "uncertainty": "1.26 t(1 - alpha/2, n - p) (E_post / (m E_pre_mean)) sqrt(MSE (n/n') (1 + 2/n') m), "
                            "n' = n (1 - rho) / (1 + rho) (ASHRAE Guideline 14; LBNL eq. 13; Reddy and Claridge "
                            "2000)",
             "adjustments": {
-                "routine": ["good tonnes (production)", "operating days",
+                "routine": ["good tonnes (production)", "operating days", "calendar days (standby on days off)",
                             "tariff and printed rates: every baseline bill repriced at the reporting month's"],
                 "non_routine": [],
                 "not_adjusted": ["product and grade mix", "casting yield", "new or removed equipment",

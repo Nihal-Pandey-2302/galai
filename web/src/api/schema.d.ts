@@ -1204,7 +1204,7 @@ export interface components {
             }[];
             /**
              * Invoice
-             * @description share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note
+             * @description share, share_basis, invoice_on (lower_bound by default), amount_due_rs, avoided_rs, avoided_rs_lower_bound, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, share_rs}], note
              */
             invoice: {
                 [key: string]: unknown;
@@ -3082,6 +3082,8 @@ export interface operations {
                 share?: number;
                 /** @description Two-sided confidence of the interval */
                 confidence?: number;
+                /** @description Bill the share on the interval's lower bound (default, conservative) or on the point estimate */
+                invoice_on?: string;
                 /** @description YYYY-MM; default: the calibration's first bill */
                 baseline_from?: string | null;
                 /** @description YYYY-MM; default: the calibration's last bill */

@@ -406,7 +406,8 @@ class MVReportOut(Open):
                     "fsu_pct, fsu_68_pct, tod_shift_rs (+ low/high)")
     compliance: list[dict[str, Any]] = Field(description="{code, ok, value, rule}: each criterion with its source")
     invoice: dict[str, Any] = Field(
-        description="share, share_basis, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, "
+        description="share, share_basis, invoice_on (lower_bound by default), amount_due_rs, avoided_rs, "
+                    "avoided_rs_lower_bound, on_point_estimate_rs, on_lower_bound_rs, lines [{month, avoided_rs, "
                     "share_rs}], note")
     synthetic: bool
 
