@@ -578,7 +578,7 @@ def test_demo_scenario_alert_on_cue(km):
     alerts, faults, _ = runs[0]
     o = d.scenario["overrun"]
     assert alerts[0][0] == o["due"] == d.scenario["placement"]["due"] and alerts[0][1] == o["beside"]
-    assert faults == [("13:05", "furnace_trip", True)]
+    assert faults == [(d.scenario["trip"]["at"], "furnace_trip", True)]
     with pytest.raises(ValueError):
         Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="03:00")
 
@@ -602,7 +602,7 @@ def test_demo_cue_is_one_rule_for_the_rig_and_the_static_demo(km):
     from galai.rig.driver import demo_trip
     assert demo_trip("09:45", "13:05") == "13:05" and demo_trip("13:15", "13:05") == "14:20"
     assert demo_trip("12:30", "13:05") == "13:35" and demo_trip("13:15", None) is None
-    hand = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None)
+    hand = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at=cue["tried"][0]["due"], trip_at=None)
     assert hand.scenario["placement"]["label"] == "placed by hand (--overrun-at)"
 
 
@@ -625,6 +625,11 @@ def test_fault_record_carries_the_replan_result(km):
 
 
 # ---------------------------------------------------------------- row 5d: the alert's lifecycle
+def _plus(hhmm: str, minutes: int) -> str:
+    m = int(hhmm[:2]) * 60 + int(hhmm[3:]) + minutes
+    return f"{m // 60 % 24:02d}:{m % 60:02d}"
+
+
 def _live_alerts(d):
     """(clock, md_alert or None, meter kVA) at every quarter hour of the run."""
     out = []
@@ -641,18 +646,19 @@ def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
     with the overrunning furnace alone on the meter; the heat starts at the alert's start_at; then
     md_alert is null and md_events says what happened, with the metered outcome and the month's
     demand charge avoided against starting at once."""
-    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None)
-    assert d.md_response == "wait"
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None)
+    assert d.md_response == "wait" and d.scenario["placement"]["wait_possible"]
+    cue = d.scenario["overrun"]["due"]
     seen = _live_alerts(d)
     live = [(c, a, kva) for c, a, kva in seen if a]
-    assert [(c, a["heat_id"]) for c, a, _ in live] == [("09:45", d.scenario["overrun"]["beside"])]
+    assert [(c, a["heat_id"]) for c, a, _ in live] == [(cue, d.scenario["overrun"]["beside"])]
     _c, a, kva = live[0]
     assert kva < a["threshold_kva"] < a["start_now_kva"]          # the meter does not yet show the rise
     assert next(x for c, x, _ in seen if c == a["start_at"]) is None    # gone once the heat starts
     (ev,) = d.md_events
     assert ev["response"] == "waited" and ev["reason"] is None
     assert ev["heat_id"] == a["heat_id"] and ev["beside"] == [d.scenario["overrun"]["furnace"]]
-    assert ev["started_at"] == a["start_at"] == "10:00" and ev["wait_min"] == 15
+    assert ev["started_at"] == a["start_at"] == _plus(cue, 15) and ev["wait_min"] == 15
     o = ev["outcome"]
     assert o["final"] and o["md_kva"] <= ev["alert"]["threshold_kva"] + 1e-6 and o["rs_month"] == 0
     assert o["avoided_rs_month"] == pytest.approx(ev["alert"]["rs_month"]) and o["avoided_rs_month"] > 0
@@ -663,12 +669,12 @@ def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
 def test_md_alert_start_goes_straight_to_an_event(km):
     """--md-response start (the floor as before): the heat starts at once, so no alert is ever live;
     the event records it started beside the other furnace, and the metered outcome bears the alert out."""
-    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None,
-               md_response="start")
+    d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, md_response="start")
     assert all(a is None for _c, a, _k in _live_alerts(d))
     ev = d.md_events[0]
     assert ev["response"] == "started" and ev["reason"] is None and ev["wait_min"] == 0
-    assert ev["started_at"] == ev["clock"] == "09:45" and ev["beside"] == [d.scenario["overrun"]["furnace"]]
+    assert ev["started_at"] == ev["clock"] == d.scenario["overrun"]["due"]
+    assert ev["beside"] == [d.scenario["overrun"]["furnace"]]
     o = ev["outcome"]
     assert o["final"] and o["avoided_rs_month"] is None
     assert o["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
@@ -688,7 +694,7 @@ def test_md_alert_wait_blocked_starts_and_says_why(km):
     assert blocked, d.md_events
     ev = blocked[0]
     assert ev["response"] == "started" and ev["reason"] == f"wait_blocked:{ev['alert']['wait_blocked']}"
-    assert ev["alert"]["wait_blocked"] in ("moulds", "furnace_busy", "supply", "outside_shift")
+    assert ev["alert"]["wait_blocked"] in ("moulds", "furnace_busy", "supply", "outside_shift", "cd_headroom")
     assert ev["started_at"] == ev["clock"] and ev["wait_min"] == 0
     assert all(a is None or a["heat_id"] != ev["heat_id"] for _c, a, _k in seen)
     waited = [e for e in d.md_events if e["response"] == "waited"]
@@ -702,13 +708,15 @@ def test_md_alert_wait_covers_the_whole_overrun(km):
     """planning.md_alert(running_kw=...): a heat running long keeps drawing past this quarter hour,
     and the advice has to cover the whole overrun. At 1.5x the old reading (the excess lasts one
     quarter hour) still says "wait 15 min", though the overrunning furnace is at full power then too;
-    the new reading sees that no wait clears it within the mould rule, so the heat starts and the
+    the new reading sees that no wait clears it within the shop-floor rules, so the heat starts and the
     event says why. At 1.3x both agree on 15 min and the floor that waits meters no rise."""
     from galai.planning import md_alert
-    for factor in (1.5, 1.3):
-        d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at="09:45", trip_at=None,
+    cue = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None).scenario["overrun"]["due"]
+    for factor in (1.5, 1.3):                    # the same cue for both (the 1.3x demo's)
+        d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", overrun_at=cue, trip_at=None,
                    overrun_factor=factor)
-        t = 39                                       # 09:45, when the beside heat falls due
+        due = d.scenario["overrun"]["due"]
+        t = int(due[:2]) * 4 + int(due[3:]) // 15    # the cue, when the beside heat falls due
         d.advance(t * 900 - 60)                      # 09:44: the overrunning heat is running
         hid = d.scenario["overrun"]["beside"]
         running = [r for r in d.day.ran if r.cut is None and r.first < t and max(r.kw, default=-1) >= t]
@@ -723,8 +731,8 @@ def test_md_alert_wait_covers_the_whole_overrun(km):
         if factor == 1.5:
             rated = km["profile"].furnaces[0].rated_kw
             assert ahead[t + 1] >= 0.9 * rated            # still at full power when the old advice said start
-            assert new["wait_min"] is None and new["wait_blocked"] == "moulds"
-            assert ev["response"] == "started" and ev["reason"] == "wait_blocked:moulds"
+            assert new["wait_min"] is None and new["wait_blocked"] in ("moulds", "cd_headroom")
+            assert ev["response"] == "started" and ev["reason"] == f"wait_blocked:{new['wait_blocked']}"
             assert ev["outcome"]["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
         else:
             assert new["wait_min"] == 15 and ev["response"] == "waited"
