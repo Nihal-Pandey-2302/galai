@@ -83,3 +83,15 @@ def test_demo_copies_the_pilot(monkeypatch, tmp_path):
     s = json.loads((tmp_path / "out" / "pilot.json").read_text())
     assert s["precomputed"] and s["status"] == "ok" and s["units"]["kolhapur_medium"]["headline"]["change_pct"] == pytest.approx(-4.0)
     assert json.loads((tmp_path / "out" / "pilot" / "kolhapur_medium.json").read_text())["full"]
+
+
+def test_units_carry_their_fleet_key():
+    """The owner card finds its unit in /pilot by fleet_key; a real unit has none."""
+    c = TestClient(create_app("sqlite://", seed=True))
+    h = {"Authorization": "Bearer " + c.post("/auth/login", json={"username": "auditor@demo", "password": "galai-demo"}
+                                             ).json()["token"]}
+    rows = c.get("/units", headers=h).json()
+    keys = {r["fleet_key"] for r in rows}
+    assert "kolhapur_medium" in keys and None not in keys
+    one = c.get(f"/units/{rows[0]['id']}", headers=h).json()
+    assert one["fleet_key"] == rows[0]["fleet_key"]

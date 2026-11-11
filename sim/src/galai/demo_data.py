@@ -93,7 +93,7 @@ def unit_file(key: str, date: str, limit: float) -> dict:
                "planning_mode": "daily", "furnaces": _furnaces_text(p), "good_t_month": p.good_t_month,
                "rs_t": usual["rs_t"], "kwh_t": usual["kwh_t"], "melt_utilisation_pct": 100 * shop.melt_utilisation(),
                "calibration_confidence": None, "bills": 12, "status": "planning", "owner_id": None,
-               "auditor_id": None}
+               "auditor_id": None, "fleet_key": key}
     d0 = dt.date.fromisoformat(date)
     plans = {}
     for name, d in (("today", d0), ("tomorrow", d0 + dt.timedelta(days=1))):

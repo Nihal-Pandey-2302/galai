@@ -261,6 +261,7 @@ def _summary(u: Unit, s: Session) -> dict:
         "melt_utilisation_pct": u.summary.get("melt_utilisation_pct"),
         "calibration_confidence": cal.result.get("confidence") if cal else None,
         "bills": nbills, "status": "planning" if has_plan else ("calibrated" if cal else "needs bills"),
+        "fleet_key": u.fleet_key,
     }
 
 

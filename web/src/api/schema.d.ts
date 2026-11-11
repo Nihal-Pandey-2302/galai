@@ -2307,6 +2307,11 @@ export interface components {
              */
             status: string;
             /**
+             * Fleet Key
+             * @description The synthetic fleet unit it was seeded from (keys of /fleet and /pilot); null for a real unit
+             */
+            fleet_key?: string | null;
+            /**
              * Profile
              * @description ShopProfile JSON (sim/src/galai/profile.py)
              */
@@ -2390,6 +2395,11 @@ export interface components {
              * @description 'needs bills' | 'calibrated' | 'planning'
              */
             status: string;
+            /**
+             * Fleet Key
+             * @description The synthetic fleet unit it was seeded from (keys of /fleet and /pilot); null for a real unit
+             */
+            fleet_key?: string | null;
         };
         /** UserOut */
         UserOut: {

@@ -5438,6 +5438,18 @@
       "title": "Status",
       "description": "'needs bills' | 'calibrated' | 'planning'"
      },
+     "fleet_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fleet Key",
+      "description": "The synthetic fleet unit it was seeded from (keys of /fleet and /pilot); null for a real unit"
+     },
      "profile": {
       "additionalProperties": true,
       "type": "object",
@@ -5613,6 +5625,18 @@
       "type": "string",
       "title": "Status",
       "description": "'needs bills' | 'calibrated' | 'planning'"
+     },
+     "fleet_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fleet Key",
+      "description": "The synthetic fleet unit it was seeded from (keys of /fleet and /pilot); null for a real unit"
      }
     },
     "type": "object",

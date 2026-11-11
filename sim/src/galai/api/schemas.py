@@ -90,6 +90,8 @@ class UnitSummary(BaseModel):
         description="None until the unit is calibrated from bills")
     bills: int = Field(description="Bills stored for the unit")
     status: str = Field(description="'needs bills' | 'calibrated' | 'planning'")
+    fleet_key: str | None = Field(None, description="The synthetic fleet unit it was seeded from (keys of /fleet "
+                                                    "and /pilot); null for a real unit")
 
 
 class OnboardIn(BaseModel):
