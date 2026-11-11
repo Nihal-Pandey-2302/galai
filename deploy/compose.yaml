@@ -1,0 +1,14 @@
+# Galai, the full live system on one machine:  docker compose -f deploy/compose.yaml up --build
+# then open http://localhost:7860 (sign in as auditor@demo / galai-demo). Synthetic demo data, reset on start.
+services:
+  galai:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: galai-demo
+    ports:
+      - "7860:7860"
+    environment:
+      GALAI_TRUST_PROXY: "0"          # no proxy in front locally: key the rate limit on the socket peer
+      # GALAI_DEMO_PASSWORD: change-me
+    # cpus: 2                         # uncomment to try the 2 vCPU of a small host

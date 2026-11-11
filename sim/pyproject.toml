@@ -21,6 +21,7 @@ dependencies = [
 [project.scripts]
 galai = "galai:main"
 galai-api = "galai.api.app:main"
+galai-site = "galai.api.site:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]

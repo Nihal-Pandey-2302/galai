@@ -198,7 +198,14 @@ def main() -> None:
     vw.add_argument("--units", nargs="*", help="fleet keys (default: all)")
     from .rig.cli import add_parser as add_rig
     add_rig(sub)
+    from .demo_data import add_parser as add_demo
+    add_demo(sub)
     args = ap.parse_args()
+
+    if args.cmd == "demo-data":
+        from .demo_data import main as demo_main
+        demo_main(args)
+        return
 
     if args.cmd == "rig":
         from .rig.cli import main as rig_main

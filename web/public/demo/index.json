@@ -1,0 +1,87 @@
+{
+ "precomputed": true,
+ "generated_by": "galai demo-data",
+ "synthetic": true,
+ "date_today": "2026-11-12",
+ "date_tomorrow": "2026-11-13",
+ "units": {
+  "kolhapur_medium": {
+   "name": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+   "file": "units/kolhapur_medium.json",
+   "rig": "rig/kolhapur_medium.json",
+   "today_proven": true,
+   "replans": [
+    "furnace_trip",
+    "power_cut",
+    "mould_line_stop"
+   ],
+   "md_alerts": 1
+  },
+  "kolhapur_small": {
+   "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+   "file": "units/kolhapur_small.json",
+   "rig": "rig/kolhapur_small.json",
+   "today_proven": true,
+   "replans": [
+    "furnace_trip",
+    "power_cut",
+    "mould_line_stop"
+   ],
+   "md_alerts": 2
+  },
+  "rajkot_shared3": {
+   "name": "Rajkot unit, 3 x 500 kg on one shared supply (synthetic)",
+   "file": "units/rajkot_shared3.json",
+   "rig": "rig/rajkot_shared3.json",
+   "today_proven": true,
+   "replans": [
+    "furnace_trip",
+    "power_cut",
+    "mould_line_stop"
+   ],
+   "md_alerts": 0
+  },
+  "belagavi_changeover": {
+   "name": "Belagavi unit, 2 x 500 kg on a changeover supply (synthetic)",
+   "file": "units/belagavi_changeover.json",
+   "rig": "rig/belagavi_changeover.json",
+   "today_proven": true,
+   "replans": [
+    "furnace_trip",
+    "power_cut",
+    "mould_line_stop"
+   ],
+   "md_alerts": 0
+  },
+  "agra_night": {
+   "name": "Agra unit, 2 x 1 t on a shared supply, night and morning shifts (synthetic)",
+   "file": "units/agra_night.json",
+   "rig": "rig/agra_night.json",
+   "today_proven": true,
+   "replans": [
+    "furnace_trip",
+    "power_cut",
+    "mould_line_stop"
+   ],
+   "md_alerts": 1
+  }
+ },
+ "faults": [
+  {
+   "kind": "furnace_trip",
+   "at": "shift + 4 h 05",
+   "minutes": 45
+  },
+  {
+   "kind": "power_cut",
+   "at": "shift + 7 h 35",
+   "minutes": 30
+  },
+  {
+   "kind": "mould_line_stop",
+   "at": "shift + 10 h 05",
+   "minutes": 30
+  }
+ ],
+ "note": "Precomputed by the model for the static demo; the live system computes the same in the request."
+}
