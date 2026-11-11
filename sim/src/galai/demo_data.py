@@ -16,7 +16,12 @@ from files this command writes, every record tagged `"precomputed": true` with t
                                     md_alerts  planning.md_alert answers from the scripted demo day
       rig/<key>.json              the scripted demo day on the software-in-the-loop rig (`galai rig
                                   --scenario demo`), one /state frame and one /registers table every
-                                  simulated 15 minutes, for the meter panel to play back
+                                  simulated 15 minutes, for the meter panel to play back; md_events, the
+                                  day's demand alerts and what came of them (as GET /rig/state carries them)
+      heats/<key>.json            one day of measured heats (P10, heats.py): the shape of GET
+                                  /share/{token}/heats?date= ({date, heats, heats_day}), from the site meter
+                                  and the heat log of today's plan run on the minute-level shop (losses.py,
+                                  fixed seed), cause costs fitted over the 22 operating days before it
 
 PlanOut is the API's shape (sim/src/galai/api/schemas.py): {id, unit_id, date, parent_id, kind, synthetic,
 wall_s, tod, md_alert, plan}. Plans are solved offline with a long limit (proven where HiGHS proves them
@@ -177,7 +182,51 @@ def rig_file(key: str, date: str, plan: dict | None = None) -> dict:
             "layout": "frames[i].state is GET /rig/state with plan_original and plan_current replaced by an index "
                       "into plans[]; frames[i].registers[j] = [words, value] for register_table[j] (GET /rig/registers)",
             "plans": [{k: v for k, v in pv.items() if k != "_k"} for pv in plans],
-            "md_alerts": alerts, "frames": frames}
+            "md_alerts": alerts, "md_events": d.md_events, "frames": frames}
+
+
+HEATS_SEED = 0
+HEATS_FIT_DAYS = 22
+
+
+def heats_file(key: str, date: str, plan: dict) -> dict:
+    """One day of measured heats on today's plan: the unit's hidden habits (losses.draw_rates, fixed seed),
+    the plan run minute by minute for the 22 operating days before and the day itself, the site meter split
+    with the heat log (heats.analyse, Level 1), flags at the thresholds frozen in data/heats_validation.json."""
+    from . import heats as H
+    from . import losses as L
+    u = unit(key)
+    p = u["profile"]
+    rates = L.draw_rates(HEATS_SEED, key)
+    peak = max(plan["numbers"]["load_kw"])
+    heats = L.plan_heats(plan, p)
+    day = dt.date.fromisoformat(date)
+    days, d = [], day - dt.timedelta(days=1)
+    while len(days) < HEATS_FIT_DAYS:
+        if d.weekday() != 6:
+            days.append(d)
+        d -= dt.timedelta(days=1)
+    days = sorted(days) + [day]
+    meter = {"interval_min": 1, "site_kw": []}
+    log, prev = [], None
+    for dd in days:
+        hs = heats if dd == day else [dict(h, id=f"{dd:%m%d}-{h['id']}") for h in heats]
+        r = L.run_day(p, dd, hs, rates, HEATS_SEED, guard_kw=peak, guard_wait_min=60)
+        s = dt.datetime.fromisoformat(r["meter"]["start"])
+        if prev is None:
+            meter["start"] = r["meter"]["start"]
+        else:
+            meter["site_kw"] += [p.off_shift_kw] * int((s - prev).total_seconds() / 60 - 1440)
+        prev = s
+        meter["site_kw"] += r["meter"]["site_kw"]
+        log += r["log"]
+    res = H.analyse(p, meter, log)
+    th = json.loads((ROOT / "data" / "heats_validation.json").read_text())["modes"]["site_1min_log"]["thresholds"]
+    today = [h for h in res["heats"] if h.get("date") == date]
+    H.flag(today, th["abnormal"], {c: v for c, v in th.items() if c != "abnormal"})
+    return {**TAG, "unit": key, "date": date, "level": "site meter + heat log (Level 1)", "meter": "site",
+            "heats": today, "heats_day": H.day_summary(today),
+            "coefficients": res["coefficients"], "fitted_on_days": HEATS_FIT_DAYS}
 
 
 def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None, rig_keys: list[str] | None = None,
@@ -197,15 +246,20 @@ def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None,
         rf = rig_file(k, date, uf["today"]["plan"]) if k in rig_keys else None
         if rf is not None:
             uf["md_alerts"] = rf["md_alerts"]
+            uf["md_events"] = rf["md_events"]
             _write(out / "rig" / f"{k}.json", rf)
         else:
-            uf["md_alerts"] = []
+            uf["md_alerts"], uf["md_events"] = [], []
         _write(out / "units" / f"{k}.json", uf)
+        hf = heats_file(k, date, uf["today"]["plan"])
+        (out / "heats").mkdir(parents=True, exist_ok=True)
+        _write(out / "heats" / f"{k}.json", hf)
         index["units"][k] = {"name": uf["unit"]["name"], "file": f"units/{k}.json",
                              "rig": f"rig/{k}.json" if rf is not None else None,
                              "today_proven": uf["today"]["plan"]["solver"]["proven_optimal"],
                              "replans": [r["fault"] for r in uf["replans"] if r["plan"] is not None],
-                             "md_alerts": len(uf["md_alerts"])}
+                             "md_alerts": len(uf["md_alerts"]), "md_events": len(uf["md_events"]),
+                             "heats": f"heats/{k}.json"}
         print(f"{k:22} today {'proven' if index['units'][k]['today_proven'] else 'unproven'}, "
               f"{len(index['units'][k]['replans'])} re-plans, {len(uf['md_alerts'])} MD alerts"
               + (f", {len(rf['frames'])} rig frames" if rf else ""))

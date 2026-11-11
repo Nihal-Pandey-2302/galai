@@ -147,3 +147,19 @@ def test_day_summary(dev):
     assert s["heats"] == len(day)
     assert s["avoidable_kwh"] == pytest.approx(sum(s["avoidable_kwh_by_cause"].values()))
     assert s["avoidable_kwh"] == pytest.approx(sum(c["kwh"] for h in day for c in h["causes"]))
+
+
+def test_demo_heats_day_is_the_api_shape_and_repeats():
+    """`galai demo-data`'s measured-heats day: the GET /share/{token}/heats shape, today's heats under the
+    plan's heat ids, flagged, labelled precomputed and synthetic, and the same bytes on a rerun."""
+    import json
+    from galai import demo_data as D
+    from galai.planning import plan_day
+    u = unit("kolhapur_small")
+    plan = plan_day(u["profile"], u["tariff_id"], D.DEMO_DATE, {}, time_limit=30)
+    a, b = D.heats_file("kolhapur_small", D.DEMO_DATE, plan), D.heats_file("kolhapur_small", D.DEMO_DATE, plan)
+    assert json.dumps(a, sort_keys=True, default=str) == json.dumps(b, sort_keys=True, default=str)
+    assert a["precomputed"] and a["synthetic"] and a["meter"] == "site"
+    assert {h["heat_id"] for h in a["heats"]} == {h["id"] for h in plan["heats"]}
+    assert all(h["date"] == D.DEMO_DATE and "flags" in h for h in a["heats"])
+    assert a["heats_day"]["heats"] == len(plan["heats"])
