@@ -62,9 +62,9 @@ def test_pilot_output_repeats_byte_for_byte_and_has_the_split():
 
 
 
-def test_live_replanning_reacts_to_an_overrun():
-    """With Galai's live re-plans, a heat running long is reported and the rest of the day re-planned;
-    the rigid plan does not re-plan."""
+def test_live_replanning_reacts_to_events_not_drift():
+    """Galai re-plans on events (a trip, a power cut, a moulding stop), not on drift (a heat late or running
+    long: the floor starts each heat when its furnace is free; 7.10); the rigid plan does not re-plan."""
     P.DAYS = 3
     try:
         r = P.arm("kolhapur_medium", 301, "replan", None, P.GALAI_START, 60)
@@ -72,16 +72,17 @@ def test_live_replanning_reacts_to_an_overrun():
     finally:
         P.DAYS = 30
     reps = [x for d in r for x in d["replans"]]
-    assert reps and any("overrun" in x["cause"] for x in reps) and all(x["ok"] for x in reps[:3])
+    assert reps and all(x["ok"] for x in reps[:3])
+    assert all(set(x["cause"].split("+")) <= {"power_cut", "furnace_trip", "mould_line_stop"} for x in reps)
     assert all(not d["replans"] for d in g)
 
 
 # Galai must never melt less than the shop's usual day on the same disturbances. The first pilot run
-# found it did: the floor dropped heats the re-plan could not fit, where row 5's simulator melts them
-# late (fixed in pilot_day). Still short on dev seeds 301-304 (4 days each): Agra 247 vs 252 and
-# Kolhapur small 125 vs 126 heats, late heats missing the overtime hour (no end slack in the plan).
-# xfail(strict) so the fix has to remove the mark. Dev seeds only: holdout seeds 201-220 are never used.
-THROUGHPUT_SHORT_TODAY = {"kolhapur_small", "agra_night"}
+# found it did: the floor dropped heats the re-plan could not fit (fixed: melted late, as in row 5's
+# simulator), drift re-plans pushed the day's last heats past the overtime hour, and the guard held
+# heats that had to start to tap in time (fixed: re-plans on events only, the guard's exception; 7.10).
+# Dev seeds only: holdout seeds 201-220 are never used.
+THROUGHPUT_SHORT_TODAY: set[str] = set()
 
 
 @pytest.mark.parametrize("key", [pytest.param(k, marks=pytest.mark.xfail(
