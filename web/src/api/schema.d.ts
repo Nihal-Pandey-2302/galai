@@ -1327,24 +1327,29 @@ export interface components {
             /** Unit Id */
             unit_id: number;
             /**
+             * Status
+             * @description 'ok' | 'no_heat_data' (nothing stored for the unit, or for this day and month: heats [], the rest null; `reason` says which)
+             */
+            status: string;
+            /**
              * Date
              * @description The day of `heats` and `heats_day` (default: the latest day with heats)
              */
             date: string | null;
             /** Month */
-            month: string;
+            month: string | null;
             /**
              * Level
              * @description What the analytics read, in words: meter, interval, log
              */
-            level: string;
+            level: string | null;
             /**
              * Meter
              * @description 'furnace' | 'site'
              */
-            meter: string;
+            meter: string | null;
             /** Meter Min */
-            meter_min: number;
+            meter_min: number | null;
             /**
              * Log Fields
              * @description Optional log fields present (lid, tap_temp_c): causes they reveal
@@ -1391,11 +1396,11 @@ export interface components {
              */
             fitted_on: {
                 [key: string]: unknown;
-            };
+            } | null;
             /** Coefficients */
             coefficients: {
                 [key: string]: number;
-            };
+            } | null;
             /**
              * Sources
              * @description Where expected_kwh_per_t (per grade), the cause coefficients and the thresholds come from

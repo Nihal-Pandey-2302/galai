@@ -5,6 +5,9 @@ kWh went out.
     GET  /units/{id}/heats           ?date=&month=: the day's heats, the day line, the month, the trend
     GET  /share/{token}/heats        ?date=: the same, for the supervisor's link
 
+No data for the unit, or for the day and month asked, is a 200 with status "no_heat_data" (heats [], the
+rest null), not an error. A seeded demo unit gets the static demo's day the first time it is asked for.
+
 The meter is a furnace panel or clamp-on meter ({"furnace_kw": {id: [kW]}}) or the incomer
 ({"site_kw": [kW]}), 1 to 15-minute. Without one, the unit's stored billing meter export (15-min kWh,
 POST /units/{id}/meter) is read as the incomer. Every figure is heats.analyse, flag, day_summary,
@@ -18,6 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import threading
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
@@ -31,6 +35,7 @@ from . import routes
 from .db import MeterSeries, now
 
 THRESHOLDS = routes.REPO / "data" / "heats_validation.json"
+DEMO_DIR = routes.REPO / "web" / "public" / "demo"
 MAX_DAYS = 100                    # one upload, and one analysis window, at most this many days
 _FMT = "%Y-%m-%d %H:%M"
 
@@ -72,11 +77,13 @@ class HeatDataOut(BaseModel):
 class HeatsOut(BaseModel):
     model_config = ConfigDict(extra="allow")
     unit_id: int
+    status: str = PField(description="'ok' | 'no_heat_data' (nothing stored for the unit, or for this day and month: "
+                                     "heats [], the rest null; `reason` says which)")
     date: str | None = PField(description="The day of `heats` and `heats_day` (default: the latest day with heats)")
-    month: str
-    level: str = PField(description="What the analytics read, in words: meter, interval, log")
-    meter: str = PField(description="'furnace' | 'site'")
-    meter_min: int
+    month: str | None
+    level: str | None = PField(description="What the analytics read, in words: meter, interval, log")
+    meter: str | None = PField(description="'furnace' | 'site'")
+    meter_min: int | None
     log_fields: list[str] = PField(description="Optional log fields present (lid, tap_temp_c): causes they reveal")
     heats: list[dict[str, Any]] = PField(description="heats.analyse + flag, one per heat of the day")
     heats_day: dict[str, Any] | None = PField(description="heats.day_summary of the day")
@@ -85,8 +92,8 @@ class HeatsOut(BaseModel):
     trend: dict[str, Any] | None = PField(description="heats.trend against the month before (null without its heats)")
     thresholds: dict[str, Any] | None = PField(
         description="{mode, values}: flag thresholds frozen on development seeds (data/heats_validation.json)")
-    fitted_on: dict[str, Any] = PField(description="{from, to, heats}: the heats the cause costs were fitted on")
-    coefficients: dict[str, float]
+    fitted_on: dict[str, Any] | None = PField(description="{from, to, heats}: the heats the cause costs were fitted on")
+    coefficients: dict[str, float] | None
     sources: dict[str, Any] = PField(
         description="Where expected_kwh_per_t (per grade), the cause coefficients and the thresholds come from")
 
@@ -221,18 +228,82 @@ def _thresholds(kind: str, step: int, profile) -> dict | None:
                       "set them"}
 
 
+def nominal(u, p):
+    """The profile the analytics measure against: the unit's, with each grade's kWh/t the nominal heat from
+    the unit's form (fleet.onboard), not the bill-calibrated one. Calibration fits kWh/t to the bills, so it
+    takes in the shop's habitual losses (an open top, long holding); measured against it those losses would
+    shrink out of sight as the fit improves. Planning keeps the calibrated value: it is what the shop draws."""
+    from dataclasses import replace
+
+    from ..fleet import onboard
+    try:
+        q, _used = onboard(u.form) if u.form else (None, None)
+    except (KeyError, TypeError, ValueError):
+        q = None
+    ref = {g.name: g.kwh_per_t for g in q.grades} if q else {}
+    if not ref or not all(g.name in ref for g in p.grades) or all(ref[g.name] == g.kwh_per_t for g in p.grades):
+        return p
+    src = dict(p.sources)
+    for g in p.grades:
+        src[f"grades[{g.name}].kwh_per_t"] = (f"the nominal heat from the unit's form ({q.sources.get('grades', 'onboarding')}); "
+                                              f"the bill-calibrated {g.kwh_per_t:.0f} kWh/t includes habitual losses")
+    return replace(p, grades=tuple(replace(g, kwh_per_t=ref[g.name]) for g in p.grades), sources=src)
+
+
+def _sources(p, th: dict | None, grades) -> dict:
+    return {"expected_kwh_per_t": {g: p.sources.get(f"grades[{g}].kwh_per_t") or p.sources.get("grades")
+                                   or "ASSUMPTION: the profile's nominal kWh per tonne" for g in sorted(grades)},
+            "coefficients": "fitted on the heats in fitted_on (heats.analyse, non-negative least squares)",
+            "thresholds": th["source"] if th else None}
+
+
+def _empty(u, p, date: str | None, month: str | None, reason: str) -> dict:
+    """No heats to show: a 200 the screens read as 'no measured heats yet' (no error in the browser)."""
+    return {"unit_id": u.id, "status": "no_heat_data", "reason": reason, "date": date,
+            "month": month or (date[:7] if date else None), "level": None, "meter": None, "meter_min": None,
+            "log_fields": [], "heats": [], "heats_day": None, "month_summary": None, "trend": None,
+            "thresholds": None, "fitted_on": None, "coefficients": None,
+            "sources": {**_sources(p, None, [g.name for g in p.grades]), "coefficients": None}}
+
+
+_demo_lock = threading.Lock()
+
+
+def _demo_rows(s: Session, u) -> list[HeatData]:
+    """A seeded fleet unit (synthetic) gets the static demo's measured heats the first time they are asked
+    for: the site meter and heat log demo_data.heats_data makes from the demo's plan for the day (web/public/
+    demo/units/<key>.json), stored as this unit's data, so the live demo shows the day the static demo
+    shows. Nothing for a real unit, or where the static demo's files are not present (the API image)."""
+    key = getattr(u, "fleet_key", None)
+    plan_file = DEMO_DIR / "units" / f"{key}.json"
+    if not (key and u.synthetic and plan_file.exists()):
+        return []
+    with _demo_lock:
+        rows = _rows(s, u.id)
+        if rows:
+            return rows
+        from .. import demo_data
+        plan = json.loads(plan_file.read_text())["today"]["plan"]
+        _p, meter, log = demo_data.heats_data(key, demo_data.DEMO_DATE, plan)
+        t0, t1 = _span(meter)
+        s.add(HeatData(unit_id=u.id, start=_iso(t0), end=_iso(t1), meter=meter, log=log,
+                       source="synthetic: demo_data.heats_data (simulated shop, fixed seed)"))
+        s.commit()
+        return _rows(s, u.id)
+
+
 def report(s: Session, u, date: str | None = None, month: str | None = None) -> dict:
     """The unit's measured heats: one day, its month and the trend (plain dict, the shape of HeatsOut)."""
-    p = routes._profile(u)
-    rows = _rows(s, u.id)
+    p = nominal(u, routes._profile(u))
+    rows = _rows(s, u.id) or _demo_rows(s, u)
     if not rows:
-        raise HTTPException(404, "no meter data and heat log for this unit (POST /units/{id}/heats/data)")
+        return _empty(u, p, date, month, "no meter data and heat log stored for this unit (POST /units/{id}/heats/data)")
     if date is None:
         ons = [h["switch_on"][:10] for r in rows for h in r.log if h.get("status", "tapped") == "tapped"]
         if month is not None:
             ons = [d for d in ons if d.startswith(month)]
         if not ons:
-            raise HTTPException(404, f"no tapped heats{' in ' + month if month else ''}")
+            return _empty(u, p, None, month, f"no tapped heats{' in ' + month if month else ''}")
         date = max(ons)
     month = month or date[:7]
     try:
@@ -248,14 +319,15 @@ def report(s: Session, u, date: str | None = None, month: str | None = None) -> 
     near = [r for r in rows if _dt(r.end) > w0 and _dt(r.start) < w1]
     here = [r for r in near if _dt(r.start) <= dt.datetime.combine(d, dt.time()) < _dt(r.end)] or near
     if not here:
-        raise HTTPException(404, f"no meter data for {date} or {month}")
+        return _empty(u, p, date, month, f"no meter data for {date} or {month}")
     ref = here[-1]
     kind, step = _kind(ref.meter), int(ref.meter.get("interval_min", 1))
     use = [r for r in near if _kind(r.meter) == kind and int(r.meter.get("interval_min", 1)) == step]
     meter, log = _join(use, kind, step, p)
     log = [h for h in log if w0 <= dt.datetime.strptime(h["switch_on"], _FMT) < w1]
     try:
-        return {"unit_id": u.id, **view(p, meter, log, date, month)}
+        return {"unit_id": u.id, "status": "ok", "synthetic": any(r.source.startswith("synthetic") for r in use),
+                **view(p, meter, log, date, month)}
     except (KeyError, ValueError, ZeroDivisionError) as e:
         raise HTTPException(422, f"analytics: {e}") from None
 
@@ -294,12 +366,7 @@ def view(p, meter: dict, log: list[dict], date: str, month: str) -> dict:
         "fitted_on": {"from": min(map(on, dated), default=None), "to": max(map(on, dated), default=None),
                       "heats": len(dated)},
         "coefficients": res["coefficients"],
-        "sources": {
-            "expected_kwh_per_t": {g: p.sources.get(f"grades[{g}].kwh_per_t") or p.sources.get("grades")
-                                   or "ASSUMPTION: the profile's nominal kWh per tonne" for g in sorted(grades)},
-            "coefficients": "fitted on the heats in fitted_on (heats.analyse, non-negative least squares)",
-            "thresholds": th["source"] if th else None,
-        },
+        "sources": _sources(p, th, grades),
     }
 
 

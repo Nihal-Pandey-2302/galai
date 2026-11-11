@@ -185,6 +185,14 @@ def heats_file(key: str, date: str, plan: dict) -> dict:
     """One day of measured heats on today's plan: the unit's hidden habits (losses.draw_rates, fixed seed),
     the plan run minute by minute for the 22 operating days before and the day itself, the site meter split
     with the heat log (heats.analyse, Level 1), flags at the thresholds frozen in data/heats_validation.json."""
+    p, meter, log = heats_data(key, date, plan)
+    from .api.heats_api import view
+    return {**TAG, "unit": key, "analytics_level": "Level 1", **view(p, meter, log, date, date[:7])}
+
+
+def heats_data(key: str, date: str, plan: dict) -> tuple:
+    """The site meter (1-minute kW) and heat log of heats_file's days: (profile, meter, log). The live demo
+    stores the same data for its seeded units (api/heats_api.py), so live and static show the same day."""
     from . import losses as L
     u = unit(key)
     p = u["profile"]
@@ -211,8 +219,7 @@ def heats_file(key: str, date: str, plan: dict) -> dict:
         prev = s
         meter["site_kw"] += r["meter"]["site_kw"]
         log += r["log"]
-    from .api.heats_api import view
-    return {**TAG, "unit": key, "analytics_level": "Level 1", **view(p, meter, log, date, date[:7])}
+    return p, meter, log
 
 
 LEARN_UNIT, LEARN_SEED = "kolhapur_medium", 101

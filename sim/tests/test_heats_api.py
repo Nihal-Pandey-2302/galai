@@ -6,14 +6,17 @@ from fastapi.testclient import TestClient
 
 from galai import heats as H
 from galai import heats_validate as V
+from galai.api import heats_api as HA
 from galai.api.app import create_app
 
 PW = "galai-demo"
 
 
 @pytest.fixture(scope="module")
-def c():
-    return TestClient(create_app("sqlite://", seed=True))
+def c(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as m:              # these tests upload their own data: no demo day
+        m.setattr(HA, "DEMO_DIR", tmp_path_factory.mktemp("no-demo"))
+        yield TestClient(create_app("sqlite://", seed=True))
 
 
 @pytest.fixture(scope="module")
@@ -39,8 +42,12 @@ def uid(c, A, months):
     return u
 
 
-def test_no_data_is_a_404(c, A, uid):
-    assert c.get(f"/units/{uid}/heats", headers=A).status_code == 404
+def test_no_data_is_an_empty_answer_not_an_error(c, A, uid):
+    r = c.get(f"/units/{uid}/heats", headers=A)
+    assert r.status_code == 200
+    e = r.json()
+    assert e["status"] == "no_heat_data" and e["heats"] == [] and e["heats_day"] is None and e["trend"] is None
+    assert e["sources"]["expected_kwh_per_t"] and e["reason"]
 
 
 def test_upload_checks_the_data(c, A, uid, months):
@@ -92,6 +99,8 @@ def test_heats_day_month_and_trend(c, A, uid, months):
     s = c.get(f"/share/{tok}/heats", params={"date": first}).json()
     assert s["heats"] == d["heats"] and s["heats_day"] == d["heats_day"]
     assert c.get("/share/nope/heats").status_code == 404
+    gone = c.get(f"/units/{uid}/heats", params={"date": "2026-08-03"}, headers=A).json()   # before any data
+    assert gone["status"] == "no_heat_data" and gone["heats"] == []
 
 
 def test_billing_meter_stands_in_for_the_incomer(c, A, uid, months):
@@ -113,3 +122,27 @@ def test_billing_meter_stands_in_for_the_incomer(c, A, uid, months):
     assert r.json()["source"] == "billing meter" and r.json()["meter_min"] == 15
     g = c.get(f"/units/{uid}/heats", params={"date": days[1]}, headers=A).json()
     assert g["meter_min"] == 15 and g["thresholds"]["mode"] == "site_15min_log" and g["heats"]
+
+
+def test_seeded_demo_unit_shows_the_static_demo_day(monkeypatch):
+    """A seeded fleet unit's first ask stores demo_data's simulated meter and log: the live day is the static
+    demo's day (web/public/demo/heats/<key>.json comes from the same data), labelled synthetic."""
+    import json
+    from pathlib import Path
+
+    from galai import demo_data as D
+    monkeypatch.setattr(HA, "DEMO_DIR", HA.routes.REPO / "web" / "public" / "demo")
+    if not (HA.DEMO_DIR / "units" / "kolhapur_small.json").exists():
+        pytest.skip("no static demo files")
+    c = TestClient(create_app("sqlite://", seed=True))
+    h = {"Authorization": "Bearer " + c.post("/auth/login", json={"username": "auditor@demo", "password": PW}
+                                             ).json()["token"]}
+    g = c.get("/share/demo-kolhapur_small/heats").json()
+    assert g["status"] == "ok" and g["synthetic"] and g["date"] == D.DEMO_DATE and g["heats"]
+    plan = json.loads((Path(HA.DEMO_DIR) / "units" / "kolhapur_small.json").read_text())["today"]["plan"]
+    static = D.heats_file("kolhapur_small", D.DEMO_DATE, plan)
+    assert g["heats_day"] == static["heats_day"] and g["month_summary"] == static["month_summary"]
+    # measured against the form's nominal heat, not the bill-calibrated kWh/t that takes in the habits
+    assert "habitual losses" in next(iter(g["sources"]["expected_kwh_per_t"].values()))
+    uid = next(u["id"] for u in c.get("/units", headers=h).json() if "small" in u["name"].lower())
+    assert c.get(f"/units/{uid}/heats", headers=h).json()["heats_day"] == g["heats_day"]     # stored once

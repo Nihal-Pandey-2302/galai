@@ -3443,6 +3443,11 @@
       "type": "integer",
       "title": "Unit Id"
      },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "'ok' | 'no_heat_data' (nothing stored for the unit, or for this day and month: heats [], the rest null; `reason` says which)"
+     },
      "date": {
       "anyOf": [
        {
@@ -3456,21 +3461,49 @@
       "description": "The day of `heats` and `heats_day` (default: the latest day with heats)"
      },
      "month": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Month"
      },
      "level": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Level",
       "description": "What the analytics read, in words: meter, interval, log"
      },
      "meter": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Meter",
       "description": "'furnace' | 'site'"
      },
      "meter_min": {
-      "type": "integer",
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Meter Min"
      },
      "log_fields": {
@@ -3543,16 +3576,30 @@
       "description": "{mode, values}: flag thresholds frozen on development seeds (data/heats_validation.json)"
      },
      "fitted_on": {
-      "additionalProperties": true,
-      "type": "object",
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Fitted On",
       "description": "{from, to, heats}: the heats the cause costs were fitted on"
      },
      "coefficients": {
-      "additionalProperties": {
-       "type": "number"
-      },
-      "type": "object",
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Coefficients"
      },
      "sources": {
@@ -3566,6 +3613,7 @@
     "type": "object",
     "required": [
      "unit_id",
+     "status",
      "date",
      "month",
      "level",
