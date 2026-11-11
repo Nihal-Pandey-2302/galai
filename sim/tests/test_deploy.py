@@ -52,3 +52,16 @@ def test_site_serves_web_and_api(tmp_path, monkeypatch):
         assert c.get("/api/rig/state").status_code == 503                 # no rig in the test
     finally:
         routes._state["engine"] = keep                                 # noqa: SLF001
+
+
+def test_static_demo_alert_tells_the_wait_story():
+    """The static demo's scripted overrun is the first overlap whose demand alert can wait (as the live
+    demo's 09:45), so on Kolhapur medium the alert advises a wait and the floor holds the heat."""
+    from galai.demo_data import DEMO_DATE, _overrun_at
+    from galai.fleet import unit
+    from galai.planning import plan_day
+    from galai.shop import window_of
+    u = unit("kolhapur_medium")
+    plan = plan_day(u["profile"], u["tariff_id"], DEMO_DATE, {}, time_limit=60)
+    at, why = _overrun_at(plan, window_of(u["profile"].shifts)[0][0], "kolhapur_medium", DEMO_DATE)
+    assert at is not None and "can wait" in why

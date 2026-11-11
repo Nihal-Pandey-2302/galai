@@ -115,18 +115,34 @@ def unit_file(key: str, date: str, limit: float) -> dict:
             "replans": reps}
 
 
-def _overrun_at(plan: dict, shift0_slot: int) -> str | None:
-    """The scripted demo's overrun time for this plan: the first heat, 2 h or more into the shift, that falls
-    due while a heat on another furnace is still melting (rig/driver.py Driver._demo). None: no such heat
-    (one furnace, or heats never overlap)."""
+def _candidates(plan: dict, shift0_slot: int) -> list[dict]:
+    """Heats, 2 h or more into the shift, that fall due while a heat on another furnace is still melting."""
     heats = plan["heats"]
-    for x in sorted(heats, key=lambda h: h["first_slot"]):
-        if x["first_slot"] < shift0_slot + 8:
-            continue
-        s = x["first_slot"]
-        if any(h["furnace"] != x["furnace"] and h["start_slot"] < s <= h["tap_slot"] for h in heats):
-            return x["first"]
-    return None
+    return [x for x in sorted(heats, key=lambda h: h["first_slot"]) if x["first_slot"] >= shift0_slot + 8
+            and any(h["furnace"] != x["furnace"] and h["start_slot"] < x["first_slot"] <= h["tap_slot"] for h in heats)]
+
+
+def _overrun_at(plan: dict, shift0_slot: int, key: str | None = None, date: str | None = None) -> tuple[str | None, str]:
+    """The scripted demo's overrun time for this plan, and why. Among the heats that fall due beside another
+    furnace's melting heat (Driver._demo), the first whose demand alert advises a wait that breaks no rule
+    (the rig's scripted day run to that time, the alert answered with "wait"), so the static demo tells the
+    live demo's story; if none does, the first such heat, and the reason. None: no such heat."""
+    cands = _candidates(plan, shift0_slot)
+    if not cands:
+        return None, "no heat falls due beside another furnace's heat"
+    if key is not None:
+        from .rig.driver import Driver
+        u = unit(key)
+        for x in cands:
+            d = Driver(u["profile"], u["tariff_id"], date, unit=key, policy="replan", dist=u["disturbances"],
+                       standby_kw=u["standby_kw"], plan=plan, scenario="demo", overrun_at=x["first"], trip_at=None,
+                       md_response="wait")
+            d.advance((x["first_slot"] + 1) * 900)
+            if any(e["heat_id"] == x["id"] and e["response"] == "waited" for e in d.md_events):
+                return x["first"], f"first heat due beside another furnace's whose alert can wait ({x['id']})"
+        why = sorted({e["reason"] for e in d.md_events if e["reason"]}) if cands else []
+        return cands[0]["first"], "no alert could wait: " + (", ".join(why) or "none raised") + "; first overlap kept"
+    return cands[0]["first"], "first heat due beside another furnace's"
 
 
 def rig_file(key: str, date: str, plan: dict | None = None) -> dict:
@@ -140,7 +156,7 @@ def rig_file(key: str, date: str, plan: dict | None = None) -> dict:
     u = unit(key)
     o = window_of(u["profile"].shifts)[0][0]
     plan = plan or plan_day(u["profile"], u["tariff_id"], date, {}, time_limit=PLAN_LIMIT_S)
-    over = _overrun_at(plan, o)
+    over, why = _overrun_at(plan, o, key, date)
     kw = dict(scenario="demo", overrun_at=over, trip_at=_hhmm(o * 15 + 6 * 60 + 5)) if over else \
         dict(scenario=None, disturb="none")
     d = Driver(u["profile"], u["tariff_id"], date, unit=key, policy="replan", dist=u["disturbances"],
@@ -176,7 +192,8 @@ def rig_file(key: str, date: str, plan: dict | None = None) -> dict:
             if d.alert and d.alert_slot == d.slot:
                 alerts.append(d.alert)
             snap()
-    return {**TAG, "label": LABEL, "scenario": d.scenario, "unit": key, "date": date, "frame_every_min": 15,
+    return {**TAG, "label": LABEL, "scenario": d.scenario and {**d.scenario, "overrun_choice": why}, "unit": key,
+            "date": date, "frame_every_min": 15,
             "registers_source": {"list": rg.LIST, "url": rg.LIST_URL},
             "register_table": table,
             "layout": "frames[i].state is GET /rig/state with plan_original and plan_current replaced by an index "
