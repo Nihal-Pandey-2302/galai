@@ -211,11 +211,13 @@ export function mockApi(): Api {
         throw needsServer('The audit')
       },
       heats: async (id) => {
-        // the static demo holds one measured day per fleet unit (demo/heats/<key>.json); other dates need the server
+        // the static demo holds one measured day per fleet unit (demo/heats/<key>.json, listed in index.json);
+        // a unit without one has no heat data here, the same answer the API gives (no fetch of a missing file)
         const { s } = await find(id)
-        const h = s.fleet_key ? await demoHeats(s.fleet_key).catch(() => null) : null
-        if (h) return h as never
-        throw needsServer('Measured heats')
+        const file = s.fleet_key ? (await demoIndex()).units?.[s.fleet_key]?.heats : null
+        if (file && s.fleet_key) return (await demoHeats(s.fleet_key)) as never
+        return { status: 'no_heat_data', reason: 'not in this demo', synthetic: true, date: null, month: '', meter: null, meter_min: null,
+          log_fields: [], heats: [], heats_day: null, month_summary: null, trend: null, thresholds: null, fitted_on: null, sources: {} } as never
       },
     },
     tariffs: {

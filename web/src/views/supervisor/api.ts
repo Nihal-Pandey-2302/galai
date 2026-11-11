@@ -202,7 +202,7 @@ async function rigUnit(): Promise<string> {
   const k = m ? decodeURIComponent(m[1]).replace(/^demo-/, '') : ''
   if (!/^\d+$/.test(k)) return k || 'kolhapur_medium'
   const idx = await demoIndex().catch(() => null)
-  return idx?.units[Number(k) - 1] ?? 'kolhapur_medium'
+  return Object.keys(idx?.units ?? {})[Number(k) - 1] ?? 'kolhapur_medium'     // units is keyed by fleet key, in the mock's order
 }
 
 /** In demo mode a local rig is read only once the user names one (?rig=... or the address box),

@@ -18,7 +18,8 @@ export interface DemoIndex {
   precomputed: true
   date_today: string
   date_tomorrow: string
-  units: string[]
+  /** per fleet unit: its files (heats: the measured day, once `galai demo-data` has written it) */
+  units: Record<string, { name: string; file: string; heats?: string | null }>
   faults: Array<{ kind: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; at: string; minutes: number }>
   /** the simulated pilot's file (P17), null until `galai pilot` has run */
   pilot?: string | null
