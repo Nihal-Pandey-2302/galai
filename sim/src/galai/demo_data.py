@@ -26,6 +26,8 @@ from files this command writes, every record tagged `"precomputed": true` with t
                                   quantity's estimate and 90% interval against the simulator's hidden long-run
                                   value (learn_validate.py, holdout seed, 1-minute site meter), and the
                                   GET /units/{id}/learn answer after the last week
+      pilot.json, pilot/<key>.json the simulated pilot (P17, data/pilot.json) as GET /pilot and GET /pilot/{key}
+                                  serve it; absent until `galai pilot` has run
 
 PlanOut is the API's shape (sim/src/galai/api/schemas.py): {id, unit_id, date, parent_id, kind, synthetic,
 wall_s, tod, md_alert, plan}. Plans are solved offline with a long limit (proven where HiGHS proves them
@@ -238,6 +240,20 @@ def learn_file(key: str = LEARN_UNIT, seed: int = LEARN_SEED) -> dict:
                       "margins": LN.margins(st), "proposed": proposed}}
 
 
+def pilot_files(out: Path) -> str | None:
+    """The simulated pilot (data/pilot.json, `galai pilot`) as GET /pilot and GET /pilot/{key} serve it;
+    nothing when the pilot has not been run."""
+    from .api import pilot_api as P
+    if not P.PILOT_JSON.exists():
+        return None
+    f = json.loads(P.PILOT_JSON.read_text())
+    (out / "pilot").mkdir(parents=True, exist_ok=True)
+    _write(out / "pilot.json", {**TAG, **P.summary(f)})
+    for k in f["units"]:
+        _write(out / "pilot" / f"{k}.json", {**TAG, **P.unit_full(f, k)})
+    return "pilot.json"
+
+
 def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None, rig_keys: list[str] | None = None,
           limit: float = PLAN_LIMIT_S) -> dict:
     keys = keys or list(FORMS)
@@ -275,6 +291,7 @@ def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None,
     (out / "learn").mkdir(parents=True, exist_ok=True)
     _write(out / "learn" / f"{LEARN_UNIT}.json", learn_file())
     index["learn"] = f"learn/{LEARN_UNIT}.json"
+    index["pilot"] = pilot_files(out)
     (out / "index.json").write_text(json.dumps(index, indent=1, default=str) + "\n")
     return {**index, "seconds": round(time.perf_counter() - t0, 1)}
 

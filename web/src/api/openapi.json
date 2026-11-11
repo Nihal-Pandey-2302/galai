@@ -361,6 +361,75 @@
     }
    }
   },
+  "/pilot": {
+   "get": {
+    "tags": [
+     "fleet"
+    ],
+    "summary": "Get Pilot",
+    "description": "The simulated pilot (P17): per unit, results by follow-through level and the headline.",
+    "operationId": "get_pilot_pilot_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Get Pilot Pilot Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/pilot/{key}": {
+   "get": {
+    "tags": [
+     "fleet"
+    ],
+    "summary": "Get Pilot Unit",
+    "description": "One unit of the simulated pilot, with the full record.",
+    "operationId": "get_pilot_unit_pilot__key__get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Pilot Unit Pilot  Key  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/login": {
    "post": {
     "tags": [
