@@ -119,3 +119,24 @@ def test_owner_action_uses_the_same_rule():
     # a history that peaks near the contract demand: no request
     a = _action(out, bill, t, 1, bands, md_history=[990.0])
     assert a["code"] != "contract_demand"
+
+
+def test_uppcl_induction_furnace_floor_and_fees():
+    """UPPCL: an induction foundry may not reduce contract demand below its furnaces' rating (ESC 4.41(f)(i),
+    PDF p.277). Two 700 kW furnaces at PF 0.95: 1,473.7 kVA, so 1,480 however low the MD; fee Rs 15,000 for a
+    final load of 501-4,000 kVA (ESC 4.41(a))."""
+    from galai.profile import archetype
+    from galai.contract import change_fee, furnace_floor_kva
+    bills = _bills(UPPCL, 1650, [600.0] * 12)
+    assert recommend(bills)["recommended_kva"] == 620            # no profile: only the HT minimum (56 kVA)
+    p = archetype()
+    assert furnace_floor_kva(p) == pytest.approx(sum(f.rated_kw for f in p.furnaces) / p.pf)
+    r = recommend(bills, profile=p)
+    assert r["recommended_kva"] == math.ceil(furnace_floor_kva(p) / 10) * 10
+    assert r["change"]["lowest_allowed_why"].startswith("the installed furnaces")
+    assert r["change"]["fee_rs"] == 15000 and r["change"]["lock_in_months"] == 24
+    # fees on the other tariffs (MERC_M p.702; GERC_REC 8.2(A); KERC_COS 30.01)
+    assert change_fee(tariffs.load(MSEDCL), 1000, 620) == 2780
+    assert change_fee(tariffs.load(GERC), 1050, 1000) == 500 and change_fee(tariffs.load(GERC), 1050, 400) == 2000
+    assert change_fee(tariffs.load(GERC), 1000, 4000) == 25000 and change_fee(tariffs.load(KERC), 700, 650) == 250
+    assert change_fee(tariffs.load(KERC), 700, 700) == 0

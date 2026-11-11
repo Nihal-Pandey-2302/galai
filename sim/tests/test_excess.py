@@ -55,19 +55,29 @@ def test_overrun_stops_the_lf_incentive():
 
 
 def test_cd_revision_rules():
-    msedcl = load("msedcl/ht-ia/2026-04-01")       # more than three overruns in a calendar year
-    three = {"2026-01": 1010, "2026-02": 1005, "2026-03": 1001, "2026-04": 990}
-    r = cd_revision_risk(msedcl, three, CD)
-    assert r["worst_overruns"] == 3 and not r["triggered"] and r["one_more_triggers"]
-    r = cd_revision_risk(msedcl, {**three, "2026-05": 1002}, CD)
-    assert r["triggered"]
-    # a year that spans two calendar years counts them apart
-    r = cd_revision_risk(msedcl, {"2025-11": 1010, "2025-12": 1010, "2026-01": 1010, "2026-02": 1010}, CD)
-    assert r["overruns_by_year"] == {"2025": 2, "2026": 2} and not r["triggered"]
-    uppcl = load("uppcl/hv-2/2026-07-02")           # at least three in a financial year
-    r = cd_revision_risk(uppcl, {"2026-04": 1010, "2026-09": 1010, "2027-03": 1010}, CD)
-    assert r["overruns_by_year"] == {"FY2026-27": 3} and r["triggered"]
-    assert cd_revision_risk(load("tnerc/ht-ia/2025-07-01"), three, CD) is None
+    # MSEDCL: three overruns in a financial year, revised to the year's highest MD (SC21 Reg 7.6, PDF p.27)
+    msedcl = load("msedcl/ht-ia/2026-04-01")
+    two = {"2026-01": 1010, "2026-02": 1005, "2026-03": 990}
+    r = cd_revision_risk(msedcl, two, CD)
+    assert r["worst_overruns"] == 2 and not r["triggered"] and r["one_more_triggers"] and r["revised_kva"] is None
+    r = cd_revision_risk(msedcl, {**two, "2026-03": 1001}, CD)
+    assert r["triggered"] and r["revised_to"] == "highest" and r["revised_kva"] == 1010
+    # a calendar year spanning two financial years counts them apart
+    r = cd_revision_risk(msedcl, {"2026-01": 1010, "2026-02": 1010, "2026-04": 1010, "2026-05": 1010}, CD)
+    assert r["overruns_by_year"] == {"FY2025-26": 2, "FY2026-27": 2} and not r["triggered"]
+    # UPPCL: at least three in a financial year, revised to the lowest of them (7(ii)(c)(i), p.411)
+    uppcl = load("uppcl/hv-2/2026-07-02")
+    r = cd_revision_risk(uppcl, {"2026-04": 1030, "2026-09": 1010, "2027-03": 1020}, CD)
+    assert r["overruns_by_year"] == {"FY2026-27": 3} and r["triggered"] and r["revised_kva"] == 1010
+    # GERC: four overruns of 5% or more in a financial year, to the mean of the four (GSC 4.95, p.38)
+    gerc = load("gerc/htp-i/2026-04-01")
+    small = {f"2026-{m:02d}": 1040 for m in range(4, 10)}            # 4% over: not counted
+    assert not cd_revision_risk(gerc, small, CD)["triggered"]
+    big = {"2026-04": 1050, "2026-05": 1060, "2026-06": 1070, "2026-07": 1080, "2026-08": 1000}
+    r = cd_revision_risk(gerc, big, CD)
+    assert r["triggered"] and r["revised_kva"] == pytest.approx(1065)
+    assert cd_revision_risk(load("tnerc/ht-ia/2025-07-01"), two, CD) is None
+    assert cd_revision_risk(load("kerc/ht-2a/2026-04-01"), two, CD) is None
 
 
 @pytest.mark.parametrize("tid, cd, floor_kva, billed", [

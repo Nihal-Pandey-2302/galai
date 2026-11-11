@@ -196,7 +196,7 @@ def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = Non
     out = []
     rule = t["billing_demand"]
     cd = bills[-1].get("contract_demand_kva") or p.contract_demand_kva
-    r = cd_rec or contract.recommend(bills, cd)
+    r = cd_rec or contract.recommend(bills, cd, profile=p)
     out.append({
         "code": "contract_demand", "applies": r["direction"] != "keep",
         "evidence": {"variant": _cd_variant(r), "months": len(bills), "contract_demand_kva": cd,
@@ -206,7 +206,8 @@ def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = Non
                      "months_over": r["current"]["months_over"],
                      "months_over_with_margin": r["current"]["months_over_with_margin"],
                      "rs_excess_year": r["current"]["excess_rs_year"],
-                     "rs_change_year": abs(r["saving_rs_year"]), "saving_rs_year": r["saving_rs_year"]},
+                     "rs_change_year": abs(r["saving_rs_year"]), "saving_rs_year": r["saving_rs_year"],
+                     "rs_fee": r["change"]["fee_rs"] or 0.0},
         "rule": r["rule"],
         "source": "; ".join(v for v in (t["provenance"].get("billing_demand", "")[:160],
                                         t["provenance"].get("excess_demand", "")[:160]) if v)})
@@ -237,7 +238,10 @@ def _flags(p: ShopProfile, t: dict, bills: list[dict], cd_rec: dict | None = Non
     out.append({
         "code": "contract_demand_revision",
         "applies": bool(risk) and (risk["triggered"] or risk["one_more_triggers"]),
-        "evidence": ({"year": risk["worst_year"], "overruns": risk["worst_overruns"],
+        "evidence": ({**({"variant": "triggered" if risk["triggered"] else "near"}
+                         if risk["triggered"] or risk["one_more_triggers"] else {}),
+                      "revised_kva": risk["revised_kva"] or 0.0,
+                      "year": risk["worst_year"], "overruns": risk["worst_overruns"],
                       "trigger_overruns": risk["trigger_overruns"], "triggered": risk["triggered"],
                       "one_more_triggers": risk["one_more_triggers"], "by_year": risk["overruns_by_year"],
                       "year_kind": risk["year"]} if risk else {}),
@@ -334,7 +338,7 @@ def audit(profile, tariff_id: str, bills: list[dict], calibration: dict | None =
     p = _profile(profile)
     t = tariffs.load(tariff_id)
     good_t = sum(b["tonnage"] for b in bills)
-    cd_rec = contract.recommend(bills, bills[-1].get("contract_demand_kva") or p.contract_demand_kva)
+    cd_rec = contract.recommend(bills, bills[-1].get("contract_demand_kva") or p.contract_demand_kva, profile=p)
     base = _plan(p, t, time_limit)
     p_e, base_e, basis = _ecm_basis(p, t, calibration, base, time_limit)
     ecm = []

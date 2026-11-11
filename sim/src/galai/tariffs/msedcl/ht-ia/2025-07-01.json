@@ -141,7 +141,8 @@
   "BILL_SOLAR_DEC25": "MSEDCL sample HT-IA bill with rooftop solar (net metering), Dec 2025 (https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf)",
   "BILL_OA_NOV24": "MSEDCL sample HT-IA open-access bill, Nov 2024 (https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf)",
   "RRE19": "MERC (Grid Interactive Rooftop Renewable Energy Generating Systems) Regulations, 2019 (https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)",
-  "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)"
+  "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)",
+  "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4"
  },
  "provenance": {
   "effective_from": "MERC_F p.98-99: FY2025-26 rates apply from 1 Jul 2025",
@@ -191,10 +192,11 @@
   "basis": "recorded_md",
   "in_duty_base": false,
   "revision": {
-   "year": "calendar",
-   "more_than": 3,
-   "text": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
-   "source": "MERC_M Annexure I p.785"
+   "year": "financial",
+   "at_least": 3,
+   "revised_to": "highest",
+   "text": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+   "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
   }
  },
  "kwh_lines_units": "billed_units_x_pf_rounded",
@@ -243,5 +245,16 @@
   "grid_support_charge_effective": "once state rooftop capacity reaches 5,000 MW (MERC_F para 21.7, p.83; 21.12, p.84); reached: 5,178.81 MW per MSEDCL letter of 20 Feb 2026 (MERC_F para 21.8-21.9, p.83); net-metering consumers only, levied on generation, up to 10 kW exempt (para 21.14, p.84)",
   "year_end_payout_rs_per_kwh": 2.82,
   "banking_charge_before_gsc_pct_in_kind": 7.5
+ },
+ "contract_demand_change": {
+  "fee_rs": {
+   "reduce": 2780,
+   "raise": 2780
+  },
+  "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
+  "lock_in_months": 0,
+  "min_kva": 200,
+  "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+  "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
  }
 }

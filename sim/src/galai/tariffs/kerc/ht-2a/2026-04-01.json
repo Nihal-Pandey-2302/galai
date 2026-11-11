@@ -118,7 +118,8 @@
   "a true-up or pension surcharge on FY2026-27 bills reported in May 2026 news (secondary, amount not found)"
  ],
  "sources": {
-  "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable"
+  "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable",
+  "KERC_COS": "KERC Conditions of Supply of Electricity of Distribution Licensees in Karnataka, 2006, compiled 9 Jun 2013 (https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)"
  },
  "provenance": {
   "effective_from": "KERC_A2 HT-2(a) schedule, FY2026-27 column (3-year order; FY2026-27 from 1 Apr 2026)",
@@ -135,5 +136,16 @@
   "multiple": 1.0,
   "basis": "recorded_md",
   "in_duty_base": false
+ },
+ "contract_demand_change": {
+  "fee_rs": {
+   "reduce": 250,
+   "raise": 250
+  },
+  "fee_note": "registration cum processing fee, HT power",
+  "lock_in_months": 0,
+  "min_kva": 25,
+  "effect": "from the meter reading after two months from registering the application",
+  "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
  }
 }

@@ -17,8 +17,10 @@ much. Among the allowed candidates the cheapest year on the bill engine is recom
 grow with contract demand, the lowest allowed one; the curve is evaluated, not assumed).
 
 A year of bills is billed twice through, so the ratchet starts from the same year's history (a steady year
-at that contract demand). Not modelled: the one-time charges and lock-in periods for changing contract
-demand, and how Galai's plans would use more room under a higher contract demand.
+at that contract demand). The tariff's `contract_demand_change` rules bound and describe the request: the
+lowest contract demand for HT supply, UPPCL's floor for induction furnaces (not below the furnaces' rating,
+ESC 4.41(f)(i)), the one-time fee, any lock-in and when the change takes effect. Not modelled: how Galai's
+plans would use more room under a higher contract demand, and refundable security deposits.
 """
 
 from __future__ import annotations
@@ -67,6 +69,27 @@ def _days(b: dict) -> float:
     return float(calendar.monthrange(y, m)[1])
 
 
+def change_fee(t: dict, current: float, new: float) -> float | None:
+    """The tariff's one-time fee for asking to change contract demand from `current` to `new` (Rs)."""
+    if new == current:
+        return 0.0
+    f = (t.get("contract_demand_change") or {}).get("fee_rs")
+    if not f:
+        return None
+    way = "reduce" if new < current else "raise"
+    if "by_final_kva" in f:
+        return float(next((fee for lim, fee in f["by_final_kva"] if new <= lim), f["by_final_kva"][-1][1]))
+    if f"{way}_per_kva" in f:
+        return float(min(f[f"{way}_per_kva"] * abs(new - current), f[f"{way}_max"]))
+    return float(f[way]) if way in f else None
+
+
+def furnace_floor_kva(profile) -> float:
+    """UPPCL's floor for induction furnaces in kVA: the installed furnaces' rating over the unit's PF
+    (ASSUMPTION: the rule names the rating; other machines are not in the profile)."""
+    return sum(f.rated_kw for f in profile.furnaces) / profile.pf
+
+
 def year_at(bills: list[dict], cd: float, scale: float = 1.0, _cache: dict | None = None) -> dict:
     """The year's bills re-billed at contract demand `cd`, every MD multiplied by `scale`."""
     cache = {} if _cache is None else _cache
@@ -99,7 +122,7 @@ def year_at(bills: list[dict], cd: float, scale: float = 1.0, _cache: dict | Non
 
 
 def recommend(bills: list[dict], current_cd: float | None = None, headroom: float = HEADROOM,
-              step: float = STEP_KVA, sweep: tuple = HEADROOM_SWEEP) -> dict:
+              step: float = STEP_KVA, sweep: tuple = HEADROOM_SWEEP, profile=None) -> dict:
     """The recommended contract demand for these bills (a year is best: the floor and the ratchet are monthly).
     Plain dict: current and recommended kVA, what the year would have cost at each, the cost curve, the
     margin sweep, the rule and its sources."""
@@ -110,11 +133,17 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
     if cd0 <= 0:
         raise ValueError("the contract demand is needed (bill or profile)")
     cache: dict = {}
+    t = _tariff_of(bills[-1], cache)
+    rules = t.get("contract_demand_change") or {}
+    floor_kva = float(rules.get("min_kva") or 0.0)
+    floor_why = "the tariff's lowest contract demand for HT supply" if floor_kva else None
+    if rules.get("furnace_floor") and profile is not None and furnace_floor_kva(profile) > floor_kva:
+        floor_kva, floor_why = furnace_floor_kva(profile), "the installed furnaces' rating (induction furnace rule)"
     mds = [_recorded_md(b) for b in bills]
     peak_month = bills[mds.index(max(mds))]["month"]
 
     def best(h: float) -> tuple[float, list[dict]]:
-        lo = safe_cd(mds, h, step)
+        lo = max(safe_cd(mds, h, step), math.ceil(floor_kva / step - 1e-9) * step)
         hi = max(lo, math.ceil(cd0 / step) * step) + 5 * step
         grid = sorted({c for c in _grid(lo - 5 * step, hi, step)} | {cd0})
         curve = []
@@ -123,7 +152,8 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
             stressed = year_at(bills, c, scale=1 + h, _cache=cache)
             curve.append({"cd_kva": c, "year_rs": y["year_rs"], "months_over": y["months_over"],
                           "months_at_floor": y["months_at_floor"], "months_over_with_margin": stressed["months_over"],
-                          "revision_triggered": y["revision_triggered"], "allowed": stressed["months_over"] == 0})
+                          "revision_triggered": y["revision_triggered"],
+                          "allowed": stressed["months_over"] == 0 and (c >= floor_kva or c == cd0)})
         allowed = [r for r in curve if r["allowed"] and (r["cd_kva"] % step == 0 or r["cd_kva"] == cd0)]
         # the cheapest year to the rupee; on a tie the current contract demand (no request for nothing), then the lowest
         rec = min(allowed, key=lambda r: (round(r["year_rs"]), r["cd_kva"] != cd0, r["cd_kva"]))["cd_kva"]
@@ -137,7 +167,6 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
         r_h = rec if h == headroom else best(h)[0]
         swept.append({"headroom_pct": 100 * h, "recommended_kva": r_h,
                       "saving_rs_year": cur["year_rs"] - year_at(bills, r_h, _cache=cache)["year_rs"]})
-    t = _tariff_of(bills[-1], cache)
     direction = "keep" if rec == cd0 else ("lower" if rec < cd0 else "raise")
     line = lambda k: {"current": cur[k], "recommended": new[k]}
     return {
@@ -153,6 +182,10 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
                     "months_over_with_margin": cur_stress["months_over"],
                     "revision_triggered_with_margin": cur_stress["revision_triggered"]},
         "recommended": {"months_over": new["months_over"], "months_at_floor": new["months_at_floor"]},
+        "change": {"fee_rs": change_fee(t, cd0, rec), "fee_note": rules.get("fee_note"),
+                   "lock_in_months": rules.get("lock_in_months"), "effect": rules.get("effect"),
+                   "lowest_allowed_kva": floor_kva or None, "lowest_allowed_why": floor_why,
+                   "source": rules.get("source", "NOT FOUND for this tariff")},
         "sweep": swept, "curve": curve,
         "rule": (f"the lowest contract demand, in {step:.0f} kVA steps, that keeps every month's recorded MD raised by "
                  f"{100 * headroom:.1f}% inside it (ASSUMPTION: the planning headroom, swept "
@@ -161,8 +194,8 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
         "sources": {"billing_demand": t["provenance"].get("billing_demand", ""),
                     "excess_demand": t["provenance"].get("excess_demand", ""),
                     "revision": ((t.get("excess_demand") or {}).get("revision") or {}).get("source", "")},
-        "not_modelled": ["one-time charges and lock-in periods for changing contract demand",
-                         "how Galai's plans would use more room under a higher contract demand"],
+        "not_modelled": ["how Galai's plans would use more room under a higher contract demand",
+                         "refundable security deposits on a higher contract demand"],
     }
 
 

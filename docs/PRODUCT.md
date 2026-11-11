@@ -441,6 +441,21 @@ Open: on Belagavi the rigid plan's Rs/t was 10.4% above the usual day's over the
 
 **Known bias in the first run (fixed for the re-run).** The first run's planner priced holding at the profile's holding fraction of rated kW; on a furnace without a lid an open bath radiates more, which the simulator includes, so planned holding cost more than the plan expected. Holding now includes the open bath's radiation on furnaces without a lid (88.0 kW on the archetype, 7.3); the re-run has it, the first run's numbers above do not.
 
+### 7.9 Contract demand (P11)
+
+`contract.recommend(bills, current_cd, profile=...)`: every candidate contract demand re-bills each of the unit's months with `tariff.bill` (billing demand recomputed with the floor on contract demand, the ratchet from a steady year and whole kVA where the tariff rounds; demand charge, excess-demand charge, load-factor incentive, duty), so the difference between candidates is the demand side alone, from the bill engine. A candidate is allowed only if every month's recorded MD, raised by a margin, stays inside it: a demand above contract demand is penal on all five tariffs (MERC_M p.785; TNSC23 Reg 5(2)(i); UPERC_26 7(ii)(b); KERC_A2 1(B); GERC_TS26 note 13). Margin 2.6% (ASSUMPTION: the planning headroom, PF spread and meter class), swept 0-4%; requests in 10 kVA steps (ASSUMPTION). The cheapest allowed year is recommended; on a tie, the current contract demand.
+
+Each tariff file carries `contract_demand_change` (fee, lock-in, when a change takes effect, the lowest HT contract demand, sources) and the revision rule in `excess_demand.revision`:
+
+| | MSEDCL | TNERC | GERC | UPPCL | KERC |
+|---|---|---|---|---|---|
+| Revision after overruns | 3 in a financial year: to the year's highest MD (SC21 Reg 7.6, PDF p.27; the tariff order's "more than three in a calendar year", MERC_M p.785, defers to it) | none for HT | 4 of 5% or more in a financial year: to their mean (GSC 4.95, p.38) | 3 in a financial year: to the lowest of them, next year (7(ii)(c)(i), p.411) | none (above 25% over, 3-day disconnection possible) |
+| Fee for a change | Rs 2,780 + GST | Rs 2,000 (FY2022-23 rate) | Rs 10/kVA, max Rs 2,000 (reduce) or Rs 25,000 (raise) | Rs 10,000 or 15,000 by final load | Rs 250 |
+| Lowest contract demand | above 200 kVA at 11 kV | 63 kVA | 100 kVA | 56 kVA; induction furnaces not below the furnaces' rating (ESC 4.41(f)(i), p.277) | 25 kVA |
+| Lock-in, effect | none; by the second billing cycle | none; next meter reading | 2-year agreement, 10% cut free after a year; from inspection | 24 months; month after sanction | none; meter reading after 2 months |
+
+The audit's contract-demand flag, the API's quick audit and the owner's monthly action use this rule; the full audit carries the cost curve (`contract_demand`). On the fleet's pre-Galai years: Kolhapur medium 1,650 -> 1,720 kVA (last year's bills Rs 2,575 more, as the floor rises in the light month, for no overrun charge (Rs 23,978) and no revision: its three overruns in FY2025-26 already let MSEDCL set 1,669 kVA); Agra 1,650 -> 1,720 kVA (Rs 1,872 more for no overrun charge, Rs 13,878; fee Rs 15,000); Kolhapur small, Rajkot and Belagavi keep theirs (Rajkot 1,020 with no margin would save Rs 46,410). Not modelled: how plans would use more room under a higher contract demand; refundable security deposits.
+
 ## 8. Backend
 
 FastAPI + SQLModel (`sim/src/galai/api/`, row 6). SQLite locally; on a free host SQLite is lost on redeploy, so production uses a free Postgres (Neon or Supabase) through `DATABASE_URL`. Docker image: `docker build -f sim/Dockerfile -t galai-api .` (poppler-utils inside for the bill reader; 380 MB). Run locally: `cd sim && uv run galai-api` (demo seeded on an empty database; Swagger at /docs). The contract the web types from is `web/src/api/openapi.json` (`uv run python -m galai.api.openapi`).

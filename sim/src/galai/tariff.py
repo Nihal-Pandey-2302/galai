@@ -243,22 +243,38 @@ def bill(t: dict, month: int, zone_units: dict[str, float], kwh: float,
 def cd_revision_risk(t: dict, months_md: dict[str, float], contract_demand_kva: float) -> dict | None:
     """How close a unit is to the DISCOM raising its contract demand for repeated
     overruns (tariff `excess_demand.revision`): overruns counted per calendar or
-    financial year from {"YYYY-MM": recorded MD}. None if the tariff has no rule."""
+    financial year from {"YYYY-MM": recorded MD}, an overrun being an MD above
+    contract demand by more than `min_over_pct` (GERC: 5% or more; else any).
+    `revised_to` says what the contract demand would become in the worst year:
+    the year's highest MD (MSEDCL), the lowest overrun MD (UPPCL), the mean of
+    the overrun MDs (GERC). None if the tariff has no rule."""
     r = (t.get("excess_demand") or {}).get("revision")
     if not r:
         return None
+    over_at = contract_demand_kva * (1 + r.get("min_over_pct", 0) / 100)
     by_year: dict[str, int] = {}
-    for month, md in months_md.items():
+    mds_by_year: dict[str, list[float]] = {}
+    over_by_year: dict[str, list[float]] = {}
+    for month, md in sorted(months_md.items()):
         y, m = (int(x) for x in month.split("-"))
         key = str(y) if r["year"] == "calendar" else f"FY{y if m >= 4 else y - 1}-{(y + 1 if m >= 4 else y) % 100:02d}"
         by_year.setdefault(key, 0)
-        if md > contract_demand_kva:
+        mds_by_year.setdefault(key, []).append(md)
+        is_over = md >= over_at if r.get("min_over_pct") else md > contract_demand_kva
+        if is_over:
             by_year[key] += 1
+            over_by_year.setdefault(key, []).append(md)
     worst = max(by_year.items(), key=lambda kv: kv[1], default=(None, 0))
     trigger = r["more_than"] + 1 if "more_than" in r else r["at_least"]
+    over = over_by_year.get(worst[0], [])
+    to = r.get("revised_to")
+    revised = (None if worst[1] < trigger or not to else
+               max(mds_by_year[worst[0]]) if to == "highest" else min(over) if to == "lowest" else
+               sum(sorted(over, reverse=True)[:trigger]) / trigger if to == "mean_of_overruns" else None)
     return {"year": r["year"], "trigger_overruns": trigger, "overruns_by_year": by_year,
             "worst_year": worst[0], "worst_overruns": worst[1],
             "triggered": worst[1] >= trigger, "one_more_triggers": worst[1] == trigger - 1,
+            "min_over_pct": r.get("min_over_pct", 0), "revised_to": to, "revised_kva": revised,
             "rule": r["text"], "source": r["source"]}
 
 

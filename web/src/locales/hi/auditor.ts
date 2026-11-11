@@ -29,9 +29,9 @@ export default {
   flag: {
     contract_demand: {
       title: 'अनुबंध माँग',
-      on_lower: '{months} में से {months_at_floor} महीनों में बिल {floor_pct}% की न्यूनतम सीमा पर बना। {new_contract_demand_kva} kVA अनुबंध माँग में भी सबसे ऊँची MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते।',
-      on_raise_saves: '{months} में से {months_over} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर गई (ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर सबसे ऊँची MD ({max_md_kva} kVA) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते।',
-      on_raise_costs: 'हर महीने के पीक पर {headroom_pct}% की गुंजाइश रखें तो {months} में से {months_over_with_margin} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर जाती (असल में {months_over} महीनों में गई: ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर इन बिलों पर साल में {rs_change_year} ज़्यादा लगते, पर ज़्यादा माँग का कोई शुल्क नहीं।',
+      on_lower: '{months} में से {months_at_floor} महीनों में बिल {floor_pct}% की न्यूनतम सीमा पर बना। {new_contract_demand_kva} kVA अनुबंध माँग में भी सबसे ऊँची MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते। एक बार का शुल्क {rs_fee}।',
+      on_raise_saves: '{months} में से {months_over} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर गई (ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर सबसे ऊँची MD ({max_md_kva} kVA) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है, और इन बिलों पर साल में {rs_change_year} बचते। एक बार का शुल्क {rs_fee}।',
+      on_raise_costs: 'हर महीने के पीक पर {headroom_pct}% की गुंजाइश रखें तो {months} में से {months_over_with_margin} महीनों में MD {contract_demand_kva} kVA अनुबंध माँग से ऊपर जाती (असल में {months_over} महीनों में गई: ज़्यादा माँग का शुल्क {rs_excess_year})। इसे {new_contract_demand_kva} kVA करने पर इन बिलों पर साल में {rs_change_year} ज़्यादा लगते, पर ज़्यादा माँग का कोई शुल्क नहीं। एक बार का शुल्क {rs_fee}।',
       off_lowest: '{contract_demand_kva} kVA पहले से ही 10 kVA के कदमों में वह सबसे कम अनुबंध माँग है जिसमें सबसे ऊँची MD ({max_md_kva} kVA) {headroom_pct}% की गुंजाइश के साथ भीतर रहती है।',
       off_no_gain: 'बिल की गई माँग इकाई के अपने पीक के साथ चलती है (सबसे ऊँची MD {max_md_kva} kVA, न्यूनतम सीमा {floor_kva} kVA), इसलिए कम अनुबंध माँग से इन बिलों पर कुछ नहीं बचता।',
       none: '',
@@ -44,7 +44,8 @@ export default {
     },
     contract_demand_revision: {
       title: 'DISCOM द्वारा अनुबंध माँग बढ़ाना',
-      on: '{year} में {overruns} बार माँग ज़्यादा हुई। एक साल में {trigger_overruns} बार होने पर DISCOM अनुबंध माँग बढ़ा सकता है।',
+      on_triggered: '{year} में {overruns} बार माँग ज़्यादा हुई: एक साल में {trigger_overruns} बार होने पर DISCOM अनुबंध माँग बढ़ा सकता है, यहाँ लगभग {revised_kva} kVA तक।',
+      on_near: '{year} में {overruns} बार माँग ज़्यादा हुई। उस साल एक बार और होने पर DISCOM अनुबंध माँग बढ़ा सकता है (एक साल में {trigger_overruns} बार)।',
       off: 'किसी एक साल में ज़्यादा से ज़्यादा {overruns} बार; DISCOM {trigger_overruns} बार पर अनुबंध माँग बढ़ा सकता है।',
       none: 'इस टैरिफ़ में बार-बार ज़्यादा माँग पर अनुबंध माँग बढ़ाने का कोई नियम नहीं मिला।',
     },

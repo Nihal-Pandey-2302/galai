@@ -118,7 +118,8 @@
   "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)",
   "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)",
   "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
-  "OA_CHARGES": "MSEDCL 'Open Access Charges' sheet, FY2023-24 and FY2024-25 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/05/OA-Charges_April_23-1.pdf)"
+  "OA_CHARGES": "MSEDCL 'Open Access Charges' sheet, FY2023-24 and FY2024-25 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/05/OA-Charges_April_23-1.pdf)",
+  "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4"
  },
  "provenance": {
   "energy_charge": "MERC_MTR p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh",
@@ -143,10 +144,11 @@
   "basis": "recorded_md",
   "in_duty_base": false,
   "revision": {
-   "year": "calendar",
-   "more_than": 3,
-   "text": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
-   "source": "MERC_M Annexure I p.785"
+   "year": "financial",
+   "at_least": 3,
+   "revised_to": "highest",
+   "text": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+   "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
   }
  },
  "kwh_lines_units": "billed_units_x_pf_rounded",
@@ -182,5 +184,16 @@
   },
   "transmission_short_term_rs_per_kvah": 0.48,
   "transmission_medium_long_term_rs_per_kw_month": 310.98
+ },
+ "contract_demand_change": {
+  "fee_rs": {
+   "reduce": 2780,
+   "raise": 2780
+  },
+  "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
+  "lock_in_months": 0,
+  "min_kva": 200,
+  "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+  "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
  }
 }

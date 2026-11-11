@@ -29,9 +29,9 @@ export default {
   flag: {
     contract_demand: {
       title: 'Contract demand',
-      on_lower: 'Billed at the {floor_pct}% floor in {months_at_floor} of {months} months. A contract demand of {new_contract_demand_kva} kVA still keeps the highest MD ({max_md_kva} kVA in {max_md_month}) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills.',
-      on_raise_saves: 'MD went above the {contract_demand_kva} kVA contract demand in {months_over} of {months} months ({rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA keeps the highest MD ({max_md_kva} kVA) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills.',
-      on_raise_costs: 'With a {headroom_pct}% margin on each month’s peak, MD would pass the {contract_demand_kva} kVA contract demand in {months_over_with_margin} of {months} months (it did in {months_over}: {rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA would have cost {rs_change_year} more a year on these bills, with no overrun charges.',
+      on_lower: 'Billed at the {floor_pct}% floor in {months_at_floor} of {months} months. A contract demand of {new_contract_demand_kva} kVA still keeps the highest MD ({max_md_kva} kVA in {max_md_month}) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills. One-time fee {rs_fee}.',
+      on_raise_saves: 'MD went above the {contract_demand_kva} kVA contract demand in {months_over} of {months} months ({rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA keeps the highest MD ({max_md_kva} kVA) inside it with a {headroom_pct}% margin, and would have saved {rs_change_year} a year on these bills. One-time fee {rs_fee}.',
+      on_raise_costs: 'With a {headroom_pct}% margin on each month’s peak, MD would pass the {contract_demand_kva} kVA contract demand in {months_over_with_margin} of {months} months (it did in {months_over}: {rs_excess_year} in overrun charges). Raising it to {new_contract_demand_kva} kVA would have cost {rs_change_year} more a year on these bills, with no overrun charges. One-time fee {rs_fee}.',
       off_lowest: '{contract_demand_kva} kVA is already the lowest contract demand, in 10 kVA steps, that keeps the highest MD ({max_md_kva} kVA) inside it with a {headroom_pct}% margin.',
       off_no_gain: 'Billed demand follows the unit’s own peak (highest MD {max_md_kva} kVA against a {floor_kva} kVA floor), so a lower contract demand would save nothing on these bills.',
       none: '',
@@ -44,7 +44,8 @@ export default {
     },
     contract_demand_revision: {
       title: 'Contract demand raised by the DISCOM',
-      on: '{overruns} overruns in {year}. The DISCOM may raise contract demand at {trigger_overruns} in one year.',
+      on_triggered: '{overruns} overruns in {year}: at {trigger_overruns} in one year the DISCOM may raise contract demand, here to about {revised_kva} kVA.',
+      on_near: '{overruns} overruns in {year}. One more in that year would let the DISCOM raise contract demand ({trigger_overruns} in one year).',
       off: 'At most {overruns} overruns in any one year; the DISCOM may raise contract demand at {trigger_overruns}.',
       none: 'This tariff has no rule found for raising contract demand after overruns.',
     },

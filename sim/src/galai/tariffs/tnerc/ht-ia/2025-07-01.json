@@ -88,7 +88,8 @@
  ],
  "sources": {
   "TNERC_TO6": "TNERC suo-motu Tariff Order No. 6 of 2025, 30 Jun 2025, effective 1 Jul 2025 (https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)",
-  "TNSC23": "Tamil Nadu Electricity Supply Code, Regulation 5(2) as substituted by TNERC Notification No. TNERC/SC/7-48 of 02.09.2023, TN Govt Gazette Extraordinary No. 335, 8 Sep 2023 (https://tnerc.tn.gov.in/Regulation/files/Reg-150920232017Eng.pdf)"
+  "TNSC23": "Tamil Nadu Electricity Supply Code, Regulation 5(2) as substituted by TNERC Notification No. TNERC/SC/7-48 of 02.09.2023, TN Govt Gazette Extraordinary No. 335, 8 Sep 2023 (https://tnerc.tn.gov.in/Regulation/files/Reg-150920232017Eng.pdf)",
+  "TN_MC22": "TNERC Order No. 10 of 2022, Non-Tariff Miscellaneous Charges, 9 Sep 2022 (https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf)"
  },
  "provenance": {
   "energy_charge": "TNERC_TO6 p.24 para 3.1.2: 750 paise per unit (kWh)",
@@ -105,5 +106,16 @@
   "multiple": 1.0,
   "basis": "recorded_md",
   "in_duty_base": false
+ },
+ "contract_demand_change": {
+  "fee_rs": {
+   "reduce": 2000,
+   "raise": 2000
+  },
+  "fee_note": "registration cum processing charge per service at FY2022-23 rates; it rises each year by the lower of CPI and 6% (FY2026-27 figure NOT FOUND)",
+  "lock_in_months": 0,
+  "min_kva": 63,
+  "effect": "as far as possible at the next meter reading",
+  "source": "TN_MC22 para 3.16, Table 22, p.51 and p.69 (fee); TNSC23 Reg 9(1), p.7 (effect); the 2007 lock-in was omitted from 1 Apr 2009 (Notification TNERC/SC/7-12); minimum HT demand 63 kVA (consolidated Supply Code 2015 Reg 3(1)); no automatic revision for HT (TNSC23 Reg 5(2)(ii) is LT)"
  }
 }

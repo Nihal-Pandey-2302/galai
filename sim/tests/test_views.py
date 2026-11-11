@@ -123,7 +123,9 @@ def test_audit_flags(aud):
     # rupees only when a month went over, at MSEDCL's 150% extra on the excess (MYT p.785)
     assert (ex["evidence"]["rs_year_before_duty"] > 0) == ex["applies"]
     rev = codes["contract_demand_revision"]
-    assert rev["evidence"]["year_kind"] == "calendar" and rev["evidence"]["trigger_overruns"] == 4
+    # MSEDCL: three overruns in a financial year (SC21 Reg 7.6), revised to the year's highest MD
+    assert rev["evidence"]["year_kind"] == "financial" and rev["evidence"]["trigger_overruns"] == 3
+    assert (rev["evidence"]["revised_kva"] > 0) == rev["evidence"]["triggered"]
     assert rev["applies"] == (rev["evidence"]["triggered"] or rev["evidence"]["one_more_triggers"])
     # the contract-demand flag is the optimiser's recommendation (contract.py), on the same bills
     cdf, rec = codes["contract_demand"], aud["contract_demand"]

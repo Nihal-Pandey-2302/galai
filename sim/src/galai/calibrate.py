@@ -849,7 +849,8 @@ def _action(out: dict, bill: dict, t: dict, month: int, bands: dict, md_history:
         # the auditor's rule (contract.py): the lowest contract demand that keeps every month's recorded MD,
         # with the margin, inside it; the saving is this month's demand charge at the new floor
         from .contract import safe_cd
-        new_cd = safe_cd([x for x in (bill.get("md_kva") or md, *md_history) if x])
+        new_cd = max(safe_cd([x for x in (bill.get("md_kva") or md, *md_history) if x]),
+                     (t.get("contract_demand_change") or {}).get("min_kva") or 0.0)
         bd_new = tariffs.bill_kva(t, max(md, bdi.get("ratchet_kva") or 0.0, rule["cd_floor_pct"] / 100 * new_cd,
                                          rule.get("min_kva", 0.0)))
         per_month = tariffs.demand_rs(t, bd["actual"]) - tariffs.demand_rs(t, bd_new)

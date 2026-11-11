@@ -113,7 +113,8 @@
   "rural schedule (7.5% rebate, no ToD)"
  ],
  "sources": {
-  "UPERC_26": "UPERC order, ARR and Tariff of State Discoms for FY2026-27, Petitions 2314-2318/2025, 2 Jul 2026, Annexure-I Rate Schedule (signed copy hosted by PVVNL: https://pvvnl.org/uploads/pdf_file/1783407079.pdf)"
+  "UPERC_26": "UPERC order, ARR and Tariff of State Discoms for FY2026-27, Petitions 2314-2318/2025, 2 Jul 2026, Annexure-I Rate Schedule (signed copy hosted by PVVNL: https://pvvnl.org/uploads/pdf_file/1783407079.pdf)",
+  "ESC": "UP Electricity Supply Code 2005, PVVNL compilation up to the 12th amendment (https://pvvnl.org/uploads/1757480085.pdf); clause 4.41 as revised to the 3rd amendment"
  },
  "provenance": {
   "effective_from": "UPERC_26 p.407 para 12.1.2: in force 7 days after the DISCOMs publish it; exact date not stated, so the id uses the order date",
@@ -135,7 +136,28 @@
    "year": "financial",
    "at_least": 3,
    "text": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
-   "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
+   "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411",
+   "revised_to": "lowest"
   }
+ },
+ "contract_demand_change": {
+  "fee_rs": {
+   "by_final_kva": [
+    [
+     500,
+     10000
+    ],
+    [
+     4000,
+     15000
+    ]
+   ]
+  },
+  "fee_note": "processing fee by the final load",
+  "lock_in_months": 24,
+  "min_kva": 56,
+  "furnace_floor": true,
+  "effect": "from the first day of the month after sanction (sanction within 30 days)",
+  "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
  }
 }

@@ -29,9 +29,9 @@ export default {
   flag: {
     contract_demand: {
       title: 'करार मागणी',
-      on_lower: '{months} पैकी {months_at_floor} महिन्यांत बिल {floor_pct}% किमान मर्यादेवर आले. {new_contract_demand_kva} kVA करार मागणीतही सर्वोच्च MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते.',
-      on_raise_saves: '{months} पैकी {months_over} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली (जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास सर्वोच्च MD ({max_md_kva} kVA) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते.',
-      on_raise_costs: 'प्रत्येक महिन्याच्या पीकवर {headroom_pct}% अंतर धरल्यास {months} पैकी {months_over_with_margin} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली असती (प्रत्यक्षात {months_over} महिन्यांत गेली: जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास या बिलांवर वर्षाला {rs_change_year} जास्त लागले असते, पण जादा मागणी शुल्क नाही.',
+      on_lower: '{months} पैकी {months_at_floor} महिन्यांत बिल {floor_pct}% किमान मर्यादेवर आले. {new_contract_demand_kva} kVA करार मागणीतही सर्वोच्च MD ({max_md_kva} kVA, {max_md_month}) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते. एकदाच शुल्क {rs_fee}.',
+      on_raise_saves: '{months} पैकी {months_over} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली (जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास सर्वोच्च MD ({max_md_kva} kVA) {headroom_pct}% अंतर ठेवून आत राहते, आणि या बिलांवर वर्षाला {rs_change_year} वाचले असते. एकदाच शुल्क {rs_fee}.',
+      on_raise_costs: 'प्रत्येक महिन्याच्या पीकवर {headroom_pct}% अंतर धरल्यास {months} पैकी {months_over_with_margin} महिन्यांत MD {contract_demand_kva} kVA करार मागणीच्या वर गेली असती (प्रत्यक्षात {months_over} महिन्यांत गेली: जादा मागणी शुल्क {rs_excess_year}). ती {new_contract_demand_kva} kVA केल्यास या बिलांवर वर्षाला {rs_change_year} जास्त लागले असते, पण जादा मागणी शुल्क नाही. एकदाच शुल्क {rs_fee}.',
       off_lowest: '{contract_demand_kva} kVA ही आधीच 10 kVA च्या टप्प्यांत अशी सर्वात कमी करार मागणी आहे जिच्यात सर्वोच्च MD ({max_md_kva} kVA) {headroom_pct}% अंतर ठेवून आत राहते.',
       off_no_gain: 'बिल केलेली मागणी युनिटच्या स्वतःच्या पीकप्रमाणे चालते (सर्वोच्च MD {max_md_kva} kVA, किमान मर्यादा {floor_kva} kVA), त्यामुळे कमी करार मागणीने या बिलांवर काहीच वाचत नाही.',
       none: '',
@@ -44,7 +44,8 @@ export default {
     },
     contract_demand_revision: {
       title: 'DISCOM कडून करार मागणी वाढवणे',
-      on: '{year} मध्ये {overruns} वेळा मागणी जास्त झाली. एका वर्षात {trigger_overruns} वेळा झाल्यास DISCOM करार मागणी वाढवू शकते.',
+      on_triggered: '{year} मध्ये {overruns} वेळा मागणी जास्त झाली: एका वर्षात {trigger_overruns} वेळा झाल्यास DISCOM करार मागणी वाढवू शकते, येथे सुमारे {revised_kva} kVA पर्यंत.',
+      on_near: '{year} मध्ये {overruns} वेळा मागणी जास्त झाली. त्या वर्षात आणखी एकदा झाल्यास DISCOM करार मागणी वाढवू शकते (एका वर्षात {trigger_overruns} वेळा).',
       off: 'कोणत्याही एका वर्षात जास्तीत जास्त {overruns} वेळा; DISCOM {trigger_overruns} वेळा झाल्यास करार मागणी वाढवू शकते.',
       none: 'या टॅरिफमध्ये वारंवार जादा मागणीवर करार मागणी वाढवण्याचा नियम सापडला नाही.',
     },
