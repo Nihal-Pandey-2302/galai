@@ -514,7 +514,7 @@
        "D": 1141.5049972862466
       },
       "md_kva": 1144.6389950336284,
-      "billing_demand_kva": 1237.5,
+      "billing_demand_kva": 1238.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1144.6389950336284,
        "ratchet_kva": 0.0,
@@ -523,15 +523,17 @@
       "contract_demand_kva": 1650,
       "pf": 0.9530046133235125,
       "charges": {
-       "demand": 804375.0,
+       "demand": 804700.0,
        "energy": 2568998.369477895,
        "tod": 42900.10769783068,
        "wheeling": 246550.79138354212,
        "fac": 30438.369306610137,
        "tax_on_sale": 80932.05877577155,
-       "duty": 276994.69783994084,
+       "excess_demand": 0.0,
+       "duty": 277019.07283994084,
        "lf_incentive": -0.0,
-       "total": 4051189.3944815905
+       "total": 4051538.7694815905,
+       "ppd": -36936.0
       },
       "tonnage": 242.45,
       "operating_days": 25,
@@ -559,24 +561,26 @@
        "D": 1632.8280947492372
       },
       "md_kva": 1643.0573875871344,
-      "billing_demand_kva": 1643.0573875871344,
+      "billing_demand_kva": 1643.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1643.0573875871344,
-       "ratchet_kva": 928.125,
+       "ratchet_kva": 928.5,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9456860637257167,
       "charges": {
-       "demand": 1067987.3019316373,
+       "demand": 1067950.0,
        "energy": 2489213.5424840767,
        "tod": 59623.226715801604,
        "wheeling": 238893.71675498845,
        "fac": 29493.051451233143,
        "tax_on_sale": 77816.35797835303,
-       "duty": 291390.81295033026,
+       "excess_demand": 0.0,
+       "duty": 291388.01530545746,
        "lf_incentive": -0.0,
-       "total": 4254418.01026642
+       "total": 4254377.91068991,
+       "ppd": -38852.0
       },
       "tonnage": 226.8499999999999,
       "operating_days": 25,
@@ -604,24 +608,26 @@
        "D": 1156.771556293298
       },
       "md_kva": 1638.298835413043,
-      "billing_demand_kva": 1638.298835413043,
+      "billing_demand_kva": 1638.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1638.298835413043,
-       "ratchet_kva": 1232.2930406903508,
+       "ratchet_kva": 1232.25,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9445357549590878,
       "charges": {
-       "demand": 1064894.243018478,
+       "demand": 1064700.0,
        "energy": 2614414.6331982664,
        "tod": 41025.24532164604,
        "wheeling": 250909.4612429616,
        "fac": 30976.476696661925,
        "tax_on_sale": 81630.90754940509,
-       "duty": 300166.504460851,
+       "excess_demand": 0.0,
+       "duty": 300151.9362344652,
        "lf_incentive": -0.0,
-       "total": 4384017.47148827
+       "total": 4383808.660243406,
+       "ppd": -40020.0
       },
       "tonnage": 243.75,
       "operating_days": 25,
@@ -649,24 +655,26 @@
        "D": 1600.4096621778724
       },
       "md_kva": 1600.4096621778724,
-      "billing_demand_kva": 1600.4096621778724,
+      "billing_demand_kva": 1600.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1600.4096621778724,
-       "ratchet_kva": 1232.2930406903508,
+       "ratchet_kva": 1232.25,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.968112595156442,
       "charges": {
-       "demand": 1040266.280415617,
+       "demand": 1040000.0,
        "energy": 2428287.6432650425,
        "tod": 48585.45610224793,
        "wheeling": 233046.56291998635,
        "fac": 28771.18060740572,
        "tax_on_sale": 77711.94108270519,
-       "duty": 283421.7842482725,
+       "excess_demand": 0.0,
+       "duty": 283401.8132171012,
        "lf_incentive": -0.0,
-       "total": 4140090.8486412773
+       "total": 4139804.5971944886,
+       "ppd": -37787.0
       },
       "tonnage": 227.49999999999991,
       "operating_days": 25,
@@ -694,24 +702,26 @@
        "D": 1142.8059886572207
       },
       "md_kva": 1627.1841540426808,
-      "billing_demand_kva": 1627.1841540426808,
+      "billing_demand_kva": 1627.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1627.1841540426808,
-       "ratchet_kva": 1232.2930406903508,
+       "ratchet_kva": 1232.25,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9504927249350774,
       "charges": {
-       "demand": 1057669.7001277425,
+       "demand": 1057550.0,
        "energy": 2586620.4645158383,
        "tod": 40061.00502524627,
        "wheeling": 248242.01140495608,
        "fac": 30647.16190184643,
        "tax_on_sale": 81272.4333530389,
-       "duty": 297243.0257231722,
+       "excess_demand": 0.0,
+       "duty": 297234.0482135915,
        "lf_incentive": -0.0,
-       "total": 4341755.80205184
+       "total": 4341627.124414518,
+       "ppd": -39631.0
       },
       "tonnage": 243.75,
       "operating_days": 25,
@@ -739,24 +749,26 @@
        "D": 1242.5676416791712
       },
       "md_kva": 1654.2596042509902,
-      "billing_demand_kva": 1654.2596042509902,
+      "billing_demand_kva": 1654.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1654.2596042509902,
-       "ratchet_kva": 1232.2930406903508,
+       "ratchet_kva": 1232.25,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9314268264112961,
       "charges": {
-       "demand": 1075268.7427631435,
+       "demand": 1075100.0,
        "energy": 2496202.2983837537,
        "tod": 49700.51950615132,
        "wheeling": 239564.4385889622,
        "fac": 29575.856615921257,
        "tax_on_sale": 76858.21208259497,
-       "duty": 291773.3891893449,
-       "lf_incentive": -0.0,
-       "total": 4258943.4571298715
+       "excess_demand": 4153.114144715248,
+       "duty": 291760.73348210915,
+       "lf_incentive": 0.0,
+       "total": 4262915.172804208,
+       "ppd": -38901.0
       },
       "tonnage": 226.8499999999999,
       "operating_days": 25,
@@ -784,24 +796,26 @@
        "D": 1625.7404846511886
       },
       "md_kva": 1625.7404846511886,
-      "billing_demand_kva": 1625.7404846511886,
+      "billing_demand_kva": 1626.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1625.7404846511886,
-       "ratchet_kva": 1240.6947031882426,
+       "ratchet_kva": 1240.5,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9525835273366589,
       "charges": {
-       "demand": 1056731.3150232725,
+       "demand": 1056900.0,
        "energy": 2586847.1895514694,
        "tod": -88695.33269691374,
        "wheeling": 248263.77056121922,
        "fac": 30649.84821743447,
        "tax_on_sale": 81458.34807115847,
-       "duty": 287534.7592992361,
+       "excess_demand": 0.0,
+       "duty": 287547.4106724907,
        "lf_incentive": -0.0,
-       "total": 4202789.898026876
+       "total": 4202971.234376859,
+       "ppd": -38340.0
       },
       "tonnage": 243.1,
       "operating_days": 25,
@@ -829,24 +843,26 @@
        "D": 1646.6998610129988
       },
       "md_kva": 1649.1459397217984,
-      "billing_demand_kva": 1649.1459397217984,
+      "billing_demand_kva": 1649.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1649.1459397217984,
-       "ratchet_kva": 1240.6947031882426,
+       "ratchet_kva": 1240.5,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9407278229989833,
       "charges": {
-       "demand": 1071944.8608191689,
+       "demand": 1071850.0,
        "energy": 2606217.432395813,
        "tod": -84427.22150365263,
        "wheeling": 250122.76306168354,
        "fac": 30879.353464405373,
        "tax_on_sale": 81046.89681891943,
-       "duty": 290605.28911780636,
+       "excess_demand": 0.0,
+       "duty": 290598.17455636867,
        "lf_incentive": -0.0,
-       "total": 4246389.374174144
+       "total": 4246287.398793537,
+       "ppd": -38746.0
       },
       "tonnage": 243.1,
       "operating_days": 25,
@@ -874,24 +890,26 @@
        "D": 1636.4552014792637
       },
       "md_kva": 1636.4552014792637,
-      "billing_demand_kva": 1636.4552014792637,
+      "billing_demand_kva": 1636.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1636.4552014792637,
-       "ratchet_kva": 1240.6947031882426,
+       "ratchet_kva": 1240.5,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9476510978433716,
       "charges": {
-       "demand": 1063695.8809615213,
+       "demand": 1063400.0,
        "energy": 2596130.807157505,
        "tod": -88101.79811789948,
        "wheeling": 249154.73386227243,
        "fac": 30759.8436867003,
        "tax_on_sale": 81327.3829933458,
-       "duty": 288872.96006625745,
+       "excess_demand": 0.0,
+       "duty": 288850.76899414335,
        "lf_incentive": -0.0,
-       "total": 4221839.810609703
+       "total": 4221521.738576068,
+       "ppd": -38513.0
       },
       "tonnage": 242.45,
       "operating_days": 25,
@@ -919,24 +937,26 @@
        "D": 1668.6312956343772
       },
       "md_kva": 1668.6312956343772,
-      "billing_demand_kva": 1668.6312956343772,
+      "billing_demand_kva": 1669.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1668.6312956343772,
-       "ratchet_kva": 1240.6947031882426,
+       "ratchet_kva": 1240.5,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9307374374978247,
       "charges": {
-       "demand": 1084610.3421623453,
+       "demand": 1084850.0,
        "energy": 2497415.596892254,
        "tod": -78673.29881112644,
        "wheeling": 239680.8807443988,
        "fac": 29590.232190666517,
        "tax_on_sale": 76838.65590665738,
-       "duty": 282946.78148839035,
-       "lf_incentive": -0.0,
-       "total": 4132409.1905735857
+       "excess_demand": 18165.513243517955,
+       "duty": 282964.75582621444,
+       "lf_incentive": 0.0,
+       "total": 4150832.3359925826,
+       "ppd": -37729.0
       },
       "tonnage": 226.8499999999999,
       "operating_days": 25,
@@ -964,24 +984,26 @@
        "D": 1651.7015833787586
       },
       "md_kva": 1651.7015833787586,
-      "billing_demand_kva": 1651.7015833787586,
+      "billing_demand_kva": 1652.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1651.7015833787586,
-       "ratchet_kva": 1251.473471725783,
+       "ratchet_kva": 1251.75,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9437893527886706,
       "charges": {
-       "demand": 1073606.0291961932,
+       "demand": 1073800.0,
        "energy": 2624798.2661931617,
        "tod": -70171.03269720371,
        "wheeling": 251905.99474128688,
        "fac": 31099.505523615662,
        "tax_on_sale": 81890.35631060474,
-       "duty": 293342.907221779,
-       "lf_incentive": -0.0,
-       "total": 4286472.026489438
+       "excess_demand": 1659.0437942898134,
+       "duty": 293357.4550320645,
+       "lf_incentive": 0.0,
+       "total": 4288339.58889782,
+       "ppd": -39114.0
       },
       "tonnage": 247.00000000000009,
       "operating_days": 24,
@@ -1009,24 +1031,26 @@
        "D": 1624.101786563909
       },
       "md_kva": 1624.101786563909,
-      "billing_demand_kva": 1624.101786563909,
+      "billing_demand_kva": 1624.0,
       "billing_demand_inputs": {
        "md_counted_kva": 1624.101786563909,
-       "ratchet_kva": 1251.473471725783,
+       "ratchet_kva": 1251.75,
        "cd_floor_kva": 1237.5
       },
       "contract_demand_kva": 1650,
       "pf": 0.9539148263237456,
       "charges": {
-       "demand": 1055666.1612665409,
+       "demand": 1055600.0,
        "energy": 2714572.657528664,
        "tod": -76375.1530851968,
        "wheeling": 260521.78348320123,
        "fac": 32163.183146074225,
        "tax_on_sale": 85599.81496880935,
-       "duty": 298991.14742544625,
+       "excess_demand": 0.0,
+       "duty": 298986.1853304557,
        "lf_incentive": -0.0,
-       "total": 4371139.594733539
+       "total": 4371068.471372007,
+       "ppd": -39865.0
       },
       "tonnage": 259.3500000000001,
       "operating_days": 25,
@@ -1481,8 +1505,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 17969.556054249297,
-       "billing_demand_kva": 1594.6919127086007
+       "bill_rs_t": 17969.748766682795,
+       "billing_demand_kva": 1594.7560975609756
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -1530,18 +1554,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 2.7582985380613345,
-        "p5": -0.943866679485865,
-        "p25": 2.405352887548001,
-        "p50": 2.830688788827773,
-        "p75": 3.3589425854311474,
-        "p95": 3.826344864636192,
-        "min": -4.00894874447215,
-        "max": 8.921969723199288,
+        "mean": 2.7589368734730533,
+        "p5": -0.9512510719279089,
+        "p25": 2.405332504736022,
+        "p50": 2.830667196399321,
+        "p75": 3.358915440273085,
+        "p95": 3.8263161221697324,
+        "min": -4.000835764274345,
+        "max": 8.91966035601986,
         "n": 41
        },
-       "bill_rs_t": 17453.362088387763,
-       "billing_demand_kva": 1596.0475933910554
+       "bill_rs_t": 17453.51185287115,
+       "billing_demand_kva": 1596.0975609756097
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -1589,18 +1613,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 5.0499189824254636,
-        "p5": 1.792775899226369,
-        "p25": 2.992175980984444,
-        "p50": 3.570639082169275,
-        "p75": 7.786294109376833,
-        "p95": 9.007653526050738,
-        "min": -2.937256297874488,
-        "max": 9.066903395518404,
+        "mean": 5.0512894275001665,
+        "p5": 1.7927651984345787,
+        "p25": 2.992157313275228,
+        "p50": 3.570607676665306,
+        "p75": 7.782254948010059,
+        "p95": 9.015716825124207,
+        "min": -2.91392127197074,
+        "max": 9.06459276276988,
         "n": 41
        },
-       "bill_rs_t": 17035.779720216146,
-       "billing_demand_kva": 1460.0682167400676
+       "bill_rs_t": 17035.794559540038,
+       "billing_demand_kva": 1460.0731707317073
       }
      },
      "months": 41
@@ -1664,8 +1688,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 17075.194647417407,
-       "billing_demand_kva": 1293.321566110398
+       "bill_rs_t": 17076.499573170327,
+       "billing_demand_kva": 1293.7560975609756
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -1713,18 +1737,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 3.208872815987699,
-        "p5": 1.6668706788006602,
-        "p25": 2.138617542500461,
-        "p50": 2.5948870889853444,
-        "p75": 3.0975695908857808,
-        "p95": 8.343502267383343,
-        "min": 0.6896449457339161,
-        "max": 8.899128828932044,
+        "mean": 3.2078034534648157,
+        "p5": 1.666727810999504,
+        "p25": 2.1384343195965565,
+        "p50": 2.5946882365187127,
+        "p75": 3.097296067046052,
+        "p95": 8.336252856213898,
+        "min": 0.6894297293695277,
+        "max": 8.8915479976307,
         "n": 41
        },
-       "bill_rs_t": 16512.35903149156,
-       "billing_demand_kva": 1246.803594351733
+       "bill_rs_t": 16513.82523832878,
+       "billing_demand_kva": 1247.2926829268292
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -1772,18 +1796,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 3.3051556741682244,
-        "p5": 1.556660210266706,
-        "p25": 2.2146385694635096,
-        "p50": 2.7694413158927818,
-        "p75": 3.3398515207958988,
-        "p95": 8.419828035770687,
-        "min": -3.4140813067625695,
-        "max": 9.21803878615386,
+        "mean": 3.304329777250018,
+        "p5": 1.5565722783214302,
+        "p25": 2.214471802343745,
+        "p50": 2.76921908896179,
+        "p75": 3.3395566028012422,
+        "p95": 8.412577979967855,
+        "min": -3.4058866520772217,
+        "max": 9.210500459318272,
         "n": 41
        },
-       "bill_rs_t": 16493.45130022586,
-       "billing_demand_kva": 1248.5488590442121
+       "bill_rs_t": 16494.875814887528,
+       "billing_demand_kva": 1249.0243902439024
       }
      },
      "months": 41
@@ -1798,15 +1822,15 @@
       "code": "savings",
       "params": {
        "energy_pct": 3.32,
-       "bill_pct": 3.31,
+       "bill_pct": 3.3,
        "reading": "guard",
        "other_bill_pct": 5.05,
        "other_reading": "no_guard"
       },
-      "text": "energy lines 3.3% a day; whole bill 3.3% a month (guard reading; 5.0% with no guard)"
+      "text": "energy lines 3.3% a day; whole bill 3.3% a month (guard reading; 5.1% with no guard)"
      }
     ],
-    "bill_saving_pct": 3.3051556741682244,
+    "bill_saving_pct": 3.304329777250018,
     "energy_saving_pct": 3.3205678153989853
    }
   },
@@ -2199,7 +2223,7 @@
        "D": 419.9494630624678
       },
       "md_kva": 420.5965129578473,
-      "billing_demand_kva": 420.5965129578473,
+      "billing_demand_kva": 421.0,
       "billing_demand_inputs": {
        "md_counted_kva": 420.5965129578473,
        "ratchet_kva": 0.0,
@@ -2208,15 +2232,17 @@
       "contract_demand_kva": 450,
       "pf": 0.9537565737469659,
       "charges": {
-       "demand": 273387.7334226008,
+       "demand": 273650.0,
        "energy": 700743.0473100779,
        "tod": -16405.311917250205,
        "wheeling": 67251.40619918995,
        "fac": 8302.642740640735,
        "tax_on_sale": 22093.17326047055,
-       "duty": 77495.96383164443,
+       "excess_demand": 0.0,
+       "duty": 77515.63382494937,
        "lf_incentive": -0.0,
-       "total": 1132868.6548473742
+       "total": 1133150.5914180784,
+       "ppd": -10335.0
       },
       "tonnage": 62.725000000000016,
       "operating_days": 25,
@@ -2244,24 +2270,26 @@
        "D": 420.3045919932548
       },
       "md_kva": 420.3045919932548,
-      "billing_demand_kva": 420.3045919932548,
+      "billing_demand_kva": 420.0,
       "billing_demand_inputs": {
        "md_counted_kva": 420.3045919932548,
-       "ratchet_kva": 315.4473847183855,
+       "ratchet_kva": 315.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9557392548431826,
       "charges": {
-       "demand": 273197.9847956156,
+       "demand": 273000.0,
        "energy": 618898.2412773544,
        "tod": -10300.287515505916,
        "wheeling": 59396.6321605044,
        "fac": 7332.9175506795555,
        "tax_on_sale": 19553.316464439176,
-       "duty": 71139.4116201486,
+       "excess_demand": 0.0,
+       "duty": 71124.56276047743,
        "lf_incentive": -0.0,
-       "total": 1039218.2163532359
+       "total": 1039005.3826979491,
+       "ppd": -9483.0
       },
       "tonnage": 53.624999999999986,
       "operating_days": 25,
@@ -2289,24 +2317,26 @@
        "D": 427.99614300612814
       },
       "md_kva": 427.99614300612814,
-      "billing_demand_kva": 427.99614300612814,
+      "billing_demand_kva": 428.0,
       "billing_demand_inputs": {
        "md_counted_kva": 427.99614300612814,
-       "ratchet_kva": 315.4473847183855,
+       "ratchet_kva": 315.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.940966130731829,
       "charges": {
-       "demand": 278197.4929539833,
+       "demand": 278200.0,
        "energy": 718754.1629716507,
        "tod": -21570.9760554874,
        "wheeling": 68979.96113827455,
        "fac": 8516.044584972165,
        "tax_on_sale": 22357.133567108194,
-       "duty": 78965.75141950451,
+       "excess_demand": 0.0,
+       "duty": 78965.93944795575,
        "lf_incentive": -0.0,
-       "total": 1154199.570580006
+       "total": 1154202.265654474,
+       "ppd": -10529.0
       },
       "tonnage": 64.02500000000002,
       "operating_days": 25,
@@ -2334,24 +2364,26 @@
        "D": 429.80822834393126
       },
       "md_kva": 430.8785526368583,
-      "billing_demand_kva": 430.8785526368583,
+      "billing_demand_kva": 431.0,
       "billing_demand_inputs": {
        "md_counted_kva": 430.8785526368583,
-       "ratchet_kva": 320.99710725459613,
+       "ratchet_kva": 321.0,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9334917495468039,
       "charges": {
-       "demand": 280071.05921395787,
+       "demand": 280150.0,
        "energy": 664545.0330640252,
        "tod": -9169.051870982992,
        "wheeling": 63777.426158988215,
        "fac": 7873.756315924471,
        "tax_on_sale": 20506.741499212505,
-       "duty": 75532.36671614346,
+       "excess_demand": 0.0,
+       "duty": 75538.28727509662,
        "lf_incentive": -0.0,
-       "total": 1103137.3310972687
+       "total": 1103222.192442264,
+       "ppd": -10072.0
       },
       "tonnage": 56.87499999999998,
       "operating_days": 25,
@@ -2379,24 +2411,26 @@
        "D": 420.8515105324717
       },
       "md_kva": 420.8515105324717,
-      "billing_demand_kva": 420.8515105324717,
+      "billing_demand_kva": 421.0,
       "billing_demand_inputs": {
        "md_counted_kva": 420.8515105324717,
-       "ratchet_kva": 323.1589144776437,
+       "ratchet_kva": 323.25,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9550379735497144,
       "charges": {
-       "demand": 273553.4818461066,
+       "demand": 273650.0,
        "energy": 716577.5326936541,
        "tod": -20123.677223255734,
        "wheeling": 68771.06652628671,
        "fac": 8490.255126702063,
        "tax_on_sale": 22622.759782640464,
-       "duty": 78545.14942271203,
+       "excess_demand": 0.0,
+       "duty": 78552.38828425403,
        "lf_incentive": -0.0,
-       "total": 1148436.5681748462
+       "total": 1148540.3251902815,
+       "ppd": -10474.0
       },
       "tonnage": 64.35000000000002,
       "operating_days": 25,
@@ -2424,24 +2458,26 @@
        "D": 420.30428878148837
       },
       "md_kva": 421.75124977874117,
-      "billing_demand_kva": 421.75124977874117,
+      "billing_demand_kva": 422.0,
       "billing_demand_inputs": {
        "md_counted_kva": 421.75124977874117,
-       "ratchet_kva": 323.1589144776437,
+       "ratchet_kva": 323.25,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.953657256027973,
       "charges": {
-       "demand": 274138.31235618173,
+       "demand": 274300.0,
        "energy": 712266.5467074531,
        "tod": -18211.602223035174,
        "wheeling": 68357.33445889065,
        "fac": 8439.177093690203,
        "tax_on_sale": 22454.150092144602,
-       "duty": 78374.23262948853,
+       "excess_demand": 0.0,
+       "duty": 78386.35920277491,
        "lf_incentive": -0.0,
-       "total": 1145818.1511148135
+       "total": 1145991.9653319183,
+       "ppd": -10452.0
       },
       "tonnage": 64.67500000000001,
       "operating_days": 25,
@@ -2469,24 +2505,26 @@
        "D": 432.1345831332222
       },
       "md_kva": 433.0460628853427,
-      "billing_demand_kva": 433.0460628853427,
+      "billing_demand_kva": 433.0,
       "billing_demand_inputs": {
        "md_counted_kva": 433.0460628853427,
-       "ratchet_kva": 323.1589144776437,
+       "ratchet_kva": 323.25,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9293490452243762,
       "charges": {
-       "demand": 281479.94087547273,
+       "demand": 281450.0,
        "energy": 720984.4642662902,
        "tod": -58928.20784002096,
        "wheeling": 69194.00664167003,
        "fac": 8542.469955761733,
        "tax_on_sale": 22149.63226931379,
-       "duty": 76595.45054243803,
+       "excess_demand": 0.0,
+       "duty": 76593.20497677758,
        "lf_incentive": -0.0,
-       "total": 1120017.7567109256
+       "total": 1119985.5702697923,
+       "ppd": -10212.0
       },
       "tonnage": 63.05000000000002,
       "operating_days": 25,
@@ -2514,24 +2552,26 @@
        "D": 426.77318432304355
       },
       "md_kva": 427.4382062002348,
-      "billing_demand_kva": 427.4382062002348,
+      "billing_demand_kva": 427.0,
       "billing_demand_inputs": {
        "md_counted_kva": 427.4382062002348,
-       "ratchet_kva": 324.784547164007,
+       "ratchet_kva": 324.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9409850030738318,
       "charges": {
-       "demand": 277834.8340301526,
+       "demand": 277550.0,
        "energy": 723100.8106004995,
        "tod": -62815.8904581309,
        "wheeling": 69397.11570928966,
        "fac": 8567.54514929502,
        "tax_on_sale": 22492.78888121836,
-       "duty": 76206.33112733293,
+       "excess_demand": 0.0,
+       "duty": 76184.9685750715,
        "lf_incentive": -0.0,
-       "total": 1114783.5350396573
+       "total": 1114477.338457243,
+       "ppd": -10158.0
       },
       "tonnage": 65.00000000000001,
       "operating_days": 25,
@@ -2559,24 +2599,26 @@
        "D": 423.51456967568123
       },
       "md_kva": 424.24683333308,
-      "billing_demand_kva": 424.24683333308,
+      "billing_demand_kva": 424.0,
       "billing_demand_inputs": {
        "md_counted_kva": 424.24683333308,
-       "ratchet_kva": 324.784547164007,
+       "ratchet_kva": 324.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9459277930208715,
       "charges": {
-       "demand": 275760.44166650204,
+       "demand": 275600.0,
        "energy": 718894.2625739631,
        "tod": -61867.29230183119,
        "wheeling": 68993.4067162216,
        "fac": 8517.704532866863,
        "tax_on_sale": 22479.402326556352,
-       "duty": 75772.38923907917,
+       "excess_demand": 0.0,
+       "duty": 75760.35611409153,
        "lf_incentive": -0.0,
-       "total": 1108550.314753358
+       "total": 1108377.8399618682,
+       "ppd": -10101.0
       },
       "tonnage": 64.35000000000002,
       "operating_days": 25,
@@ -2604,24 +2646,26 @@
        "D": 427.52274401525585
       },
       "md_kva": 427.9674296260226,
-      "billing_demand_kva": 427.9674296260226,
+      "billing_demand_kva": 428.0,
       "billing_demand_inputs": {
        "md_counted_kva": 427.9674296260226,
-       "ratchet_kva": 324.784547164007,
+       "ratchet_kva": 324.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9385656611592591,
       "charges": {
-       "demand": 278178.8292569147,
+       "demand": 278200.0,
        "energy": 726066.4048106986,
        "tod": -61759.242785227994,
        "wheeling": 69681.72842377558,
        "fac": 8602.682521453775,
        "tax_on_sale": 22526.968919691204,
-       "duty": 76557.78016707109,
+       "excess_demand": 0.0,
+       "duty": 76559.3679728025,
        "lf_incentive": -0.0,
-       "total": 1119855.1513143769
+       "total": 1119877.9098631938,
+       "ppd": -10208.0
       },
       "tonnage": 64.67500000000003,
       "operating_days": 25,
@@ -2649,24 +2693,26 @@
        "D": 424.22143007934335
       },
       "md_kva": 424.22143007934335,
-      "billing_demand_kva": 424.22143007934335,
+      "billing_demand_kva": 424.0,
       "billing_demand_inputs": {
        "md_counted_kva": 424.22143007934335,
-       "ratchet_kva": 324.784547164007,
+       "ratchet_kva": 324.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9480394742219792,
       "charges": {
-       "demand": 275743.9295515732,
+       "demand": 275600.0,
        "energy": 690173.1163059277,
        "tod": -57845.58534561888,
        "wheeling": 66236.99338954994,
        "fac": 8177.406591302462,
        "tax_on_sale": 21629.486844436484,
-       "duty": 73686.43953695508,
+       "excess_demand": 0.0,
+       "duty": 73675.64482058708,
        "lf_incentive": -0.0,
-       "total": 1077801.786874126
+       "total": 1077647.0626061847,
+       "ppd": -9823.0
       },
       "tonnage": 61.10000000000002,
       "operating_days": 24,
@@ -2694,24 +2740,26 @@
        "D": 418.7814263244387
       },
       "md_kva": 420.39130958438506,
-      "billing_demand_kva": 420.39130958438506,
+      "billing_demand_kva": 420.0,
       "billing_demand_inputs": {
        "md_counted_kva": 420.39130958438506,
-       "ratchet_kva": 324.784547164007,
+       "ratchet_kva": 324.75,
        "cd_floor_kva": 337.5
       },
       "contract_demand_kva": 450,
       "pf": 0.9555353665482416,
       "charges": {
-       "demand": 273254.35122985026,
+       "demand": 273000.0,
        "energy": 697237.0360892955,
        "tod": -61131.79657675774,
        "wheeling": 66914.92881899638,
        "fac": 8261.102323332887,
        "tax_on_sale": 22023.63346816539,
-       "duty": 73840.1716413538,
+       "excess_demand": 0.0,
+       "duty": 73821.09529911503,
        "lf_incentive": -0.0,
-       "total": 1080399.4269942364
+       "total": 1080125.9994221474,
+       "ppd": -9843.0
       },
       "tonnage": 62.40000000000002,
       "operating_days": 25,
@@ -3165,8 +3213,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 18966.919294979485,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18968.850428364945,
+       "billing_demand_kva": 417.0
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -3214,18 +3262,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 1.962208665846309,
-        "p5": 1.347089518855184,
-        "p25": 1.6791829408573595,
-        "p50": 1.987847178327037,
-        "p75": 2.22589153726061,
-        "p95": 2.643148273510003,
-        "min": 0.5778338838701707,
-        "max": 2.7885185071216414,
+        "mean": 1.962027464491424,
+        "p5": 1.3469575576194885,
+        "p25": 1.6790674855823025,
+        "p50": 1.987647296771343,
+        "p75": 2.2256574430093,
+        "p95": 2.6429310622554096,
+        "min": 0.5776560773050945,
+        "max": 2.788297143313646,
         "n": 41
        },
-       "bill_rs_t": 18590.710608725825,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18592.63803931175,
+       "billing_demand_kva": 417.0
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -3273,18 +3321,18 @@
        },
        "replan_failure_share_pct": 0.10050251256281408,
        "bill_rs_t_saving_pct": {
-        "mean": 2.115313799686329,
-        "p5": 1.4442568007761845,
-        "p25": 1.7948054647365943,
-        "p50": 2.079354418904455,
-        "p75": 2.389120431025417,
-        "p95": 2.8579168922843365,
-        "min": 0.5778338838701707,
-        "max": 3.099511698826343,
+        "mean": 2.1151321060564325,
+        "p5": 1.444116729762308,
+        "p25": 1.7946791829526274,
+        "p50": 2.0791497471501224,
+        "p75": 2.388875407331903,
+        "p95": 2.8577371814934978,
+        "min": 0.5776560773050945,
+        "max": 3.099249903312628,
         "n": 41
        },
-       "bill_rs_t": 18561.104688667918,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18563.029167222314,
+       "billing_demand_kva": 417.0
       }
      },
      "months": 41
@@ -3348,8 +3396,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 18966.919294979485,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18968.850428364945,
+       "billing_demand_kva": 417.0
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -3397,18 +3445,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 1.962208665846309,
-        "p5": 1.347089518855184,
-        "p25": 1.6791829408573595,
-        "p50": 1.987847178327037,
-        "p75": 2.22589153726061,
-        "p95": 2.643148273510003,
-        "min": 0.5778338838701707,
-        "max": 2.7885185071216414,
+        "mean": 1.962027464491424,
+        "p5": 1.3469575576194885,
+        "p25": 1.6790674855823025,
+        "p50": 1.987647296771343,
+        "p75": 2.2256574430093,
+        "p95": 2.6429310622554096,
+        "min": 0.5776560773050945,
+        "max": 2.788297143313646,
         "n": 41
        },
-       "bill_rs_t": 18590.710608725825,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18592.63803931175,
+       "billing_demand_kva": 417.0
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -3456,18 +3504,18 @@
        },
        "replan_failure_share_pct": 0.10050251256281408,
        "bill_rs_t_saving_pct": {
-        "mean": 2.115313799686329,
-        "p5": 1.4442568007761845,
-        "p25": 1.7948054647365943,
-        "p50": 2.079354418904455,
-        "p75": 2.389120431025417,
-        "p95": 2.8579168922843365,
-        "min": 0.5778338838701707,
-        "max": 3.099511698826343,
+        "mean": 2.1151321060564325,
+        "p5": 1.444116729762308,
+        "p25": 1.7946791829526274,
+        "p50": 2.0791497471501224,
+        "p75": 2.388875407331903,
+        "p95": 2.8577371814934978,
+        "min": 0.5776560773050945,
+        "max": 3.099249903312628,
         "n": 41
        },
-       "bill_rs_t": 18561.104688667918,
-       "billing_demand_kva": 416.84210526315786
+       "bill_rs_t": 18563.029167222314,
+       "billing_demand_kva": 417.0
       }
      },
      "months": 41
@@ -3502,7 +3550,7 @@
       "text": "melt use 57%: little spare furnace time to move heats into"
      }
     ],
-    "bill_saving_pct": 2.115313799686329,
+    "bill_saving_pct": 2.1151321060564325,
     "energy_saving_pct": 2.7873648127105257
    }
   },
@@ -3884,6 +3932,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 105644.56711517695,
        "lf_incentive": 0.0,
        "total": 986991.6812163566
@@ -3927,6 +3976,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 107330.74684889219,
        "lf_incentive": 0.0,
        "total": 999919.0591748401
@@ -3970,6 +4020,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 107307.97867535285,
        "lf_incentive": 0.0,
        "total": 999744.5031777052
@@ -4013,6 +4064,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 112770.86466173753,
        "lf_incentive": 0.0,
        "total": 1053346.7113806333
@@ -4056,6 +4108,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 105635.82635858003,
        "lf_incentive": 0.0,
        "total": 994125.7251558251
@@ -4099,6 +4152,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 105482.13696721841,
        "lf_incentive": 0.0,
        "total": 985746.3834153411
@@ -4142,6 +4196,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 112080.20853473275,
        "lf_incentive": 0.0,
        "total": 1036331.5987662845
@@ -4185,6 +4240,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 105249.39284468212,
        "lf_incentive": 0.0,
        "total": 1020445.6533391807
@@ -4228,6 +4284,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 112600.83563965544,
        "lf_incentive": 0.0,
        "total": 1040323.0732373584
@@ -4271,6 +4328,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 107232.22246461501,
        "lf_incentive": 0.0,
        "total": 999163.7055620485
@@ -4314,6 +4372,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 107529.4479879486,
        "lf_incentive": 0.0,
        "total": 1018703.0435026563
@@ -4357,6 +4416,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 112395.29376751515,
        "lf_incentive": 0.0,
        "total": 1046061.21012532
@@ -5637,7 +5697,7 @@
        "normal": 682.1600432679276
       },
       "md_kva": 682.1600432679276,
-      "billing_demand_kva": 682.1600432679276,
+      "billing_demand_kva": 682.0,
       "billing_demand_inputs": {
        "md_counted_kva": 682.1600432679276,
        "ratchet_kva": 0.0,
@@ -5646,15 +5706,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9248691692130053,
       "charges": {
-       "demand": 238756.01514377465,
+       "demand": 238700.0,
        "energy": 1023773.7243184745,
        "tod": 49680.503621416035,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1312210.2430836651
+       "total": 1312154.2279398905
       },
       "tonnage": 130.00000000000003,
       "operating_days": 25,
@@ -5680,7 +5741,7 @@
        "normal": 664.241269763658
       },
       "md_kva": 664.241269763658,
-      "billing_demand_kva": 664.241269763658,
+      "billing_demand_kva": 664.0,
       "billing_demand_inputs": {
        "md_counted_kva": 664.241269763658,
        "ratchet_kva": 0.0,
@@ -5689,15 +5750,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9488523480088283,
       "charges": {
-       "demand": 232484.4444172803,
+       "demand": 232400.0,
        "energy": 1022087.9806788856,
        "tod": 48351.52731714507,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1302923.952413311
+       "total": 1302839.5079960306
       },
       "tonnage": 130.00000000000003,
       "operating_days": 25,
@@ -5723,7 +5785,7 @@
        "normal": 671.9069057654381
       },
       "md_kva": 674.3495155324936,
-      "billing_demand_kva": 674.3495155324936,
+      "billing_demand_kva": 674.0,
       "billing_demand_inputs": {
        "md_counted_kva": 674.3495155324936,
        "ratchet_kva": 0.0,
@@ -5732,15 +5794,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9388674487215038,
       "charges": {
-       "demand": 236022.33043637275,
+       "demand": 235900.0,
        "energy": 970440.3057459949,
        "tod": 43909.554638913905,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1250372.1908212816
+       "total": 1250249.8603849087
       },
       "tonnage": 120.57499999999999,
       "operating_days": 25,
@@ -5766,7 +5829,7 @@
        "normal": 672.8392392970566
       },
       "md_kva": 673.0722785461219,
-      "billing_demand_kva": 673.0722785461219,
+      "billing_demand_kva": 673.0,
       "billing_demand_inputs": {
        "md_counted_kva": 673.0722785461219,
        "ratchet_kva": 0.0,
@@ -5775,15 +5838,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9359354249709431,
       "charges": {
-       "demand": 235575.29749114267,
+       "demand": 235550.0,
        "energy": 974087.9067786378,
        "tod": 0.0,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1209663.2042697805
+       "total": 1209637.9067786378
       },
       "tonnage": 121.875,
       "operating_days": 25,
@@ -5809,7 +5873,7 @@
        "normal": 666.7434962994643
       },
       "md_kva": 667.6537218443943,
-      "billing_demand_kva": 667.6537218443943,
+      "billing_demand_kva": 668.0,
       "billing_demand_inputs": {
        "md_counted_kva": 667.6537218443943,
        "ratchet_kva": 0.0,
@@ -5818,15 +5882,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9460774882131266,
       "charges": {
-       "demand": 233678.80264553803,
+       "demand": 233800.0,
        "energy": 1070998.2535435657,
        "tod": 0.0,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1304677.0561891038
+       "total": 1304798.2535435657
       },
       "tonnage": 138.12500000000006,
       "operating_days": 25,
@@ -5852,7 +5917,7 @@
        "normal": 657.8259122535466
       },
       "md_kva": 658.1060352420293,
-      "billing_demand_kva": 658.1060352420293,
+      "billing_demand_kva": 658.0,
       "billing_demand_inputs": {
        "md_counted_kva": 658.1060352420293,
        "ratchet_kva": 0.0,
@@ -5861,15 +5926,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9584715566531206,
       "charges": {
-       "demand": 230337.11233471025,
+       "demand": 230300.0,
        "energy": 1068971.5922289647,
        "tod": 0.0,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1299308.704563675
+       "total": 1299271.5922289647
       },
       "tonnage": 137.80000000000007,
       "operating_days": 25,
@@ -5895,7 +5961,7 @@
        "normal": 656.9390375843889
       },
       "md_kva": 656.9390375843889,
-      "billing_demand_kva": 656.9390375843889,
+      "billing_demand_kva": 657.0,
       "billing_demand_inputs": {
        "md_counted_kva": 656.9390375843889,
        "ratchet_kva": 0.0,
@@ -5904,15 +5970,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9603319264536242,
       "charges": {
-       "demand": 229928.6631545361,
+       "demand": 229950.0,
        "energy": 956729.7867450468,
        "tod": 0.0,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1186658.449899583
+       "total": 1186679.7867450467
       },
       "tonnage": 118.95,
       "operating_days": 25,
@@ -5938,7 +6005,7 @@
        "normal": 664.5887195854799
       },
       "md_kva": 664.5887195854799,
-      "billing_demand_kva": 664.5887195854799,
+      "billing_demand_kva": 665.0,
       "billing_demand_inputs": {
        "md_counted_kva": 664.5887195854799,
        "ratchet_kva": 0.0,
@@ -5947,15 +6014,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9482182615826533,
       "charges": {
-       "demand": 232606.05185491795,
+       "demand": 232750.0,
        "energy": 966962.2885712768,
        "tod": 0.0,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1199568.3404261947
+       "total": 1199712.2885712767
       },
       "tonnage": 121.875,
       "operating_days": 25,
@@ -5981,7 +6049,7 @@
        "normal": 658.4135512370752
       },
       "md_kva": 658.4135512370752,
-      "billing_demand_kva": 658.4135512370752,
+      "billing_demand_kva": 658.0,
       "billing_demand_inputs": {
        "md_counted_kva": 658.4135512370752,
        "ratchet_kva": 0.0,
@@ -5990,15 +6058,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9594466786068533,
       "charges": {
-       "demand": 230444.74293297634,
+       "demand": 230300.0,
        "energy": 973214.0037159914,
        "tod": 44542.134984229626,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1248200.8816331974
+       "total": 1248056.138700221
       },
       "tonnage": 121.875,
       "operating_days": 25,
@@ -6024,7 +6093,7 @@
        "normal": 661.6701196245867
       },
       "md_kva": 661.7281801107064,
-      "billing_demand_kva": 661.7281801107064,
+      "billing_demand_kva": 662.0,
       "billing_demand_inputs": {
        "md_counted_kva": 661.7281801107064,
        "ratchet_kva": 0.0,
@@ -6033,15 +6102,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9527735167363972,
       "charges": {
-       "demand": 231604.86303874722,
+       "demand": 231700.0,
        "energy": 972130.3852099774,
        "tod": 45451.48030339547,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1249186.72855212
+       "total": 1249281.865513373
       },
       "tonnage": 121.55,
       "operating_days": 25,
@@ -6067,7 +6137,7 @@
        "normal": 657.0995460586649
       },
       "md_kva": 657.0995460586649,
-      "billing_demand_kva": 657.0995460586649,
+      "billing_demand_kva": 657.0,
       "billing_demand_inputs": {
        "md_counted_kva": 657.0995460586649,
        "ratchet_kva": 0.0,
@@ -6076,15 +6146,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9622431117759104,
       "charges": {
-       "demand": 229984.84112053274,
+       "demand": 229950.0,
        "energy": 976623.4680793572,
        "tod": 47253.242782949426,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1253861.5519828394
+       "total": 1253826.7108623066
       },
       "tonnage": 124.80000000000004,
       "operating_days": 24,
@@ -6110,7 +6181,7 @@
        "normal": 670.5556750611395
       },
       "md_kva": 670.5556750611395,
-      "billing_demand_kva": 670.5556750611395,
+      "billing_demand_kva": 671.0,
       "billing_demand_inputs": {
        "md_counted_kva": 670.5556750611395,
        "ratchet_kva": 0.0,
@@ -6119,15 +6190,16 @@
       "contract_demand_kva": 700,
       "pf": 0.9414350050700488,
       "charges": {
-       "demand": 234694.4862713988,
+       "demand": 234850.0,
        "energy": 923174.0388498796,
        "tod": 43488.61566481509,
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 0.0,
        "lf_incentive": 0.0,
-       "total": 1201357.1407860937
+       "total": 1201512.6545146948
       },
       "tonnage": 113.42499999999995,
       "operating_days": 25,
@@ -6569,8 +6641,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 10298.497170177596,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10299.631695795013,
+       "billing_demand_kva": 655.0
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -6618,18 +6690,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 0.6798455005211552,
-        "p5": -0.20849382006685313,
-        "p25": -0.05650549433031204,
-        "p50": 1.0152231393314464,
-        "p75": 1.2451538555490678,
-        "p95": 1.5353182516175048,
-        "min": -0.5117353292850576,
-        "max": 1.6150846429934547,
+        "mean": 0.6797409554723206,
+        "p5": -0.2084707926139549,
+        "p25": -0.056499263171325434,
+        "p50": 1.015034902065427,
+        "p75": 1.244994104720788,
+        "p95": 1.5351277246247954,
+        "min": -0.5117345891269814,
+        "max": 1.6149129223289018,
         "n": 41
        },
-       "bill_rs_t": 10225.854405823922,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10226.9924216319,
+       "billing_demand_kva": 655.0
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -6677,18 +6749,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 0.8793173318744246,
-        "p5": -0.0210275696694006,
-        "p25": 0.16022151584823033,
-        "p50": 1.1838464110162048,
-        "p75": 1.4916159107963576,
-        "p95": 1.661248591987383,
-        "min": -0.16089007808783073,
-        "max": 1.8132991038618682,
+        "mean": 0.8792042970494194,
+        "p5": -0.020997571644312422,
+        "p25": 0.16017620946254688,
+        "p50": 1.1836876902751103,
+        "p75": 1.4914568279387828,
+        "p95": 1.6610725792183114,
+        "min": -0.1609000535056588,
+        "max": 1.8131000945331568,
         "n": 41
        },
-       "bill_rs_t": 10205.042935709454,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10206.17952435941,
+       "billing_demand_kva": 655.0
       }
      },
      "months": 41
@@ -6752,8 +6824,8 @@
         "max": 0.0,
         "n": 41
        },
-       "bill_rs_t": 10298.497170177596,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10299.631695795013,
+       "billing_demand_kva": 655.0
       },
       "plan": {
        "energy_rs_t_saving_pct": {
@@ -6801,18 +6873,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 0.6798455005211552,
-        "p5": -0.20849382006685313,
-        "p25": -0.05650549433031204,
-        "p50": 1.0152231393314464,
-        "p75": 1.2451538555490678,
-        "p95": 1.5353182516175048,
-        "min": -0.5117353292850576,
-        "max": 1.6150846429934547,
+        "mean": 0.6797409554723206,
+        "p5": -0.2084707926139549,
+        "p25": -0.056499263171325434,
+        "p50": 1.015034902065427,
+        "p75": 1.244994104720788,
+        "p95": 1.5351277246247954,
+        "min": -0.5117345891269814,
+        "max": 1.6149129223289018,
         "n": 41
        },
-       "bill_rs_t": 10225.854405823922,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10226.9924216319,
+       "billing_demand_kva": 655.0
       },
       "replan": {
        "energy_rs_t_saving_pct": {
@@ -6860,18 +6932,18 @@
        },
        "replan_failure_share_pct": 0.0,
        "bill_rs_t_saving_pct": {
-        "mean": 0.8793173318744246,
-        "p5": -0.0210275696694006,
-        "p25": 0.16022151584823033,
-        "p50": 1.1838464110162048,
-        "p75": 1.4916159107963576,
-        "p95": 1.661248591987383,
-        "min": -0.16089007808783073,
-        "max": 1.8132991038618682,
+        "mean": 0.8792042970494194,
+        "p5": -0.020997571644312422,
+        "p25": 0.16017620946254688,
+        "p50": 1.1836876902751103,
+        "p75": 1.4914568279387828,
+        "p95": 1.6610725792183114,
+        "min": -0.1609000535056588,
+        "max": 1.8131000945331568,
         "n": 41
        },
-       "bill_rs_t": 10205.042935709454,
-       "billing_demand_kva": 654.6052631578948
+       "bill_rs_t": 10206.17952435941,
+       "billing_demand_kva": 655.0
       }
      },
      "months": 41
@@ -6913,7 +6985,7 @@
       "text": "melt use 55%: little spare furnace time to move heats into"
      }
     ],
-    "bill_saving_pct": 0.8793173318744246,
+    "bill_saving_pct": 0.8792042970494194,
     "energy_saving_pct": 1.1203313906670653
    }
   },
@@ -7443,6 +7515,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 179066.7243453571,
        "lf_incentive": 0.0,
        "total": 3051773.617480999
@@ -7486,6 +7559,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 164437.01479285082,
        "lf_incentive": 0.0,
        "total": 2847114.0230515697
@@ -7529,6 +7603,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 175349.6161251108,
        "lf_incentive": 0.0,
        "total": 3007210.4769820897
@@ -7572,6 +7647,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 156848.08692822256,
        "lf_incentive": 0.0,
        "total": 2736885.448805451
@@ -7615,9 +7691,10 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 13878.490331899025,
        "duty": 179599.49025527164,
        "lf_incentive": 0.0,
-       "total": 3076198.6054915097
+       "total": 3090077.095823409
       },
       "tonnage": 263.2500000000001,
       "operating_days": 25,
@@ -7658,6 +7735,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 165216.93446066958,
        "lf_incentive": 0.0,
        "total": 2739359.393936264
@@ -7701,6 +7779,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 154893.68027885005,
        "lf_incentive": 0.0,
        "total": 2630920.661211939
@@ -7744,6 +7823,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 172213.52271679207,
        "lf_incentive": 0.0,
        "total": 2959956.472789849
@@ -7787,6 +7867,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 155892.2090329164,
        "lf_incentive": 0.0,
        "total": 2724430.9460999095
@@ -7830,6 +7911,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 173875.9952573698,
        "lf_incentive": 0.0,
        "total": 2985236.025620666
@@ -7873,6 +7955,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 150000.09570688067,
        "lf_incentive": 0.0,
        "total": 2638048.0864393846
@@ -7916,6 +7999,7 @@
        "wheeling": 0.0,
        "fac": 0.0,
        "tax_on_sale": 0.0,
+       "excess_demand": 0.0,
        "duty": 164121.43011244157,
        "lf_incentive": 0.0,
        "total": 2844895.620069064
