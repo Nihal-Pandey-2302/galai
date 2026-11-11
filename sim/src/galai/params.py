@@ -4,6 +4,8 @@ Every number carries its source. Nothing here is invented; where a value is an
 assumption it is labelled ASSUMPTION and is swept in the sensitivity analysis.
 """
 
+import math
+
 SOURCES = {
     "UNIDO_CBE": "UNIDO/BEE/DESL, Technology Compendium for EE & RE Technologies in Coimbatore Foundry Cluster, Sept 2020 "
                  "(web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/"
@@ -98,6 +100,35 @@ FURNACE_KWH_FACTOR = {
     "igbt":      0.60 / 0.66,         # 0.66 -> 0.60 kWh/kg [UNIDO_CBE p.33 Table 12]; "5-15% more efficient" [BEE_MAP p.93]
 }
 LID_KWH_FACTOR = 0.97                 # 3% saving; radiation losses 5-10% [BEE_MAP p.108], lid 20-30 kWh/t [TERI14]
+
+# Holding power. A lidded furnace holds at ARCHETYPE "holding_frac" of its rating. A furnace without a lid
+# also radiates from the open bath while metal waits (BEE_MAP p.108: lid and ladle radiation losses 5-10%,
+# "depending upon ... time for which metal is stored"). DERIVED: sigma x emissivity x T^4 x bath area.
+#   emissivity 0.4 (ASSUMPTION, swept 0.3-0.5): molten iron 0.35 at 1,810-1,860 K (Ratanapupech and
+#     Bautista, High Temperature Science 14(4), 1981, as tabulated by IFRF, "emissivity of metals as a
+#     function of temperature"); a slag-covered grey-iron bath reads higher
+#   bath 1,450 C (ASSUMPTION: grey iron held near its tapping temperature)
+#   bath 0.6 m across for a 1 t crucible, area scaled as capacity^(2/3) (ASSUMPTION; a 1 t crucible's bore:
+#     NOT FOUND; 1.5 t furnaces list coil bores of 700-730 mm, SECONDARY, vendor catalogue)
+# 1 t: 56.5 kW. Cross-check: a 15 t furnace's loss rises from about 275 kW to about 600 kW with the lid open
+# (OTTO JUNKER, "Saving energy when melting metals in induction furnaces", Foundry-Planet, 10 Jul 2024),
+# +325 kW, i.e. +53 kW at 1 t on the same area scaling.
+# Contract-demand headroom: plans, re-plans and the live guard keep the load below CD x (1 - h), as an
+# MD controller's set point sits below the contract demand. h = 2.6% (ASSUMPTION, swept 0-4%): the billed PF
+# two standard deviations low, 0.93 against the planned 0.95 (2.1%; the spread is simulator.year's own,
+# N(PF, 0.01), ASSUMPTION), plus a class 0.5S meter (0.5%; IEC 62053-22; the EM6400NG's active-energy class
+# in Schneider's EM6400NG user manual, feature summary). The usual day keeps no headroom: it runs as shops do.
+CD_HEADROOM_PCT = 2.6
+
+OPEN_BATH = {"emissivity": 0.4, "bath_c": 1450.0, "diameter_m_1t": 0.6}
+STEFAN_BOLTZMANN = 5.670e-8           # W/m2K4
+
+
+def open_bath_kw(capacity_t: float, emissivity: float | None = None) -> float:
+    """kW radiated by an open bath of molten iron (see OPEN_BATH)."""
+    eps = OPEN_BATH["emissivity"] if emissivity is None else emissivity
+    area = math.pi * (OPEN_BATH["diameter_m_1t"] / 2) ** 2 * capacity_t ** (2 / 3)
+    return STEFAN_BOLTZMANN * eps * (OPEN_BATH["bath_c"] + 273.15) ** 4 * area / 1e3
 
 # ---------------------------------------------------------------- Emissions
 CEA = {

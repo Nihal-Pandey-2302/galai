@@ -199,11 +199,13 @@ def test_replan_power_cut_and_extra_heats(day_plan):
     check(r)
     assert all(r["numbers"]["load_kw"][s] == 0 for s in range(44, 50))
     # The line stops with the power (ASSUMPTION) and a mould waits at most 1 h,
-    # so moulds cannot carry across a 90 min cut: 4 t before it and 11 t after
-    # is all the line can make. Two extra heats do not fit; the plan says so.
+    # so moulds cannot carry across a 90 min cut. In the overtime hour the line
+    # runs too (rules.mould_span), so one extra heat fits there; the other does
+    # not, and the plan says so.
     r2 = replan(r, "09:30", {"kind": "extra_heats", "n": 2})
     check(r2)
-    assert r2["targets"][0]["target"] == 17 and len(r2["heats"]) == 15 and r2["shortfall"] == 2
+    assert r2["targets"][0]["target"] == 17 and len(r2["heats"]) == 16 and r2["shortfall"] == 1
+    assert r2["day"]["overtime_slots"] > 0 and max(h["tap_slot"] for h in r2["heats"]) > max(w[1] for w in r2["window"])
     assert [c["kind"] for c in r2["changes"]] == ["power_cut", "extra_heats"]      # changes add up
     r3 = replan(r2, "10:00", {"kind": "mould_line_stop", "from": "20:00", "until": "20:30"})
     assert r3["targets"][0]["target"] == 17                                          # not counted twice
@@ -354,7 +356,7 @@ def test_why_this_time(day_plan):
     assert ok and blocked
     assert all(m["rs"] >= -1e-4 * day_plan["numbers"]["total_rs"] for m in ok)
     assert all(m["rule"] in {"past", "outside_shift", "hold", "furnace_busy", "furnace_down", "power_cut",
-                             "supply", "contract_demand", "moulds"} for m in blocked)
+                             "supply", "contract_demand", "cd_headroom", "moulds"} for m in blocked)
     # the Rs are the evaluator's: re-score one move by hand
     profile = archetype()
     shop, win = from_profile(profile), WINDOWS["day_07_23"]

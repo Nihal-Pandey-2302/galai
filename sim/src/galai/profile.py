@@ -88,7 +88,9 @@ class ShopProfile:
     cold_start_kwh: float = 0.0       # flat lining re-heat on a cold heat, billed but not metered as demand (v1)
     cold_start_frac: float = 0.0      # a cold heat takes this much more energy and draw time
     cold_gap_h: float = 2.0           # idle time after which a restart is cold
-    holding_frac: float = 0.0         # holding power as a share of rated kW, while molten metal waits for moulds
+    holding_frac: float = 0.0         # holding power as a share of rated kW, while molten metal waits for moulds (lidded)
+    open_bath_emissivity: float | None = None   # an unlidded furnace also radiates while holding; None: params.OPEN_BATH
+    cd_headroom_pct: float | None = None   # plans keep the load below CD x (1 - h); None: params.CD_HEADROOM_PCT
     max_hold_min: float = 0.0         # longest metal may wait; 0 = tap as soon as the melt ends
     tap_recharge_min: float = 15.0    # furnace busy after the draw ends
     balance_furnaces: bool = True     # identical furnaces take equal heats (lining wear, crew routine)
@@ -105,6 +107,9 @@ class ShopProfile:
         d = asdict(self)
         if d.get("solar") is None:
             d.pop("solar", None)          # profiles without PV serialise exactly as before P7
+        for k in ("open_bath_emissivity", "cd_headroom_pct"):
+            if d.get(k) is None:
+                d.pop(k, None)            # the sourced default: profiles serialise as before
         return d
 
     @staticmethod
@@ -143,6 +148,10 @@ def validate(p: ShopProfile) -> None:
             raise ValueError(f"{p.name}: furnace {f.id} on unknown supply {f.supply}")
     if not p.grades or not math.isclose(sum(g.share for g in p.grades), 1.0, abs_tol=1e-9):
         raise ValueError(f"{p.name}: grade shares must sum to 1")
+    if p.cd_headroom_pct is not None and not 0 <= p.cd_headroom_pct < 20:
+        raise ValueError(f"{p.name}: contract-demand headroom {p.cd_headroom_pct}% must be in [0, 20)")
+    if p.open_bath_emissivity is not None and not 0 < p.open_bath_emissivity <= 1:
+        raise ValueError(f"{p.name}: open-bath emissivity {p.open_bath_emissivity} must be in (0, 1]")
     if not p.shifts:
         raise ValueError(f"{p.name}: no shift")
     if not 0 < p.pf <= 1:
@@ -221,6 +230,8 @@ def archetype(sheet: dict | None = None, **overrides) -> ShopProfile:
         cold_start_frac=f["cold_start_frac"],
         cold_gap_h=f["cold_gap_h"],
         holding_frac=f["holding_frac"],
+        open_bath_emissivity=f.get("open_bath_emissivity"),
+        cd_headroom_pct=f.get("cd_headroom_pct"),
         max_hold_min=f["max_hold_min"],
         tap_recharge_min=f["tap_recharge_min"],
         sources={k: src for k in ("good_t_month", "operating_days", "furnaces", "supplies", "grades", "shifts",

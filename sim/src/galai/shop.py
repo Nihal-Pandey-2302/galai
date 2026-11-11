@@ -128,6 +128,7 @@ class Shop:
     mould_max_waiting_t: float | None = None
     balance_furnaces: bool = True
     ecm_capex_lakh: float = 0.0
+    cd_headroom_pct: float = 0.0     # plans keep the load below contract_demand_kva x (1 - h/100)
     melt_kw: float = 0.0       # most kW the furnaces can draw together (supply caps applied)
     off_shift_kw: float = 0.0  # load outside the shift window on an operating day
     solar: object | None = field(default=None, compare=False)   # profile.Solar (P7); None: no PV
@@ -162,6 +163,11 @@ class Shop:
     @property
     def heat_kw(self) -> float:
         return self._first.kw
+
+    @property
+    def cd_cap_kva(self) -> float:
+        """The most kVA a plan may draw: the contract demand less its headroom (params.CD_HEADROOM_PCT)."""
+        return self.contract_demand_kva * (1 - self.cd_headroom_pct / 100)
 
     def kind(self, h) -> HeatKind:
         h = as_heat(h)
@@ -265,7 +271,8 @@ def heat_kind(p: ShopProfile, f, g) -> HeatKind:
         kw_slots=_shape(kwh, f.rated_kw, slots, p.draw_shape),
         cold_pre_kw=_shape(extra_kwh, f.rated_kw, pre, p.draw_shape) if pre else (),
         recharge_slots=round(p.tap_recharge_min / 15),
-        hold_kw=p.holding_frac * f.rated_kw,
+        hold_kw=p.holding_frac * f.rated_kw
+        + (0.0 if f.has_lid else params.open_bath_kw(f.capacity_t, p.open_bath_emissivity)),
         max_hold=int(p.max_hold_min // 15) if g.can_hold else 0,
     )
 
@@ -335,6 +342,7 @@ def from_profile(p: ShopProfile, ecm: bool | tuple[str, ...] = False, catalogue:
         cold_gap_slots=round(p.cold_gap_h * 4),
         pf=p.pf,
         contract_demand_kva=p.contract_demand_kva,
+        cd_headroom_pct=params.CD_HEADROOM_PCT if p.cd_headroom_pct is None else p.cd_headroom_pct,
         operating_days=p.operating_days,
         mould_buffer_slots=int(p.moulding.buffer_h * 4),
         mould_cap_factor=p.moulding.cap_factor,

@@ -231,6 +231,7 @@ class _Day:
         self.triggered: set[str] = set()
         self.k = 0
         self.guard_kw: float | None = None
+        self.cd_kw: float | None = None                # Galai's guard: CD less its headroom, at the plan's PF
         self.base = base_kw_in(shop, window)
         self.md_before_kva = md_before_kva            # the month's counted MD before today
         self.node_limit = node_limit                  # re-plans stop on work, not time (reproducible runs)
@@ -296,6 +297,14 @@ class _Day:
                 load = v + sum(r.kw.get(x, 0.0) for r in self.ran)
                 load += self.base if x in self.in_shift and x not in self.no_power else 0.0
                 if load > level + 1e-6:
+                    return False, None
+        if self.cd_kw is not None and tap + 2 <= self.last:
+            # Galai's supervisor also keeps the contract demand's headroom (params.CD_HEADROOM_PCT,
+            # the plan's cap) in every slot, as an MD controller's set point; the usual day does not
+            for x, v in kw.items():
+                load = v + sum(r.kw.get(x, 0.0) for r in self.ran)
+                load += self.base if x in self.in_shift and x not in self.no_power else 0.0
+                if load > max(self.cd_kw, self._running_kw(x)) + 1e-6:
                     return False, None
         s = shop.supply_of[f]
         kind, cap = shop.supplies[s]
@@ -442,9 +451,16 @@ class _Day:
         return next(i for i, g in enumerate(self.profile.grades) if g.name == name)
 
     # ---- run
+    def _running_kw(self, x: int) -> float:
+        """kW at slot x from what has already started, with the base load: a guard cannot undo it."""
+        load = sum(r.kw.get(x, 0.0) for r in self.ran)
+        return load + (self.base if x in self.in_shift and x not in self.no_power else 0.0)
+
     def run(self, heats: list[Pending], guard_kw: float | None = None) -> DayResult:
         t0 = time.perf_counter()
         self.guard_kw = guard_kw
+        if guard_kw is not None and self.policy != "usual":
+            self.cd_kw = self.shop.cd_cap_kva * self.shop.pf
         self.pending = list(heats)
         self.result.target = len(heats)
         nf = self.shop.n_furnaces

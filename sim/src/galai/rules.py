@@ -16,6 +16,7 @@ slot it concerns:
     power_cut        a heat draws during a power cut
     supply           a changeover supply feeds two crucibles, or a shared supply is over its kW
     contract_demand  load above the contract demand
+    cd_headroom      load above the contract demand less its headroom (plans only: cd_cap=True)
     moulds           no pace of the moulding line has moulds ready for every tap, fresh
                      (poured within the buffer) and within the floor space
 
@@ -67,9 +68,37 @@ def heat_load(h: Heat, shop: Shop, cold: bool) -> dict[int, float]:
     return out
 
 
-def violations(schedule, shop: Shop, window, day: Day | None = None, first_only: bool = False) -> list[Violation]:
+def cd_limit_kva(shop: Shop, window, day: Day | None = None, headroom: bool = True) -> list[float]:
+    """Per slot of the day, the most kVA a plan should draw: the contract demand less its headroom
+    (shop.cd_cap_kva; headroom=False: the contract demand itself), or what the heats already running
+    (day.fixed) and a heat cut short draw there with the base load, if more: a re-plan cannot undo
+    what is already on."""
+    cap = shop.cd_cap_kva if headroom else shop.contract_demand_kva
+    day = day or Day()
+    if not day.fixed and not day.lost_kw:
+        return [cap] * SLOTS
+    kw = load_kw([on_timeline(as_heat(h), window) for h in day.fixed], shop, window, day=day)
+    return [max(cap, v / shop.pf) for v in kw]
+
+
+def over_cap_kva(schedule, shop: Shop, window, day: Day | None = None) -> float:
+    """kVA by which a plan's load rises above the contract demand less its headroom (cd_limit_kva)
+    from now on; 0 when it keeps the headroom."""
+    day = day or Day()
+    lim = cd_limit_kva(shop, window, day)
+    kw = load_kw([on_timeline(as_heat(h), window) for h in schedule], shop, window, day=day)
+    o = sorted(tuple(w) for w in window)[0][0]
+    future = lambda t: day.now is None or (t if t >= o % SLOTS else t + SLOTS) >= day.now
+    return max([kw[t] / shop.pf - lim[t] for t in range(SLOTS) if future(t)] + [0.0])
+
+
+def violations(schedule, shop: Shop, window, day: Day | None = None, first_only: bool = False,
+               cd_cap: bool = False) -> list[Violation]:
     """Every rule the schedule breaks. Heats in day.fixed (already started) are
-    taken as they ran: they are not checked against shifts, now or downtime."""
+    taken as they ran: they are not checked against shifts, now or downtime.
+    cd_cap: also hold the load to the contract demand less its headroom
+    (shop.cd_cap_kva, code cd_headroom), as every plan Galai hands out must;
+    the usual day is built without it."""
     day = day or Day()
     window = sorted(tuple(w) for w in window)
     o = window[0][0]
@@ -128,12 +157,14 @@ def violations(schedule, shop: Shop, window, day: Day | None = None, first_only:
             if kind == "shared" and kw[t] > cap + TOL and bad("supply", use[t][-1], t):
                 return out
     kva = [v / shop.pf for v in load_kw(heats, shop, window, day=day)]
+    lim = cd_limit_kva(shop, window, day) if cd_cap else None
     for t in range(SLOTS):
-        if kva[t] > shop.contract_demand_kva + TOL:
+        over_cd = kva[t] > shop.contract_demand_kva + TOL
+        if over_cd or (cd_cap and kva[t] > lim[t] + TOL):
             slot = t if t >= o % SLOTS else t + SLOTS
             if day.now is not None and slot < day.now:
                 continue
-            if bad("contract_demand", None, slot):
+            if bad("contract_demand" if over_cd else "cd_headroom", None, slot):
                 return out
 
     # ---- moulds
@@ -143,17 +174,29 @@ def violations(schedule, shop: Shop, window, day: Day | None = None, first_only:
     return out
 
 
-def mould_bounds(shop: Shop, window, day: Day) -> list[tuple[float, float]]:
-    """(least, most) tonnes of moulds the line can finish in each slot of the window's span."""
+def mould_span(window, day: Day | None = None) -> tuple[int, list[bool]]:
+    """Slots of the moulding line's day from the window's start, and whether the line may run in each:
+    the shifts, and in a re-plan that may run into overtime (day.overtime_slots) the overtime after
+    the last shift too, so a stop delays the day's later pours rather than losing them (the shop
+    simulator's rule without a re-plan, row 5's ASSUMPTION)."""
+    window = sorted(tuple(w) for w in window)
     o, L = window[0][0], window[-1][1] - window[0][0]
-    in_shift = [any(a - o <= t < b - o for a, b in window) for t in range(L)]
+    ot = (day.overtime_slots if day is not None else 0) or 0
+    return L + ot, [any(a - o <= t < b - o for a, b in window) or t >= L for t in range(L + ot)]
+
+
+def mould_bounds(shop: Shop, window, day: Day) -> list[tuple[float, float]]:
+    """(least, most) tonnes of moulds the line can finish in each slot of its day (mould_span)."""
+    o, L = window[0][0], window[-1][1] - window[0][0]
+    Lm, in_line = mould_span(window, day)
+    in_shift = [t < L and any(a - o <= t < b - o for a, b in window) for t in range(Lm)]
     n = len(window_slots(window))
     nominal_t = sum(shop.kinds[f][g].t for f, g in shop.heat_list)
     rate = shop.mould_rate_t_slot if shop.mould_rate_t_slot is not None else nominal_t / n
     stopped = {s - o for s in day.mould_off | day.no_power}
     out = []
-    for t in range(L):
-        hi = shop.mould_cap_factor * rate if in_shift[t] and t not in stopped else 0.0
+    for t in range(Lm):
+        hi = shop.mould_cap_factor * rate if in_line[t] and t not in stopped else 0.0
         lo = min(hi, shop.mould_min_factor * rate) if in_shift[t] else 0.0
         out.append((lo, hi))
     return out
@@ -198,6 +241,7 @@ def _mould_pass(heats, shop: Shop, window, day: Day | None):
     o, L = window[0][0], window[-1][1] - window[0][0]
     state = day.now is not None
     now = 0 if not state else min(max(day.now - o, 0), L)
+    L = mould_span(window, day)[0]              # the line's day: overtime after the last shift in a re-plan
     R = moulds_waiting(shop, window, day) if state else 0.0
     poured = [0.0] * (L + 1)
     melting = [0.0] * (L + 2)          # tonnes of heats started before now not yet tapped by t

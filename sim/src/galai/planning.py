@@ -286,15 +286,17 @@ def _floor_terms(d: Day, shop: Shop, objective: str, month) -> dict:
 
 
 def _score(schedule, shop, window, tariff, d: Day, terms: dict) -> tuple:
-    """How the floor ranks a plan: (heats not melted, objective) by default; the
-    objective alone (lost heats at the owner's price) when the owner set one."""
+    """How the floor ranks a plan: (heats not melted, kVA above the contract demand less
+    its headroom, objective) by default; heats at the owner's price when the owner set one."""
     from .milp import objective_value
-    val = objective_value([on_timeline(h, window) for h in schedule], shop, window, tariff, d, terms)
-    return (0, val) if d.shortfall_rs is not None else (_short(schedule, d, shop), val)
+    tl = [on_timeline(h, window) for h in schedule]
+    val = objective_value(tl, shop, window, tariff, d, terms)
+    over = round(rules.over_cap_kva(tl, shop, window, d), 3)
+    return (0, over, val) if d.shortfall_rs is not None else (_short(schedule, d, shop), over, val)
 
 
 def _better(a: tuple, b: tuple) -> bool:
-    return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1] - 1e-6)
+    return a[:2] < b[:2] or (a[:2] == b[:2] and a[2] < b[2] - 1e-6)
 
 
 def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,
@@ -528,6 +530,7 @@ def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window,
         "targets": [{"grade": g.name, "min": lo, "target": hi, "planned": sum(1 for h in sched if h.grade == i)}
                     for i, (g, (lo, hi)) in enumerate(zip(profile.grades, targets))],
         "shortfall": sum(p.short),
+        "cd": _cd_block(sched, shop, window, d),
         "numbers": numbers,
         "moulds_t": moulds,
         # moulds waiting at the plan's start (its first slot, or now): the next re-plan starts from it
@@ -544,6 +547,16 @@ def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window,
         for row, h in zip(out["heats"], sorted(sched, key=lambda h: (h.start, h.furnace))):
             row["why"] = why.get(h)
     return out
+
+
+def _cd_block(sched, shop: Shop, window, d: Day) -> dict:
+    """The plan against its contract demand: the cap it keeps (CD less params.CD_HEADROOM_PCT,
+    as an MD controller's set point) and, if it could not keep it without dropping a heat,
+    reason "cd_headroom" and the kVA above it (heats come first; the CD itself is never crossed)."""
+    over = rules.over_cap_kva(sched, shop, window, d)
+    return {"contract_demand_kva": shop.contract_demand_kva, "headroom_pct": shop.cd_headroom_pct,
+            "cap_kva": shop.cd_cap_kva, "over_cap_kva": round(over, 3) if over > 1e-6 else 0.0,
+            "reason": "cd_headroom" if over > 1e-6 else None}
 
 
 def _day_dict(d: Day) -> dict:
@@ -820,7 +833,7 @@ def why_this_time(schedule, shop: Shop, window, tariff: dict, month: int | None 
         for name, step in (("earlier", -1), ("later", 1)):
             moved = h._replace(start=h.start + step)
             trial = sched[:k] + [moved] + sched[k + 1:]
-            v = violations(trial, shop, window, day, first_only=True)
+            v = violations(trial, shop, window, day, first_only=True, cd_cap=True)
             if v:
                 moves[name] = {"ok": False, "rule": v[0].code, "at": clock(v[0].slot) if v[0].slot is not None else None}
                 continue
@@ -915,7 +928,10 @@ def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: flo
     cap = plan.get("demand_cap_kva") or 0.0
     floor = demand_floor_kva(tariff, shop.contract_demand_kva) if mi.get("demand_floor_kva") is None \
         else mi["demand_floor_kva"]
-    threshold = max(md, cap, floor)
+    billed = max(md, cap, floor)
+    # Galai also keeps the contract demand's headroom (shop.cd_cap_kva; the plan's cap), unless the
+    # month's MD is already above it
+    threshold = min(billed, max(shop.cd_cap_kva, md))
 
     def placed(first: int) -> Heat:
         """The heat with its first busy slot at `first` (lining re-heat if it is then cold)."""
@@ -940,12 +956,14 @@ def md_alert(plan: dict, now, meter_kva: float | None = None, md_so_far_kva: flo
     rs_month = (tariffs.demand_rs(tariff, start_now_kva) - tariffs.demand_rs(tariff, threshold)) * duty
     out = {"heat_id": row["id"], "furnace": row["furnace"], "planned_start": row["first"], "now": clock(t),
            "now_kva": now_kva, "md_so_far_kva": md, "floor_kva": floor, "demand_cap_kva": cap,
-           "threshold_kva": threshold, "start_now_kva": start_now_kva, "rs_month": rs_month,
+           "threshold_kva": threshold, "cd_cap_kva": shop.cd_cap_kva,
+           "reason": "cd_headroom" if start_now_kva <= billed + 1e-6 else "md",
+           "start_now_kva": start_now_kva, "rs_month": rs_month,
            "wait_min": None, "start_at": None, "wait_rs": None, "wait_blocked": None}
     energy_now = _numbers(others + [start_now], shop, window, tariff, month, day)["energy_rs"]
     for d in range(1, window[-1][1] - t):
         moved = placed(t + d)
-        v = violations(others + [moved], shop, window, day, first_only=True)
+        v = violations(others + [moved], shop, window, day, first_only=True, cd_cap=True)
         if v:
             out["wait_blocked"] = v[0].code
             return out

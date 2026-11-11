@@ -16,7 +16,7 @@ from galai.evaluate import annualise, cold_starts, kwh_breakdown, score
 from galai.milp import solve
 from galai.profile import Furnace, Grade, ShopProfile, Supply, archetype
 from galai.scenarios import TARIFFS
-from galai.shop import SLOT_H, SLOTS, WINDOWS, from_profile, window_of
+from galai.shop import SLOT_H, SLOTS, WINDOWS, Day, from_profile, window_of
 
 MSEDCL = TARIFFS["msedcl"]
 
@@ -61,7 +61,8 @@ def test_archetype_follows_the_research_sheet():
     k = shop.kinds[0][0]
     assert k.kw_slots == pytest.approx((700, 700, 700, 300))  # 600 kWh at 700 kW: 51 min
     assert k.cold_pre_kw == pytest.approx((480,))            # +20% energy (120 kWh) and one slot, re-heating the lining first
-    assert k.hold_kw == pytest.approx(31.5) and k.max_hold == 2
+    # holding: 4.5% of rating (31.5 kW) plus the open bath's radiation, no lid (params.open_bath_kw: 56.5 kW at 1 t)
+    assert k.hold_kw == pytest.approx(31.5 + 56.54, abs=0.01) and k.max_hold == 2
     assert shop.contract_demand_kva == 1650
     assert shop.melt_utilisation() == pytest.approx(15 * 600 / (1400 * 16))
     w = WINDOWS["day_07_23"]
@@ -191,7 +192,7 @@ def test_holding_is_bounded_and_counted(archetype_plan):
     shop, win, plan = archetype_plan
     assert all(0 <= h.hold <= shop.kind(h).max_hold for h in plan.schedule)
     br = kwh_breakdown(plan.schedule, shop, win)
-    assert br["holding"] == pytest.approx(sum(h.hold for h in plan.schedule) * 31.5 * SLOT_H)
+    assert br["holding"] == pytest.approx(sum(h.hold * shop.kind(h).hold_kw for h in plan.schedule) * SLOT_H)
 
 
 def test_holding_never_costs_more_than_no_holding():
@@ -252,3 +253,28 @@ def test_ecm_capex_scales_with_supply_kw():
     assert from_profile(archetype(supply="changeover", supply_kw=None),
                         ecm=("Thyristor -> IGBT induction furnace",)).ecm_capex_lakh == pytest.approx(52.5)
     assert params.ECM[0]["name"] == "Thyristor -> IGBT induction furnace"
+
+
+def test_holding_kw_depends_on_the_lid():
+    """Lidded: holding_frac of rating. Open: plus the bath's radiation (Stefan-Boltzmann, params.OPEN_BATH),
+    about 53 kW at 1 t on OTTO JUNKER's 15 t lid-open figure (+325 kW) scaled by bath area. Planner and
+    evaluator read the same HeatKind, so a held slot costs both the same."""
+    from galai import params
+    from galai.milp import objective_value, solve
+    from galai.profile import with_ecm
+    p = archetype()
+    open_ = from_profile(p).kinds[0][0]
+    lidded = from_profile(with_ecm(p, ("Furnace lid mechanism",))[0]).kinds[0][0]
+    assert lidded.hold_kw == pytest.approx(0.045 * 700)
+    assert open_.hold_kw - lidded.hold_kw == pytest.approx(params.open_bath_kw(1.0))
+    assert 50 < params.open_bath_kw(1.0) < 60 and params.open_bath_kw(15) == pytest.approx(325, rel=0.1)
+    assert params.open_bath_kw(1.0, 0.3) < params.open_bath_kw(1.0) < params.open_bath_kw(1.0, 0.5)
+    hot = from_profile(archetype(open_bath_emissivity=0.5)).kinds[0][0]
+    assert hot.hold_kw == pytest.approx(31.5 + params.open_bath_kw(1.0, 0.5))
+    assert "open_bath_emissivity" not in p.to_dict()            # default profiles serialise as before
+    # a plan that holds is priced the same by the planner and the evaluator
+    shop = from_profile(p)
+    w = WINDOWS["day_07_23"]
+    plan = solve(shop, w, MSEDCL, time_limit=120)
+    terms = {"demand": "year", "targets": [(None, shop.heats)], "objective": "cost", "month": None}
+    assert objective_value(plan.schedule, shop, w, MSEDCL, Day(), terms) == pytest.approx(plan.objective, rel=1e-6)

@@ -236,3 +236,21 @@ def test_guard_holds_the_month_not_the_planned_peak(plan):
     d = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "usual")
     d.guard_kw = 900.0
     assert d._guard_level(40) == pytest.approx(demand_floor_kva(MSEDCL, SHOP.contract_demand_kva) * SHOP.pf)
+
+
+def test_galai_guard_keeps_the_contract_demand_headroom(plan):
+    """Galai's guard holds a late heat below the contract demand less its headroom in every slot, unless
+    waiting would stop it tapping in time (throughput first); the usual day keeps no headroom."""
+    hpf = [7.5, 7.5]
+    for k in range(4):
+        draw = draw_day(random.Random(f"cd{k}"), SHOP, WIN, Disturbances(trips_per_furnace_day=0.5,
+                                                                       mould_stops_per_day=1), hpf)
+        d = _Day(P, SHOP, WIN, MSEDCL, 11, draw, Disturbances(), "replan", plan=plan, node_limit=100)
+        d.run(_pending_from_plan(plan, P), guard_kw=max(plan["numbers"]["load_kw"]))
+        assert d.cd_kw == pytest.approx(SHOP.cd_cap_kva * SHOP.pf)
+        for x in range(d.o, d.horizon):
+            if d._running_kw(x) > d.cd_kw + 1e-6:
+                assert any(x in r.kw and r.tap + 2 > d.last for r in d.ran)
+    u = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "usual")
+    u.run(_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN), guard_kw=900.0)
+    assert u.cd_kw is None

@@ -1582,6 +1582,16 @@ export interface components {
             /** Start Now Kva */
             start_now_kva: number;
             /**
+             * Cd Cap Kva
+             * @description Contract demand less its headroom: Galai keeps the load below it unless the month's MD is already above
+             */
+            cd_cap_kva?: number | null;
+            /**
+             * Reason
+             * @description md: starting now lifts the month's billed demand; cd_headroom: it lifts the load above cd_cap_kva without raising the bill
+             */
+            reason?: ("md" | "cd_headroom") | null;
+            /**
              * Rs Month
              * @description Demand charge this month if started now, minus as is (duty included)
              */
@@ -1776,6 +1786,8 @@ export interface components {
             }[];
             /** Shortfall */
             shortfall: number;
+            /** @description Absent on plans stored before the contract-demand cap */
+            cd?: components["schemas"]["PlanCd"] | null;
             numbers: components["schemas"]["PlanNumbers"];
             solver: components["schemas"]["Solver"];
             /** Changes */
@@ -1798,6 +1810,35 @@ export interface components {
             } | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * PlanCd
+         * @description The plan against its contract demand: plans keep the load below CD x (1 - headroom), as an MD
+         *     controller's set point, unless that would cost a heat; the contract demand itself is never crossed.
+         */
+        PlanCd: {
+            /** Contract Demand Kva */
+            contract_demand_kva: number;
+            /**
+             * Headroom Pct
+             * @description params.CD_HEADROOM_PCT (ASSUMPTION, swept 0-4%) or the profile's own
+             */
+            headroom_pct: number;
+            /**
+             * Cap Kva
+             * @description contract_demand_kva x (1 - headroom_pct / 100)
+             */
+            cap_kva: number;
+            /**
+             * Over Cap Kva
+             * @description kVA the plan rises above cap_kva (0: the headroom is kept)
+             */
+            over_cap_kva: number;
+            /**
+             * Reason
+             * @description cd_headroom: keeping the cap would have cost a heat
+             */
+            reason: "cd_headroom" | null;
         };
         /** PlanIn */
         PlanIn: {

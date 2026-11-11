@@ -273,6 +273,16 @@ class Solver(Open):
     time_limit_s: float
 
 
+class PlanCd(BaseModel):
+    """The plan against its contract demand: plans keep the load below CD x (1 - headroom), as an MD
+    controller's set point, unless that would cost a heat; the contract demand itself is never crossed."""
+    contract_demand_kva: float
+    headroom_pct: float = Field(description="params.CD_HEADROOM_PCT (ASSUMPTION, swept 0-4%) or the profile's own")
+    cap_kva: float = Field(description="contract_demand_kva x (1 - headroom_pct / 100)")
+    over_cap_kva: float = Field(description="kVA the plan rises above cap_kva (0: the headroom is kept)")
+    reason: Literal["cd_headroom"] | None = Field(description="cd_headroom: keeping the cap would have cost a heat")
+
+
 class PlanBody(Open):
     """planning.plan_day / replan output, stored as is."""
     kind: Literal["day"]
@@ -284,6 +294,7 @@ class PlanBody(Open):
     lost: list[dict[str, Any]] = Field(description="Heats cut short by a trip or power cut")
     targets: list[dict[str, Any]] = Field(description="Per grade: {grade, min, target, planned}")
     shortfall: int
+    cd: PlanCd | None = Field(None, description="Absent on plans stored before the contract-demand cap")
     numbers: PlanNumbers
     solver: Solver
     changes: list[dict[str, Any]]
@@ -321,6 +332,11 @@ class MdAlert(BaseModel):
     md_so_far_kva: float
     floor_kva: float
     start_now_kva: float
+    cd_cap_kva: float | None = Field(None, description="Contract demand less its headroom: Galai keeps the load "
+                                                       "below it unless the month's MD is already above")
+    reason: Literal["md", "cd_headroom"] | None = Field(
+        None, description="md: starting now lifts the month's billed demand; cd_headroom: it lifts the load "
+                          "above cd_cap_kva without raising the bill")
     rs_month: float = Field(description="Demand charge this month if started now, minus as is (duty included)")
     wait_min: int | None
     start_at: str | None

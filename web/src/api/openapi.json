@@ -3919,6 +3919,34 @@
       "type": "number",
       "title": "Start Now Kva"
      },
+     "cd_cap_kva": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cd Cap Kva",
+      "description": "Contract demand less its headroom: Galai keeps the load below it unless the month's MD is already above"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "md",
+         "cd_headroom"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "md: starting now lifts the month's billed demand; cd_headroom: it lifts the load above cd_cap_kva without raising the bill"
+     },
      "rs_month": {
       "type": "number",
       "title": "Rs Month",
@@ -4300,6 +4328,17 @@
       "type": "integer",
       "title": "Shortfall"
      },
+     "cd": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanCd"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Absent on plans stored before the contract-demand cap"
+     },
      "numbers": {
       "$ref": "#/components/schemas/PlanNumbers"
      },
@@ -4363,6 +4402,52 @@
     ],
     "title": "PlanBody",
     "description": "planning.plan_day / replan output, stored as is."
+   },
+   "PlanCd": {
+    "properties": {
+     "contract_demand_kva": {
+      "type": "number",
+      "title": "Contract Demand Kva"
+     },
+     "headroom_pct": {
+      "type": "number",
+      "title": "Headroom Pct",
+      "description": "params.CD_HEADROOM_PCT (ASSUMPTION, swept 0-4%) or the profile's own"
+     },
+     "cap_kva": {
+      "type": "number",
+      "title": "Cap Kva",
+      "description": "contract_demand_kva x (1 - headroom_pct / 100)"
+     },
+     "over_cap_kva": {
+      "type": "number",
+      "title": "Over Cap Kva",
+      "description": "kVA the plan rises above cap_kva (0: the headroom is kept)"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "cd_headroom"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason",
+      "description": "cd_headroom: keeping the cap would have cost a heat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "contract_demand_kva",
+     "headroom_pct",
+     "cap_kva",
+     "over_cap_kva",
+     "reason"
+    ],
+    "title": "PlanCd",
+    "description": "The plan against its contract demand: plans keep the load below CD x (1 - headroom), as an MD\ncontroller's set point, unless that would cost a heat; the contract demand itself is never crossed."
    },
    "PlanIn": {
     "properties": {

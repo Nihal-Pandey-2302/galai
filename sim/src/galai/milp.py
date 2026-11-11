@@ -54,7 +54,7 @@ from fractions import Fraction
 import pulp
 
 from .evaluate import annualise, hourly_ci, month_demand, score
-from .rules import moulds_waiting, mould_schedule
+from .rules import cd_limit_kva, mould_schedule, mould_span, moulds_waiting
 from .shop import Day, Heat, Shop, base_kw_in, window_slots
 from .tariff import SLOT_H, SLOTS, kwh_price, zones
 
@@ -454,7 +454,10 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     peak_fixed = (one_changeover and len(peaks) == 1 and all(k.hold_kw <= max(peaks) for k in K.values())
                   and not any(z[(o + t) % SLOTS] in excluded for _n, z in seasons for t in load_kva)
                   and not day.no_power and not lost and not solar_on)
-    cd_binds = base_kva + shop.melt_kw / shop.pf > shop.contract_demand_kva + 1e-9
+    cd_binds = base_kva + shop.melt_kw / shop.pf > shop.cd_cap_kva + 1e-9
+    cd_hard = cd_limit_kva(shop, window, day, headroom=False)
+    cd_soft = cd_limit_kva(shop, window, day)
+    cd_over = pulp.LpVariable("cd_over", lowBound=0) if cd_binds else None
     month_mode = day.demand_threshold_kva is not None
     if (objective == "cost" and not peak_fixed) or cd_binds:
         for t, e in list(load_kva.items()):
@@ -510,6 +513,12 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         else:          # heats of the largest furnace's size
             m += pulp.lpSum(K[j[0], g].t * v for j, v in x.items() if j[1] == g) + cmax * sh >= cmax * hi - 1e-6
     exact = all(not isinstance(sh, pulp.LpVariable) for sh in short)
+    # ---- contract demand less its headroom (params.CD_HEADROOM_PCT): kept unless holding it would
+    # cost a heat. The kVA above it costs half a heat's shortfall penalty across the whole headroom
+    # band, so no rupee saving buys it, and no heat is dropped for it; the contract demand itself is hard.
+    cd_rs_kva = penalty / 2 / max(shop.contract_demand_kva - shop.cd_cap_kva, 1.0) if cd_over is not None else 0.0
+    if cd_over is not None:
+        obj.append(cd_rs_kva * cd_over)
     total = sum(hi for _lo, hi in rng) if same_cap and exact else None
     m += pulp.lpSum(obj)
 
@@ -563,8 +572,9 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
                     m += pulp.lpSum(v * var for v, var in rows[t]) <= lim
                     _clique(m, rows[t], lim)
         if cd_binds and t in load_kva:
-            m += load_kva[t] <= shop.contract_demand_kva
-            room = shop.contract_demand_kva - (base_kva if t in ot_on else base_at(t))
+            m += load_kva[t] <= cd_hard[(o + t) % SLOTS]
+            m += load_kva[t] - cd_over <= cd_soft[(o + t) % SLOTS]
+            room = cd_hard[(o + t) % SLOTS] - (base_kva if t in ot_on else base_at(t))
             _clique(m, [(v / shop.pf, var) for v, var in load.get(t, [])], room)
         for f in F:
             if t in busy[f]:
@@ -603,40 +613,43 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     state = day.now is not None
     R = moulds_waiting(shop, window, day) if state else 0.0
     first = now if state else 0
-    ub = [shop.mould_cap_factor * rate if in_shift[t] and t not in stopped and t >= first else 0.0 for t in range(L)]
-    mould = [pulp.LpVariable(f"m_{t}", lowBound=min(ub[t], shop.mould_min_factor * rate) if in_shift[t] else 0,
-                             upBound=ub[t]) if t >= first else 0.0 for t in range(L)]
+    # A re-plan that may run into overtime lets the line run there too (rules.mould_span), as a
+    # stop delays the day's later pours rather than losing them (simulator, row 5's ASSUMPTION)
+    Lm, in_line = mould_span(window, day)
+    ub = [shop.mould_cap_factor * rate if in_line[t] and t not in stopped and t >= first else 0.0 for t in range(Lm)]
+    mould = [pulp.LpVariable(f"m_{t}", lowBound=min(ub[t], shop.mould_min_factor * rate) if t < L and in_shift[t]
+                             else 0, upBound=ub[t]) if t >= first else 0.0 for t in range(Lm)]
     if not state:      # (row order kept from row 3: HiGHS then picks the same plan among equal-cost ones)
         m += pulp.lpSum(mould) == (total * cap[F[0]] if total is not None else pulp.lpSum(cap[f] * n_heats[f] for f in F))
     taps: dict[int, list] = {}
-    melting = [0.0] * (L + 2)              # tonnes of started heats not yet tapped by t
+    melting = [0.0] * (Lm + 2)             # tonnes of started heats not yet tapped by t
     for j in x:
-        tap = min(foot[j][0].tap, L)
+        tap = min(foot[j][0].tap, Lm)
         if tap >= first:
             taps.setdefault(tap, []).append(cap[j[0]] * x[j])
             if j in fixed:
                 for t in range(first, tap):
                     melting[t] += cap[j[0]]
-    keep = sum(cap[j[0]] for j in fixed if j in x and min(foot[j][0].tap, L) >= first) if state else 0.0
+    keep = sum(cap[j[0]] for j in fixed if j in x and min(foot[j][0].tap, Lm) >= first) if state else 0.0
     # tonnes poured by each instant, one variable each, keeps every row short
     poured, last = [0] * first, 0
-    for t in range(first, L + 1):
+    for t in range(first, Lm + 1):
         p = pulp.LpVariable(f"poured_{t}", lowBound=0)
         m += p == last + pulp.lpSum(taps.get(t, []))
         poured.append(p)
         last = p
-    made = [0] * first + [pulp.LpVariable(f"made_{t}", lowBound=0) for t in range(first, L + 1)]   # finished before t
+    made = [0] * first + [pulp.LpVariable(f"made_{t}", lowBound=0) for t in range(first, Lm + 1)]   # finished before t
     scrap = pulp.LpVariable("moulds_scrap", lowBound=0, upBound=max(0.0, R - keep)) if state else 0
     m += made[first] == R - scrap
-    for t in range(first, L):
+    for t in range(first, Lm):
         m += made[t + 1] == made[t] + mould[t]
     buf = shop.mould_buffer_slots
     floor = shop.mould_max_waiting_t
     if state:
         if floor is not None:
             floor = max(floor, R)
-        m += made[L] == poured[L]
-    for t in range(first, L + 1):
+        m += made[Lm] == poured[Lm]
+    for t in range(first, Lm + 1):
         m += poured[t] <= made[t]
         if t - buf >= first:
             m += poured[t] + melting[t] >= made[t - buf]
@@ -659,7 +672,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     if status == "Not Solved" and m.sol_status == pulp.LpSolutionNoSolutionFound:
         raise NoPlanInTime(info.mip_dual_bound if info.mip_node_count >= 0 else None,
                            {"demand": demand_terms, "penalty": penalty, "targets": rng, "objective": objective,
-                            "energy_charge": energy_charge, "month": month})
+                            "energy_charge": energy_charge, "month": month, "cd_rs_kva": cd_rs_kva})
     if status != "Optimal":
         raise RuntimeError(f"scheduler: {status}")
     # PuLP reports a time-limit stop with a plan as "Optimal"; only sol_status tells them apart.
@@ -820,6 +833,9 @@ def objective_value(schedule, shop: Shop, window, tariff: dict, day: Day, terms:
     for g, (lo, hi) in enumerate(terms.get("targets") or ()):
         if lo is not None and lo < hi:
             val += (terms.get("penalty") or 0.0) * max(0, hi - sum(1 for h in schedule if h.grade == g))
+    if terms.get("cd_rs_kva"):
+        from .rules import over_cap_kva
+        val += terms["cd_rs_kva"] * over_cap_kva(schedule, shop, window, day)
     return val
 
 
@@ -841,7 +857,16 @@ def priced(schedule, shop: Shop, window, tariff: dict, day: Day, terms: dict) ->
 def greedy(shop: Shop, window, day: Day | None = None) -> list[Heat] | None:
     """A plan the shop floor can run, built heat by heat: the shop's usual heat
     list, each heat on the furnace and at the earliest slot where every rule
-    still holds (rules.violations on the plan so far). None if it gets stuck."""
+    still holds (rules.violations on the plan so far), keeping the contract
+    demand's headroom if it can. None if it gets stuck."""
+    for keep in (True, False):
+        out = _greedy(shop, window, day, keep)
+        if out is not None:
+            return out
+    return None
+
+
+def _greedy(shop: Shop, window, day: Day | None, keep: bool) -> list[Heat] | None:
     from .rules import violations
     day = day or Day()
     window = sorted(tuple(w) for w in window)
@@ -864,7 +889,7 @@ def greedy(shop: Shop, window, day: Day | None = None) -> list[Heat] | None:
                 if shop.kinds[f][g] is None:
                     continue
                 h = Heat(f, t, g, 0)
-                if not violations(sched + [h], shop, window, day, first_only=True):
+                if not violations(sched + [h], shop, window, day, first_only=True, cd_cap=keep):
                     placed = h
                     break
             if placed:
