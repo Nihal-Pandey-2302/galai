@@ -1,0 +1,223 @@
+"""One pilot day on the minute-level shop, with Galai's live re-planning (P17).
+
+losses.run_day places a fixed list of heats. Here a day unfolds minute by minute
+and the floor follows one of three policies:
+  usual    the shop's usual day (B2): each heat as soon as it can go at or after its
+           time; a moulding-line stop delays every heat that pours after it (row 5's rule)
+  plan     Galai's plan, run as written (no re-plan): the rigid reference
+  replan   Galai's plan, re-planned live (planning.replan, the 3 s path) on the rig
+           driver's triggers: a heat still melting 15 min past its planned melt end, a
+           heat 30 min late, a furnace trip, a power cut, a moulding-line stop. The
+           re-plan gets the tap log, the overrunning furnace busy until it will tap (the
+           supervisor sees the bath; ASSUMPTION, as in the rig), and the day's metered
+           highest 15-min kVA so far; so a heat that would start beside an overrun is
+           placed after it when that pays, which is the demand alert's advice.
+In every policy the floor's guard holds a heat up to `guard_wait` minutes rather than
+lift the site load above the current plan's peak (row 5's guard reading).
+
+Disturbances are row 5's (simulator.draw_day, the unit's rates: feeder outages,
+furnace trips, moulding-line stops; relines left out), drawn per seed and date, the
+same in every policy. A heat cut by an outage or a trip is billed for what it drew
+and its charge melts again from cold (planning.replan's rule). Each heat's hidden
+causes come from losses.draw_heat on a stream keyed by furnace and start count, so
+every policy meets the same heats; prompts act as in losses.run_day.
+"""
+
+import datetime as dt
+import math
+import random
+
+from . import losses as L
+from .planning import replan as plan_replan
+from .shop import from_profile, window_of
+from .simulator import Disturbances, _heats_per_furnace, draw_day
+from .tariff import SLOTS, zones
+
+OVERRUN_TRIGGER_MIN = 15      # ASSUMPTION: the supervisor reports a heat still melting 15 min past its plan
+LATE_TRIGGER_MIN = 30         # as the rig and the simulator (Disturbances.replan_late_min)
+OVERTIME_MIN = 60             # a heat still runs if it taps within 1 h of the shift's end (simulator)
+RECHARGE_MIN = 15
+
+
+def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[dict], rates: L.Rates, seed,
+                 plan: dict | None = None, prompts: dict | None = None, guard_kw: float | None = None,
+                 guard_wait: int = 30, dist: Disturbances | None = None, live_limit: float = 3.0,
+                 node_limit: int | None = None) -> dict:
+    """One day; returns {"meter", "log", "truth", "replans"} (meter and log as losses.run_day)."""
+    shop = from_profile(profile)
+    window = [tuple(w) for w in window_of(profile.shifts)]
+    o = window[0][0] * 15
+    end = window[-1][1] * 15
+    span = 1440
+    nf = shop.n_furnaces
+    kw = [[0.0] * span for _ in range(nf)]
+    month = date.month
+    zone = zones(tariff, month)
+    counted = {z for z in set(zone)} - set(tariff["billing_demand"].get("md_excluded_zones", []))
+    base_in = shop.base_kw * shop.shift_slots / sum(b - a for a, b in window)
+    in_shift = set()
+    for a, b in window:
+        in_shift.update(range(a * 15, b * 15))
+    # row 5's disturbances, the same in every policy
+    dist = dist or Disturbances()
+    dd = draw_day(random.Random(f"dist|{seed}|{date}"), shop, window, dist, _heats_per_furnace(shop))
+    outages = [(a * 15, b * 15) for a, b in dd.outages]
+    trips = [(f, a * 15, b * 15) for f, a, b in dd.trips]
+    stops = [(a * 15, b * 15) for a, b in dd.mould_stops]
+    no_power: set[int] = set()
+    off = [set() for _ in range(nf)]
+    pending = [dict(h, remelt=False) for h in heats]
+    free = [None] * nf
+    n_start = [0] * nf
+    running: list[dict | None] = [None] * nf
+    started: list[dict] = []
+    log, truth, replans = [], [], []
+    triggered: set = set()
+    cold_gap = shop.cold_gap_slots * 15
+    peak = guard_kw
+    fi = {f.id: i for i, f in enumerate(profile.furnaces)}
+    gi = {g.name: i for i, g in enumerate(profile.grades)}
+
+    def draws(f: int, n: int, k, fur, cold: bool, hold_planned: float, hid: str):
+        d = L.draw_heat(k, fur, rates, random.Random(f"heat|{seed}|{date}|{f}|{n}"))
+        acted = L.apply_prompts(d, prompts, f"follow|{seed}|{date}|{f}|{n}", fur) if prompts else {}
+        prof, info = L.heat_profile(k, fur, d, cold, hold_planned)
+        return d, acted, prof, info
+
+    def cut(r: dict, at: int, remelt_from: int) -> None:
+        f = r["f"]
+        mm = at - o
+        for j in range(max(0, mm), min(span, r["m0"] + len(r["prof"]))):
+            kw[f][j] -= r["prof"][j - r["m0"]] if 0 <= j - r["m0"] < len(r["prof"]) else 0.0
+        r["cut"] = at
+        free[f] = at
+        running[f] = None
+        drew = sum(r["prof"][:max(0, mm - r["m0"])]) / 60
+        tr = r["truth"]
+        tr.update(status="cut_short", total_kwh=drew)
+        r["log"].update(status="cut_short",
+                        tap=(dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=at)).strftime("%Y-%m-%d %H:%M"))
+        pending.append({"id": r["id"] + "R", "furnace": f, "grade": r["g"], "first_min": remelt_from,
+                        "hold_planned_min": 0, "plan_heat_id": None, "remelt": True})
+
+    def md_so_far(m: int) -> float:
+        best = 0.0
+        for s0 in range(o, m - 14, 15):
+            if zone[(s0 // 15) % SLOTS] not in counted:
+                continue
+            seg = range(s0 - o, min(span, s0 - o + 15))
+            v = sum(sum(kw[f][j] for f in range(nf)) + (base_in if (o + j) in in_shift and (o + j) not in no_power
+                                                        else 0.0) for j in seg) / 15
+            best = max(best, v / profile.pf)
+        return best
+
+    def do_replan(m: int, changes: list[dict], cause: str) -> None:
+        nonlocal plan, pending, peak
+        now = math.ceil(m / 15)
+        actual = []
+        for r in started:
+            actual.append({"id": r["id"], "furnace": profile.furnaces[r["f"]].id, "start": (r["first"] + r["reheat"]) // 15,
+                           "grade": profile.grades[r["g"]].name, "hold_min": r["hold"],
+                           "cut": (r["cut"] // 15) if r.get("cut") is not None else None})
+        extra = [{"kind": "furnace_down", "furnace": profile.furnaces[r["f"]].id, "from": now,
+                  "until": math.ceil((r["free"]) / 15)} for r in running if r is not None and r["free"] > now * 15]
+        try:
+            new = plan_replan(plan, now, changes + extra + [{"kind": "actual", "heats": actual}], profile=profile,
+                              tariff=tariff, time_limit=live_limit, why=False, md_so_far_kva=md_so_far(m),
+                              node_limit=node_limit)
+        except (RuntimeError, ValueError) as e:
+            replans.append({"minute": m, "cause": cause, "ok": False, "error": str(e)[:80]})
+            return
+        plan = new
+        peak = max(new["numbers"]["load_kw"])
+        pending = [{"id": h["id"], "furnace": fi[h["furnace"]], "grade": gi[h["grade"]], "first_min": h["first_slot"] * 15,
+                    "hold_planned_min": h["hold_min"], "plan_heat_id": h["id"], "remelt": False}
+                   for h in new["heats"] if h["status"] == "planned"]
+        replans.append({"minute": m, "cause": cause, "ok": True, "proven": new["solver"]["proven_optimal"],
+                        "heats": len(new["heats"])})
+
+    for m in range(o, o + span):
+        changes, causes = [], []
+        for a, b in outages:
+            if a == m:
+                no_power.update(range(a, b))
+                changes.append({"kind": "power_cut", "from": a // 15, "until": math.ceil(b / 15)})
+                causes.append("power_cut")
+                for r in list(running):
+                    if r is not None:
+                        cut(r, m, b)
+        for f, a, b in trips:
+            if a == m:
+                off[f].update(range(a, b))
+                changes.append({"kind": "furnace_down", "furnace": profile.furnaces[f].id, "from": a // 15,
+                                "until": math.ceil(b / 15)})
+                causes.append("furnace_trip")
+                if running[f] is not None:
+                    cut(running[f], m, b)
+        for a, b in stops:
+            if a == m:
+                changes.append({"kind": "mould_line_stop", "from": a // 15, "until": math.ceil(b / 15)})
+                causes.append("mould_line_stop")
+                if policy != "replan":
+                    for p in pending:
+                        k = shop.kinds[p["furnace"]][p["grade"]]
+                        if p["first_min"] + k.kwh / max(k.kw_slots) * 60 + p["hold_planned_min"] >= a:
+                            p["first_min"] += b - a
+        # a heat still melting past its plan, or one waiting too long: the supervisor says "something changed"
+        for r in running:
+            if r is not None and r["id"] not in triggered and m >= r["nominal_melt_end"] + OVERRUN_TRIGGER_MIN \
+                    and m < r["melt_end"]:
+                triggered.add(r["id"])
+                causes.append("overrun")
+        for p in pending:
+            if not p["remelt"] and (p["id"], "late") not in triggered and m - p["first_min"] >= LATE_TRIGGER_MIN:
+                triggered.add((p["id"], "late"))
+                causes.append("late")
+        if policy == "replan" and causes:
+            do_replan(m, changes, "+".join(sorted(set(causes))))     # on success the plan places the re-melts
+        # start what can start
+        for p in sorted(pending, key=lambda p: (p["first_min"], p["furnace"])):
+            f = p["furnace"]
+            if p["first_min"] > m or (free[f] is not None and free[f] > m) or m in off[f] or m in no_power:
+                continue
+            k = shop.kinds[f][p["grade"]]
+            fur = profile.furnaces[f]
+            cold = free[f] is None or m - free[f] >= cold_gap
+            d, acted, prof, info = draws(f, n_start[f], k, fur, cold, p["hold_planned_min"], p["id"])
+            if m + len(prof) > end + OVERTIME_MIN:
+                continue
+            mm = m - o
+            if peak is not None and m - p["first_min"] < guard_wait:
+                top = max((sum(kw[x][mm + j] for x in range(nf)) + v + base_in
+                           for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
+                if top > peak + 1e-6:
+                    continue
+            for j, v in enumerate(prof):
+                if 0 <= mm + j < span:
+                    kw[f][mm + j] += v
+            tap = m + len(prof)
+            n_start[f] += 1
+            hrec = {"id": p["id"], "hold_planned_min": p["hold_planned_min"], "plan_heat_id": p.get("plan_heat_id")}
+            tr = L.heat_truth(hrec, fur, k, d, cold, info, acted)
+            lg = L.heat_log(hrec, fur, profile.grades[p["grade"]].name, k, d, date, m, tap)
+            truth.append(tr)
+            log.append(lg)
+            r = {"id": p["id"], "f": f, "g": p["grade"], "first": m, "m0": mm, "prof": prof, "reheat": info["reheat_min"],
+                 "melt_end": m + info["reheat_min"] + info["melt_min"],
+                 "nominal_melt_end": m + info["reheat_min"] + int(round(info["nominal_melt_min"])),
+                 "free": tap + RECHARGE_MIN, "hold": p["hold_planned_min"], "truth": tr, "log": lg, "cut": None}
+            running[f] = r
+            started.append(r)
+            free[f] = r["free"]
+            pending.remove(p)
+        for f in range(nf):
+            r = running[f]
+            if r is not None and m >= r["free"]:
+                running[f] = None
+        pending = [p for p in pending if p["first_min"] < o + span]
+    out = L.meter_out(profile, shop, window, date, seed, kw, no_power)
+    return {**out, "log": log, "truth": truth, "replans": replans, "plan": plan}
+
+
+def _hhmm(x: int) -> str:
+    return f"{(x // 60) % 24:02d}:{x % 60:02d}"

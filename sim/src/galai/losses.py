@@ -247,6 +247,16 @@ def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates
         free[f] = tap + recharge_min
         truth.append(heat_truth(h, fur, k, d, cold, info, acted))
         log.append(heat_log(h, fur, profile.grades[g].name, k, d, date, first, tap))
+    out = meter_out(profile, shop, window, date, seed, kw)
+    return {**out, "log": log, "truth": truth, "rates": asdict(rates)}
+
+
+def meter_out(profile: ShopProfile, shop, window, date: dt.date, seed, kw: list[list[float]], no_power=frozenset()) -> dict:
+    """The furnace meters (with meter noise) and the site meter (furnaces + the works) for a day's kW;
+    minutes in `no_power` (minutes from midnight) have no works load either."""
+    o = window[0][0] * 15
+    span = len(kw[0])
+    nf = len(kw)
     noise = random.Random(f"meter|{seed}|{date}")
     furnace_kw = [[max(0.0, v * (1 + noise.gauss(0, METER_NOISE))) if v else 0.0 for v in row] for row in kw]
     base = shop.base_kw * shop.shift_slots / sum(b - a for a, b in window)
@@ -259,12 +269,11 @@ def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates
     for i in range(span):
         x = 0.9 * x + noise.gauss(0, BASE_SD * math.sqrt(1 - 0.81))
         lvl = base if i in in_shift else profile.off_shift_kw
-        works.append(max(0.0, lvl * (1 + x)))
+        works.append(0.0 if (o + i) in no_power else max(0.0, lvl * (1 + x)))
     site = [sum(furnace_kw[f][i] for f in range(nf)) + works[i] for i in range(span)]
     start = dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=o)
     return {"meter": {"start": start.isoformat(timespec="minutes"), "interval_min": 1,
-                      "furnace_kw": {profile.furnaces[f].id: furnace_kw[f] for f in range(nf)}, "site_kw": site},
-            "log": log, "truth": truth, "rates": asdict(rates)}
+                      "furnace_kw": {profile.furnaces[f].id: furnace_kw[f] for f in range(nf)}, "site_kw": site}}
 
 
 def usual_heats(profile: ShopProfile) -> list[dict]:

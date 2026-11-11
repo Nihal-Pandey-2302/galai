@@ -207,6 +207,12 @@ def main() -> None:
     vw.add_argument("--units", nargs="*", help="fleet keys (default: all)")
     from .rig.cli import add_parser as add_rig
     add_rig(sub)
+    pl = sub.add_parser("pilot", help="simulated pilot: 30 days observed, 30 with Galai, per fleet unit, with 95% CIs")
+    pl.add_argument("-o", "--out", default=str(ROOT / "data" / "pilot.json"))
+    pl.add_argument("--units", nargs="*")
+    pl.add_argument("--seeds", type=int, default=4, help="pilot seeds per unit (from 201)")
+    pl.add_argument("--days", type=int, default=30)
+    pl.add_argument("--workers", type=int, default=5, help="processes (one per unit; at most 6 by the heavy-job rule)")
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
     hv.add_argument("-o", "--out", default=str(ROOT / "data" / "heats_validation.json"))
     hv.add_argument("--days", type=int, default=22)
@@ -217,6 +223,23 @@ def main() -> None:
     if args.cmd == "demo-data":
         from .demo_data import main as demo_main
         demo_main(args)
+        return
+
+    if args.cmd == "pilot":
+        from . import pilot as P
+        P.DAYS = args.days
+        res = P.run(tuple(args.units) if args.units else P.UNITS, tuple(range(201, 201 + args.seeds)),
+                    workers=min(6, args.workers))
+        Path(args.out).write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
+        for k, u in res["units"].items():
+            for g, v in u["by_guard_wait"].items():
+                l0, rg = v["level0_plan_and_replan"], v["rigid_plan"]
+                print(f"{k:20} guard {g:>2}: plan+replan kWh/t {l0['kwh_t']['pct']:+.2f}% Rs/t {l0['rs_t']['pct']:+.2f}% "
+                      f"{l0['rs_t']['pct_ci95']} | rigid Rs/t {rg['rs_t']['pct']:+.2f}%")
+            m = u["level1_prompts"]["mid|0.6"]
+            print(f"{'':20} prompts mid 60%: kWh/t {m['kwh_t']['pct']:+.2f}% {m['kwh_t']['pct_ci95']}  "
+                  f"Rs/t {m['rs_t']['pct']:+.2f}%  split {m['split_kwh_t']['switchback']}")
+        print(f"wrote {args.out}")
         return
 
     if args.cmd == "heats-validate":

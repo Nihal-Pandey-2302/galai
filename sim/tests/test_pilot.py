@@ -1,0 +1,71 @@
+"""P17: the simulated pilot (observe 30 days, then Galai), small configurations."""
+
+import ast
+import json
+from pathlib import Path
+
+from galai import losses as L
+from galai import pilot as P
+
+
+def test_estimation_never_reads_the_truth():
+    """Only arm() carries the simulator's truth (for checks); nothing in the pilot reads it."""
+    tree = ast.parse(Path(P.__file__).read_text())
+    for fn in (n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name != "arm"):
+        reads = [n for n in ast.walk(fn) if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant)
+                 and n.slice.value == "truth"]
+        assert reads == [], fn.name
+
+
+def test_prompts_cut_the_causes_on_the_same_days():
+    """Days with and without prompts share every hidden draw: the prompted causes' true kWh fall, the rest
+    of the heat is the same, and an unprompted cause does not move."""
+    P.DAYS = 4
+    try:
+        b = P.arm("kolhapur_medium", 301, "plan", None, P.GALAI_START, 60)
+        c = P.arm("kolhapur_medium", 301, "plan", {"overshoot": (1.0, 1.0), "holding": (1.0, 0.5)}, P.GALAI_START, 60)
+    finally:
+        P.DAYS = 30
+    tb = [t for d in b for t in d["truth"]]
+    tc = [t for d in c for t in d["truth"]]
+    assert [t["heat_id"] for t in tb] == [t["heat_id"] for t in tc]          # the rigid plan: same heats
+    assert sum(t["causes"]["overshoot"] for t in tc) == 0 < sum(t["causes"]["overshoot"] for t in tb)
+    assert sum(t["causes"]["holding"] for t in tc) < sum(t["causes"]["holding"] for t in tb)
+    assert [t["slow"] for t in tb] == [t["slow"] for t in tc]                  # not prompted: untouched
+    assert all(t["natural_kwh"] == u["natural_kwh"] for t, u in zip(tb, tc))
+
+
+def test_pilot_output_repeats_byte_for_byte_and_has_the_split():
+    """Re-plans stop on work, not time, so the whole pilot repeats byte for byte."""
+    P.DAYS, waits, configs = 6, P.GUARD_WAITS, P.CONFIGS
+    P.GUARD_WAITS, P.CONFIGS = (60,), (("mid", 0.6),)
+    try:
+        a = json.dumps(P.run(("kolhapur_small",), (301,), boot=50), sort_keys=True, default=str)
+        b = json.dumps(P.run(("kolhapur_small",), (301,), boot=50), sort_keys=True, default=str)
+    finally:
+        P.DAYS, P.GUARD_WAITS, P.CONFIGS = 30, waits, configs
+    assert a == b
+    u = json.loads(a)["units"]["kolhapur_small"]
+    l0 = u["by_guard_wait"]["60"]["level0_plan_and_replan"]
+    for k in ("kwh_t", "rs_t", "tco2_t"):
+        assert l0[k]["ci95"][0] <= l0[k]["effect"] <= l0[k]["ci95"][1]
+    assert l0["throughput"]["planned"] > 0 and "replans_per_day" in l0
+    m = u["level1_prompts"]["mid|0.6"]
+    sw = m["split_kwh_t"]["switchback"]
+    assert sw["days_with_prompts"] + sw["days_without"] == 6
+    assert set(m["split_kwh_t"]) >= {"switchback", "simulator", "analytics_view_prompted_causes"}
+
+
+
+def test_live_replanning_reacts_to_an_overrun():
+    """With Galai's live re-plans, a heat running long is reported and the rest of the day re-planned;
+    the rigid plan does not re-plan."""
+    P.DAYS = 3
+    try:
+        r = P.arm("kolhapur_medium", 301, "replan", None, P.GALAI_START, 60)
+        g = P.arm("kolhapur_medium", 301, "plan", None, P.GALAI_START, 60)
+    finally:
+        P.DAYS = 30
+    reps = [x for d in r for x in d["replans"]]
+    assert reps and any("overrun" in x["cause"] for x in reps) and all(x["ok"] for x in reps[:3])
+    assert all(not d["replans"] for d in g)
