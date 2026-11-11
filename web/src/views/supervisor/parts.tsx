@@ -82,7 +82,7 @@ export function MdHistory({ events }: { events: MdEvent[] | null | undefined }) 
   }
   return (
     <section className="card sv-card sv-md-history">
-      <h3>{t('supervisor.md.history.title')}</h3>
+      <h2 className="sv-h">{t('supervisor.md.history.title')}</h2>
       <ul>{done.map((e) => <li key={`${e.heat_id}-${e.clock}`}>{line(e)} <Marker kind="model" /></li>)}</ul>
     </section>
   )

@@ -78,7 +78,7 @@ export function SolarCard({ tariffId }: { tariffId: string }) {
       {arrs.map((arr) => (
         <Fragment key={arr}>
           <h3 className="g-h3 r9-subhead">{t(`auditor.solar.arr.${arr}`)}</h3>
-          <div className="r9-scroll">
+          <div className="r9-scroll" tabIndex={0}>
             <table>
               <thead>
                 <tr>

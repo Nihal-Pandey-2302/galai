@@ -36,6 +36,8 @@ export interface Api {
     calibration(id: Id): Promise<Calibration>
     /** GET /units/{id}/savings: the owner's monthly check */
     savings(id: Id, month?: string): Promise<SavingsOut>
+    /** GET /units/{id}/mv: the savings verification report (mv.report); views/proof/types.ts MvReport */
+    mv(id: Id): Promise<Record<string, unknown>>
     /** GET /units/{id}/audit: benchmark, free-money flags, ECM ranking */
     audit(id: Id): Promise<AuditOut>
     /** GET /units/{id}/heats: measured heats from the meter and heat log (P10): a day, its month so far, the trend */

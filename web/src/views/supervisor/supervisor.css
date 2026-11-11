@@ -49,7 +49,7 @@
 .sv-dayline { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 10px; }
 .sv-date { color: var(--ink-2); font-weight: 600; font-size: 16px; }
 .sv-next { background: var(--galai-soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
-.sv-next-k { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--galai); }
+.sv-next-k { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--galai-ink); }
 .sv-next-big { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 18px; font-weight: 600; margin: 4px 0; }
 .sv-big-time { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
 .sv-next-sub { font-size: 14px; color: var(--ink-2); }
@@ -186,7 +186,7 @@
   .sv { padding-bottom: 24px; }
   .sv-nav { position: static; height: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; grid-template-columns: repeat(5, auto); justify-content: start; gap: 4px; padding: 4px; }
   .sv-nav a { flex-direction: row; font-size: 14px; padding: 8px 12px; border-radius: 8px; }
-  .sv-nav a[aria-current='page'] { box-shadow: none; background: var(--galai-soft); }
+  .sv-nav a[aria-current='page'] { box-shadow: none; background: var(--galai-soft); color: var(--galai-ink); }
   .sv-head { order: 0; }
   .sv { display: flex; flex-direction: column; }
   .sv-nav { order: 1; }
@@ -220,7 +220,7 @@
 }
 .sv-zt.cheap { color: var(--ok); font-weight: 600; }
 .sv-zt.dear { color: var(--warn); font-weight: 600; }
-.sv-faults h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sv-faults .sv-h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sv-fault-btns { display: grid; gap: 8px; margin: 10px 0; }
 .sv-fault-btns .g-btn { width: 100%; min-height: var(--touch, 44px); }
 .sv-fault-res { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 4px; }
@@ -240,3 +240,6 @@
 .sv-whatif-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .sv-whatif-switch input { width: 22px; height: 22px; accent-color: var(--galai); }
 .sv-whatif-badge { background: color-mix(in srgb, var(--sun) 30%, var(--surface)); border: 1px dashed var(--ink-3); color: var(--ink); font-weight: 700; }
+
+/* card headings: h2 under the screen's h1, styled like the old h3 (axe heading-order, s18) */
+.sv .sv-h { font-size: 14px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }

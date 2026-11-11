@@ -39,7 +39,7 @@ export function ClusterView({ navigate }: ViewProps) {
         </Card>
 
         <Card title={t('cluster.scaleTitle')}>
-          <div className="r9-scroll">
+          <div className="r9-scroll" tabIndex={0}>
             <table>
               <thead><tr><th>{t('cluster.colItem')}</th><th className="r">{t('cluster.low')}</th><th className="r">{t('cluster.high')}</th><th>{t('cluster.colSource')}</th></tr></thead>
               <tbody>

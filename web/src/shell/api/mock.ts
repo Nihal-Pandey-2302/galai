@@ -10,7 +10,7 @@ import {
   type Session, type TariffSummary, type Unit, type UnitSummary,
 } from './types'
 import { provenanceOf } from '../../views/shell/onboarding/form'
-import { demoHeats, demoIndex, demoPilot, demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
+import { demoHeats, demoIndex, demoMv, demoPilot, demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
@@ -196,6 +196,15 @@ export function mockApi(): Api {
           return { id: 1, unit_id: Number(r.s.id), bills: [], pattern: {}, checks: [], seconds: 0, ...c } as Calibration
         }
         throw needsServer('Calibration')
+      },
+      mv: async (id) => {
+        // the static demo's precomputed report; ?proof=sample: the tests' case (fixtures/proof, make.py)
+        const { s } = await find(id)
+        const d = s.fleet_key ? await demoMv(s.fleet_key).catch(() => null) : null
+        if (d) return d
+        if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('proof') === 'sample')
+          return { ...(await import('../../fixtures/proof/mv.json')).default, sample: true } as Record<string, unknown>
+        throw needsServer('The savings verification report')
       },
       savings: async (id) => {
         const { s } = await find(id)

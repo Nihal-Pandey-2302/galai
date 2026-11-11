@@ -8,9 +8,10 @@
   --line: #dcdad3;
   --ink: #17181a;
   --ink-2: #52514e;
-  --ink-3: #7a7974;
+  --ink-3: #6b6a65;   /* 4.5:1 on every light surface (axe, s18) */
   --galai: #c2410c;
   --galai-soft: #f6dccf;
+  --galai-ink: #a8360a;   /* orange text on --galai-soft (s18) */
   --base: #2569a8;
   --base-soft: #d6e4f1;
   --band-rebate: #e9efe2;
@@ -18,7 +19,7 @@
   --band-peak: #d9d6cc;
   --sun: #f2c230;
   --ok: #2e7d32;
-  --warn: #b26a00;
+  --warn: #985a00;    /* 4.5:1 on every light surface (axe, s18) */
   /* system fonts only (row P15: no web font download). Devanagari: Noto on Android and Linux,
      Nirmala UI (Windows 10+) or Mangal (older Windows), Kohinoor Devanagari on Apple devices. */
   --font: 'Noto Sans', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Kohinoor Devanagari', system-ui, sans-serif;
@@ -35,6 +36,7 @@
     --ink-3: #8f8e88;
     --galai: #e8590c;
     --galai-soft: #4a2412;
+    --galai-ink: #ff9c66;   /* orange text on --galai-soft (s18) */
     --base: #4a8bc2;
     --base-soft: #1d3245;
     --band-rebate: #1f2a1e;
@@ -56,6 +58,7 @@
   --ink-3: #8f8e88;
   --galai: #e8590c;
   --galai-soft: #4a2412;
+  --galai-ink: #ff9c66;   /* orange text on --galai-soft (s18) */
   --base: #4a8bc2;
   --base-soft: #1d3245;
   --band-rebate: #1f2a1e;

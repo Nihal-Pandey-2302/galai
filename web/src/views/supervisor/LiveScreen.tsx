@@ -42,6 +42,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
   const label = g?.label ?? s?.label ?? t('supervisor.live.label')
   return (
     <Frame share={share} tab="live" base={base} navigate={navigate}>
+      <div className="sv-dayline"><h1>{t('supervisor.nav.live')}</h1></div>
       <section className="card sv-card sv-meter" aria-live="polite">
         <div className="sv-meter-label">{label}</div>
         {st && (
@@ -94,7 +95,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
 
       {s && (s.faults.length > 0 || s.replans.length > 0) && (
         <section className="card sv-card">
-          <h3>{t('supervisor.live.replans')}</h3>
+          <h2 className="sv-h">{t('supervisor.live.replans')}</h2>
           <ul className="sv-events">
             {s.replans.map((r, i) => (
               <li key={i}>

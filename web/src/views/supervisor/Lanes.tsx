@@ -75,7 +75,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
     <div className="sv-lanes-wrap">
     <div className={`sv-lanes ${fit ? 'fit' : ''}`} ref={scroller}>
       <svg width={fit ? '100%' : W} height={fit ? undefined : H} viewBox={`0 0 ${W} ${H}`}
-        role="img" aria-label={t('supervisor.lanes.aria', { n: plan.heats.length })}>
+        role="group" aria-label={t('supervisor.lanes.aria', { n: plan.heats.length })}>
         <defs>
           <pattern id="sv-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="5" height="5" fill="var(--galai-soft)" />
@@ -144,7 +144,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
                 return (
                   <g key={h.id} className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : undefined}
                     tabIndex={onPick ? 0 : undefined} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' || e.key === ' ') onPick(h) })}
-                    aria-label={`${t('supervisor.heat', { id: h.id })}, ${t('supervisor.furnace', { f: h.furnace })}, ${label}`}>
+                    aria-label={`${label} ${h.id}, ${t('supervisor.furnace', { f: h.furnace })}`}>
                     {h.cold && <rect className="reheat" x={x(h.first_slot)} y={y + BAR_Y} width={x(h.start_slot) - x(h.first_slot)} height={BAR_H} rx={3} />}
                     <rect className="melt" x={x(h.start_slot)} y={y + BAR_Y} width={x(me) - x(h.start_slot)} height={BAR_H} rx={3} />
                     {h.hold_min > 0 && <rect className="hold" x={x(me)} y={y + BAR_Y + 6} width={x(h.tap_slot) - x(me)} height={BAR_H - 12} />}

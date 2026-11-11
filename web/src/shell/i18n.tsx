@@ -12,7 +12,10 @@ export type Lang = keyof typeof LANGS
 type Tree = { [k: string]: string | Tree }
 // English is in the first download (it is the fallback for every key); Hindi and
 // Marathi load when chosen (row P15: 67 KiB less for a phone that reads English).
-const enFiles = import.meta.glob<{ default: Tree }>('../locales/en/*.ts', { eager: true })
+// Areas only some visitors open (s18: the proof pages, the demo tour) load their English with their
+// screen instead (loadArea / useArea); Hindi and Marathi load with the language as usual.
+const enFiles = import.meta.glob<{ default: Tree }>(['../locales/en/*.ts', '!../locales/en/proof.ts', '!../locales/en/tour.ts'], { eager: true })
+const enLazy = import.meta.glob<{ default: Tree }>(['../locales/en/proof.ts', '../locales/en/tour.ts'])
 const otherFiles = import.meta.glob<{ default: Tree }>(['../locales/hi/*.ts', '../locales/mr/*.ts'])
 
 /** Flattened dictionaries: DICTS.en['wizard.title'] = '...' (hi and mr once loadLang has run) */
@@ -38,8 +41,27 @@ export function loadLang(l: Lang): Promise<void> {
     .map(([path, load]) => load().then((mod) => add(path, mod.default)))).then(() => undefined)
   return loading[l]!
 }
-// tests read DICTS.hi and DICTS.mr directly; in the build this branch is dropped
-if (import.meta.env.MODE === 'test') await Promise.all([loadLang('hi'), loadLang('mr')])
+const areas: Record<string, Promise<void>> = {}
+/** Load an on-demand area's English strings (once). */
+export function loadArea(area: string): Promise<void> {
+  const path = `../locales/en/${area}.ts`
+  areas[area] ??= enLazy[path] ? enLazy[path]().then((mod) => add(path, mod.default)) : Promise.resolve()
+  return areas[area]
+}
+const areaReady = (area: string) => Object.keys(DICTS.en).some((k) => k.startsWith(`${area}.`))
+/** True once the area's English strings are in; the screen shows nothing until then. */
+export function useArea(area: string): boolean {
+  const [ready, setReady] = useState(() => areaReady(area))
+  useEffect(() => {
+    if (ready) return
+    let live = true
+    void loadArea(area).then(() => { if (live) setReady(true) })
+    return () => { live = false }
+  }, [area, ready])
+  return ready
+}
+// tests read DICTS directly; in the build this branch is dropped
+if (import.meta.env.MODE === 'test') await Promise.all([loadLang('hi'), loadLang('mr'), ...Object.keys(enLazy).map((p) => loadArea(p.match(/(\w+)\.ts$/)![1]))])
 
 export type T = (key: string, vars?: Record<string, string | number>) => string
 

@@ -74,7 +74,7 @@ export function WhatIfView({ params, navigate }: ViewProps) {
 
         <Card title={t('auditor.sensTitle')}>
           <p className="r9-sub">{t('auditor.sensSub')}</p>
-          <div className="r9-scroll">
+          <div className="r9-scroll" tabIndex={0}>
             <table>
               <thead><tr><th>{t('auditor.colCase')}</th><th className="r">{t('auditor.colI1')}</th><th className="r">{t('auditor.colI2')}</th>
                 <th className="r">{t('auditor.colI3')}</th><th className="r">{t('auditor.colI3kwh')}</th><th className="r">{t('auditor.colPayback')}</th></tr></thead>

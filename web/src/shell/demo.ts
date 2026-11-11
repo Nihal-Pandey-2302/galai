@@ -5,6 +5,7 @@
 //   units/<key>.json  unit, today's and tomorrow's plans (PlanOut), re-plans for the
 //                     scripted faults, the scripted day's MD alerts
 //   units/<key>.<kind>.json  a labelled what-if of the unit's plans (units/<key>.json what_ifs)
+//   bill_check.json   the public MSEDCL bills checked line by line; units/<key>.mv.json savings reports
 //   rig/<key>.json    the scripted meter day, one frame per simulated 15 min
 //   pilot.json        the simulated pilot (P17) as GET /pilot, when it has run
 
@@ -18,11 +19,15 @@ export interface DemoIndex {
   precomputed: true
   date_today: string
   date_tomorrow: string
-  /** per fleet unit: its files (heats: the measured day, once `galai demo-data` has written it) */
-  units: Record<string, { name: string; file: string; heats?: string | null }>
+  /** fleet key -> the unit's files, in the fleet's order (heats: the measured day, once `galai demo-data` has written it) */
+  units: Record<string, { name: string; file: string; rig?: string; heats?: string | null; [k: string]: unknown }>
   faults: Array<{ kind: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; at: string; minutes: number }>
   /** the simulated pilot's file (P17), null until `galai pilot` has run */
   pilot?: string | null
+  /** the public bills checked line by line (s18) */
+  bill_check?: string
+  /** units with a savings verification report: fleet key -> file (s18) */
+  mv?: Record<string, string>
 }
 
 export interface DemoReplan { fault: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; now: string; minutes: number; change: Json; plan: Json | null; error?: string }
@@ -56,6 +61,10 @@ function load<T>(path: string): Promise<T> {
 
 export const demoIndex = () => load<DemoIndex>('index.json')
 export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
+/** The public MSEDCL bills, every line against the engine's (s18, /demo/bill). */
+export const demoBillCheck = () => demoIndex().then((i) => load<Json>(i.bill_check ?? 'bill_check.json'))
+/** A unit's savings verification report, or null where the demo has none (s18, /u/:unit/mv). */
+export const demoMv = (key: string) => demoIndex().then((i) => (i.mv?.[key] ? load<Json>(i.mv[key]) : null))
 export const demoWhatIf = (file: string) => load<DemoWhatIf>(file)
 export const demoRig = (key: string) => load<DemoRig>(`rig/${key}.json`)
 export const demoPilot = (file: string) => load<Json>(file)

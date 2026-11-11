@@ -31,7 +31,7 @@ export function RangeRows({ rows, fmt, zeroLabel }: {
   const H = rows.length * rowH + 28
   return (
     <div ref={ref}>
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img">
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img" aria-label={rows.map((r) => r.label).join(', ')}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x(t)} x2={x(t)} y1={4} y2={H - 22} className="r9-grid" />
@@ -116,7 +116,7 @@ export function PairBars({ cats, series, fmt }: {
   return (
     <figure className="r9-fig" ref={ref}>
       <Legend items={series.map((s) => ({ key: s.key, label: s.label }))} />
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img" aria-label={series.map((s) => s.label).join(', ')}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={48} x2={W} y1={y(t)} y2={y(t)} className="r9-grid" />
@@ -173,7 +173,7 @@ export function SweepLine({ points, xLabel, yLabel, fmtX, fmtY, marker }: {
   const h = hover == null ? null : points[hover]
   return (
     <figure className="r9-fig" ref={ref}>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img"
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img" aria-label={`${yLabel}, ${xLabel}`}
         onMouseMove={(e) => {
           const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
           setHover(near(((e.clientX - r.left) / r.width) * W))
@@ -216,7 +216,7 @@ export function TableView({ label, head, rows }: { label: string; head: ReactNod
   return (
     <details className="r9-table">
       <summary>{label}</summary>
-      <div className="r9-scroll">
+      <div className="r9-scroll" tabIndex={0}>
       <table>
         <thead><tr>{head.map((h, i) => <th key={i} className={i ? 'r' : ''}>{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? 'r' : ''}>{c}</td>)}</tr>)}</tbody>

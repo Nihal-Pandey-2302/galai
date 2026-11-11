@@ -44,7 +44,7 @@ export function MeasuredHeats({ token, day }: { token: string | null; day: DayPl
 
   return (
     <section className="card sv-card sv-heats" aria-live="polite">
-      <h3>{t('supervisor.measured.title')} <Marker kind={data.sample || data.synthetic ? 'synthetic' : 'measured'} /></h3>
+      <h2 className="sv-h">{t('supervisor.measured.title')} <Marker kind={data.sample || data.synthetic ? 'synthetic' : 'measured'} /></h2>
       <p className="sv-heats-day">
         {t('supervisor.measured.day', { kwh: fmt.num(d.kwh_per_t), plan: fmt.num(d.expected_kwh_per_t) })}
         {d.avoidable_kwh >= 1 && <> {t('supervisor.measured.avoidable', { kwh: fmt.num(d.avoidable_kwh), cause: topText })}</>}

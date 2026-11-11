@@ -6,6 +6,7 @@ import { useI18n } from '../../shell/i18n'
 import { ROUTES, type ViewProps } from '../../shell/router'
 import { useApi, useSession } from '../../shell/session'
 import { Empty, ErrorBox, LinkButton, Loading, Marker, Page } from '../../shell/ui'
+import { StartHere } from '../tour/StartHere'
 
 /** Where a unit opens: the role's own screen if that area is built, else the unit page. */
 export function unitHref(id: number | string, role: string): string {
@@ -23,6 +24,7 @@ export function Portfolio(_p: ViewProps) {
   return (
     <Page title={t('portfolio.title')} sub={t('portfolio.sub', { n: mine.length })}
       actions={<LinkButton href="/units/new">{t('portfolio.onboard')}</LinkButton>}>
+      <StartHere />
       {units.loading && <Loading />}
       {units.error && <ErrorBox error={units.error} onRetry={units.reload} />}
       {units.data && mine.length === 0 && <Empty>{t('portfolio.empty')}</Empty>}

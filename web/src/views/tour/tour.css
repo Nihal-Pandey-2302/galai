@@ -1,0 +1,14 @@
+/* "Start here" (s18) */
+.tr { border: 1px solid var(--line); border-left: 4px solid var(--galai); border-radius: var(--radius); background: var(--surface); padding: var(--s3) var(--s4); margin: 0 0 var(--s4); }
+.tr-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+.tr-head h2 { margin: 0; font-size: var(--text-l); }
+.tr-lead { margin: var(--s2) 0 var(--s3); color: var(--ink-2); font-size: var(--text-s); }
+.tr-steps { margin: 0; padding-left: 1.6em; display: grid; gap: var(--s3); }
+.tr-steps li { padding-left: var(--s1); }
+.tr-steps li::marker { font-weight: 700; color: var(--galai); }
+.tr-steps a { display: inline-block; min-height: 24px; }
+.tr-what { display: block; font-size: var(--text-s); }
+.tr-label { display: inline-block; margin-top: 2px; font-size: var(--text-xs); color: var(--ink-2); border: 1px dashed var(--ink-3); border-radius: 6px; padding: 0 6px; }
+.tr-also { margin-left: var(--s2); font-size: var(--text-s); }
+.tr-link { background: none; border: 0; padding: var(--s2) 0; min-height: var(--touch); color: var(--galai); font: inherit; font-size: var(--text-s); text-decoration: underline; cursor: pointer; }
+.tr-show { margin: 0 0 var(--s3); }

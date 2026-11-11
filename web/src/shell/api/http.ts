@@ -77,6 +77,7 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
       },
       calibrate: (id) => call('POST', `${u(id)}/calibrate`, {}),
       calibration: (id) => call('GET', `${u(id)}/calibration`),
+      mv: (id) => call('GET', `${u(id)}/mv`),
       // the API needs a month: without one, the latest bill's
       savings: async (id, month) => {
         let m = month

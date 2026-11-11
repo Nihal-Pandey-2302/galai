@@ -89,9 +89,9 @@ function Chrome({ children, params = {}, bare = false }: { children: ReactNode; 
 function DemoNote() {
   const { t } = useI18n()
   return (
-    <div className="g-demo" role="note">
+    <aside className="g-demo" aria-label={t('app.demoLabel')}>
       {t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a>
-    </div>
+    </aside>
   )
 }
 

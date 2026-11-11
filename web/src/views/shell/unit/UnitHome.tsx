@@ -64,9 +64,9 @@ export function UnitHome({ params }: ViewProps) {
           return rec ? <><p className="g-help">{t('bill.rec.latest', { month: last.month })}</p><ReconcileCheck reconcile={rec} /></> : null
         })()}
         {bills.data && bills.data.length > 0 && (
-          <div className="g-scroll">
+          <div className="g-scroll" tabIndex={0}>
             <table className="g-table">
-              <thead><tr><th>{t('bill.month')}</th><th className="r">kWh</th><th className="r">{t('unit.billTotal')}</th><th className="r">{t('unit.rsT')}</th><th /></tr></thead>
+              <thead><tr><th>{t('bill.month')}</th><th className="r">kWh</th><th className="r">{t('unit.billTotal')}</th><th className="r">{t('unit.rsT')}</th><th><span className="g-sr">{t('bill.rec.show')}</span></th></tr></thead>
               <tbody>
                 {[...bills.data].reverse().map((b) => {
                   const r = b.record

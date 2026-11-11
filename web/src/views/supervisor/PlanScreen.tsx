@@ -91,7 +91,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
           <DayNumbers day={d} />
           {day === 'today' && !whatIf && <MeasuredHeats token={token} day={d} />}
           <section className="card sv-card">
-            <h3>{t('supervisor.list.title')}</h3>
+            <h2 className="sv-h">{t('supervisor.list.title')}</h2>
             <p className="sv-s">{t('supervisor.list.tapHint')}</p>
             <HeatList plan={d.plan} tod={d.tod} onPick={setPick} />
           </section>

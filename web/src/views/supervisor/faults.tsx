@@ -36,7 +36,7 @@ export function FaultCard({ state, onDone }: { state: RigState; onDone: () => vo
 
   return (
     <section className="card sv-card sv-faults">
-      <h3>{t('supervisor.live.fault.title')} <span className="sv-marker">{t('supervisor.live.fault.label')}</span></h3>
+      <h2 className="sv-h">{t('supervisor.live.fault.title')} <span className="sv-marker">{t('supervisor.live.fault.label')}</span></h2>
       <p className="sv-s">{t('supervisor.live.fault.lead')}</p>
       <div className="sv-row">
         <span className="sv-s">{t('supervisor.changed.which')}</span>

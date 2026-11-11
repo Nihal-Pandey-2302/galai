@@ -100,7 +100,7 @@ export function Retrofits({ a, t, fmt, print }: P & { print?: boolean }) {
   return (
     <Card title={<>{t('auditor.ecmTitle')} <Marker kind="model" /></>}>
       <p className="r9-sub">{t('auditor.ecmSub')}</p>
-      <div className="r9-scroll">
+      <div className="r9-scroll" tabIndex={0}>
         <table>
           <thead><tr>
             <th>{t('auditor.colMeasure')}</th><th className="r">{t('auditor.colCapex')}</th><th className="r">{t('auditor.colSaving')}</th>

@@ -1,0 +1,449 @@
+{
+ "sample": true,
+ "precomputed": true,
+ "synthetic": false,
+ "public": true,
+ "generated_by": "web/src/fixtures/proof/make.py",
+ "bills": [
+  {
+   "id": "msedcl_ht-ia_2025-12",
+   "kind": "normal",
+   "title": "MSEDCL sample HT-IA bill, Dec 2025",
+   "source_url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf",
+   "month": "2025-12",
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "ok": true,
+   "lines": [
+    {
+     "line": "demand",
+     "printed": 126000.0,
+     "engine": 126000.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "energy",
+     "printed": 183330.28,
+     "engine": 183330.28,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tod",
+     "printed": -2250.29,
+     "engine": -2250.29,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "wheeling",
+     "printed": 15629.54,
+     "engine": 15629.54,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "fac",
+     "printed": 2112.1,
+     "engine": 2112.1,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tax_on_sale",
+     "printed": 5615.71,
+     "engine": 5615.71,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "excess_demand",
+     "printed": 0.0,
+     "engine": 0.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "duty",
+     "printed": 24361.62,
+     "engine": 24361.62,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "lf_incentive",
+     "printed": 0.0,
+     "engine": -0.0,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "ppd",
+     "printed": -3248.0,
+     "engine": -3248.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "total",
+     "printed": 354798.96,
+     "engine": 354798.96,
+     "diff": 0.0,
+     "verdict": "match"
+    }
+   ],
+   "inferred": [
+    {
+     "field": "days",
+     "label": "meter reading dates"
+    },
+    {
+     "field": "kwh",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "kvah",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "rkvah_lag",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "rkvah_lead",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "md_kva",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "billing_demand_kva",
+     "label": "printed, agrees with demand charges / rate"
+    },
+    {
+     "field": "zone_units.C",
+     "label": "ToD charge -16,980.25 / (8.68 x -25%)"
+    },
+    {
+     "field": "zone_units.D",
+     "label": "ToD charge 14,729.96 / (8.68 x +25%)"
+    },
+    {
+     "field": "zone_units.A",
+     "label": "share 18.34% of 21,121, rounded so the zones add up (+/-1 unit)"
+    },
+    {
+     "field": "zone_units.B",
+     "label": "share 12.47% of 21,121, rounded so the zones add up (+/-1 unit)"
+    },
+    {
+     "field": "pf",
+     "label": "printed: Billed PF"
+    }
+   ],
+   "billing_demand": {
+    "billed_kva": 210.0,
+    "inputs": {
+     "md_counted_kva": 123.0,
+     "ratchet_kva": 89.0,
+     "ratchet_month": "Nov",
+     "cd_floor_kva": 210.0
+    }
+   },
+   "warnings": [
+    "OCR: read 10.00, 10.00, 10.00 as 0.00 on excess_demand, tcs, debit_adjustment so the lines add up to the printed total",
+    "zone units for A, B derived from printed shares (the text layer cuts the printed units short)"
+   ]
+  },
+  {
+   "id": "msedcl_ht-ia_2025-12_solar",
+   "kind": "solar",
+   "title": "MSEDCL sample HT-IA bill with rooftop solar, Dec 2025",
+   "source_url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf",
+   "month": "2025-12",
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "ok": true,
+   "lines": [
+    {
+     "line": "demand",
+     "printed": 85800.0,
+     "engine": 85800.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "energy",
+     "printed": 40717.88,
+     "engine": 40717.88,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tod",
+     "printed": 10181.64,
+     "engine": 10181.64,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "wheeling",
+     "printed": 3471.34,
+     "engine": 3471.34,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "fac",
+     "printed": 469.1,
+     "engine": 469.1,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tax_on_sale",
+     "printed": 1261.64,
+     "engine": 1261.64,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "excess_demand",
+     "printed": 0.0,
+     "engine": 0.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "duty",
+     "printed": 10548.0,
+     "engine": 10548.0,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "lf_incentive",
+     "printed": 0.0,
+     "engine": -0.0,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "ppd",
+     "printed": -1406.0,
+     "engine": -1406.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "total",
+     "printed": 152449.6,
+     "engine": 152449.6,
+     "diff": -0.01,
+     "verdict": "match"
+    }
+   ],
+   "inferred": [
+    {
+     "field": "days",
+     "label": "calendar month (meter readings cover part of it)"
+    },
+    {
+     "field": "kwh",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "kvah",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "rkvah_lag",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "rkvah_lead",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "md_kva",
+     "label": "printed: Total Consumption row"
+    },
+    {
+     "field": "billing_demand_kva",
+     "label": "printed, agrees with demand charges / rate"
+    },
+    {
+     "field": "zone_units.A",
+     "label": "printed 0"
+    },
+    {
+     "field": "zone_units.B",
+     "label": "printed 0"
+    },
+    {
+     "field": "zone_units.C",
+     "label": "printed 0"
+    },
+    {
+     "field": "zone_units.D",
+     "label": "ToD charge 10,181.64 / (8.68 x +25%)"
+    },
+    {
+     "field": "pf",
+     "label": "printed: Billed PF"
+    }
+   ],
+   "billing_demand": {
+    "billed_kva": 143.0,
+    "inputs": {
+     "md_counted_kva": 20.0,
+     "ratchet_kva": 74.0,
+     "ratchet_month": "Jun",
+     "cd_floor_kva": 143.0
+    }
+   },
+   "warnings": [
+    "meter readings cover 5 days (26/12/2025 to 31/12/2025): meter replaced or a part reading; the bill month's calendar days are used",
+    "energy rate derived from energy charges / kVAh",
+    "OCR: read 10.00, 10.00, 10.00 as 0.00 on excess_demand, tcs, debit_adjustment so the lines add up to the printed total"
+   ]
+  },
+  {
+   "id": "msedcl_ht-ia_2024-11_open-access",
+   "kind": "open_access",
+   "title": "MSEDCL sample HT-IA bill with open access, Nov 2024",
+   "source_url": "https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf",
+   "month": "2024-11",
+   "tariff_id": "msedcl/ht-ia/2024-04-01",
+   "ok": true,
+   "lines": [
+    {
+     "line": "demand",
+     "printed": 416142.0,
+     "engine": 416142.0,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "energy",
+     "printed": 410668.28,
+     "engine": 410668.28,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tod",
+     "printed": -17258.3,
+     "engine": -17258.3,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "wheeling",
+     "printed": 29473.8,
+     "engine": 29473.8,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "fac",
+     "printed": 31929.95,
+     "engine": 31929.95,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tax_on_sale",
+     "printed": 8960.19,
+     "engine": 8960.19,
+     "diff": 0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "duty",
+     "printed": 65321.68,
+     "engine": 65321.68,
+     "diff": -0.0,
+     "verdict": "match"
+    },
+    {
+     "line": "tcs",
+     "printed": 1528.48,
+     "engine": 1528.48,
+     "diff": 0.0,
+     "verdict": "as printed"
+    },
+    {
+     "line": "total",
+     "printed": 946766.08,
+     "engine": 946766.08,
+     "diff": 0.0,
+     "verdict": "match"
+    }
+   ],
+   "inferred": [
+    {
+     "field": "days",
+     "label": "printed billing period"
+    },
+    {
+     "field": "charges.duty",
+     "label": "printed: duty part of the 'Electricity Duty ... + Tax Collection at Source' line"
+    },
+    {
+     "field": "zone_units",
+     "label": "printed: ToD line 'KVAH Units: A+B+C+D', zones in MSEDCL's bill order"
+    },
+    {
+     "field": "rates.wheeling",
+     "label": "wheeling charges / kVAh (the line prints no rate)"
+    },
+    {
+     "field": "pf",
+     "label": "printed: P.F. in the 'Highest Recorded Demand' row"
+    }
+   ],
+   "billing_demand": {
+    "billed_kva": 758.0,
+    "inputs": {}
+   },
+   "warnings": [],
+   "open_access": {
+    "lines": {
+     "wheeling": {
+      "printed": 46272.0,
+      "model": 46272.0,
+      "diff": 0.0,
+      "status": "reproduced",
+      "why": "77,120 OA kVAh x 0.6 Rs/kVAh (tariff open_access.wheeling, sourced)"
+     },
+     "operating": {
+      "printed": 30900.0,
+      "model": 30900,
+      "diff": 0.0,
+      "status": "reproduced",
+      "why": "2 permissions x Rs 15,450 (tariff open_access.operating, sourced)"
+     },
+     "transmission": {
+      "printed": 74035.2,
+      "model": 74035.2,
+      "diff": 0.0,
+      "status": "rate as printed",
+      "why": "77,120 OA kVAh x 0.96 Rs/kVAh; the rate's source is NOT FOUND (sheet: short-term 0.48 Rs/kVAh, medium/long-term Rs 310.98/kW/month)"
+     },
+     "duty": {
+      "printed": 100382.64,
+      "model": null,
+      "diff": null,
+      "status": "not reproduced",
+      "why": "electricity duty on open-access energy: no rate or base found (the printed base equals the amount)"
+     }
+    },
+    "total": 251589.84,
+    "reproduced_rs": 77172.0,
+    "rate_as_printed_rs": 74035.2,
+    "not_reproduced_rs": 100382.64
+   }
+  }
+ ]
+}
