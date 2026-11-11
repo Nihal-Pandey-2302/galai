@@ -76,22 +76,24 @@ def test_live_replanning_reacts_to_an_overrun():
     assert all(not d["replans"] for d in g)
 
 
-# Galai must never melt less than the shop's usual day on the same disturbances. It does today on
-# three units (found by the first pilot run): the re-planner drops a late heat the floor would still
-# tap inside the overtime hour. xfail(strict) so the fix has to remove the mark. Dev seed only:
-# the pilot's holdout seeds (201-220) are never used for checks or tuning.
-THROUGHPUT_SHORT_TODAY = {"kolhapur_medium", "belagavi_changeover", "agra_night"}
+# Galai must never melt less than the shop's usual day on the same disturbances. The first pilot run
+# found it did: the floor dropped heats the re-plan could not fit, where row 5's simulator melts them
+# late (fixed in pilot_day). Still short on dev seeds 301-304 (4 days each): Agra 247 vs 252 and
+# Kolhapur small 125 vs 126 heats, late heats missing the overtime hour (no end slack in the plan).
+# xfail(strict) so the fix has to remove the mark. Dev seeds only: holdout seeds 201-220 are never used.
+THROUGHPUT_SHORT_TODAY = {"kolhapur_small", "agra_night"}
 
 
 @pytest.mark.parametrize("key", [pytest.param(k, marks=pytest.mark.xfail(
-    strict=True, reason="re-plan drops a heat the floor would tap in overtime (pilot 7.10, open)"))
+    strict=True, reason="late heats miss the overtime hour: no end slack in the plan (pilot 7.10, open)"))
     if k in THROUGHPUT_SHORT_TODAY else k for k in P.UNITS])
 def test_galai_never_taps_fewer_heats_than_the_usual_day(key):
-    """Same unit, seed, dates and disturbances: the live re-planned arm taps at least as many heats."""
+    """Same unit, seeds, dates and disturbances: the live re-planned arm taps at least as many heats."""
     usual = replan = 0
-    for d in P._dates(P.GALAI_START, 4):
-        usual += P.replay_day(key, 301, d.isoformat(), "usual", P.PROMPT_GUARD)["tapped"]
-        replan += P.replay_day(key, 301, d.isoformat(), "replan", P.PROMPT_GUARD)["tapped"]
+    for seed in P.DEV_SEEDS:
+        for d in P._dates(P.GALAI_START, 4):
+            usual += P.replay_day(key, seed, d.isoformat(), "usual", P.PROMPT_GUARD)["tapped"]
+            replan += P.replay_day(key, seed, d.isoformat(), "replan", P.PROMPT_GUARD)["tapped"]
     assert replan >= usual, f"{key}: re-planned {replan} heats tapped vs usual {usual}"
 
 

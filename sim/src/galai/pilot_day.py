@@ -133,8 +133,21 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
         pending = [{"id": h["id"], "furnace": fi[h["furnace"]], "grade": gi[h["grade"]], "first_min": h["first_slot"] * 15,
                     "hold_planned_min": h["hold_min"], "plan_heat_id": h["id"], "remelt": False}
                    for h in new["heats"] if h["status"] == "planned"]
+        # row 5's rule (simulator.LiveDay): a heat the re-plan could not fit (it keeps every rule,
+        # the moulds' included) is melted as soon as a furnace can take it, late, as the static
+        # arms do with a late heat; the floor has no mould accounting in any arm
+        want = [t["target"] for t in new["targets"]]
+        have = [sum(1 for r in started if r.get("cut") is None and r["g"] == g) + sum(1 for p in pending if p["grade"] == g)
+                for g in range(len(want))]
+        late = 0
+        for g, (w, h) in enumerate(zip(want, have)):
+            for _i in range(max(0, w - h)):
+                f = min(range(nf), key=lambda f: (shop.kinds[f][g] is None, free[f] or 0, f))
+                pending.append({"id": f"{date:%m%d}-L{len(replans)}{late}", "furnace": f, "grade": g, "first_min": m,
+                                "hold_planned_min": 0, "plan_heat_id": None, "remelt": True})
+                late += 1
         replans.append({"minute": m, "cause": cause, "ok": True, "proven": new["solver"]["proven_optimal"],
-                        "heats": len(new["heats"])})
+                        "heats": len(new["heats"]), "melted_late": late})
 
     for m in range(o, o + span):
         changes, causes = [], []
