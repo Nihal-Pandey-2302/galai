@@ -211,6 +211,8 @@ def main() -> None:
     pl.add_argument("-o", "--out", default=str(ROOT / "data" / "pilot.json"))
     pl.add_argument("--units", nargs="*")
     pl.add_argument("--seeds", type=int, default=4, help="pilot seeds per unit (from 201)")
+    pl.add_argument("--rerun", action="store_true",
+                    help="the re-run registered in spec 7.10: seeds 211-220; the file's first run is kept under first_run")
     pl.add_argument("--days", type=int, default=30)
     pl.add_argument("--workers", type=int, default=5, help="processes (one per unit; at most 6 by the heavy-job rule)")
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
@@ -228,8 +230,14 @@ def main() -> None:
     if args.cmd == "pilot":
         from . import pilot as P
         P.DAYS = args.days
-        res = P.run(tuple(args.units) if args.units else P.UNITS, tuple(range(201, 201 + args.seeds)),
-                    workers=min(6, args.workers))
+        seeds = P.RERUN_SEEDS if args.rerun else tuple(range(201, 201 + args.seeds))
+        res = P.run(tuple(args.units) if args.units else P.UNITS, seeds, workers=min(6, args.workers))
+        if args.rerun:          # the re-run is what the file reports; the first run stays beside it, unchanged
+            prev = json.loads(Path(args.out).read_text())
+            first = prev.get("first_run") or {"design": prev["design"], "units": prev["units"]}
+            first["design"]["run"] = "first run (seeds 201-204), before the fixes"
+            res["design"]["run"] = "re-run (seeds 211-220, registered before any fix was tried)"
+            res["first_run"] = first
         Path(args.out).write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
         for k, u in res["units"].items():
             for g, v in u["by_guard_wait"].items():
