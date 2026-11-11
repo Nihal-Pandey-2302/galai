@@ -21,12 +21,16 @@ below (seeded, never tuned to the analytics):
   overshoot     tapped hotter than the grade needs                 0.5 kWh/t per degree C [TERI14: >25 kWh/t
                                                                    per 50 C]
   lid_open      top open while the bath is liquid                  radiation kW over the second half of the
-                                                                   melt and all holding [BEE_MAP p.108: 5-10%;
+                                                                   melt, and over holding where a lid is
+                                                                   fitted but left open [BEE_MAP p.108: 5-10%;
                                                                    p.52, p.105: 5%; TERI14: 20-30 kWh/t]
 
-Radiation from an open bath is DERIVED (Stefan-Boltzmann at 1,450 C, emissivity 0.4,
-ASSUMPTION) on a bath area scaled from a 1 t crucible's 0.6 m diameter (ASSUMPTION):
-about 54 kW for 1 t, about 4-5% of a 600 kWh heat, inside BEE_MAP's 5-10%.
+Radiation from an open bath is the planner's own figure, params.open_bath_kw (DERIVED:
+Stefan-Boltzmann at 1,450 C, emissivity 0.4, on a bath area scaled from a 1 t crucible's
+0.6 m diameter, ASSUMPTIONS there): 56.5 kW for 1 t, about 4-5% of a 600 kWh heat over half
+its melt, inside BEE_MAP's 5-10%. On a furnace without a lid the bath is open while metal
+waits on every heat, so that radiation is part of its nominal holding (HeatKind.hold_kw) and
+not a cause; the melt's share stays a lid_open cause, which only a lid removes.
 
 What leaves this module is split in two on purpose: `meter` (per-furnace and site
 kW per minute, with meter noise) and `log` (what a supervisor writes: switch-on and
@@ -39,12 +43,10 @@ import math
 import random
 from dataclasses import asdict, dataclass
 
+from . import params
 from .profile import ShopProfile
 from .shop import from_profile, window_of
 
-SIGMA = 5.670e-8                        # W/m2K4
-BATH_T_K = 1450 + 273.15                # ASSUMPTION: grey iron bath, 1,450 C
-EMISSIVITY = 0.4                        # ASSUMPTION: liquid iron with slag cover, 0.3-0.5
 SLOW_LEVEL = (723 / 70) / (652 / 50)    # BEE_MAP p.137: kWh/t per minute, slow over normal = 0.79
 SLOW_ENERGY = 723 / 652 - 1             # BEE_MAP p.137: +10.9% per tonne liquid; ~9% "energy saving" on 723
 ELASTICITY = 0.27                       # DERIVED from BEE_MAP p.137 (as simulator.Disturbances)
@@ -57,10 +59,9 @@ HEAT_SPREAD = 0.03                      # ASSUMPTION: heat-to-heat spread of the
 
 
 def radiation_kw(capacity_t: float) -> float:
-    """Radiation from an open bath: DERIVED, sigma * eps * T^4 * area, area scaled as capacity^(2/3)
-    from a 0.6 m diameter for 1 t (ASSUMPTION)."""
-    area = math.pi * 0.3 ** 2 * capacity_t ** (2 / 3)
-    return SIGMA * EMISSIVITY * BATH_T_K ** 4 * area / 1e3
+    """Radiation from an open bath: params.open_bath_kw (DERIVED, sigma * eps * T^4 * area, area scaled
+    as capacity^(2/3) from a 0.6 m diameter for 1 t), the planner's own figure."""
+    return params.open_bath_kw(capacity_t)
 
 
 @dataclass(frozen=True)
@@ -141,6 +142,9 @@ def heat_profile(k, fur, d: dict, cold: bool, hold_planned_min: float) -> tuple[
     P, E_nom, t = max(k.kw_slots), k.kwh, k.t
     T0 = E_nom / P * 60
     rad = radiation_kw(fur.capacity_t) if d["lid_open"] else 0.0
+    # holding: k.hold_kw already carries the open bath on a furnace without a lid (shop.heat_kind);
+    # only a lid left open on a furnace that has one adds radiation to holding
+    hold_rad = rad if fur.has_lid else 0.0
     part, part_min, part_level = d["part"], d["part_min"], d["part_level"]
     level = SLOW_LEVEL if d["slow"] else 1.0
     # energy the melt needs, by cause (the lid's melt share depends on the melt minutes: two passes)
@@ -164,17 +168,17 @@ def heat_profile(k, fur, d: dict, cold: bool, hold_planned_min: float) -> tuple[
         got += p / 60
         i += 1
     n_hold = int(round(hold_planned_min + d["extra_hold"]))
-    prof = start_kw + melt_kw + [k.hold_kw + rad] * n_hold
-    return prof, {"dE": dE, "rad": rad, "cold_kwh": sum(start_kw) / 60, "reheat_min": len(start_kw), "total": sum(prof) / 60,
+    prof = start_kw + melt_kw + [k.hold_kw + hold_rad] * n_hold
+    return prof, {"dE": dE, "rad": rad, "hold_rad": hold_rad, "cold_kwh": sum(start_kw) / 60, "reheat_min": len(start_kw), "total": sum(prof) / 60,
                   "melt_min": len(melt_kw), "n_hold": n_hold, "nominal_melt_min": T0}
 
 
 def heat_truth(h: dict, fur, k, d: dict, cold: bool, info: dict, acted: dict) -> dict:
-    dE, rad, n_hold = info["dE"], info["rad"], info["n_hold"]
+    dE, hold_rad, n_hold = info["dE"], info["hold_rad"], info["n_hold"]
     planned = h["hold_planned_min"]
     causes = {"cold_start": info["cold_kwh"], "holding": k.hold_kw * (n_hold - planned) / 60 if n_hold > planned else 0.0,
               "part_power": dE["part_power"], "slow_charge": dE["slow_charge"], "overshoot": dE["overshoot"],
-              "lid_open": dE["lid_open"] + rad * n_hold / 60}
+              "lid_open": dE["lid_open"] + hold_rad * n_hold / 60}
     total = info["total"]
     return {"heat_id": h["id"], "furnace": fur.id, "cold": cold, "total_kwh": total,
             "expected_kwh": k.kwh + k.hold_kw * planned / 60, "natural_kwh": d["E0"] - k.kwh, "causes": causes,

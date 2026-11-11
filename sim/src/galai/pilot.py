@@ -27,9 +27,9 @@ heat it would hit. A followed prompt (EFFECTS):
   slow_charge  compacted charge (95:5): melts as a normal charge   BEE_MAP p.137 (compaction cost not in Rs)
   lid_open     lid closed (only where a lid is fitted; no fleet    BEE_MAP p.108, TERI14
                furnace has one)
-Known bias: the planner prices holding at holding_frac of rated, but an open bath on a
-furnace without a lid radiates more (losses.radiation_kw); the simulator uses the true
-physics, so planned holding costs more than the plan expects (a planner fix is queued).
+Holding: the planner prices holding as the simulator draws it, holding_frac of rated plus the
+open bath's radiation on a furnace without a lid (shop.heat_kind, params.open_bath_kw; it priced
+holding_frac alone before, 2.8x too low on every fleet furnace).
 
 Outputs (`galai pilot` -> data/pilot.json, byte-identical across runs: re-plans and
 standing plans stop on work, not time, as row 3c's fleet runs): per unit, kWh/t, Rs/t
