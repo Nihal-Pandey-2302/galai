@@ -3,6 +3,7 @@ export default {
   addBill: 'Add a bill',
   tonnage: 'Good castings',
   rsT: 'Whole bill per tonne',
+  billCheck: 'Matches the printed bill',
   rsTNote: 'latest bill, demand charge included',
   kwhT: 'Electricity per tonne',
   util: 'Melt capacity used',

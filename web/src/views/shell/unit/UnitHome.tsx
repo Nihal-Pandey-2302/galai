@@ -66,7 +66,7 @@ export function UnitHome({ params }: ViewProps) {
         {bills.data && bills.data.length > 0 && (
           <div className="g-scroll" tabIndex={0}>
             <table className="g-table">
-              <thead><tr><th>{t('bill.month')}</th><th className="r">kWh</th><th className="r">{t('unit.billTotal')}</th><th className="r">{t('unit.rsT')}</th><th><span className="g-sr">{t('bill.rec.show')}</span></th></tr></thead>
+              <thead><tr><th>{t('bill.month')}</th><th className="r">kWh</th><th className="r">{t('unit.billTotal')}</th><th className="r">{t('unit.rsT')}</th><th><span className="g-sr">{t('unit.billCheck')}</span></th></tr></thead>
               <tbody>
                 {[...bills.data].reverse().map((b) => {
                   const r = b.record
