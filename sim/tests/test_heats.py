@@ -91,3 +91,26 @@ def test_record_shape_and_flags(dev):
     assert all("flags" in x for x in res["heats"])
     mo = H.monthly(res["heats"])
     assert mo["heats"] == len(log) and mo["kwh_per_t"] > mo["expected_kwh_per_t"]
+
+
+def test_month_to_month_trend():
+    """Two months of the same unit, the second with half the holding: the trend shows holding fall."""
+    import dataclasses
+    p = unit("kolhapur_medium")["profile"]
+    r1 = L.draw_rates(7, "kolhapur_medium")
+    r2 = dataclasses.replace(r1, p_hold=r1.p_hold / 2)
+    months = []
+    for i, r in enumerate((r1, r2)):
+        meter = {"interval_min": 1, "furnace_kw": {f.id: [] for f in p.furnaces}}
+        log = []
+        for d in range(6):
+            day = dt.date(2026, 10 + i, 5 + d)
+            out = L.run_day(p, day, [dict(h, id=f"{day:%m%d}-{h['id']}") for h in L.usual_heats(p)], r, seed=7)
+            meter.setdefault("start", out["meter"]["start"])
+            for fid, v in out["meter"]["furnace_kw"].items():
+                meter["furnace_kw"][fid] += v
+            log += out["log"]
+        months.append(H.monthly(H.analyse(p, meter, log)["heats"]))
+    tr = H.trend(*months)
+    assert tr["avoidable_kwh_per_t"]["holding"]["change"] < 0
+    assert set(tr["kwh_per_t"]) == {"previous", "current", "change"}

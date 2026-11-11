@@ -263,3 +263,14 @@ def monthly(heats: list[dict]) -> dict:
             "kwh_per_t_p90": q(0.9), "expected_kwh_per_t": sum(h["expected_kwh"] for h in ok) / t,
             "avoidable_kwh_per_t": {c: v / t for c, v in sorted(avoid.items())},
             "unexplained_kwh_per_t": sum(h["unexplained_kwh"] for h in ok) / t}
+
+
+def trend(previous: dict, current: dict) -> dict:
+    """This month against the last (two monthly() results): kWh/t and each cause's avoidable kWh/t,
+    with the change. A cause that appears in only one month counts as 0 in the other."""
+    causes = sorted(set(previous["avoidable_kwh_per_t"]) | set(current["avoidable_kwh_per_t"]))
+    a, b = previous["avoidable_kwh_per_t"], current["avoidable_kwh_per_t"]
+    return {"kwh_per_t": {"previous": previous["kwh_per_t"], "current": current["kwh_per_t"],
+                          "change": current["kwh_per_t"] - previous["kwh_per_t"]},
+            "avoidable_kwh_per_t": {c: {"previous": a.get(c, 0.0), "current": b.get(c, 0.0),
+                                        "change": b.get(c, 0.0) - a.get(c, 0.0)} for c in causes}}
