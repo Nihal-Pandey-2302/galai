@@ -19,6 +19,8 @@ inputs (plan_day), all optional:
                  only if it cannot fit (heats below "min" never)
     objective    "cost" (default) | "co2"
     changes      changes already known for the day, as for replan()
+    heat_time_p90  the 90th-percentile heat-time factor learned from the unit's measured heats
+                 (learn.margins); sets the slack a plan made ahead keeps after each heat
 
 change (replan), one dict or a list:
     {"kind": "furnace_down", "furnace": "B", "from": "11:00", "until": "14:00"}   from defaults to now, until to the day's end
@@ -234,7 +236,7 @@ def _first(h: Heat, shop: Shop, cold: bool) -> int:
     return h.start - (shop.kind(h).cold_extra if cold else 0)
 
 
-def busy_margin(shop: Shop) -> dict[tuple[int, int], int]:
+def busy_margin(shop: Shop, heat_time_p90: float | None = None) -> dict[tuple[int, int], int]:
     """Plans with slack (row 3c): slots a heat of each kind may run past its draw
     at the 90th percentile of the heat-time spread the shop simulator draws
     (simulator.Disturbances.heat_time, BEE_MAP p.137 / TERI14; energy moving
@@ -248,7 +250,8 @@ def busy_margin(shop: Shop) -> dict[tuple[int, int], int]:
     if len(used) < 2 or (len(supplies) == 1 and shop.supplies[next(iter(supplies))][0] == "changeover"):
         return {}            # one crucible draws at a time: a long heat cannot put two at full power
     lo, hi = Disturbances().heat_time
-    p90 = lo + 0.9 * (hi - lo)
+    # learned from the unit's own measured heats when there are enough (learn.margins), else the range above
+    p90 = heat_time_p90 if heat_time_p90 is not None else lo + 0.9 * (hi - lo)
     el = Disturbances().heat_energy_elasticity
     out = {}
     for f, ks in enumerate(shop.kinds):
@@ -385,7 +388,7 @@ def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, t
     budget = max(0.3, time_limit - EVAL_RESERVE_S)
     # slack is for plans made ahead (standing and day plans); a re-plan (day.now set) reacts to
     # what has happened, and late in a tight day the slack would only force crucibles together
-    margin = busy_margin(shop) if inputs.get("slack", True) and day.now is None else {}
+    margin = busy_margin(shop, inputs.get("heat_time_p90")) if inputs.get("slack", True) and day.now is None else {}
     margins = [margin, {}] if any(margin.values()) else [{}]
     for k, mg in enumerate(margins):
         try:

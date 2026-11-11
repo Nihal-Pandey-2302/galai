@@ -4,6 +4,50 @@
  */
 
 export interface paths {
+    "/units/{unit_id}/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Learn
+         * @description The learned estimates, the margins for planning and the disturbance runs, and the proposed changes.
+         */
+        get: operations["get_learn_units__unit_id__learn_get"];
+        put?: never;
+        /**
+         * Post Learn
+         * @description Learn from measured heats: analysed records, or a meter series and the heat log (analysed here).
+         */
+        post: operations["post_learn_units__unit_id__learn_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{unit_id}/learn/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Learn
+         * @description Apply the proposed changes to the unit's profile (calibration and every plan then use them).
+         */
+        post: operations["apply_learn_units__unit_id__learn_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1147,6 +1191,65 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** LearnIn */
+        LearnIn: {
+            /**
+             * Records
+             * @description Per-heat records from heats.analyse (the analytics of a meter and the heat log)
+             */
+            records?: {
+                [key: string]: unknown;
+            }[] | null;
+            /**
+             * Meter
+             * @description Or a meter series {start, interval_min, furnace_kw | site_kw}
+             */
+            meter?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Log
+             * @description The heat log, with `meter`
+             */
+            log?: {
+                [key: string]: unknown;
+            }[] | null;
+        };
+        /** LearnOut */
+        LearnOut: {
+            /** Unit Id */
+            unit_id: number;
+            /**
+             * Heats Added
+             * @description Heats learned from in this call (repeats are skipped)
+             */
+            heats_added: number;
+            /** Heats Total */
+            heats_total: number;
+            /**
+             * Summary
+             * @description Per 'furnace|grade': time_factor, melt_kwh_factor, hold_extra_min, cold_factor, each {mean, low, high (90% interval of the mean), p05, p95 (one heat), n_eff, days, informed}
+             */
+            summary: {
+                [key: string]: unknown;
+            };
+            /**
+             * Margins
+             * @description heat_time_p90 (planning's slack), heat_time_range, hold_extra_p90_min
+             */
+            margins: {
+                [key: string]: unknown;
+            };
+            /**
+             * Proposed
+             * @description Profile changes apply() would make: {field, before, after, factor, heats}
+             */
+            proposed: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -2128,6 +2231,103 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_learn_units__unit_id__learn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_learn_units__unit_id__learn_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_learn_units__unit_id__learn_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     login_auth_login_post: {
         parameters: {
             query?: never;

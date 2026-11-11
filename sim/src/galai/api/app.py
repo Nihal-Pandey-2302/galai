@@ -41,7 +41,9 @@ def create_app(database_url: str | None = None, seed: bool | None = None, reset:
     app = FastAPI(title="Galai API", version=VERSION, openapi_tags=TAGS,
                   description=__doc__.split("\n\n")[0] + " Every number comes from the evaluator or the bill engine.")
     app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+    from . import learn_api  # its table must be known before the tables are created
     routes.setup(app, database_url, seed, reset)
+    learn_api.register(app)
     limit = [Depends(routes.rate_limit)]          # solver endpoints: per-IP rate limit
 
     # ---- auth

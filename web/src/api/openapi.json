@@ -6,6 +6,158 @@
   "version": "0.6.0"
  },
  "paths": {
+  "/units/{unit_id}/learn": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Post Learn",
+    "description": "Learn from measured heats: analysed records, or a meter series and the heat log (analysed here).",
+    "operationId": "post_learn_units__unit_id__learn_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LearnIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LearnOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Get Learn",
+    "description": "The learned estimates, the margins for planning and the disturbance runs, and the proposed changes.",
+    "operationId": "get_learn_units__unit_id__learn_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LearnOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/learn/apply": {
+   "post": {
+    "tags": [
+     "plans"
+    ],
+    "summary": "Apply Learn",
+    "description": "Apply the proposed changes to the unit's profile (calibration and every plan then use them).",
+    "operationId": "apply_learn_units__unit_id__learn_apply_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LearnOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/login": {
    "post": {
     "tags": [
@@ -2975,6 +3127,106 @@
      "result"
     ],
     "title": "JobOut"
+   },
+   "LearnIn": {
+    "properties": {
+     "records": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Records",
+      "description": "Per-heat records from heats.analyse (the analytics of a meter and the heat log)"
+     },
+     "meter": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meter",
+      "description": "Or a meter series {start, interval_min, furnace_kw | site_kw}"
+     },
+     "log": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Log",
+      "description": "The heat log, with `meter`"
+     }
+    },
+    "type": "object",
+    "title": "LearnIn"
+   },
+   "LearnOut": {
+    "properties": {
+     "unit_id": {
+      "type": "integer",
+      "title": "Unit Id"
+     },
+     "heats_added": {
+      "type": "integer",
+      "title": "Heats Added",
+      "description": "Heats learned from in this call (repeats are skipped)"
+     },
+     "heats_total": {
+      "type": "integer",
+      "title": "Heats Total"
+     },
+     "summary": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Summary",
+      "description": "Per 'furnace|grade': time_factor, melt_kwh_factor, hold_extra_min, cold_factor, each {mean, low, high (90% interval of the mean), p05, p95 (one heat), n_eff, days, informed}"
+     },
+     "margins": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Margins",
+      "description": "heat_time_p90 (planning's slack), heat_time_range, hold_extra_p90_min"
+     },
+     "proposed": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Proposed",
+      "description": "Profile changes apply() would make: {field, before, after, factor, heats}"
+     }
+    },
+    "additionalProperties": true,
+    "type": "object",
+    "required": [
+     "unit_id",
+     "heats_added",
+     "heats_total",
+     "summary",
+     "margins",
+     "proposed"
+    ],
+    "title": "LearnOut"
    },
    "LoginIn": {
     "properties": {
