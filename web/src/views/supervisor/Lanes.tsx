@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Band, Heat, Lost, Plan, Tod } from './types'
 import { useI18n } from '../../shell'
 
@@ -141,20 +141,27 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
                 const me = meltEnd(h)
                 const cls = `sv-heat ${h.status}`
                 const label = h.cold ? h.first : h.start
+                // The bar is the button and carries the heat's name; its time and id are drawn beside it,
+                // hidden from assistive tech, so the name is not checked against two separate SVG texts
+                // (axe label-content-name-mismatch). A tap on a label still opens the heat.
                 return (
-                  <g key={h.id} className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : undefined}
-                    tabIndex={onPick ? 0 : undefined} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' || e.key === ' ') onPick(h) })}
+                  <Fragment key={h.id}>
+                  <g className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : undefined}
+                    tabIndex={onPick ? 0 : undefined} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(h) } })}   // no default: Enter would also press the sheet's Close
                     aria-label={`${label} ${h.id}, ${t('supervisor.furnace', { f: h.furnace })}`}>
                     {h.cold && <rect className="reheat" x={x(h.first_slot)} y={y + BAR_Y} width={x(h.start_slot) - x(h.first_slot)} height={BAR_H} rx={3} />}
                     <rect className="melt" x={x(h.start_slot)} y={y + BAR_Y} width={x(me) - x(h.start_slot)} height={BAR_H} rx={3} />
                     {h.hold_min > 0 && <rect className="hold" x={x(me)} y={y + BAR_Y + 6} width={x(h.tap_slot) - x(me)} height={BAR_H - 12} />}
                     <line className="recharge" x1={x(h.tap_slot)} x2={x(h.free_slot)} y1={y + BAR_Y + BAR_H / 2} y2={y + BAR_Y + BAR_H / 2} />
                     <circle className="tap" cx={x(h.tap_slot)} cy={y + BAR_Y + BAR_H / 2} r={3.5} />
+                  </g>
+                  <g className={`sv-heat-labels ${h.status}`} aria-hidden="true" onClick={onPick && (() => onPick(h))}>
                     <text x={x(h.cold ? h.first_slot : h.start_slot)} y={y + BAR_Y - 5} className="sv-time">{label}</text>
                     {x(me) - x(h.start_slot) > 26 && (
                       <text x={(x(h.start_slot) + x(me)) / 2} y={y + BAR_Y + BAR_H / 2 + 4} textAnchor="middle" className="sv-heat-id">{h.id}</text>
                     )}
                   </g>
+                  </Fragment>
                 )
               })}
             </g>

@@ -82,7 +82,8 @@
 .sv-heat .tap { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
 .sv-heat.tapped .melt, .sv-heat.tapped .hold { fill: var(--ink-3); }
 .sv-heat.tapped .reheat { stroke: var(--ink-3); fill: var(--surface-2); }
-.sv-heat.tapped .sv-time { fill: var(--ink-3); }
+.sv-heat-labels.tapped .sv-time { fill: var(--ink-3); }
+.sv-heat-labels { cursor: pointer; }
 .sv-heat.running .melt { stroke: var(--ink); stroke-width: 2.5; }
 .sv-lost rect { fill: none; stroke: var(--warn); stroke-width: 2; stroke-dasharray: 4 3; }
 .sv-lost line { stroke: var(--warn); stroke-width: 3; }
