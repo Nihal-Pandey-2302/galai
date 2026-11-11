@@ -49,6 +49,9 @@ def test_pilot_output_repeats_byte_for_byte_and_has_the_split():
     l0 = u["by_guard_wait"]["60"]["level0_plan_and_replan"]
     for k in ("kwh_t", "rs_t", "tco2_t"):
         assert l0[k]["ci95"][0] <= l0[k]["effect"] <= l0[k]["ci95"][1]
+        assert abs(l0[k]["after"] - l0[k]["before"] - l0[k]["effect"]) < 1e-3 * max(1, abs(l0[k]["before"]))
+        assert l0[k]["excludes_zero"] == (l0[k]["ci95"][0] > 0 or l0[k]["ci95"][1] < 0)
+    assert {"good_t_day", "observe_good_t_day", "change_pct"} <= set(l0["throughput"])
     assert l0["throughput"]["planned"] > 0 and "replans_per_day" in l0
     m = u["level1_prompts"]["mid|0.6"]
     sw = m["split_kwh_t"]["switchback"]

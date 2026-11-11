@@ -180,8 +180,9 @@ def _effects(A: list, C: list, profile, tariff, key: str, boot: int) -> dict:
     for name, f, k in (("kwh_t", kwh_t, 3), ("tco2_t", co2_t, 5)):
         pt, lo, hi = boot_ci(A, C, f, f"{key}|{name}", boot)
         base = f(A)
-        out[name] = {"effect": _r(pt, k), "ci95": [_r(lo, k), _r(hi, k)], "pct": _r(100 * pt / base, 2),
-                     "pct_ci95": [_r(100 * lo / base, 2), _r(100 * hi / base, 2)]}
+        out[name] = {"before": _r(base, k), "after": _r(base + pt, k), "effect": _r(pt, k), "ci95": [_r(lo, k), _r(hi, k)],
+                     "pct": _r(100 * pt / base, 2), "pct_ci95": [_r(100 * lo / base, 2), _r(100 * hi / base, 2)],
+                     "excludes_zero": lo > 0 or hi < 0}
     # the bill: resample days, rebill (energy lines by sum, demand from the resampled days' highest quarter hour)
     rng = random.Random(f"{key}|rs")
     base = rs_t(A, "2026-12")
@@ -190,10 +191,13 @@ def _effects(A: list, C: list, profile, tariff, key: str, boot: int) -> dict:
     reps = sorted(rs_t([C[rng.randrange(len(C))] for _ in C], "2027-01") - rs_t([A[rng.randrange(len(A))] for _ in A], "2026-12")
                   for _ in range(nb))
     lo, hi = reps[int(0.025 * nb)], reps[int(0.975 * nb) - 1]
-    out["rs_t"] = {"effect": _r(pt, 1), "ci95": [_r(lo, 1), _r(hi, 1)], "pct": _r(100 * pt / base, 2),
-                   "pct_ci95": [_r(100 * lo / base, 2), _r(100 * hi / base, 2)]}
+    out["rs_t"] = {"before": _r(base, 1), "after": _r(base + pt, 1), "effect": _r(pt, 1), "ci95": [_r(lo, 1), _r(hi, 1)],
+                   "pct": _r(100 * pt / base, 2), "pct_ci95": [_r(100 * lo / base, 2), _r(100 * hi / base, 2)],
+                   "excludes_zero": lo > 0 or hi < 0}
+    gd, ogd = sum(x["good_t"] for x in C) / len(C), sum(x["good_t"] for x in A) / len(A)
     out["throughput"] = {"tapped": sum(x["tapped"] for x in C), "planned": sum(x["planned"] for x in C),
-                         "observe_tapped": sum(x["tapped"] for x in A), "observe_planned": sum(x["planned"] for x in A)}
+                         "observe_tapped": sum(x["tapped"] for x in A), "observe_planned": sum(x["planned"] for x in A),
+                         "good_t_day": _r(gd), "observe_good_t_day": _r(ogd), "change_pct": _r(100 * (gd / ogd - 1), 2)}
     out["replans_per_day"] = _r(sum(x["replans"] for x in C) / len(C), 2)
     out["replans_ok_share"] = _r(sum(x["replans_ok"] for x in C) / max(1, sum(x["replans"] for x in C)), 3)
     return out
