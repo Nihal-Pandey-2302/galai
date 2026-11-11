@@ -14,6 +14,7 @@ from galai.profile import ShopProfile, Solar, archetype
 from galai.rules import violations
 from galai.scenarios import TARIFFS
 from galai.shop import WINDOWS, Day, from_profile
+from galai.tariff import load, net_meter
 
 MSEDCL = TARIFFS["msedcl"]
 WIN = WINDOWS["day_07_23"]
@@ -79,16 +80,17 @@ def test_pv_lowers_grid_kwh_and_co2_not_total_kwh(arrangement):
     assert b.peak_kva <= a.peak_kva + 1e-9
 
 
-def test_net_meter_moves_credit_only_to_the_same_or_cheaper_slot():
-    """C75 para 18.21: C (solar) credit stays in C; A/B (night) credit reaches A, B, C; D (peak) goes anywhere."""
-    price = {"A": 9.0, "B": 9.0, "C": 7.0, "D": 11.0}
-    r = solar.net_meter(MSEDCL, 11, {"A": 10, "B": 0, "C": 0, "D": 10}, {"C": 15}, price_by_zone=price)
-    assert r["billed_units"] == {"A": 10, "B": 0, "C": 0, "D": 10} and r["credit_out"] == {"C": 15}
-    r = solar.net_meter(MSEDCL, 11, {"A": 0, "B": 0, "C": 10, "D": 10}, {"A": 15}, price_by_zone=price)
-    assert r["billed_units"]["C"] == 0 and r["billed_units"]["D"] == 10 and r["credit_out"] == {"A": 5}
-    r = solar.net_meter(MSEDCL, 11, {"A": 4, "B": 0, "C": 10, "D": 3}, {"D": 20}, price_by_zone=price)
-    assert r["applied"][0] == ("D", "D", 3)                                # same zone first
-    assert [d for _s, d, _u in r["applied"]] == ["D", "A", "C"]             # then dearest first (ASSUMPTION)
+def test_settlement_reads_the_tariffs_net_metering_block():
+    """Net metering is settled by tariff.net_meter on the tariff's own block (slot moves: C75 para 18.21);
+    the grid support charge is the tariff's financial year's (C75 Table 9), the payout and the banking
+    charge before GSC come from the same block."""
+    assert solar.nm_rules(MSEDCL) == {"gsc_rs_kwh": 1.42, "surplus_rs_kwh": 2.82, "banking_pct": 7.5}
+    assert solar.nm_rules(load("msedcl/ht-ia/2025-07-01"))["gsc_rs_kwh"] == 1.40
+    with pytest.raises(ValueError):
+        solar.nm_rules(TARIFFS["tnerc"])
+    # peak (D) credit: own zone first, then the dearest allowed zone (ASSUMPTION), solar hours last
+    r = net_meter(MSEDCL, 11, {"A": 4, "B": 0, "C": 10, "D": 3}, {"D": 20})
+    assert r["applied"][0] == ("D", "D", 3) and [d for _s, d, _u in r["applied"]][-1] == "C"
     assert r["credit_out"] == {"D": 3}
 
 

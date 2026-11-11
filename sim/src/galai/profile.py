@@ -57,7 +57,7 @@ class Moulding:
 class Solar:
     """On-site PV (P7, solar.py). kWp is AC. Arrangements:
     "btm_zero_export": behind the meter, export curtailed (no MSEDCL charge found: ASSUMPTION);
-    "net_metering": export settled by ToD zone (MSEDCL rules; solar.settle_month)."""
+    "net_metering": export settled by ToD zone (the tariff's net_metering rules; tariff.net_meter)."""
     kwp: float
     arrangement: str = "btm_zero_export"
     site: str = "kolhapur"                 # data/pv/<site>.json (PVGIS-ERA5)

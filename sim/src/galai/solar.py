@@ -145,40 +145,28 @@ def unit_prices(t: dict, pf: float, month: int | None, energy_charge: float | No
     return per_unit, [a - u for a, u in zip(p_1, per_unit)], 1 / pf
 
 
-# MSEDCL HT-I(A) net metering, FY2026-27 (until the tariff JSON carries its own block):
-#   same ToD zone first (MERC Rooftop RE Regs 2019, Reg 11.4(d), p.13);
-#   leftover export moves only to a slot of the same or lower tariff (C75 para 18.21-18.22, p.79, applying
-#   DOA Reg 20.3): solar (C, 09-17) to C only; night (A, B, 00-09) to A, B, C; peak (D, 17-24) anywhere.
-#   Order across zones: dearest allowed zone first (ASSUMPTION; the bill shows only net units).
-#   Credit left at 31 March is paid at the Generic Tariff, Rs 2.82/kWh FY27 (RT19 Reg 11.4(c); GT26 para 13).
-#   Grid support charge Rs 1.42/kWh on all generation, HT FY27 (C75 Table 9, p.83; para 21.14, p.84); it
-#   replaces the 7.5% in-kind banking charge on export (C75 para 21.13, p.84), whose revision APTEL stayed
-#   (SECONDARY): kept as the alternative reading, `banking`.
-MSEDCL_NET_METERING = {
-    "moves": {"C": ["C"], "A": ["A", "B", "C"], "B": ["A", "B", "C"], "D": ["A", "B", "C", "D"]},
-    "gsc_rs_kwh": 1.42, "surplus_rs_kwh": 2.82, "banking_pct": 7.5,
-}
-
-
-def net_meter(t: dict, month: int | None, import_by_zone: dict, export_by_zone: dict, credit_in: dict | None = None,
-              rules: dict | None = None, price_by_zone: dict | None = None) -> dict:
-    """Settle a month's export against import by ToD zone (signature agreed for tariff.net_meter)."""
-    rules = rules or t.get("net_metering") or MSEDCL_NET_METERING
-    need = {z: float(v) for z, v in import_by_zone.items()}
-    credit = {z: float(v) for z, v in export_by_zone.items()}
-    for z, v in (credit_in or {}).items():
-        credit[z] = credit.get(z, 0.0) + v
-    applied = []
-    order = lambda zs: sorted(zs, key=lambda z: -(price_by_zone or {}).get(z, 0.0))
-    for src in list(credit):
-        targets = [src] + order([z for z in rules["moves"].get(src, [src]) if z != src])
-        for dst in targets:
-            use = min(credit[src], need.get(dst, 0.0))
-            if use > 0:
-                credit[src] -= use
-                need[dst] -= use
-                applied.append((src, dst, use))
-    return {"billed_units": need, "credit_out": {z: v for z, v in credit.items() if v > 1e-12}, "applied": applied}
+# Net metering comes from the tariff's own `net_metering` block (tariffs/msedcl/ht-ia/*.json, sources there):
+#   same ToD zone first (MERC Rooftop RE Regs 2019, Reg 11.4(d), p.13); leftover export moves only to a slot of
+#   the same or lower tariff (C75 para 18.21-18.22, p.79); across zones the dearest first (ASSUMPTION);
+#   tariff.net_meter settles it. Grid support charge per kWh generated, net-metering consumers only, by financial
+#   year (C75 Table 9 and para 21.14, p.83-84), effective once the State's rooftop capacity reaches 5,000 MW
+#   (para 21.7, 21.12). Reached: 5,178.81 MW on MSEDCL's letter of 20 Feb 2026 (para 21.8-21.9, p.83);
+#   5,978.70 MW on MNRE's state-wise table as on 30.09.2026. Before it, 7.5% of export was kept in kind as the
+#   banking charge (para 21.13): the `banking` reading, kept as a sensitivity.
+#   Credit left at 31 March is paid at the Generic Tariff (RT19 Reg 11.4(c); Rs 2.82/kWh FY27, GT26).
+def nm_rules(t: dict) -> dict:
+    """The tariff's net-metering charges as this module uses them: GSC for the tariff's financial year,
+    the year-end payout, and the banking charge before GSC."""
+    nm = t.get("net_metering")
+    if not nm:
+        raise ValueError(f"{t['id']}: no net_metering rules")
+    y, m = (int(x) for x in t["effective_from"][:7].split("-"))
+    fy = y if m >= 4 else y - 1
+    key = f"FY{fy}-{(fy + 1) % 100:02d}"
+    if key not in nm["grid_support_charge_rs_per_kwh"]:
+        raise ValueError(f"{t['id']}: no grid support charge for {key}")
+    return {"gsc_rs_kwh": nm["grid_support_charge_rs_per_kwh"][key], "surplus_rs_kwh": nm["year_end_payout_rs_per_kwh"],
+            "banking_pct": nm["banking_charge_before_gsc_pct_in_kind"]}
 
 
 def day_cost(shop, t: dict, month: int | None, kwh: list[float], pv: list[float], energy_charge=None,
@@ -187,7 +175,7 @@ def day_cost(shop, t: dict, month: int | None, kwh: list[float], pv: list[float]
     for import only; net_metering settles export by zone (net_meter), pays GSC
     on generation (or, `banking`, loses 7.5% of export in kind instead) and
     is paid for credit left over at the year's end."""
-    from .tariff import zones
+    from .tariff import net_meter, zones
     arr = shop.solar.arrangement
     f = flows(kwh, pv, arr)
     per_unit, per_kwh, units_per_kwh = unit_prices(t, shop.pf, month, energy_charge)
@@ -195,14 +183,13 @@ def day_cost(shop, t: dict, month: int | None, kwh: list[float], pv: list[float]
     if arr != "net_metering":
         out["cost"] = sum(i * (u * units_per_kwh + k) for i, u, k in zip(f["import"], per_unit, per_kwh))
         return out
-    rules = t.get("net_metering") or MSEDCL_NET_METERING
+    rules = nm_rules(t)
     z = zones(t, month or 1)
-    imp_z, exp_z, price_z = {}, {}, {}
+    imp_z, exp_z = {}, {}
     for i, zz in enumerate(z):
         imp_z[zz] = imp_z.get(zz, 0.0) + f["import"][i] * units_per_kwh
         exp_z[zz] = exp_z.get(zz, 0.0) + f["export"][i] * (1 - (rules["banking_pct"] / 100 if banking else 0.0))
-        price_z.setdefault(zz, per_unit[i])
-    r = net_meter(t, month, imp_z, exp_z, rules=rules, price_by_zone=price_z)
+    r = net_meter(t, month or 1, imp_z, exp_z)
     unit_rs = {zz: per_unit[z.index(zz)] for zz in imp_z}
     billed = sum(r["billed_units"][zz] * unit_rs[zz] for zz in imp_z)
     credited = sum(u for _s, _d, u in r["applied"])
@@ -258,7 +245,7 @@ def _month_flows(shop, t: dict, month: int, parts, banking: bool = False) -> dic
     """A month of days, settled once: parts = [(kWh per slot, PV kW per slot, number of days)].
     Zero export: import priced slot by slot. Net metering: zone totals of the month, net_meter,
     grid support charge on all generation (or 7.5% banking on export), credit left at the payout."""
-    from .tariff import zones
+    from .tariff import net_meter, zones
     arr = shop.solar.arrangement if getattr(shop, "solar", None) is not None else "none"
     per_unit, per_kwh, units_per_kwh = unit_prices(t, shop.pf, month)
     price = [u * units_per_kwh + k for u, k in zip(per_unit, per_kwh)]
@@ -277,10 +264,10 @@ def _month_flows(shop, t: dict, month: int, parts, banking: bool = False) -> dic
             exp_z[zz] = exp_z.get(zz, 0.0) + n * f["export"][i]
     out = {**tot, "gsc_rs": 0.0, "surplus_rs": 0.0, "credit_left_units": 0.0}
     if arr == "net_metering":
-        rules = t.get("net_metering") or MSEDCL_NET_METERING
+        rules = nm_rules(t)
         keep = 1 - (rules["banking_pct"] / 100 if banking else 0.0)
         price_z = {zz: per_unit[z.index(zz)] for zz in imp_z}
-        r = net_meter(t, month, imp_z, {k: v * keep for k, v in exp_z.items()}, rules=rules, price_by_zone=price_z)
+        r = net_meter(t, month, imp_z, {k: v * keep for k, v in exp_z.items()})
         credited = sum(u for _s, _d, u in r["applied"])
         left = sum(r["credit_out"].values())
         out["gsc_rs"] = 0.0 if banking else rules["gsc_rs_kwh"] * tot["generation"]
@@ -481,7 +468,7 @@ def sweeps(st: dict, profile=None) -> list[dict]:
         cases += [(f"degradation {d}%/yr", {}, {"degradation_pct_yr": d}, False) for d in (0.5, 2.0)]
         cases += [(f"discount {int(r * 100)}%", {}, {"discount": r}, False) for r in (0.08, 0.12)]
         if a == "net_metering":
-            cases += [("7.5% banking on export, no GSC (APTEL stay reading)", {}, {}, True)]
+            cases += [("7.5% banking on export, no GSC (before the 5,000 MW trigger)", {}, {}, True)]
         for name, pv_kw_, inv_kw, banking in cases:
             yc = year_case(_with_pv(profile, k, a, st["site"], **pv_kw_), t, usual, banking=banking)
             inv = invest(k, u - yc["annual_rs"], **inv_kw)
