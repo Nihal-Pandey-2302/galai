@@ -101,9 +101,112 @@ def draw_rates(seed, unit_key: str) -> Rates:
 CAUSES = ("cold_start", "holding", "part_power", "slow_charge", "overshoot", "lid_open")
 
 
-def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates, seed, recharge_min: int = 15) -> dict:
+
+# ---------------------------------------------------------------- one heat
+def draw_heat(k, fur, rates: Rates, rng: random.Random) -> dict:
+    """Every hidden draw of one heat, in a fixed order (the same stream gives the same heat in any arm)."""
+    E_nom = k.kwh
+    d = {"E0": E_nom * (1 + rng.gauss(0, HEAT_SPREAD))}           # base energy: natural spread, no cause
+    d["lid_open"] = (not fur.has_lid) or rng.random() < rates.p_lid_open
+    d["part"] = rng.random() < rates.p_part
+    d["slow"] = rng.random() < rates.p_slow
+    d["over_c"] = rng.uniform(*rates.over_c) if rng.random() < rates.p_over else 0.0
+    d["extra_hold"] = rng.uniform(*rates.hold_min) if rng.random() < rates.p_hold else 0.0
+    d["part_min"] = rng.uniform(*rates.part_min) if d["part"] else 0.0
+    d["part_level"] = rng.uniform(*rates.part_level) if d["part"] else 1.0
+    d["tap_noise_c"] = rng.gauss(0, 5)
+    return d
+
+
+def apply_prompts(d: dict, prompts: dict, key: str, fur) -> dict:
+    """A heat's prompts, acted on or not (their own stream, `key`); changes `d` in place."""
+    fr = random.Random(key)
+    draws = {c: (fr.random(), fr.random()) for c in CAUSES}         # fixed order: same stream in every arm
+    acted = {c: draws[c][0] < ft for c, (ft, _e) in prompts.items()}
+    if acted.get("holding"):
+        d["extra_hold"] *= 1 - prompts["holding"][1]
+    if acted.get("part_power"):
+        d["part_min"] *= 1 - prompts["part_power"][1]
+    if acted.get("slow_charge") and draws["slow_charge"][1] < prompts["slow_charge"][1]:
+        d["slow"] = False
+    if acted.get("overshoot"):
+        d["over_c"] *= 1 - prompts["overshoot"][1]
+    if acted.get("lid_open") and fur.has_lid and draws["lid_open"][1] < prompts["lid_open"][1]:
+        d["lid_open"] = False
+    return acted
+
+
+def heat_profile(k, fur, d: dict, cold: bool, hold_planned_min: float) -> tuple[list[float], dict]:
+    """The heat's kW minute by minute (lining re-heat, melt, holding) and its energy by cause."""
+    P, E_nom, t = max(k.kw_slots), k.kwh, k.t
+    T0 = E_nom / P * 60
+    rad = radiation_kw(fur.capacity_t) if d["lid_open"] else 0.0
+    part, part_min, part_level = d["part"], d["part_min"], d["part_level"]
+    level = SLOW_LEVEL if d["slow"] else 1.0
+    # energy the melt needs, by cause (the lid's melt share depends on the melt minutes: two passes)
+    dE = {"part_power": ELASTICITY * E_nom * part_min * (1 - part_level) / T0 if part else 0.0,
+          "slow_charge": SLOW_ENERGY * E_nom if d["slow"] else 0.0,
+          "overshoot": OVERSHOOT_KWH_T_C * d["over_c"] * t, "lid_open": 0.0}
+    for _ in range(2):
+        E = d["E0"] + sum(dE.values())
+        melt_min = part_min + max(0.0, E - P * part_level * part_min / 60) / (P * level) * 60
+        dE["lid_open"] = rad * (melt_min / 2) / 60
+    E = d["E0"] + sum(dE.values())
+    start_kw = []
+    if cold:
+        for v in k.cold_pre_kw:
+            start_kw += [v] * 15
+    melt_kw, got, i = [], 0.0, 0
+    while got < E - 1e-9:
+        p = P * (part_level if i < part_min else level)
+        p = min(p, (E - got) * 60)                       # the last minute draws what is left
+        melt_kw.append(p)
+        got += p / 60
+        i += 1
+    n_hold = int(round(hold_planned_min + d["extra_hold"]))
+    prof = start_kw + melt_kw + [k.hold_kw + rad] * n_hold
+    return prof, {"dE": dE, "rad": rad, "cold_kwh": sum(start_kw) / 60, "reheat_min": len(start_kw), "total": sum(prof) / 60,
+                  "melt_min": len(melt_kw), "n_hold": n_hold, "nominal_melt_min": T0}
+
+
+def heat_truth(h: dict, fur, k, d: dict, cold: bool, info: dict, acted: dict) -> dict:
+    dE, rad, n_hold = info["dE"], info["rad"], info["n_hold"]
+    planned = h["hold_planned_min"]
+    causes = {"cold_start": info["cold_kwh"], "holding": k.hold_kw * (n_hold - planned) / 60 if n_hold > planned else 0.0,
+              "part_power": dE["part_power"], "slow_charge": dE["slow_charge"], "overshoot": dE["overshoot"],
+              "lid_open": dE["lid_open"] + rad * n_hold / 60}
+    total = info["total"]
+    return {"heat_id": h["id"], "furnace": fur.id, "cold": cold, "total_kwh": total,
+            "expected_kwh": k.kwh + k.hold_kw * planned / 60, "natural_kwh": d["E0"] - k.kwh, "causes": causes,
+            "tonnes": k.t, "melt_min": info["melt_min"], "hold_min": n_hold, "over_c": d["over_c"],
+            "lid_open": d["lid_open"], "slow": d["slow"], "part": d["part"],
+            "acted": sorted(c for c, v in acted.items() if v)}
+
+
+def heat_log(h: dict, fur, grade: str, k, d: dict, date: dt.date, first: int, tap: int, status: str = "tapped") -> dict:
+    clock = lambda x: (dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=x)).strftime("%Y-%m-%d %H:%M")  # noqa: E731
+    return {"heat_id": h["id"], "furnace": fur.id, "grade": grade, "tonnes": k.t,
+            "switch_on": clock(first), "tap": clock(tap), "plan_heat_id": h.get("plan_heat_id", h["id"]),
+            "hold_planned_min": h["hold_planned_min"], "status": status,
+            # optional fields a supervisor may write; the validation runs with and without them
+            "tap_temp_c": round(TAP_SPEC_C + d["over_c"] + d["tap_noise_c"]),
+            "lid": "open" if d["lid_open"] else "closed",
+            "charge": "loose" if d["slow"] else "normal"}
+
+
+def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates, seed, recharge_min: int = 15,
+            prompts: dict[str, tuple[float, float]] | None = None, guard_kw: float | None = None,
+            guard_wait_min: int = 30) -> dict:
     """One day. `heats`: [{"id", "furnace" (index), "grade" (index), "first_min" (planned switch-on,
     minutes from midnight of `date`, may pass 1440), "hold_planned_min"}], in planned order.
+
+    prompts: {cause: (follow_through, effect)}. A heat that would suffer the cause gets the prompt; with
+    probability follow_through it is acted on, and the cause shrinks by `effect` (holding and part-power
+    minutes and overshoot degrees scale by 1 - effect; a loose charge or an open lid is avoided with
+    probability effect). Every cause is drawn first, as without prompts, and the follow decisions come
+    from their own stream per heat, so a day with prompts and without differ only by the prompts.
+    guard_kw: the floor waits (up to guard_wait_min) rather than start a heat that would lift the site
+    load above this (the planned peak; the guard reading of row 5).
     Returns {"meter", "log", "truth"} (see the module docstring)."""
     shop = from_profile(profile)
     window = [tuple(w) for w in window_of(profile.shifts)]
@@ -121,71 +224,29 @@ def run_day(profile: ShopProfile, date: dt.date, heats: list[dict], rates: Rates
         if k is None:
             continue
         fur = profile.furnaces[f]
-        P, E_nom, t = max(k.kw_slots), k.kwh, k.t
-        E0 = E_nom * (1 + rng.gauss(0, HEAT_SPREAD))           # this heat's base energy: natural spread, no cause
-        T0 = E_nom / P * 60
+        d = draw_heat(k, fur, rates, rng)
         first = max(h["first_min"], free[f] if free[f] is not None else -10**9)
         cold = free[f] is None or first - free[f] >= cold_gap
-        lid_open = (not fur.has_lid) or rng.random() < rates.p_lid_open
-        rad = radiation_kw(fur.capacity_t) if lid_open else 0.0
-        part = rng.random() < rates.p_part
-        slow = rng.random() < rates.p_slow
-        over_c = rng.uniform(*rates.over_c) if rng.random() < rates.p_over else 0.0
-        extra_hold = rng.uniform(*rates.hold_min) if rng.random() < rates.p_hold else 0.0
-        part_min = rng.uniform(*rates.part_min) if part else 0.0
-        part_level = rng.uniform(*rates.part_level) if part else 1.0
-        level = SLOW_LEVEL if slow else 1.0
-        # energy the melt needs, by cause (the lid's melt share depends on the melt minutes: two passes)
-        dE = {"part_power": ELASTICITY * E_nom * part_min * (1 - part_level) / T0 if part else 0.0,
-              "slow_charge": SLOW_ENERGY * E_nom if slow else 0.0,
-              "overshoot": OVERSHOOT_KWH_T_C * over_c * t, "lid_open": 0.0}
-        melt_min = T0
-        for _ in range(2):
-            E = E0 + sum(dE.values())
-            melt_min = part_min + max(0.0, E - P * part_level * part_min / 60) / (P * level) * 60
-            dE["lid_open"] = rad * (melt_min / 2) / 60
-        E = E0 + sum(dE.values())
-        # draw it minute by minute
+        acted = apply_prompts(d, prompts, f"follow|{seed}|{date}|{h['id']}", fur) if prompts else {}
+        prof, info = heat_profile(k, fur, d, cold, h["hold_planned_min"])
         m = first - o
-        start_kw = []
-        if cold:
-            for v in k.cold_pre_kw:
-                start_kw += [v] * 15
-        cold_kwh = sum(start_kw) / 60
-        melt_kw, got, i = [], 0.0, 0
-        while got < E - 1e-9:
-            p = P * (part_level if i < part_min else level)
-            p = min(p, (E - got) * 60)                       # the last minute draws what is left
-            melt_kw.append(p)
-            got += p / 60
-            i += 1
-        hold_min = h["hold_planned_min"] + extra_hold
-        hold_kw = k.hold_kw + rad
-        n_hold = int(round(hold_min))
-        prof = start_kw + melt_kw + [hold_kw] * n_hold
+        if guard_kw is not None:          # wait rather than lift the planned peak, a little while at most
+            base_now = shop.base_kw
+            for _w in range(guard_wait_min):
+                mm = first - o
+                peak = max((sum(kw[x][mm + j] for x in range(nf)) + v + base_now
+                            for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
+                if peak <= guard_kw + 1e-6:
+                    break
+                first += 1
+            m = first - o
         for j, v in enumerate(prof):
             if 0 <= m + j < span:
                 kw[f][m + j] += v
         tap = first + len(prof)
         free[f] = tap + recharge_min
-        planned_hold_kwh = k.hold_kw * h["hold_planned_min"] / 60
-        causes = {"cold_start": cold_kwh, "holding": k.hold_kw * (n_hold - h["hold_planned_min"]) / 60
-                  if n_hold > h["hold_planned_min"] else 0.0,
-                  "part_power": dE["part_power"], "slow_charge": dE["slow_charge"], "overshoot": dE["overshoot"],
-                  "lid_open": dE["lid_open"] + rad * n_hold / 60}
-        total = sum(prof) / 60
-        truth.append({"heat_id": h["id"], "furnace": fur.id, "cold": cold, "total_kwh": total,
-                      "expected_kwh": E_nom + planned_hold_kwh, "natural_kwh": E0 - E_nom, "causes": causes, "tonnes": t,
-                      "melt_min": len(melt_kw), "hold_min": n_hold, "over_c": over_c, "lid_open": lid_open,
-                      "slow": slow, "part": part})
-        clock = lambda x: (dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=x)).strftime("%Y-%m-%d %H:%M")  # noqa: E731
-        log.append({"heat_id": h["id"], "furnace": fur.id, "grade": profile.grades[g].name, "tonnes": t,
-                    "switch_on": clock(first), "tap": clock(tap), "plan_heat_id": h.get("plan_heat_id", h["id"]),
-                    "hold_planned_min": h["hold_planned_min"], "status": "tapped",
-                    # optional fields a supervisor may write; the validation runs with and without them
-                    "tap_temp_c": round(TAP_SPEC_C + over_c + rng.gauss(0, 5)),
-                    "lid": "open" if lid_open else "closed",
-                    "charge": "loose" if slow else "normal"})
+        truth.append(heat_truth(h, fur, k, d, cold, info, acted))
+        log.append(heat_log(h, fur, profile.grades[g].name, k, d, date, first, tap))
     noise = random.Random(f"meter|{seed}|{date}")
     furnace_kw = [[max(0.0, v * (1 + noise.gauss(0, METER_NOISE))) if v else 0.0 for v in row] for row in kw]
     base = shop.base_kw * shop.shift_slots / sum(b - a for a, b in window)
