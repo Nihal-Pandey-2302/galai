@@ -37,6 +37,8 @@ from .profile import ShopProfile
 from .shop import from_profile
 
 QUANTITIES = ("time_factor", "melt_kwh_factor", "hold_extra_min", "cold_factor")
+UNITS = {"time_factor": "x", "melt_kwh_factor": "x", "hold_extra_min": "min", "cold_factor": "x"}
+CHANGE_CODES = ("kwh_per_t", "cold_start_frac")      # proposed[].code; params name the grade where there is one
 PRIOR = {                             # (prior mean, prior sd of one heat); ASSUMPTION, weak (PRIOR_N heats)
     "time_factor": (1.0, 0.13),       # docs/PRODUCT.md 7.3: heat time x0.85-1.3 (uniform sd 0.13)
     "melt_kwh_factor": (1.0, 0.06),   # heat-to-heat spread a few % [BEE_MAP p.93], plus loss causes
@@ -200,7 +202,7 @@ def _pooled(state: dict, q: str, grade: str | None = None) -> tuple[float, float
 def apply(profile: ShopProfile | dict, state: dict) -> tuple[ShopProfile, list[dict]]:
     """The profile with learned energy: each grade's kWh/t times its melt_kwh_factor, the cold-start
     fraction times the cold_factor, where the estimate rests on MIN_HEATS or more effective heats. Returns
-    (profile, changes [{field, before, after, factor, heats}])."""
+    (profile, changes [{code, params, field, before, after, factor, heats}])."""
     from dataclasses import replace
     p = ShopProfile.from_dict(profile) if isinstance(profile, dict) else profile
     changes, grades = [], []
@@ -208,7 +210,7 @@ def apply(profile: ShopProfile | dict, state: dict) -> tuple[ShopProfile, list[d
         pooled = _pooled(state, "melt_kwh_factor", g.name)
         if pooled:
             f, n = pooled
-            changes.append({"field": f"grades[{g.name}].kwh_per_t", "before": g.kwh_per_t, "after": g.kwh_per_t * f,
+            changes.append({"code": "kwh_per_t", "params": {"grade": g.name}, "field": f"grades[{g.name}].kwh_per_t", "before": g.kwh_per_t, "after": g.kwh_per_t * f,
                             "factor": f, "heats": n})
             g = replace(g, kwh_per_t=g.kwh_per_t * f)
         grades.append(g)
@@ -216,7 +218,7 @@ def apply(profile: ShopProfile | dict, state: dict) -> tuple[ShopProfile, list[d
     pooled = _pooled(state, "cold_factor")
     if pooled and p.cold_start_frac > 0:
         f, n = pooled
-        changes.append({"field": "cold_start_frac", "before": p.cold_start_frac, "after": p.cold_start_frac * f,
+        changes.append({"code": "cold_start_frac", "params": {}, "field": "cold_start_frac", "before": p.cold_start_frac, "after": p.cold_start_frac * f,
                         "factor": f, "heats": n})
         p = replace(p, cold_start_frac=p.cold_start_frac * f)
     if changes:

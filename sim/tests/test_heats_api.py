@@ -71,11 +71,13 @@ def test_heats_day_month_and_trend(c, A, uid, months):
     last = max(h["switch_on"][:10] for h in log if h.get("status", "tapped") == "tapped")
     assert g["date"] == last and g["month"] == last[:7]
     assert g["meter"] == "site" and g["meter_min"] == 1 and "heat log" in g["level"]
-    assert g["thresholds"]["mode"] == "site_1min_log"
+    assert g["thresholds"]["mode"] == "site_1min_log" and "ASSUMPTION" in g["thresholds"]["source"]
+    assert set(g["sources"]["expected_kwh_per_t"]) == {h["grade"] for h in log} and g["sources"]["coefficients"]
     assert g["heats"] and all(h["date"] == last and "flags" in h for h in g["heats"])
     assert g["heats_day"] == H.day_summary(g["heats"])                       # served sums, nothing added in the UI
     assert g["month_summary"]["heats"] > g["heats_day"]["heats"] and g["month_summary"]["avoidable_kwh_per_t"]
     t = g["trend"]
+    assert t["heats"]["current"] == g["month_summary"]["heats"] and t["heats"]["previous"] > 0
     assert t["kwh_per_t"]["current"] == pytest.approx(g["month_summary"]["kwh_per_t"])
     assert g["fitted_on"]["from"] < "2026-11" <= g["fitted_on"]["to"]       # both months pooled for the fit
 

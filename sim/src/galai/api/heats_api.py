@@ -87,6 +87,8 @@ class HeatsOut(BaseModel):
         description="{mode, values}: flag thresholds frozen on development seeds (data/heats_validation.json)")
     fitted_on: dict[str, Any] = PField(description="{from, to, heats}: the heats the cause costs were fitted on")
     coefficients: dict[str, float]
+    sources: dict[str, Any] = PField(
+        description="Where expected_kwh_per_t (per grade), the cause coefficients and the thresholds come from")
 
 
 # ---------------------------------------------------------------- helpers
@@ -212,7 +214,11 @@ def _thresholds(kind: str, step: int, profile) -> dict | None:
         mode += "_lids"
     if mode not in modes:
         return None
-    return {"mode": mode, "values": modes[mode]["thresholds"]}
+    dev = json.loads(THRESHOLDS.read_text())["definitions"]["dev"]
+    return {"mode": mode, "values": modes[mode]["thresholds"],
+            "source": f"chosen on development seeds {dev['seeds']} of the synthetic fleet, then frozen "
+                      "(data/heats_validation.json, tests/test_heats.py); ASSUMPTION until a real unit's heats "
+                      "set them"}
 
 
 def report(s: Session, u, date: str | None = None, month: str | None = None) -> dict:
@@ -249,9 +255,19 @@ def report(s: Session, u, date: str | None = None, month: str | None = None) -> 
     meter, log = _join(use, kind, step, p)
     log = [h for h in log if w0 <= dt.datetime.strptime(h["switch_on"], _FMT) < w1]
     try:
-        res = H.analyse(p, meter, log)
+        return {"unit_id": u.id, **view(p, meter, log, date, month)}
     except (KeyError, ValueError, ZeroDivisionError) as e:
         raise HTTPException(422, f"analytics: {e}") from None
+
+
+def view(p, meter: dict, log: list[dict], date: str, month: str) -> dict:
+    """Measured heats of one day and its month, and the trend against the month before, from one meter
+    series and its heat log (the HeatsOut shape without unit_id). Cause costs are fitted on all the
+    heats given. Also writes the static demo's heats files (demo_data.heats_file)."""
+    kind, step = _kind(meter), int(meter.get("interval_min", 1))
+    m0, _m1 = _month_bounds(month)
+    prev0 = _month_bounds(f"{(m0 - dt.timedelta(days=1)):%Y-%m}")[0]
+    res = H.analyse(p, meter, log)
     th = _thresholds(kind, step, p)
     allh = res["heats"]
     if th:
@@ -266,16 +282,24 @@ def report(s: Session, u, date: str | None = None, month: str | None = None) -> 
     ms = H.monthly(cur) if cur else None
     fields = sorted({k for h in log for k in ("lid", "tap_temp_c") if h.get(k) is not None})
     words = {"furnace": "furnace meters", "site": "the incomer's meter, split with the heat log"}[kind]
+    grades = {h.get("grade") or p.grades[0].name for h in log}
     return {
-        "unit_id": u.id, "date": date, "month": month,
+        "date": date, "month": month,
         "level": f"{words}, {step}-minute readings, heat log" + (f" with {', '.join(fields)}" if fields else ""),
         "meter": kind, "meter_min": step, "log_fields": fields,
         "heats": day, "heats_day": H.day_summary(day_all) if day else None,
-        "month_summary": ms, "trend": H.trend(H.monthly(prv), ms) if prv and ms else None,
+        "month_summary": ms, "trend": {**H.trend(H.monthly(prv), ms), "heats": {"previous": len(prv), "current": len(cur)}}
+        if prv and ms else None,
         "thresholds": th,
         "fitted_on": {"from": min(map(on, dated), default=None), "to": max(map(on, dated), default=None),
                       "heats": len(dated)},
         "coefficients": res["coefficients"],
+        "sources": {
+            "expected_kwh_per_t": {g: p.sources.get(f"grades[{g}].kwh_per_t") or p.sources.get("grades")
+                                   or "ASSUMPTION: the profile's nominal kWh per tonne" for g in sorted(grades)},
+            "coefficients": "fitted on the heats in fitted_on (heats.analyse, non-negative least squares)",
+            "thresholds": th["source"] if th else None,
+        },
     }
 
 

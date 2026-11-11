@@ -1356,6 +1356,13 @@ export interface components {
             coefficients: {
                 [key: string]: number;
             };
+            /**
+             * Sources
+             * @description Where expected_kwh_per_t (per grade), the cause coefficients and the thresholds come from
+             */
+            sources: {
+                [key: string]: unknown;
+            };
         } & {
             [key: string]: unknown;
         };

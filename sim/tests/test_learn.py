@@ -143,3 +143,19 @@ def test_api_learn_endpoints():
     finally:
         if keep is not None:
             routes._state["engine"] = keep
+
+
+def test_demo_learning_curves():
+    """`galai demo-data`'s learning curves: one unit, 8 weeks, each quantity with its unit, the interval
+    closing on the hidden value; the same bytes on a rerun."""
+    import json
+
+    from galai import demo_data as D
+    a, b = D.learn_file(), D.learn_file()
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+    assert a["precomputed"] and a["synthetic"] and a["weeks"] == 8
+    c = a["curves"]["A|Grey iron"]
+    assert {q: c[q]["unit"] for q in c} == {q: LN.UNITS[q] for q in c}
+    w = c["melt_kwh_factor"]["weeks"]
+    assert len(w) == 8 and w[-1]["high"] - w[-1]["low"] < w[0]["high"] - w[0]["low"]
+    assert a["learn"]["margins"]["informed"] and {p["code"] for p in a["learn"]["proposed"]} <= set(LN.CHANGE_CODES)

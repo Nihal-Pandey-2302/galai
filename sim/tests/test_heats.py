@@ -163,3 +163,6 @@ def test_demo_heats_day_is_the_api_shape_and_repeats():
     assert {h["heat_id"] for h in a["heats"]} == {h["id"] for h in plan["heats"]}
     assert all(h["date"] == D.DEMO_DATE and "flags" in h for h in a["heats"])
     assert a["heats_day"]["heats"] == len(plan["heats"])
+    # the owner's workbench: the month so far and the thresholds with their source, as GET /units/{id}/heats
+    assert a["month"] == D.DEMO_DATE[:7] and a["month_summary"]["heats"] >= a["heats_day"]["heats"]
+    assert a["thresholds"]["mode"] == "site_1min_log" and "ASSUMPTION" in a["thresholds"]["source"]

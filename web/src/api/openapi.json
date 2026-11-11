@@ -3485,6 +3485,12 @@
       },
       "type": "object",
       "title": "Coefficients"
+     },
+     "sources": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Sources",
+      "description": "Where expected_kwh_per_t (per grade), the cause coefficients and the thresholds come from"
      }
     },
     "additionalProperties": true,
@@ -3503,7 +3509,8 @@
      "trend",
      "thresholds",
      "fitted_on",
-     "coefficients"
+     "coefficients",
+     "sources"
     ],
     "title": "HeatsOut"
    },

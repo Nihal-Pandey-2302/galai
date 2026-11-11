@@ -19,9 +19,13 @@ from files this command writes, every record tagged `"precomputed": true` with t
                                   simulated 15 minutes, for the meter panel to play back; md_events, the
                                   day's demand alerts and what came of them (as GET /rig/state carries them)
       heats/<key>.json            one day of measured heats (P10, heats.py): the shape of GET
-                                  /share/{token}/heats?date= ({date, heats, heats_day}), from the site meter
+                                  /units/{id}/heats?date= (the day, its month so far, the trend), from the site meter
                                   and the heat log of today's plan run on the minute-level shop (losses.py,
                                   fixed seed), cause costs fitted over the 22 operating days before it
+      learn/<key>.json            learning from the floor (P9, learn.py) on one unit: week by week, each learned
+                                  quantity's estimate and 90% interval against the simulator's hidden long-run
+                                  value (learn_validate.py, holdout seed, 1-minute site meter), and the
+                                  GET /units/{id}/learn answer after the last week
 
 PlanOut is the API's shape (sim/src/galai/api/schemas.py): {id, unit_id, date, parent_id, kind, synthetic,
 wall_s, tod, md_alert, plan}. Plans are solved offline with a long limit (proven where HiGHS proves them
@@ -179,7 +183,6 @@ def heats_file(key: str, date: str, plan: dict) -> dict:
     """One day of measured heats on today's plan: the unit's hidden habits (losses.draw_rates, fixed seed),
     the plan run minute by minute for the 22 operating days before and the day itself, the site meter split
     with the heat log (heats.analyse, Level 1), flags at the thresholds frozen in data/heats_validation.json."""
-    from . import heats as H
     from . import losses as L
     u = unit(key)
     p = u["profile"]
@@ -206,13 +209,33 @@ def heats_file(key: str, date: str, plan: dict) -> dict:
         prev = s
         meter["site_kw"] += r["meter"]["site_kw"]
         log += r["log"]
-    res = H.analyse(p, meter, log)
-    th = json.loads((ROOT / "data" / "heats_validation.json").read_text())["modes"]["site_1min_log"]["thresholds"]
-    today = [h for h in res["heats"] if h.get("date") == date]
-    H.flag(today, th["abnormal"], {c: v for c, v in th.items() if c != "abnormal"})
-    return {**TAG, "unit": key, "date": date, "level": "site meter + heat log (Level 1)", "meter": "site",
-            "heats": today, "heats_day": H.day_summary(today),
-            "coefficients": res["coefficients"], "fitted_on_days": HEATS_FIT_DAYS}
+    from .api.heats_api import view
+    return {**TAG, "unit": key, "analytics_level": "Level 1", **view(p, meter, log, date, date[:7])}
+
+
+LEARN_UNIT, LEARN_SEED = "kolhapur_medium", 101
+
+
+def learn_file(key: str = LEARN_UNIT, seed: int = LEARN_SEED) -> dict:
+    """Learning curves for the demo: learn_validate.run_unit on a holdout seed, per furnace|grade and quantity
+    {prior, target (hidden long-run mean), weeks: [{week, mean, low, high, n_eff}]}, plus what GET
+    /units/{id}/learn answers after the last week."""
+    from . import learn as LN
+    from . import learn_validate as LV
+    r = LV.run_unit(key, seed, 1)
+    curves: dict = {}
+    for row in r["rows"]:
+        c = curves.setdefault(row["key"], {}).setdefault(
+            row["quantity"], {"unit": LN.UNITS[row["quantity"]], "prior": LN.PRIOR[row["quantity"]][0],
+                              "target": row["target"], "weeks": []})
+        c["weeks"].append({w: row[k] for w, k in (("week", "week"), ("mean", "estimate"), ("low", "low"),
+                                                   ("high", "high"), ("n_eff", "n_eff"))})
+    st = r["state"]
+    _p, proposed = LN.apply(unit(key)["profile"], st)
+    return {**TAG, "unit": key, "seed": seed, "meter_min": 1, "weeks": LV.LEARN_WEEKS, "prior_n": LN.PRIOR_N,
+            "conf": LN.CONF, "curves": curves,
+            "learn": {"heats_total": sum(k["heats"] for k in st["keys"].values()), "summary": LN.summary(st),
+                      "margins": LN.margins(st), "proposed": proposed}}
 
 
 def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None, rig_keys: list[str] | None = None,
@@ -249,6 +272,9 @@ def build(out: Path = OUT, date: str = DEMO_DATE, keys: list[str] | None = None,
         print(f"{k:22} today {'proven' if index['units'][k]['today_proven'] else 'unproven'}, "
               f"{len(index['units'][k]['replans'])} re-plans, {len(uf['md_alerts'])} MD alerts"
               + (f", {len(rf['frames'])} rig frames" if rf else ""))
+    (out / "learn").mkdir(parents=True, exist_ok=True)
+    _write(out / "learn" / f"{LEARN_UNIT}.json", learn_file())
+    index["learn"] = f"learn/{LEARN_UNIT}.json"
     (out / "index.json").write_text(json.dumps(index, indent=1, default=str) + "\n")
     return {**index, "seconds": round(time.perf_counter() - t0, 1)}
 
