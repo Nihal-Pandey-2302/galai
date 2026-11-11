@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from .workers import default_workers
 from . import params
 from .baselines import as_moulds_come
 from .evaluate import hourly_ci, score
@@ -117,7 +118,7 @@ def tariff_card(t: dict) -> dict:
 def build() -> dict:
     """Every run goes to one process pool, so no stage waits on another's slowest solve."""
     t0 = time.time()
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=default_workers()) as ex:
         tariff_jobs = {k: ex.submit(run_tariff, k) for k in TARIFF_IDS}
         sens_jobs = [ex.submit(_sensitivity_row, item) for item in SENSITIVITY]
         util_jobs = [ex.submit(_utilisation_row, tpa) for tpa in UTILISATION_TPA]
@@ -188,6 +189,8 @@ def main() -> None:
     fl.add_argument("--days", type=int, default=1000, help="disturbed days per unit")
     fl.add_argument("--seed", type=int, default=0)
     fl.add_argument("--units", nargs="*", help="fleet keys (default: all five)")
+    fl.add_argument("--workers", type=int, default=None,
+                    help="worker processes (default: min(6, half the cores); env GALAI_WORKERS)")
     fl.add_argument("--replan-node-limit", type=int, default=None,
                     help="branch-and-bound nodes per re-plan (default: fleet.REPLAN_NODE_LIMIT, reproducible); "
                          "0: the live 3 s wall-clock limit instead (results vary with machine load)")
@@ -231,7 +234,8 @@ def main() -> None:
         from .fleet import REPLAN_NODE_LIMIT, STANDING_NODE_LIMIT
         nl = REPLAN_NODE_LIMIT if args.replan_node_limit is None else (args.replan_node_limit or None)
         res = build_fleet(n_days=args.days, seed=args.seed, keys=args.units, out_dir=Path(args.out).parent / "fleet",
-                          replan_node_limit=nl, standing_node_limit=STANDING_NODE_LIMIT if nl else None)
+                          replan_node_limit=nl, standing_node_limit=STANDING_NODE_LIMIT if nl else None,
+                          workers=args.workers)
         timing = res.pop("timing")
         Path(args.out).write_text(json.dumps(res, indent=1, default=lambda o: list(o) if isinstance(o, tuple) else str(o)))
         tpath = Path(args.out).with_name(Path(args.out).stem + "_timing.json")

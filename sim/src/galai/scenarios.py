@@ -8,6 +8,7 @@ import copy
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 
+from .workers import default_workers
 from . import params
 from .baselines import as_moulds_come, back_to_back, block_slots
 from .evaluate import annualise, score
@@ -277,7 +278,7 @@ def _sensitivity_row(item) -> dict:
 
 
 def run_sensitivity() -> list[dict]:
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=default_workers()) as ex:
         return list(ex.map(_sensitivity_row, SENSITIVITY))
 
 
@@ -322,7 +323,7 @@ def _utilisation_power_row(kw_per_t) -> dict:
 
 
 def run_utilisation_power(kws=UTILISATION_KW_PER_T) -> list[dict]:
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=default_workers()) as ex:
         return list(ex.map(_utilisation_power_row, kws))
 
 
@@ -349,5 +350,5 @@ def _utilisation_row(tpa) -> dict:
 
 
 def run_utilisation(tpas=UTILISATION_TPA) -> list[dict]:
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=default_workers()) as ex:
         return list(ex.map(_utilisation_row, tpas))

@@ -21,6 +21,7 @@ import calendar
 import datetime as dt
 import math
 
+from .workers import default_workers
 from . import params
 from . import tariff as tariffs
 from .baselines import as_moulds_come
@@ -444,7 +445,7 @@ def build(fleet: dict, month: str = "2026-04", keys: list[str] | None = None) ->
     from concurrent.futures import ProcessPoolExecutor
     t0 = time.time()
     keys = keys or list(fleet["units"])
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=default_workers()) as ex:
         jobs = {k: ex.submit(_unit_views, k, fleet["units"][k], month) for k in keys}
         units = {k: j.result() for k, j in jobs.items()}
     shifts = {k: v["shift"] for k, v in units.items() if v["shift"]}

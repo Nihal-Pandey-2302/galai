@@ -24,6 +24,7 @@ Sources (full table with status in the row 5 research notes; page = PDF page):
 import math
 from dataclasses import replace
 
+from .workers import default_workers
 from . import params
 from .profile import Furnace, Grade, Moulding, ShopProfile, Supply, archetype, validate
 from .simulator import DEDICATED_FEEDER, Disturbances
@@ -431,7 +432,7 @@ def calibrate_unit(u: dict, yr: dict) -> dict:
 
 def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_limit: float = 300.0,
           keys: list[str] | None = None, out_dir=None, replan_node_limit: int | None = REPLAN_NODE_LIMIT,
-          standing_node_limit: int | None = STANDING_NODE_LIMIT) -> dict:
+          standing_node_limit: int | None = STANDING_NODE_LIMIT, workers: int | None = None) -> dict:
     """Every fleet unit: onboard, a year of synthetic bills (and a meter sample),
     calibrate, then the three policies over n_days disturbed days, with and
     without the supervisor's peak guard (simulator.run_day).
@@ -456,7 +457,7 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
                  "reproducible": replan_node_limit is not None and standing_node_limit is not None,
                  "benefit_rule": BENEFIT_RULE, "sources": SOURCES, "units": {}}
     timing: dict = {"note": "wall-clock seconds, measured; they vary with machine load", "units": {}}
-    with ProcessPoolExecutor() as ex:
+    with ProcessPoolExecutor(max_workers=workers or default_workers()) as ex:
         info = {}
         for k in keys:
             u = unit(k)

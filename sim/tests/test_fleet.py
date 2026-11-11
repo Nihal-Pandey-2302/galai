@@ -114,3 +114,14 @@ def test_fleet_build_is_reproducible():
     text = json.dumps(a, default=str)
     assert "replan_wall_s" not in text and "day_seconds_max" not in text and "generated_s" not in text
     assert "generated_s" in ta and "kolhapur_small" in tb["units"]
+
+
+def test_offline_runs_leave_half_the_machine(monkeypatch):
+    """simulate, fleet and views use at most min(6, half the cores) processes unless GALAI_WORKERS says otherwise."""
+    import os
+
+    from galai.workers import default_workers
+    monkeypatch.delenv("GALAI_WORKERS", raising=False)
+    assert 1 <= default_workers() <= min(6, max(1, (os.cpu_count() or 2) // 2))
+    monkeypatch.setenv("GALAI_WORKERS", "2")
+    assert default_workers() == 2
