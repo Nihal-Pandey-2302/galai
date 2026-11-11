@@ -29,7 +29,7 @@ test.afterAll(async () => { await page?.context().close() })
 /** The precomputed-demo label and its link are on the screen; no errors; no sideways scroll. */
 async function screenOk(name: string) {
   await page.waitForLoadState('networkidle')
-  const note = page.getByRole('note')
+  const note = page.getByRole('complementary', { name: t('app.demoLabel') })
   await expect(note, `${name}: precomputed label`).toContainText(t('app.demoMode').slice(0, 20))
   await expect(note.getByRole('link', { name: t('common.runLocally') })).toHaveAttribute('href', /deploy\/README\.md/)
   const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: window.innerWidth }))
