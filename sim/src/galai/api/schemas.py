@@ -310,7 +310,8 @@ class TodBlock(BaseModel):
 
 
 class MdAlert(BaseModel):
-    """Starting the next planned heat now would lift the month's billed demand (row 8)."""
+    """Starting the next planned heat now would lift the month's billed demand: what it would add this
+    month, and how long to wait to avoid it (or the shop-floor rule that waiting would break)."""
     heat_id: str
     furnace: str
     planned_start: str

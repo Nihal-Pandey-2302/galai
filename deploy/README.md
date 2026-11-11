@@ -123,7 +123,7 @@ Over HTTP against the container, the scripted rig running beside the API, 30 pla
 | `--cpus 2 --memory 16g` | 5 s | 1.0 / 2.2 / 2.2 s | 0.20 / 0.34 s | 0.16 / 0.23 s | 15 of 30 |
 | `--cpus 0.1 --memory 512m` | 45 s | 2.45 / 2.8 / 2.8 s | 1.9 / 3.5 s | 1.5 / 1.9 s | 2 of 10 |
 
-At 2 vCPU the live budget holds with room to spare. At 0.1 CPU the calls still answer inside the budget (memory peaks near 160 MB), but most plans stop unproven and some are worse than the usual day (Agra: Rs 3,804 a day dearer, gap 85%; Kolhapur medium Rs 358 dearer). A 0.1 CPU host is therefore not fit for live planning: serve proven standing plans from cache there and keep live re-plans only.
+At 2 vCPU the live budget holds with room to spare. At 0.1 CPU the calls still answer inside the budget (memory peaks near 160 MB), but most plans stop unproven. Measured before the planner's floor (row 3d), some of those were worse than the usual day (Agra: Rs 3,804 a day dearer, gap 85%). Since the floor, a live plan that cannot beat the usual day returns the usual day itself (`solver.status` says so), so a slow host loses the saving rather than money. A 0.1 CPU host is still not fit for live planning: serve proven standing plans from cache there and keep live re-plans only.
 
 ## Hosts checked (2026-11-11)
 

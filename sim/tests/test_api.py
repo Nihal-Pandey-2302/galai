@@ -7,6 +7,7 @@ fleet units, auditor@demo, owner@demo, share links demo-<unit>).
 """
 
 import json
+import os
 import shutil
 import threading
 import time
@@ -20,6 +21,9 @@ from galai.api import jobs, routes
 from galai.api.app import create_app
 
 PDF = Path(__file__).parent / "fixtures" / "bills" / "msedcl_ht-ia_2025-12.pdf"
+# Load-proof: no test here asserts on wall-clock time except the speed claims, which are measured only on an
+# idle machine (as in test_planning.py). The live budget itself is tested with a fake clock.
+IDLE = os.getloadavg()[0] < (os.cpu_count() or 1) / 4
 PW = "galai-demo"
 DATE = "2026-11-12"
 
@@ -164,18 +168,26 @@ def test_calibration_savings_audit_dpr(c, A):
 
 
 # ---------------------------------------------------------------- plans
-def test_plan_replan_taps_inside_the_live_budget(c, A):
+def honest(sol: dict) -> None:
+    """A plan says how good it is: proven within HiGHS's 0.01% gap, or not proven with its gap or a status
+    saying what came back instead (row 3d: the usual day or the current plan when nothing better was found)."""
+    from galai.milp import MIP_GAP
+    assert isinstance(sol["proven_optimal"], bool) and sol["time_limit_s"] > 0
+    if sol["proven_optimal"]:
+        assert sol["mip_gap"] is not None and sol["mip_gap"] <= MIP_GAP + 1e-9
+    else:
+        assert sol["mip_gap"] is not None or sol.get("status")
+
+
+def test_plan_replan_taps(c, A):
     uid = unit_id(c, A, "kolhapur_medium")
-    t0 = time.perf_counter()
     r = c.post(f"/units/{uid}/plans", json={"date": DATE}, headers=A)
-    wall = time.perf_counter() - t0
     assert r.status_code == 201, r.text
     p = r.json()
-    assert p["wall_s"] <= routes.LIVE_BUDGET_S + 0.4 and wall < 3.5
+    assert p["wall_s"] > 0 and p["plan"]["solver"]["time_limit_s"] <= routes.LIVE_BUDGET_S
     assert p["tod"]["month"] == 11 and {b["zone"] for b in p["tod"]["bands"]} == {"A", "B", "C", "D"}
     assert next(b for b in p["tod"]["bands"] if b["zone"] == "C")["adder_rs"] == pytest.approx(-0.25 * 8.44)
-    sol = p["plan"]["solver"]
-    assert isinstance(sol["proven_optimal"], bool) and sol["mip_gap"] is not None
+    honest(p["plan"]["solver"])
     heats = p["plan"]["heats"]
     assert heats and all("why" in h for h in heats)
     r = c.post(f"/plans/{p['id']}/replan", json={"now": "11:00", "changes": [
@@ -183,6 +195,7 @@ def test_plan_replan_taps_inside_the_live_budget(c, A):
     assert r.status_code == 201, r.text
     q = r.json()
     assert q["parent_id"] == p["id"] and q["plan"]["now"] == "11:00" and "vs_previous" in q["plan"]
+    honest(q["plan"]["solver"])
     h = heats[0]
     t = c.post(f"/plans/{p['id']}/taps", json={"heat_id": h["id"], "start": "07:30"}, headers=A).json()
     assert t["planned_start"] == h["start"] and t["late_min"] == 30 - (int(h["start"][:2]) * 60 + int(h["start"][3:])
@@ -191,6 +204,58 @@ def test_plan_replan_taps_inside_the_live_budget(c, A):
     assert c.post(f"/plans/{p['id']}/taps", json={"heat_id": "H99", "start": "07:30"}, headers=A).status_code == 404
     assert [x["id"] for x in c.get(f"/units/{uid}/plans", params={"date": DATE}, headers=A).json()] == [p["id"], q["id"]]
     assert c.get(f"/plans/{q['id']}", headers=A).json()["plan"]["now"] == "11:00"
+
+
+def test_live_budget_accounting(monkeypatch):
+    """The live deadline covers the whole call: the solver gets the budget minus the unit's margin minus what
+    the call already spent (at least MIN_SOLVE_S), and the margin moves with each call's wall time: up by
+    0.9 x the overrun, down by 0.2 x the time to spare, kept in [0.2, 2.5]. On a fake clock, so load cannot
+    change the answer."""
+    import types
+    now = [100.0]
+    monkeypatch.setattr(routes, "time", types.SimpleNamespace(perf_counter=lambda: now[0]))
+    monkeypatch.setattr(routes, "_margin", {})
+    B, uid = routes.LIVE_BUDGET_S, 99
+    given = []
+
+    def solve(took):
+        def call(limit):
+            given.append(limit)
+            now[0] += took
+            return {"solver": {}}
+        return call
+
+    t_call = now[0]
+    now[0] += 0.1                                              # request parsing before the solve
+    routes._live(uid, t_call, solve(1.9))                      # noqa: SLF001
+    assert given[-1] == pytest.approx(B - routes.MARGIN_START_S - 0.1)
+    m1 = routes.MARGIN_START_S - 0.2 * (B - 2.0)
+    assert routes._margin[uid] == pytest.approx(m1)            # noqa: SLF001   finished 0.8 s early: margin down
+    t_call = now[0]
+    routes._live(uid, t_call, solve(B + 0.7))                  # noqa: SLF001   a loaded machine: 0.7 s over
+    assert given[-1] == pytest.approx(B - m1)
+    m2 = m1 + 0.9 * 0.7
+    assert routes._margin[uid] == pytest.approx(m2)            # noqa: SLF001
+    t_call = now[0]
+    now[0] += 5.0                                              # the call is already late before the solve
+    routes._live(uid, t_call, solve(0.5))                      # noqa: SLF001
+    assert given[-1] == routes.MIN_SOLVE_S                     # never less than the floor
+    assert routes._margin[uid] == 2.5                          # noqa: SLF001   capped
+    for _ in range(20):
+        t_call = now[0]
+        routes._live(uid, t_call, solve(0.1))                  # noqa: SLF001
+    assert routes._margin[uid] == 0.2                          # noqa: SLF001   floored
+
+
+@pytest.mark.skipif(not IDLE, reason="a speed claim: measured only on an idle machine")
+def test_live_plan_answers_inside_the_budget(c, A):
+    """Spec 8: a live plan answers inside the budget (archetype, this laptop, idle)."""
+    uid = unit_id(c, A, "kolhapur_medium")
+    t0 = time.perf_counter()
+    r = c.post(f"/units/{uid}/plans", json={"date": "2026-11-20"}, headers=A)
+    wall = time.perf_counter() - t0
+    assert r.status_code == 201, r.text
+    assert r.json()["wall_s"] <= routes.LIVE_BUDGET_S + 0.4 and wall < 3.5
 
 
 def test_whatif(c, A):
@@ -207,19 +272,23 @@ def test_standing_plan_is_proven_offline(c, A, monkeypatch):
     uid = unit_id(c, A, "kolhapur_small")
     seeded = c.get(f"/units/{uid}/standing", headers=A).json()
     assert seeded["status"] == "done" and seeded["result"]["solver"]["proven_optimal"]
-    monkeypatch.setattr(jobs, "STANDING_LIMIT_S", 30.0)
-    r = c.post(f"/units/{uid}/standing", json={"patterns": {"weekday": {}}, "days": {
+    # Load-proof: a pattern small enough that HiGHS proves it at the root, a limit that never binds, and a
+    # deadline that only bounds a hang; load can make it slower, not unproven.
+    monkeypatch.setattr(jobs, "STANDING_LIMIT_S", 600.0)
+    r = c.post(f"/units/{uid}/standing", json={"patterns": {"weekday": {"heats": 4}}, "days": {
         "Mon": "weekday", "Tue": "weekday", "Wed": "weekday", "Thu": "weekday", "Fri": "weekday", "Sat": "weekday",
         "Sun": None}, "month": 11}, headers=A)
     assert r.status_code == 202
     jid = r.json()["id"]
-    for _ in range(240):
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
         j = c.get(f"/jobs/{jid}", headers=A).json()
         if j["status"] in ("done", "failed"):
             break
         time.sleep(0.5)
     assert j["status"] == "done", j["error"]
-    assert j["result"]["kind"] == "week" and j["result"]["patterns"]["weekday"]["solver"]["proven_optimal"]
+    wk = j["result"]["patterns"]["weekday"]
+    assert j["result"]["kind"] == "week" and wk["solver"]["proven_optimal"] and len(wk["heats"]) == 4
 
 
 # ---------------------------------------------------------------- share (supervisor)
@@ -282,6 +351,38 @@ def test_rig_proxy(c, monkeypatch):
             "injected": {"kind": "power_cut", "minutes": 20}}
     finally:
         srv.shutdown()
+
+
+def test_rig_fault_waits_for_a_live_replan_and_says_busy_apart_from_absent(c, monkeypatch):
+    """A fault makes the rig re-plan before it answers (seconds); the proxy waits RIG_FAULT_TIMEOUT_S for it,
+    and a rig that is there but too slow is "busy" (504), not "no rig running" (503)."""
+    class Slow(BaseHTTPRequestHandler):
+        def do_POST(self):                  # noqa: N802
+            time.sleep(1.5)                 # a live re-plan
+            body = json.dumps({"replanned": True}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(routes, "RIG_URL", f"http://127.0.0.1:{srv.server_port}")
+        assert routes.RIG_FAULT_TIMEOUT_S >= 10 > routes.RIG_READ_TIMEOUT_S
+        r = c.post("/rig/fault", json={"kind": "furnace_trip", "furnace": "A", "minutes": 30})
+        assert r.status_code == 200 and r.json() == {"replanned": True}
+        monkeypatch.setattr(routes, "RIG_FAULT_TIMEOUT_S", 0.3)
+        r = c.post("/rig/fault", json={"kind": "power_cut", "minutes": 20})
+        assert r.status_code == 504 and r.json()["detail"].startswith("rig busy")
+    finally:
+        srv.shutdown()
+    monkeypatch.setattr(routes, "RIG_URL", "http://127.0.0.1:9")
+    r = c.post("/rig/fault", json={"kind": "power_cut", "minutes": 20})
+    assert r.status_code == 503 and r.json()["detail"].startswith("no rig running")
 
 
 # ---------------------------------------------------------------- end to end on the public bill

@@ -1,12 +1,13 @@
 """Route handlers: thin wrappers over the model's plain-dict functions.
 
-Rules (docs/PRODUCT.md 8, board SOLVER decision):
+Rules (docs/PRODUCT.md 8):
 - every number returned comes from the evaluator (planning, evaluate) or the
   bill engine (tariff.bill via bill.reconcile and calibrate.savings);
 - live calls (plan, re-plan, what-if) run under one wall-clock deadline for
-  the whole call (LIVE_BUDGET_S); the solver gets what is left after a
-  per-unit margin learned from its overshoot, and the answer carries
-  proven_optimal and mip_gap;
+  the whole call (LIVE_BUDGET_S), because they answer a person waiting on a
+  phone; the solver gets what is left after a per-unit margin learned from
+  its overshoot, and the answer carries proven_optimal and mip_gap, since a
+  time limit can stop HiGHS before it proves the plan;
 - standing plans are proven offline in a one-worker process pool (jobs.py),
   so a long HiGHS solve never holds this process;
 - HiGHS runs on one thread everywhere (milp.py, calibrate.py).
@@ -21,6 +22,7 @@ import hmac
 import json
 import os
 import secrets
+import socket
 import tempfile
 import threading
 import time
@@ -1067,16 +1069,33 @@ def cluster():
 RIG_URL = os.environ.get("RIG_URL", "http://127.0.0.1:8765")
 
 
-def _rig(path: str, body: dict | None = None):
+# A fault makes the rig re-plan live (up to its ~3 s budget plus the model build), so POST /fault gets
+# room for that; the state and register reads answer at once.
+RIG_READ_TIMEOUT_S = float(os.environ.get("GALAI_RIG_READ_TIMEOUT_S", "2"))
+RIG_FAULT_TIMEOUT_S = float(os.environ.get("GALAI_RIG_FAULT_TIMEOUT_S", "10"))
+
+
+def _rig(path: str, body: dict | None = None, timeout: float | None = None):
+    """Proxy one call to the rig. 503: nothing answers at RIG_URL; 504: the rig took the connection but
+    did not answer in time (busy, e.g. a re-plan still running); the rig's own errors pass through."""
+    timeout = timeout if timeout is not None else (RIG_FAULT_TIMEOUT_S if body is not None else RIG_READ_TIMEOUT_S)
     req = urllib.request.Request(RIG_URL + path, method="POST" if body is not None else "GET",
                                  data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=2) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         raise HTTPException(e.code, json.loads(e.read() or b"{}").get("error", "rig error")) from None
-    except (urllib.error.URLError, TimeoutError, ConnectionError):
+    except (TimeoutError, socket.timeout):
+        raise HTTPException(504, f"rig busy: no answer in {timeout:g} s (a re-plan may still be running; "
+                                 f"read GET /rig/state)") from None
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, (TimeoutError, socket.timeout)):
+            raise HTTPException(504, f"rig busy: no answer in {timeout:g} s (a re-plan may still be running; "
+                                     f"read GET /rig/state)") from None
+        raise HTTPException(503, "no rig running (start one with: uv run galai rig)") from None
+    except ConnectionError:
         raise HTTPException(503, "no rig running (start one with: uv run galai rig)") from None
 
 
@@ -1098,6 +1117,8 @@ def rig_registers():
 
 
 def rig_fault(body: RigFaultIn):
+    """Inject a fault into the running rig; it re-plans live, so this waits up to RIG_FAULT_TIMEOUT_S.
+    503: no rig running; 504: the rig is busy (the re-plan may still finish: read GET /rig/state)."""
     return _rig("/fault", body.model_dump(exclude_none=True))
 
 

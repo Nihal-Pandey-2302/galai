@@ -725,7 +725,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rig Fault */
+        /**
+         * Rig Fault
+         * @description Inject a fault into the running rig; it re-plans live, so this waits up to RIG_FAULT_TIMEOUT_S.
+         *     503: no rig running; 504: the rig is busy (the re-plan may still finish: read GET /rig/state).
+         */
         post: operations["rig_fault_rig_fault_post"];
         delete?: never;
         options?: never;
@@ -1142,7 +1146,8 @@ export interface components {
         };
         /**
          * MdAlert
-         * @description Starting the next planned heat now would lift the month's billed demand (row 8).
+         * @description Starting the next planned heat now would lift the month's billed demand: what it would add this
+         *     month, and how long to wait to avoid it (or the shop-floor rule that waiting would break).
          */
         MdAlert: {
             /** Heat Id */
