@@ -232,7 +232,7 @@ def nominal(u, p):
     """The profile the analytics measure against: the unit's onboarded profile (its form and the sourced
     defaults, fleet.onboard), not the bill-calibrated one. Calibration fits kWh/t to the bills and so takes in
     the shop's habitual losses (an open top, long holding); measured against it those losses would shrink out
-    of sight as the fit improves (heats.py, spec 7.8). Planning keeps the calibrated profile: it is what the
+    of sight as the fit improves (heats.py, spec 7.9). Planning keeps the calibrated profile: it is what the
     shop draws. Where the furnaces or grades were changed after onboarding (PUT /units/{id}/profile), the
     current profile with each grade's onboarded kWh/t, said so in its sources."""
     from dataclasses import replace
