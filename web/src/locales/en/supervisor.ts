@@ -91,6 +91,7 @@ export default {
     lowConfidence: '{cause} (not certain)',
     more: 'Show all {n} heats',
     fewer: 'Show fewer',
+    coarse: 'From 15-minute meter readings, so the causes are less certain.',
     sample: 'Sample day from the analytics model; the real one comes from the meter.',
     cause: {
       lid_open: 'lid left open while melting',

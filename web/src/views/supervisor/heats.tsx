@@ -22,7 +22,7 @@ export function MeasuredHeats({ token, day }: { token: string | null; day: DayPl
     return () => { gone = true; clearInterval(timer) }
   }, [token, day])
 
-  if (!data || !data.heats.length) return null
+  if (!data || !data.heats.length || !data.heats_day) return null      // no meter data, or no heats that day
   const lids = new Map<string, boolean>(
     ((day.plan as unknown as { profile?: { furnaces?: { id: string; has_lid?: boolean }[] } }).profile?.furnaces ?? [])
       .map((f) => [f.id, !!f.has_lid]))
@@ -62,6 +62,7 @@ export function MeasuredHeats({ token, day }: { token: string | null; day: DayPl
           {all ? t('supervisor.measured.fewer') : t('supervisor.measured.more', { n: heats.length })}
         </button>
       )}
+      {(data.meter_min ?? 1) >= 15 && <p className="sv-s">{t('supervisor.measured.coarse')}</p>}
       {data.sample && <p className="sv-s">{t('supervisor.measured.sample')}</p>}
     </section>
   )

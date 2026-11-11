@@ -215,4 +215,5 @@ export type HeatsDay = {
   avoidable_kwh_by_cause: Record<string, number>
   abnormal: number
 }
-export type Heats = { heats: HeatRecord[]; heats_day: HeatsDay; synthetic?: boolean; sample?: boolean }
+export type Heats = { heats: HeatRecord[]; heats_day: HeatsDay | null; synthetic?: boolean; sample?: boolean
+                      date?: string; meter?: 'site' | 'furnace'; meter_min?: number }
