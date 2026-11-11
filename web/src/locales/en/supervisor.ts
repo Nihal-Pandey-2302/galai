@@ -44,6 +44,7 @@ export default {
     normal: 'Normal',
     dear: 'Dear',
     scroll: 'Swipe sideways to see the whole day',
+    legendSun: 'Own solar (expected day)',
   },
 
   list: {
@@ -119,6 +120,11 @@ export default {
     saving: '{v} less than the usual day',
     short: '{n} heats short of the target',
     lost: '{n} heats stopped part way',
+    solarTitle: 'Own solar, {kwp} kWp',
+    solar: '{used} used on site of {made} expected today.',
+    solarCurtailed: '{kwh} not used (no export).',
+    solarExported: '{kwh} sent to the grid.',
+    solarCloudy: 'Heats are planned for a cloudy day, so none waits for sun that may not come.',
   },
 
   why: {
@@ -145,6 +151,7 @@ export default {
     },
     at: 'at {time}',
     note: 'Other heats stay where they are. Rupees are the whole day, from the model.',
+    solar: 'At {time} own solar covers about {pct} of the load on an average day.',
   },
 
   changed: {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Tod } from './types'
+import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Pv, Tod } from './types'
 import { Button, Marker, useI18n } from '../../shell'
 
 /** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
@@ -123,6 +123,24 @@ export function DayNumbers({ day }: { day: DayPlan }) {
         {p.shortfall > 0 && <span className="pill warn">{t('supervisor.numbers.short', { n: p.shortfall })}</span>}
         {p.lost.length > 0 && <span className="pill warn">{t('supervisor.numbers.lost', { n: p.lost.length })}</span>}
       </div>
+      {n.pv && <SolarLine pv={n.pv} />}
+    </div>
+  )
+}
+
+/** The day's own solar (P7), as served: used on site, and what was curtailed or exported. */
+function SolarLine({ pv }: { pv: Pv }) {
+  const { t, fmt } = useI18n()
+  const zero = pv.arrangement === 'btm_zero_export'
+  return (
+    <div className="sv-solar">
+      <div className="sv-k">{t('supervisor.numbers.solarTitle', { kwp: fmt.num(pv.kwp) })} <Marker kind="model" /></div>
+      <div className="sv-s">
+        {t('supervisor.numbers.solar', { used: fmt.kwh(pv.self_kwh), made: fmt.kwh(pv.pv_kwh) })}
+        {zero && pv.curtailed_kwh >= 1 && <> {t('supervisor.numbers.solarCurtailed', { kwh: fmt.kwh(pv.curtailed_kwh) })}</>}
+        {!zero && pv.export_kwh >= 1 && <> {t('supervisor.numbers.solarExported', { kwh: fmt.kwh(pv.export_kwh) })}</>}
+      </div>
+      <div className="sv-s">{t('supervisor.numbers.solarCloudy')}</div>
     </div>
   )
 }
@@ -198,8 +216,11 @@ function MoveRow({ name, move }: { name: 'earlier' | 'later'; move: Move | undef
 }
 
 /** "Why this time": what moving this heat 15 min would do (planning.why_this_time, inside each heat). */
-export function WhySheet({ heat, tod, onClose }: { heat: Heat | null; tod: Tod; onClose: () => void }) {
-  const { t } = useI18n()
+export function WhySheet({ heat, tod, pv, onClose }: { heat: Heat | null; tod: Tod; pv?: Pv; onClose: () => void }) {
+  const { t, fmt } = useI18n()
+  // own solar at switch-on (P7): the served share of the plant's load, on the expected day
+  const slot = heat ? ((heat.start_slot % 96) + 96) % 96 : 0
+  const sun = heat && pv && pv.pv_kw[slot] > 0 ? pv.solar_share_pct[slot] : null
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -221,6 +242,7 @@ export function WhySheet({ heat, tod, onClose }: { heat: Heat | null; tod: Tod; 
             <div><span>{t('supervisor.list.colTap')}</span><b>{heat.tap}</b></div>
             <div><span>{t('supervisor.list.colZone')}</span><b><ZoneTag zone={heat.zone} tod={tod} /></b></div>
           </div>
+          {sun != null && <p className="sv-s">{t('supervisor.why.solar', { time: heat.start, pct: fmt.pct(sun, 0) })} <Marker kind="model" /></p>}
           {heat.status !== 'planned' || !heat.why ? <p>{t('supervisor.why.started')}</p> : (
             <>
               <MoveRow name="earlier" move={heat.why.earlier} />

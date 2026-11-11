@@ -32,6 +32,17 @@ function bandPieces(bands: Band[], a: number, b: number) {
 
 const meltEnd = (h: Heat) => h.tap_slot - h.hold_min / 15
 
+/** The sun's shape behind the lanes (P7): the served PV kW per slot, drawn as a step outline scaled to
+ *  the day's own peak. Only a picture of when the sun is up; the figures are said in words elsewhere. */
+function sunPath(pv: number[], a: number, b: number, x: (s: number) => number, top: number, bottom: number): string | null {
+  const peak = Math.max(...pv)
+  if (!(peak > 0)) return null
+  const y = (s: number) => bottom - (pv[((s % 96) + 96) % 96] / peak) * (bottom - top)
+  let d = `M${x(a)},${bottom}`
+  for (let s = a; s < b; s++) d += `L${x(s)},${y(s)}L${x(s + 1)},${y(s)}`
+  return `${d}L${x(b)},${bottom}Z`
+}
+
 // On a wide screen the whole day fits the card (scaled, labels inside); on a phone it scrolls at a fixed scale.
 const WIDE = '(min-width: 720px)'
 const useWide = () => useSyncExternalStore(
@@ -98,6 +109,12 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
           <rect key={`o${s}`} x={x(s)} y={ZONE_H + 2} width={PX} height={H - ZONE_H - AXIS_H} fill="var(--surface-2)" opacity={0.75} />
         ))}
 
+        {/* own solar (P7): when the sun is up, behind the heats */}
+        {plan.numbers.pv && (() => {
+          const d = sunPath(plan.numbers.pv.pv_kw, a, b, x, ZONE_H + 10, H - AXIS_H)
+          return d && <path className="sv-sun" d={d} />
+        })()}
+
         {/* hour grid and times */}
         {hours.map((s) => (
           <g key={`h${s}`}>
@@ -163,7 +180,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
   )
 }
 
-export function LanesLegend() {
+export function LanesLegend({ solar = false }: { solar?: boolean }) {
   const { t } = useI18n()
   return (
     <div className="sv-legend">
@@ -173,6 +190,7 @@ export function LanesLegend() {
       <span><i className="sw recharge" />{t('supervisor.lanes.legendTap')}</span>
       <span><i className="sw cheap" />{t('supervisor.lanes.cheap')}</span>
       <span><i className="sw dear" />{t('supervisor.lanes.dear')}</span>
+      {solar && <span><i className="sw sun" />{t('supervisor.lanes.legendSun')}</span>}
     </div>
   )
 }

@@ -63,6 +63,10 @@ async function mdEventSample(): Promise<RigState | null> {
   return load ? (await load()).default : null
 }
 
+/** Mock only: ?pv=sample shows Kolhapur medium with rooftop PV (P7, make.py --pv-only) as today's plan;
+ *  no demo unit carries PV. */
+const pvSample = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('pv') === 'sample'
+
 /** The static demo's files for a unit, or null where there are none (then the fixtures). */
 const demo = (key: string): Promise<DemoUnit | null> => demoUnit(key).catch(() => null)
 const fromDemo = (d: DemoUnit, key: string, which: 'today' | 'tomorrow', md: MdAlert | null): DayPlan => {
@@ -79,6 +83,11 @@ const mock: SupervisorApi = {
   async share(token) {
     const key = unitOf(token)
     const md = await mdSample(key)
+    const pv = pvSample() ? await fixture(`${key}.pv`) : null
+    if (pv) {
+      const tomorrow = await fixture(`${key}.tomorrow`)
+      return { token, unit: pv.unit, today: asDay(pv, `${key}-pv`), tomorrow: tomorrow && asDay(tomorrow, `${key}-tomorrow`), mock: true }
+    }
     const d = await demo(key)
     if (d) {
       const today = fromDemo(d, key, 'today', md)

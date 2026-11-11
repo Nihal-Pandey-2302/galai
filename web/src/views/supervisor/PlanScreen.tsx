@@ -61,7 +61,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
           <section className="card sv-card">
             <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} now={day === 'today' ? now : null} onPick={setPick} />
             <p className="sv-hint only-touch">{t('supervisor.lanes.scroll')}</p>
-            <LanesLegend />
+            <LanesLegend solar={!!d.plan.numbers.pv} />
           </section>
           <DayNumbers day={d} />
           {day === 'today' && <MeasuredHeats token={token} day={d} />}
@@ -70,7 +70,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
             <p className="sv-s">{t('supervisor.list.tapHint')}</p>
             <HeatList plan={d.plan} tod={d.tod} onPick={setPick} />
           </section>
-          <WhySheet heat={pick} tod={d.tod} onClose={() => setPick(null)} />
+          <WhySheet heat={pick} tod={d.tod} pv={d.plan.numbers.pv} onClose={() => setPick(null)} />
         </>
       )}
     </Frame>
@@ -100,7 +100,7 @@ export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' |
         <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>
       </header>
       <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} print />
-      <LanesLegend />
+      <LanesLegend solar={!!d.plan.numbers.pv} />
       <table className="sv-print-table">
         <thead>
           <tr>

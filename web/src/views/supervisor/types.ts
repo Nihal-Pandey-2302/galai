@@ -49,7 +49,32 @@ export type Numbers = {
   peak_kva: number
   cold_starts: number
   hold_min: number
-  load_kw: number[]
+  load_kw: number[]                // what the grid meter sees (with PV: the site's load less the solar used)
+  pv?: Pv                          // P7: only when the unit has on-site solar
+}
+
+/** On-site solar in a plan (P7, planning._numbers): per 15-min slot from midnight, on the expected (mean) day;
+ *  the plan itself is made on a cloudy (p10) day. */
+export type Pv = {
+  kwp: number
+  arrangement: 'btm_zero_export' | 'net_metering'
+  pv_kw: number[]
+  self_kw: number[]
+  export_kw: number[]
+  curtailed_kw: number[]
+  site_load_kw: number[]
+  solar_share_pct: number[]
+  pv_kwh: number
+  self_kwh: number
+  export_kwh: number
+  curtailed_kwh: number
+  grid_kwh: number
+  grid_kwh_t: number
+  gsc_rs: number
+  surplus_rs: number
+  source: string | null
+  planned_on: 'p10'
+  priced_on: 'mean'
 }
 
 export type Plan = {

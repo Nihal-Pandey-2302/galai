@@ -97,10 +97,13 @@
 .sw.recharge { background: var(--ink-3); height: 3px !important; }
 .sw.cheap { background: var(--band-rebate); border: 1px solid var(--line); }
 .sw.dear { background: var(--band-peak); border: 1px solid var(--line); }
+.sw.sun { background: color-mix(in srgb, var(--sun) 35%, transparent); border: 1px solid var(--sun); }
+.sv-sun { fill: var(--sun); fill-opacity: .28; stroke: var(--sun); stroke-width: 1.2; pointer-events: none; }
 
 /* day numbers */
 .sv-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 12px; }
 .sv-nums .sv-flags { grid-column: 1 / -1; margin: 0; }
+.sv-nums .sv-solar { grid-column: 1 / -1; }
 .sv-k { font-size: 13px; color: var(--ink-2); }
 .sv-v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
 

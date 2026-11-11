@@ -16,6 +16,7 @@
   --band-rebate: #e9efe2;
   --band-normal: #f1f0eb;
   --band-peak: #d9d6cc;
+  --sun: #f2c230;
   --ok: #2e7d32;
   --warn: #b26a00;
   /* system fonts only (row P15: no web font download). Devanagari: Noto on Android and Linux,
@@ -39,6 +40,7 @@
     --band-rebate: #1f2a1e;
     --band-normal: #1c1d20;
     --band-peak: #3a3934;
+    --sun: #b8901c;
     --ok: #66bb6a;
     --warn: #f0a33a;
   }
@@ -59,6 +61,7 @@
   --band-rebate: #1f2a1e;
   --band-normal: #1c1d20;
   --band-peak: #3a3934;
+  --sun: #b8901c;
   --ok: #66bb6a;
   --warn: #f0a33a;
 }

@@ -5,6 +5,7 @@ inside each heat as "why"). Run from sim/:
 
     uv run python ../web/src/fixtures/supervisor/make.py
     uv run python ../web/src/fixtures/supervisor/make.py --md-only
+    uv run python ../web/src/fixtures/supervisor/make.py --pv-only
 
 Generated with row 3b's planning (s3b-month @ 37206e0, run through PYTHONPATH
 until it merges): numbers carry energy_rs_t and demand_rs_t.
@@ -99,8 +100,27 @@ def md_samples() -> None:
     write("kolhapur_medium.md_alert", {"unit": today["unit"], "source": "planning.md_alert (row 3b)", **out})
 
 
+def pv_sample() -> None:
+    """Kolhapur medium with rooftop PV (P7): the roof's size (solar.roof_kwp), behind the meter, zero
+    export. A sample: no demo unit carries PV. Today's plan as the other fixtures make it (11:00)."""
+    from dataclasses import replace as dc_replace
+
+    from galai import solar
+    from galai.profile import Solar
+    u = fleet.unit("kolhapur_medium")
+    prof = u["profile"]
+    kwp = round(solar.roof_kwp(prof))
+    prof = dc_replace(prof, solar=Solar(kwp=kwp, arrangement="btm_zero_export", site="kolhapur"))
+    today = replan(plan_day(prof, u["tariff_id"], TODAY), NOW, [])
+    write("kolhapur_medium.pv", {"unit": unit_meta(u), "day": "today", "tod": tod(u["tariff_id"], 11),
+                                 "source": f"planning.plan_day, Kolhapur medium + {kwp} kWp rooftop PV (P7), sample",
+                                 "plan": today})
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--md-only"]:
         md_samples()
+    elif sys.argv[1:] == ["--pv-only"]:
+        pv_sample()
     else:
         main(sys.argv[1:] or list(fleet.FORMS))
