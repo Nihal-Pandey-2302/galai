@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useUnit } from '../../shell'
-import { api, isMock, type Share } from './api'
+import { api, isMock, type Share, type SolarWhatIf } from './api'
 import type { DayPlan } from './types'
 
 // The share (unit + today's and tomorrow's plans) per token, shared by every
@@ -39,6 +39,38 @@ export function useShare(token: string | null): { share: Share | null; error: st
     return () => { gone = true }
   }, [token])
   return { share, error }
+}
+
+// The demo's solar what-if (P16): off by default, per share, remembered for the browser session.
+const whatIfs = new Map<string, SolarWhatIf | null>()
+const whatIfOn = new Set<string>()
+const whatIfKey = (token: string) => `galai.sv.solar.${token}`
+const readOn = (token: string) => { try { return sessionStorage.getItem(whatIfKey(token)) === '1' } catch { return false } }
+
+/** The solar what-if, when the share offers one: whether it is on, its plans once loaded, and the switch. */
+export function useSolarWhatIf(share: Share | null): {
+  offer: { kwp: number } | null; on: boolean; variant: SolarWhatIf | null; loading: boolean; error: string | null; toggle: () => void
+} {
+  const token = share?.token ?? null
+  const offer = share?.solarWhatIf ?? null
+  const on = useSyncExternalStore(subscribe, () => !!token && !!offer && (whatIfOn.has(token) || readOn(token)))
+  const variant = useSyncExternalStore(subscribe, () => (token ? whatIfs.get(token) ?? null : null))
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!share || !token || !on || whatIfs.has(token)) return
+    let gone = false
+    api.solarWhatIf(share).then((v) => { whatIfs.set(token, v); emit() }, (e: Error) => { if (!gone) setError(e.message) })
+    return () => { gone = true }
+  }, [share, token, on])
+  const toggle = () => {
+    if (!token) return
+    const next = !on
+    if (next) whatIfOn.add(token); else whatIfOn.delete(token)
+    try { if (next) sessionStorage.setItem(whatIfKey(token), '1'); else sessionStorage.removeItem(whatIfKey(token)) } catch { /* storage blocked */ }
+    setError(null)
+    emit()
+  }
+  return { offer, on, variant, loading: on && !variant && !error && !!token && !whatIfs.has(token), error, toggle }
 }
 
 /** A new plan for tomorrow (or today, if none was made) replaces the empty slot everywhere. */

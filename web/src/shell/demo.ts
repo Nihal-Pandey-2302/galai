@@ -4,6 +4,7 @@
 //   index.json        dates, units, the scripted faults
 //   units/<key>.json  unit, today's and tomorrow's plans (PlanOut), re-plans for the
 //                     scripted faults, the scripted day's MD alerts
+//   units/<key>.<kind>.json  a labelled what-if of the unit's plans (units/<key>.json what_ifs)
 //   rig/<key>.json    the scripted meter day, one frame per simulated 15 min
 
 /** Where the live system's run instructions are. */
@@ -21,7 +22,11 @@ export interface DemoIndex {
 }
 
 export interface DemoReplan { fault: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; now: string; minutes: number; change: Json; plan: Json | null; error?: string }
-export interface DemoUnit { date: string; unit: Json; today: Json; tomorrow: Json; replans: DemoReplan[]; md_alerts: Json[] }
+export interface DemoUnit { date: string; unit: Json; today: Json; tomorrow: Json; replans: DemoReplan[]; md_alerts: Json[]; what_ifs?: DemoWhatIfRef[] }
+/** A labelled what-if beside a unit's plans (P16): the same unit with something added, e.g. the
+ *  recommended rooftop solar. Never a change to the unit itself; the default view stays the unit as is. */
+export interface DemoWhatIfRef { kind: 'solar'; kwp: number; arrangement: 'btm_zero_export' | 'net_metering'; site?: string; file: string }
+export interface DemoWhatIf { date: string; unit: Json; today: Json | null; tomorrow: Json | null; what_if: Json }
 export interface DemoRig {
   label: string
   scenario: Json | null
@@ -47,6 +52,7 @@ function load<T>(path: string): Promise<T> {
 
 export const demoIndex = () => load<DemoIndex>('index.json')
 export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
+export const demoWhatIf = (file: string) => load<DemoWhatIf>(file)
 export const demoRig = (key: string) => load<DemoRig>(`rig/${key}.json`)
 
 /** Playback: 2 s of real time per recorded frame (15 simulated minutes), 8 s on a frame where

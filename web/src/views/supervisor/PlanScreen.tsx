@@ -6,13 +6,37 @@ import { DayNumbers, HeatList, MdAlertCard, NextCard, WhySheet, ZoneTag } from '
 import { MeasuredHeats } from './heats'
 import { ShareButtons } from './share'
 import { api } from './api'
-import { nowSlot, setDay, useToken, useShare } from './store'
+import { nowSlot, setDay, useSolarWhatIf, useToken, useShare } from './store'
 import type { DayPlan, Heat, ViewProps } from './types'
 import { Button, Marker, useI18n } from '../../shell'
 
 
 const dayOf = (share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomorrow'): DayPlan | null =>
   share ? (day === 'today' ? share.today : share.tomorrow) : null
+
+/** The day as shown: the solar what-if's plan while that is on and has one for the day, else the unit as it is. */
+function useShownDay(share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomorrow') {
+  const solar = useSolarWhatIf(share)
+  const v = solar.on && solar.variant ? (day === 'today' ? solar.variant.today : solar.variant.tomorrow) : null
+  return { solar, d: v ?? dayOf(share, day), whatIf: !!v }
+}
+
+/** The switch (demo only) and, while it is on, what the plan shown is. */
+function SolarWhatIfBar({ solar, whatIf }: { solar: ReturnType<typeof useSolarWhatIf>; whatIf: boolean }) {
+  const { t, fmt } = useI18n()
+  if (!solar.offer) return null
+  const kwp = fmt.num(solar.offer.kwp)
+  return (
+    <div className="sv-whatif">
+      <label className="sv-whatif-switch">
+        <input type="checkbox" checked={solar.on} onChange={solar.toggle} />
+        {t('supervisor.whatIf.solar', { kwp })}
+      </label>
+      {whatIf && <p><span className="pill sv-whatif-badge">{t('supervisor.whatIf.badge')}</span> {t('supervisor.whatIf.note', { kwp })}</p>}
+      {solar.on && !whatIf && !solar.loading && <p className="sv-s">{solar.error ? t('supervisor.changed.failed', { msg: solar.error }) : t('supervisor.whatIf.none')}</p>}
+    </div>
+  )
+}
 
 /** Today's or tomorrow's plan: the next action, the lanes, the heat list, "why this time". */
 export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
@@ -24,7 +48,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
   const [pick, setPick] = useState<Heat | null>(null)
   const [making, setMaking] = useState(false)
   const [makeError, setMakeError] = useState<string | null>(null)
-  const d = dayOf(share, day)
+  const { solar, d, whatIf } = useShownDay(share, day)
   // "Plan tomorrow" (spec 9): no plan for the day yet, so ask for one (inside the 3 s live budget)
   const make = async () => {
     if (!token || !share) return
@@ -56,15 +80,16 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
             <h1>{t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}</h1>
             {d.plan.now && day === 'today' && <span className="sv-s">{t('supervisor.changed.now')} {d.plan.now}</span>}
           </div>
+          <SolarWhatIfBar solar={solar} whatIf={whatIf} />
           {day === 'today' && <NextCard plan={d.plan} now={now} />}
-          {day === 'today' && <MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />}
+          {day === 'today' && !whatIf && <MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />}
           <section className="card sv-card">
             <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} now={day === 'today' ? now : null} onPick={setPick} />
             <p className="sv-hint only-touch">{t('supervisor.lanes.scroll')}</p>
             <LanesLegend solar={!!d.plan.numbers.pv} />
           </section>
           <DayNumbers day={d} />
-          {day === 'today' && <MeasuredHeats token={token} day={d} />}
+          {day === 'today' && !whatIf && <MeasuredHeats token={token} day={d} />}
           <section className="card sv-card">
             <h3>{t('supervisor.list.title')}</h3>
             <p className="sv-s">{t('supervisor.list.tapHint')}</p>
@@ -81,7 +106,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
 export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()
   const { share, error } = useShare(useToken(params).token)
-  const d = dayOf(share, day)
+  const { d, whatIf } = useShownDay(share, day)
   useEffect(() => {
     if (d && query.get('print') === '1') setTimeout(() => window.print(), 300)
   }, [d, query])
@@ -96,6 +121,7 @@ export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' |
         <div>
           <h1>{t('supervisor.title')} · {t(`supervisor.day.${day}`)} {d.plan.date ?? ''}</h1>
           <div>{d.unit.name}{d.unit.synthetic && <> · <Marker kind="synthetic" /></>}</div>
+          {whatIf && <div><b>{t('supervisor.whatIf.badge')}</b>: {t('supervisor.whatIf.note', { kwp: d.plan.numbers.pv?.kwp ?? '' })}</div>}
         </div>
         <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>
       </header>

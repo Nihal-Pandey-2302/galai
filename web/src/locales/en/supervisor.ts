@@ -127,6 +127,13 @@ export default {
     solarCloudy: 'Heats are planned for a cloudy day, so none waits for sun that may not come.',
   },
 
+
+  whatIf: {
+    solar: 'With recommended rooftop solar ({kwp} kWp)',
+    badge: 'What if',
+    note: 'The plan if the recommended {kwp} kWp rooftop solar were installed (no export). The plant has no solar today, so run the plan without it.',
+    none: 'No what-if plan for this day. Showing the plan as it is.',
+  },
   why: {
     title: 'Why {time}?',
     earlier: '15 min earlier',

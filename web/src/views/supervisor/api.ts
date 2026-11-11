@@ -6,11 +6,15 @@
 //    falling back to the fixtures in web/src/fixtures/supervisor (make.py there).
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
 import type { Change, DayPlan, Heats, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
-import { demoIndex, demoRig, demoUnit, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoUnit } from '../../shell/demo'
+import { demoIndex, demoRig, demoUnit, demoWhatIf, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoUnit } from '../../shell/demo'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
-export type Share = { token: string; unit: Unit; today: DayPlan | null; tomorrow: DayPlan | null; mock: boolean }
+export type Share = { token: string; unit: Unit; today: DayPlan | null; tomorrow: DayPlan | null; mock: boolean
+                      /** demo only: a labelled what-if the screens may offer (P16), loaded on demand */
+                      solarWhatIf?: { kwp: number; arrangement: string } | null }
+/** The unit's plans if the recommended rooftop solar were installed (demo only, a labelled what-if). */
+export type SolarWhatIf = { kwp: number; arrangement: string; today: DayPlan | null; tomorrow: DayPlan | null; sample?: boolean }
 /** sample: a fixture; precomputed: from the static demo's files; needsLocal: this change is not in
  *  the precomputed demo and runs in the local version */
 export type ReplanResult = DayPlan & { sample?: boolean; precomputed?: boolean; needsLocal?: boolean }
@@ -25,6 +29,8 @@ export interface SupervisorApi {
   /** P10 heat analytics for a plan's day; null where there are none (the static demo, a unit without a meter) */
   heats(token: string, plan: DayPlan): Promise<Heats | null>
   rigRegisters(): Promise<RawRegister[]>
+  /** demo only: the share's solar what-if plans (Share.solarWhatIf says whether there is one) */
+  solarWhatIf(share: Share): Promise<SolarWhatIf | null>
   rigFault(kind: FaultKind, furnace: string | null, minutes: number): Promise<FaultResult>
 }
 
@@ -63,8 +69,8 @@ async function mdEventSample(): Promise<RigState | null> {
   return load ? (await load()).default : null
 }
 
-/** Mock only: ?pv=sample shows Kolhapur medium with rooftop PV (P7, make.py --pv-only) as today's plan;
- *  no demo unit carries PV. */
+/** Mock only: ?pv=sample offers Kolhapur medium with rooftop PV (P7, make.py --pv-only) as the solar
+ *  what-if, before (or instead of) the static demo's own variant file. */
 const pvSample = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('pv') === 'sample'
 
 /** The static demo's files for a unit, or null where there are none (then the fixtures). */
@@ -84,21 +90,36 @@ const mock: SupervisorApi = {
     const key = unitOf(token)
     const md = await mdSample(key)
     const pv = pvSample() ? await fixture(`${key}.pv`) : null
-    if (pv) {
-      const tomorrow = await fixture(`${key}.tomorrow`)
-      return { token, unit: pv.unit, today: asDay(pv, `${key}-pv`), tomorrow: tomorrow && asDay(tomorrow, `${key}-tomorrow`), mock: true }
-    }
+    const sampleOffer = pv?.plan.numbers.pv ? { kwp: pv.plan.numbers.pv.kwp, arrangement: pv.plan.numbers.pv.arrangement } : null
     const d = await demo(key)
     if (d) {
       const today = fromDemo(d, key, 'today', md)
-      return { token, unit: today.unit, today, tomorrow: fromDemo(d, key, 'tomorrow', null), mock: true }
+      const ref = d.what_ifs?.find((w) => w.kind === 'solar')
+      return { token, unit: today.unit, today, tomorrow: fromDemo(d, key, 'tomorrow', null), mock: true,
+               solarWhatIf: sampleOffer ?? (ref ? { kwp: ref.kwp, arrangement: ref.arrangement } : null) }
     }
     const loaded = await fixture(`${key}.today`)
     const today = loaded && md ? { ...loaded, plan: { ...loaded.plan, md_alert: md } } : loaded
     const tomorrow = await fixture(`${key}.tomorrow`)
     if (!today && !tomorrow) throw new Error(`unknown unit ${key}`)
     const unit = (today ?? tomorrow)!.unit
-    return { token, unit, today: today && asDay(today, `${key}-today`), tomorrow: tomorrow && asDay(tomorrow, `${key}-tomorrow`), mock: true }
+    return { token, unit, today: today && asDay(today, `${key}-today`), tomorrow: tomorrow && asDay(tomorrow, `${key}-tomorrow`), mock: true,
+             solarWhatIf: sampleOffer }
+  },
+  async solarWhatIf(share) {
+    if (!share.solarWhatIf) return null
+    const key = unitOf(share.token)
+    if (pvSample()) {               // the fixture (make.py --pv-only): today only
+      const f = await fixture(`${key}.pv`)
+      return f && { ...share.solarWhatIf, today: asDay(f, `${key}-pv`), tomorrow: null, sample: true }
+    }
+    const ref = (await demo(key))?.what_ifs?.find((w) => w.kind === 'solar')
+    if (!ref) return null
+    const v = await demoWhatIf(ref.file)
+    const unit = share.unit
+    return { kwp: ref.kwp, arrangement: ref.arrangement,
+             today: v.today && { ...toDay(v.today as PlanOut, unit, 'today'), id: `${key}-solar-today` },
+             tomorrow: v.tomorrow && { ...toDay(v.tomorrow as PlanOut, unit, 'tomorrow'), id: `${key}-solar-tomorrow` } }
   },
   async makePlan(token, share, day) {
     const d = day === 'today' ? share.today : share.tomorrow
@@ -253,6 +274,7 @@ const live: SupervisorApi = {
   },
   async rigRegisters() { return (await call<{ registers: RawRegister[] }>('/rig/registers')).registers },
   async rigFault(kind, furnace, minutes) { return call<FaultResult>('/rig/fault', { kind, furnace, minutes }) },
+  async solarWhatIf() { return null },   // the live system plans the unit as it is
 }
 
 export const api: SupervisorApi = API ? live : mock

@@ -233,3 +233,10 @@
 .sv-heats li { margin: 4px 0; }
 .sv-heats-day { margin: 4px 0 6px; font-weight: 600; }
 .sv-link { border: 0; background: none; padding: 4px 0; color: var(--galai); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+/* the demo's solar what-if (P16): a switch, and a plain badge while a what-if plan is shown */
+.sv-whatif { margin: 0 0 12px; }
+.sv-whatif p { margin: 6px 0 0; font-size: 14px; }
+.sv-whatif-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.sv-whatif-switch input { width: 22px; height: 22px; accent-color: var(--galai); }
+.sv-whatif-badge { background: color-mix(in srgb, var(--sun) 30%, var(--surface)); border: 1px dashed var(--ink-3); color: var(--ink); font-weight: 700; }
