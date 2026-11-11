@@ -51,8 +51,8 @@ class LiveDay(_Day):
         """Slot t, as in _Day.run: what happens, re-plan if needed, start what can start."""
         changes = self._events(t)
         if self.policy == "replan":
-            late = [p for p in self.pending if not p.remelt and (p.id, p.first) not in self.triggered
-                    and t - p.first >= self.dist.replan_late_min / 15]
+            late = [p for p in self.pending if self.dist.replan_late_min is not None and not p.remelt
+                    and (p.id, p.first) not in self.triggered and t - p.first >= self.dist.replan_late_min / 15]
             for p in late:
                 self.triggered.add((p.id, p.first))
             if changes or late:

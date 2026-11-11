@@ -69,8 +69,12 @@ class Disturbances:
     # ASSUMPTION (NOT FOUND): a sand plant or moulding stop about once a week
     mould_stop_min: tuple[float, float] = (15, 60)
     # ASSUMPTION (NOT FOUND)
-    replan_late_min: float = 30
-    # ASSUMPTION: the supervisor presses "something changed" when a heat is 30 min late
+    replan_late_min: float | None = None
+    # Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's
+    # "something changed"), not on drift: re-plans for a heat running late put the day's last heats later
+    # than the floor runs them and cost heats on Agra and Kolhapur small (P17 diagnosis, docs/PRODUCT.md
+    # 7.10). Drift is handled on the floor (a heat starts when its furnace is free). A number of minutes
+    # late restores the drift trigger, for comparison only
     overtime_min: float = 60
     # ASSUMPTION: a heat pushed late still runs if it taps within 1 h of the shift's end (the crew stays to
     # pour it, and the base load runs until it does); later than that it is not melted. Same for every policy;
@@ -467,8 +471,8 @@ class _Day:
         for t in range(self.o, self.horizon):
             changes = self._events(t)
             if self.policy == "replan":
-                late = [p for p in self.pending if not p.remelt and (p.id, p.first) not in self.triggered
-                        and t - p.first >= self.dist.replan_late_min / 15]
+                late = [p for p in self.pending if self.dist.replan_late_min is not None and not p.remelt
+                        and (p.id, p.first) not in self.triggered and t - p.first >= self.dist.replan_late_min / 15]
                 for p in late:
                     self.triggered.add((p.id, p.first))
                 if changes or late:

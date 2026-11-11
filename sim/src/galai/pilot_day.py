@@ -13,7 +13,8 @@ and the floor follows one of three policies:
            highest 15-min kVA so far; so a heat that would start beside an overrun is
            placed after it when that pays, which is the demand alert's advice.
 In every policy the floor's guard holds a heat up to `guard_wait` minutes rather than
-lift the site load above the current plan's peak (row 5's guard reading).
+lift the site load above the current plan's peak (row 5's guard reading), unless waiting
+would stop it tapping in time (throughput first, as the simulator's guard).
 
 Disturbances are row 5's (simulator.draw_day, the unit's rates: feeder outages,
 furnace trips, moulding-line stops; relines left out), drawn per seed and date, the
@@ -33,8 +34,10 @@ from .shop import from_profile, window_of
 from .simulator import Disturbances, _heats_per_furnace, draw_day
 from .tariff import SLOTS, zones
 
-OVERRUN_TRIGGER_MIN = 15      # ASSUMPTION: the supervisor reports a heat still melting 15 min past its plan
-LATE_TRIGGER_MIN = 30         # as the rig and the simulator (Disturbances.replan_late_min)
+# Galai re-plans on events, not on drift (as the rig and the simulator: Disturbances.replan_late_min None;
+# P17 diagnosis, docs/PRODUCT.md 7.10). Minutes here restore a drift trigger, for comparison only:
+OVERRUN_TRIGGER_MIN: int | None = None   # a heat still melting this long past its plan
+LATE_TRIGGER_MIN: int | None = None      # a heat this long past its planned start
 OVERTIME_MIN = 60             # a heat still runs if it taps within 1 h of the shift's end (simulator)
 RECHARGE_MIN = 15
 
@@ -176,14 +179,15 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                         k = shop.kinds[p["furnace"]][p["grade"]]
                         if p["first_min"] + k.kwh / max(k.kw_slots) * 60 + p["hold_planned_min"] >= a:
                             p["first_min"] += b - a
-        # a heat still melting past its plan, or one waiting too long: the supervisor says "something changed"
+        # drift (off by default): a heat still melting past its plan, or one waiting too long
         for r in running:
-            if r is not None and r["id"] not in triggered and m >= r["nominal_melt_end"] + OVERRUN_TRIGGER_MIN \
-                    and m < r["melt_end"]:
+            if OVERRUN_TRIGGER_MIN is not None and r is not None and r["id"] not in triggered \
+                    and m >= r["nominal_melt_end"] + OVERRUN_TRIGGER_MIN and m < r["melt_end"]:
                 triggered.add(r["id"])
                 causes.append("overrun")
         for p in pending:
-            if not p["remelt"] and (p["id"], "late") not in triggered and m - p["first_min"] >= LATE_TRIGGER_MIN:
+            if LATE_TRIGGER_MIN is not None and not p["remelt"] and (p["id"], "late") not in triggered \
+                    and m - p["first_min"] >= LATE_TRIGGER_MIN:
                 triggered.add((p["id"], "late"))
                 causes.append("late")
         if policy == "replan" and causes:
@@ -200,7 +204,11 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
             if m + len(prof) > end + OVERTIME_MIN:
                 continue
             mm = m - o
-            if peak is not None and m - p["first_min"] < guard_wait:
+            # the guard holds a heat for the plan's peak unless waiting would stop it tapping in time
+            # (throughput first), as row 5's simulator guard does (be0236d): a heat that must start now
+            # to tap by the shift's end plus the overtime hour starts now
+            in_time = m + 1 + len(prof) <= end + OVERTIME_MIN
+            if peak is not None and m - p["first_min"] < guard_wait and in_time:
                 top = max((sum(kw[x][mm + j] for x in range(nf)) + v + base_in
                            for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
                 if top > peak + 1e-6:
