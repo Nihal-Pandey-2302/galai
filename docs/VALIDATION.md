@@ -96,7 +96,7 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | Claim | The data files do not depend on machine load or timing. |
 | Tests | `tests/test_fleet.py::test_fleet_build_is_reproducible` (two builds are identical to the byte, and no wall-clock time is in `fleet.json`); `tests/test_planning.py::test_node_limit_gives_the_same_plan_whatever_the_clock`; `tests/test_simulator.py::test_draws_are_common_and_deterministic` |
 | How | Scenario plans are solved to proven optimality; disturbed-day re-plans stop after a fixed number of branch-and-bound nodes (100 per re-plan, 20,000 per standing plan), never at a time limit; random draws use a fixed seed (0). Wall-clock times go to `data/fleet_timing.json`, outside the compared files. |
-| Result | TO FILL |
+| Result | TO FILL at dev freeze: regenerate all three files on the final tip and compare byte for byte. Pre-check on main @ 1a13b66 (2026-11-12): `results.json` regenerated with every value equal; the one difference was `generated_s`, the run's own wall-clock time, which is being moved out of the file before the freeze. |
 
 ## 9. The old model still reproduces
 
