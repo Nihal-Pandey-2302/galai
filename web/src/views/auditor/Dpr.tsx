@@ -3,6 +3,7 @@ import { Card, ErrorBox, Loading, Marker, useApi, useI18n, useLoad, type ViewPro
 import { useAuditData } from './data'
 import { Benchmark, Calibration, Flags, Retrofits } from './Workbench'
 import { ownerCardOf } from './lib'
+import { QuickAudit } from './Quick'
 import './row9.css'
 
 /** The pre-DPR for the auditor (docs/PRODUCT.md 3.4): one printable A4 document
@@ -19,6 +20,15 @@ export function DprView({ params }: ViewProps) {
   const f = d.f
   const card = ownerCardOf(sav.data)
   const p = f?.profile
+  if (a.status === 'computing' || a.status === 'quick') {     // views.json audits carry no status: they are full
+    return (
+      <div className="r9 r9-dpr">
+        <h1 className="g-h1">{t('auditor.dprTitle')}</h1>
+        <p className="r9-sub">{u?.name} {a.synthetic && <Marker kind="synthetic" />}</p>
+        <QuickAudit a={a} t={t} fmt={fmt} />
+      </div>
+    )
+  }
   return (
     <div className="r9 r9-dpr">
       <header>

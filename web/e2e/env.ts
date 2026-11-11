@@ -1,0 +1,17 @@
+// Ports and paths for the e2e stack, apart from the usual dev ports.
+import { fileURLToPath } from 'node:url'
+
+const here = fileURLToPath(new URL('.', import.meta.url))
+export const E2E = {
+  apiPort: 8031,
+  webPort: 4331,
+  rigHttp: 8785,
+  rigModbus: 5041,
+  api: 'http://127.0.0.1:8031',
+  web: 'http://127.0.0.1:4331',
+  rig: 'http://127.0.0.1:8785',
+  tmp: `${here}.tmp`,
+  sim: `${here}../../sim`,
+  billPdf: `${here}../../sim/tests/fixtures/bills/msedcl_ht-ia_2025-12.pdf`,
+  password: process.env.GALAI_DEMO_PASSWORD ?? 'galai-demo',
+}

@@ -12,7 +12,7 @@ import { Button, Card, Drawer, ErrorBox, Page } from '../../../shell/ui'
 import { BillForm } from '../bills/BillForm'
 import { CalibrationCard, ProvenanceList } from '../unit/parts'
 import { Choice, Field, NumberAnswer } from '../fields'
-import { CLUSTERS, DEFAULTS, errors, initialState, toForm, type WizardState } from './form'
+import { billTonnage, CLUSTERS, DEFAULTS, errors, initialState, toForm, type WizardState } from './form'
 
 const STEPS = ['unit', 'bill', 'furnaces', 'shop', 'output'] as const
 
@@ -45,8 +45,9 @@ export function Wizard({ navigate }: ViewProps) {
       const unit = await api.units.create(form)
       const result: NonNullable<typeof done> = { unit, provenance: unit.provenance as Provenance }
       try {
-        if (s.bill.mode === 'pdf' && s.bill.file) await api.units.bills.upload(unit.id, s.bill.file)
-        if (s.bill.mode === 'manual' && s.bill.entry) await api.units.bills.add(unit.id, s.bill.entry)
+        const tonnage = billTonnage(s)
+        if (s.bill.mode === 'pdf' && s.bill.file) await api.units.bills.upload(unit.id, s.bill.file, { tonnage })
+        if (s.bill.mode === 'manual' && s.bill.entry) await api.units.bills.add(unit.id, { ...s.bill.entry, tonnage: tonnage ?? null })
         if (s.bill.mode !== 'none') {
           try { result.calibration = await api.units.calibrate(unit.id) } catch (e) { result.calError = e }
         }
@@ -147,6 +148,10 @@ function StepBill({ s, up, err }: StepProps) {
         </>
       )}
       {s.bill.mode === 'none' && <p className="g-help">{t('wizard.bill.noneHelp')}</p>}
+      {s.bill.mode === 'pdf' && (
+        <NumberAnswer label={t('wizard.bill.tonnage')} help={t('wizard.bill.tonnageHelp')} value={s.bill.tonnage}
+          onChange={(v) => up('bill', { tonnage: v })} unit="t" min={0} />
+      )}
       <NumberAnswer label={t('wizard.bill.pf')} help={t('wizard.bill.pfHelp')} value={s.bill.pf} onChange={(v) => up('bill', { pf: v })}
         fallback={DEFAULTS.pf} step={0.01} error={err('bill.pf')} />
       <NumberAnswer label={t('wizard.bill.cd')} help={t('wizard.bill.cdHelp')} value={s.bill.cd} onChange={(v) => up('bill', { cd: v })}

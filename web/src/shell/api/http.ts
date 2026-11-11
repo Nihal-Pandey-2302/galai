@@ -28,7 +28,10 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
       try {
         const j = await res.json()
         code = j.code ?? code
-        msg = typeof j.detail === 'string' ? j.detail : j.message ?? JSON.stringify(j.detail ?? msg)
+        // FastAPI validation errors are a list of {loc, msg}: say them in words
+        msg = typeof j.detail === 'string' ? j.detail
+          : Array.isArray(j.detail) ? j.detail.map((d: { loc?: unknown[]; msg?: string }) => `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`).join('; ')
+          : j.message ?? JSON.stringify(j.detail ?? msg)
       } catch { /* not JSON */ }
       if (res.status === 401 && tk) {
         onExpired?.()
@@ -74,7 +77,16 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
       },
       calibrate: (id) => call('POST', `${u(id)}/calibrate`, {}),
       calibration: (id) => call('GET', `${u(id)}/calibration`),
-      savings: (id, month) => call('GET', `${u(id)}/savings${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+      // the API needs a month: without one, the latest bill's
+      savings: async (id, month) => {
+        let m = month
+        if (!m) {
+          const bills = await call<Array<{ month: string }>>('GET', `${u(id)}/bills`)
+          m = bills.map((b) => b.month).sort().at(-1)
+          if (!m) throw new ApiError('no_bills', 'This unit has no bill yet.', 404)
+        }
+        return call('GET', `${u(id)}/savings?month=${encodeURIComponent(m)}`)
+      },
       audit: (id) => call('GET', `${u(id)}/audit`),
     },
     tariffs: { list: () => call('GET', '/tariffs') },

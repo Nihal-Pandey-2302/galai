@@ -59,6 +59,8 @@ export type Ecm = {
   sources: { capex: string; effect: string }
 }
 export type Audit = {
+  /** GET /units/{id}/audit: quick | computing (the full audit runs in the background) | done; views.json has none */
+  status?: 'quick' | 'computing' | 'done'
   unit: string
   tariff_id: string
   synthetic: boolean

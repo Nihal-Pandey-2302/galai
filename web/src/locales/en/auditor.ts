@@ -1,6 +1,11 @@
 // Auditor workbench, what-if and pre-DPR (row 9). hi/auditor.ts and mr/auditor.ts carry the same keys.
 export default {
   nav: { workbench: 'Workbench', whatif: 'What if', dpr: 'Pre-DPR' },
+  computingTitle: 'The full audit is being worked out',
+  computingLead: 'It takes up to half a minute and this page fills in by itself. Meanwhile, the figures for the unit’s usual day:',
+  quickTitle: 'Quick audit',
+  quickLead: 'This server has no full audit. The figures for the unit’s usual day:',
+  quickRsT: 'Per tonne, usual day, with the day’s share of demand charge',
   title: 'Auditor workbench',
   noUnit: 'No unit called {unit}',
   toWhatif: 'What if',

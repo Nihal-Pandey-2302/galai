@@ -4,7 +4,7 @@ import { Suspense, useEffect, type ReactNode } from 'react'
 import { LANGS, useI18n, type Lang } from './shell/i18n'
 import { fill, legacyRedirect, match, navigate, ROUTES, useHash, type RouteDef } from './shell/router'
 import { useSession } from './shell/session'
-import { Loading } from './shell/ui'
+import { Loading, ScreenBoundary } from './shell/ui'
 import { DEMO_PASSWORD } from './shell/api/mock'
 import type { Role } from './shell/api/types'
 
@@ -32,7 +32,7 @@ export default function App() {
   if (needsLogin || (as && !session)) return null
   if (!allowed(route, role)) return <Chrome params={params}><Forbidden /></Chrome>
   const View = route.view
-  const view = <Suspense fallback={<Loading />}><View params={params} query={query} navigate={navigate} /></Suspense>
+  const view = <ScreenBoundary key={path}><Suspense fallback={<Loading />}><View params={params} query={query} navigate={navigate} /></Suspense></ScreenBoundary>
   if (route.chrome === 'print') return <main className="g-print">{view}</main>
   return <Chrome params={params} bare={route.chrome === 'bare'}>{view}</Chrome>
 }

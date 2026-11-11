@@ -4,6 +4,7 @@ import { RangeRows, TableView } from './charts'
 import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
 import { signed, yrs, type Audit, type FleetUnit } from './lib'
+import { QuickAudit } from './Quick'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -14,6 +15,9 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
   const a = d.audit.data!
   const u = d.unit.data
   const go = (p: string) => (e: MouseEvent) => { e.preventDefault(); navigate(p) }
+  if (a.status === 'computing' || a.status === 'quick') {     // views.json audits carry no status: they are full
+    return <Page title={t('auditor.title')} sub={<>{u?.name} {a.synthetic && <Marker kind="synthetic" />}</>}><QuickAudit a={a} t={t} fmt={fmt} /></Page>
+  }
   return (
     <Page title={t('auditor.title')}
       sub={<>{u?.name ?? a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</>}>

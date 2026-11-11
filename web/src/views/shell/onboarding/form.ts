@@ -36,7 +36,8 @@ export const DEFAULTS = {
 
 export interface WizardState {
   unit: { name: string; cluster: string; tariff_id: string }
-  bill: { mode: 'pdf' | 'manual' | 'none'; file: File | null; entry: BillIn | null; pf: Answer<number>; cd: Answer<number> }
+  /** tonnage: good castings in the bill's month (a bill does not print it); blank = the monthly figure from step 5 */
+  bill: { mode: 'pdf' | 'manual' | 'none'; file: File | null; entry: BillIn | null; pf: Answer<number>; cd: Answer<number>; tonnage: Answer<number> }
   furnaces: { count: number; capacity_t: Answer<number>; rated_kw: Answer<number>; type: Answer<'thyristor' | 'igbt'>; has_lid: boolean }
   /** can the furnaces melt at the same time (one shared supply), or one at a time (changeover)? */
   supply: { together: Answer<'yes' | 'no'>; kw: Answer<number> }
@@ -55,7 +56,7 @@ export interface WizardState {
 export function initialState(): WizardState {
   return {
     unit: { name: '', cluster: 'Kolhapur', tariff_id: CLUSTERS.Kolhapur },
-    bill: { mode: 'none', file: null, entry: null, pf: '', cd: '' },
+    bill: { mode: 'none', file: null, entry: null, pf: '', cd: '', tonnage: '' },
     furnaces: { count: 2, capacity_t: '', rated_kw: '', type: '', has_lid: false },
     supply: { together: '', kw: '' },
     shop: { shifts: [DEFAULTS.shift.slice()], shifts_unknown: false, sg_share_pct: '', mould_buffer_h: '', mould_cap_factor: '', mould_max_waiting_heats: '' },
@@ -65,6 +66,14 @@ export function initialState(): WizardState {
 }
 
 const given = <T,>(v: Answer<T>): v is T => v !== '' && v !== UNKNOWN
+
+/** Good castings for the bill's month: the owner's figure for that month, else the usual monthly tonnage
+ * (calibration needs tonnage on a bill, and the bill does not print it). */
+export function billTonnage(s: WizardState): number | undefined {
+  if (given(s.bill.tonnage)) return s.bill.tonnage
+  if (s.bill.mode === 'manual' && s.bill.entry?.tonnage != null) return s.bill.entry.tonnage
+  return given(s.output.good_t_month) ? s.output.good_t_month : undefined
+}
 
 /** What the server gets: given answers as they are, "I don't know" as "unknown", blanks left out. */
 export function toForm(s: WizardState): OnboardingForm {

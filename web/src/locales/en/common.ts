@@ -22,6 +22,8 @@ export default {
     zones_dont_add_up: 'The zone units do not add up to the bill total.',
     expired: 'Your session ended. Sign in again.',
     busy: 'Many plans are being worked out right now. Try again in {s} seconds.',
+    no_bills: 'This unit has no bill yet. Add one to see the monthly check.',
+    crash: 'This screen hit a problem. The rest of Galai still works; try again or open another screen.',
     other: 'Something went wrong.',
   },
   zone: {

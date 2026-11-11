@@ -1,5 +1,5 @@
 // Small shared pieces every screen uses. Styles in index.css (classes g-*).
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 'react'
 import { ApiError } from './api/types'
 import { useI18n } from './i18n'
 import { useSession } from './session'
@@ -64,7 +64,7 @@ export function Empty({ children }: { children: ReactNode }) {
 export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n()
   const code = error instanceof ApiError ? error.code : 'error'
-  const known = ['needs_server', 'network', 'not_found', 'bad_login', 'read_only', 'zones_dont_add_up', 'expired', 'busy']
+  const known = ['needs_server', 'network', 'not_found', 'bad_login', 'read_only', 'zones_dont_add_up', 'expired', 'busy', 'no_bills']
   const wait = error instanceof ApiError ? error.retryAfter : undefined
   return (
     <div className="g-error" role="alert">
@@ -92,4 +92,22 @@ export function useFocusHeading() {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => { ref.current?.focus() }, [])
   return ref
+}
+
+/** A screen that throws shows this instead of a blank page; the error still reaches the console. */
+export class ScreenBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error('screen failed:', error, info.componentStack) }
+  render() { return this.state.failed ? <ScreenFailed /> : this.props.children }
+}
+
+function ScreenFailed() {
+  const { t } = useI18n()
+  return (
+    <div className="g-error" role="alert">
+      <p>{t('common.error.crash')}</p>
+      <Button variant="quiet" onClick={() => location.reload()}>{t('common.retry')}</Button>
+    </div>
+  )
 }

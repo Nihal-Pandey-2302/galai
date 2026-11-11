@@ -33,6 +33,8 @@ export default {
     noneHelp: 'We set the unit up from the questions. A bill later makes the model sharper.',
     file: 'Bill PDF',
     fileHelp: 'MSEDCL HT bill, as downloaded. One to three bills work best.',
+    tonnage: 'Good castings in that bill\'s month',
+    tonnageHelp: 'The bill does not print it. Leave it blank to use your usual monthly tonnage (next steps).',
     pf: 'Power factor on the bill',
     pfHelp: 'Printed as PF, for example 0.95.',
     cd: 'Contract demand',

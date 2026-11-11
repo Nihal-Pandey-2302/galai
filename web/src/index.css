@@ -355,3 +355,9 @@ tr.hl td { background: var(--galai-soft); }
 .g-rec-off { margin: var(--s2) 0 0; padding-left: var(--s4); font-size: var(--text-s); }
 .g-rec-total th, .g-rec-total td { font-weight: 700; border-top: 2px solid var(--line); }
 .g-rec-table th[scope='row'] { white-space: normal; }
+/* the unit's tabs wrap onto rows on a phone instead of running off the screen (row 10b) */
+@media (max-width: 720px) {
+  .g-tabs { flex-wrap: wrap; overflow-x: visible; gap: var(--s1); padding-top: var(--s1); padding-bottom: var(--s2); }
+  .g-tabs a { border: 1px solid var(--line); border-radius: 99px; min-height: 36px; padding: 0 var(--s3); font-size: var(--text-s); }
+  .g-tabs a[aria-current='page'] { border-color: var(--galai); box-shadow: inset 0 0 0 1px var(--galai); }
+}
