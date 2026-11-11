@@ -216,7 +216,15 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 running[f] = None
         pending = [p for p in pending if p["first_min"] < o + span]
     out = L.meter_out(profile, shop, window, date, seed, kw, no_power)
-    return {**out, "log": log, "truth": truth, "replans": replans, "plan": plan}
+    # for replays (pilot.replay_day): what never started, and the day's disturbances, by clock time
+    unstarted = [{"id": p["id"], "furnace": profile.furnaces[p["furnace"]].id, "grade": profile.grades[p["grade"]].name,
+                  "from": _hhmm(p["first_min"]), "remelt": p["remelt"]} for p in pending]
+    events = ([{"kind": "power_cut", "from": _hhmm(a), "until": _hhmm(b)} for a, b in outages]
+              + [{"kind": "furnace_trip", "furnace": profile.furnaces[f].id, "from": _hhmm(a), "until": _hhmm(b)}
+                 for f, a, b in trips]
+              + [{"kind": "mould_line_stop", "from": _hhmm(a), "until": _hhmm(b)} for a, b in stops])
+    return {**out, "log": log, "truth": truth, "replans": replans, "plan": plan, "unstarted": unstarted,
+            "disturbances": events}
 
 
 def _hhmm(x: int) -> str:

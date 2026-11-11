@@ -4,6 +4,8 @@ import ast
 import json
 from pathlib import Path
 
+import pytest
+
 from galai import losses as L
 from galai import pilot as P
 
@@ -72,3 +74,31 @@ def test_live_replanning_reacts_to_an_overrun():
     reps = [x for d in r for x in d["replans"]]
     assert reps and any("overrun" in x["cause"] for x in reps) and all(x["ok"] for x in reps[:3])
     assert all(not d["replans"] for d in g)
+
+
+# Galai must never melt less than the shop's usual day on the same disturbances. It does today on
+# three units (found by the first pilot run): the re-planner drops a late heat the floor would still
+# tap inside the overtime hour. xfail(strict) so the fix has to remove the mark. Dev seed only:
+# the pilot's holdout seeds (201-220) are never used for checks or tuning.
+THROUGHPUT_SHORT_TODAY = {"kolhapur_medium", "belagavi_changeover", "agra_night"}
+
+
+@pytest.mark.parametrize("key", [pytest.param(k, marks=pytest.mark.xfail(
+    strict=True, reason="re-plan drops a heat the floor would tap in overtime (pilot 7.10, open)"))
+    if k in THROUGHPUT_SHORT_TODAY else k for k in P.UNITS])
+def test_galai_never_taps_fewer_heats_than_the_usual_day(key):
+    """Same unit, seed, dates and disturbances: the live re-planned arm taps at least as many heats."""
+    usual = replan = 0
+    for d in P._dates(P.GALAI_START, 4):
+        usual += P.replay_day(key, 301, d.isoformat(), "usual", P.PROMPT_GUARD)["tapped"]
+        replan += P.replay_day(key, 301, d.isoformat(), "replan", P.PROMPT_GUARD)["tapped"]
+    assert replan >= usual, f"{key}: re-planned {replan} heats tapped vs usual {usual}"
+
+
+def test_arm_diff_shows_the_same_disturbances_and_both_arms():
+    x = P.arm_diff("agra_night", 301, "2027-01-11")
+    assert x["arms"] == ["usual", "replan"]
+    assert any(e["kind"] == "furnace_trip" for e in x["disturbances"])
+    assert set(x["totals"]) == {"planned", "tapped", "kwh", "good_t", "peak_kva"}
+    assert all(len(v) == 2 for v in x["totals"].values())
+    assert x["replans"]["usual"] == [] and x["replans"]["replan"]

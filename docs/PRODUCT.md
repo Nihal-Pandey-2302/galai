@@ -405,6 +405,8 @@ How to read it:
 - Re-plans: 2.0 (Kolhapur small) to 5.2 (Kolhapur medium) a day; 78% (Kolhapur small) to 99% finish within the node limit, and a failed re-plan keeps the current plan.
 - The guard's wait (30 or 60 min) moves Level 0 Rs/t by about 1 point at most (Rajkot -6.3% at 30 min, -7.3% at 60). The guard also applies to the observed usual day, so the baseline moves with it.
 
+**Re-run, registered 2026-11-12 before any fix was tried.** The results above are the first run (seeds 201-204; 201-210 are retired for checks and tuning). After the fixes (holding on furnaces without a lid, the contract-demand margin, and whatever the diagnosis of the two findings above changes), the pilot runs again on fresh seeds 211-220, with the same design and the same headline rule: Level 1, mid effects, 60% follow-through, guard 60 min, Rs/t, 95% interval. Fixes are diagnosed and tuned on the development seeds 301-304 only. `data/pilot.json` keeps the first run beside the re-run. A test (`test_galai_never_taps_fewer_heats_than_the_usual_day`, dev seed 301) checks that the re-planned arm taps at least as many heats as the usual day on the same disturbances; it fails today on Kolhapur medium, Belagavi and Agra and is marked so until the fix.
+
 **Known bias.** The planner prices holding at the profile's holding fraction of rated kW; on a furnace without a lid an open bath radiates more, which the simulator includes, so planned holding costs more than the plan expects. This is fixed on a separate branch (open-bath radiation added to holding kW on furnaces without a lid); `data/pilot.json` is regenerated on the merged tip, and these numbers will move.
 
 ## 8. Backend

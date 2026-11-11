@@ -49,12 +49,15 @@ from . import tariff as tariffs
 from .evaluate import FLAT_CI, load_kw, month_bill
 from .fleet import REPLAN_NODE_LIMIT, STANDING_NODE_LIMIT
 from .fleet import unit as fleet_unit
-from .pilot_day import run_live_day
+from .pilot_day import _hhmm, run_live_day
 from .planning import plan_day
 from .shop import from_profile, window_of
 
 UNITS = ("kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night")
 SEEDS = tuple(range(201, 205))          # fresh: P10 used 1-3 (development) and 101-105 (holdout)
+RERUN_SEEDS = tuple(range(211, 221))    # the re-run after fixes (spec 7.10, registered before any fix); 201-210
+                                        # are retired, and fixes are diagnosed on DEV_SEEDS only
+DEV_SEEDS = tuple(range(301, 305))
 FOLLOW = (0.4, 0.6, 0.8)
 EFFECTS = {
     "low":  {"holding": 0.25, "part_power": 0.25, "overshoot": 0.5, "slow_charge": 1.0, "lid_open": 1.0},
@@ -118,6 +121,60 @@ def arm(key: str, seed: int, policy: str, prompts: dict | None, start: str, guar
         out.append({"date": d, "site": r["meter"]["site_kw"], "start": r["meter"]["start"], "log": r["log"],
                     "replans": r["replans"], "planned": len(heats), "truth": r["truth"]})
     return out
+
+
+# ---------------------------------------------------------------- single-day replays (diagnosis)
+def replay_day(key: str, seed: int, date: str, policy: str, guard: int = PROMPT_GUARD, prompts: dict | None = None,
+               start: str | None = None) -> dict:
+    """One day of one arm, as arm() runs it, with what a diagnosis needs: each heat as run (furnace,
+    switch-on, tap, status), the heats that never started, the re-plans and the day's disturbances.
+    The standing plan is the one for `start` (default: the Galai period's)."""
+    u = fleet_unit(key)
+    p = u["profile"]
+    t = tariffs.load(u["tariff_id"])
+    rates = L.draw_rates(seed, key)
+    d = dt.date.fromisoformat(date)
+    if policy == "usual":
+        heats, peak = usual(p)
+        plan = None
+    else:
+        plan = standing_plan(key, start or GALAI_START)
+        heats, peak = L.plan_heats(plan, p), max(plan["numbers"]["load_kw"])
+    r = run_live_day(p, t, d, policy, [dict(h, id=f"{d:%m%d}-{h['id']}") for h in heats], rates, seed, plan=plan,
+                     prompts=prompts, guard_kw=peak, guard_wait=guard, dist=u["disturbances"],
+                     live_limit=LIVE_LIMIT_S, node_limit=REPLAN_NODE_LIMIT)
+    st = day_stats(p, {"site": r["meter"]["site_kw"], "start": r["meter"]["start"], "log": r["log"],
+                       "replans": r["replans"], "planned": len(heats)}, seed)
+    return {"unit": key, "seed": seed, "date": date, "policy": policy, "guard_wait": guard,
+            "planned": len(heats), "tapped": st["tapped"], "kwh": round(st["kwh"], 1), "good_t": round(st["good_t"], 3),
+            "peak_kva": round(max(sum(r["meter"]["site_kw"][i:i + 15]) / 15
+                                  for i in range(0, len(r["meter"]["site_kw"]) - 14, 15)) / p.pf, 1),
+            "heats": [{"id": h["heat_id"], "furnace": h["furnace"], "grade": h["grade"], "switch_on": h["switch_on"][11:],
+                       "tap": h["tap"][11:], "status": h.get("status", "tapped")} for h in r["log"]],
+            "unstarted": r["unstarted"], "disturbances": r["disturbances"],
+            "replans": [dict(x, at=_hhmm(x["minute"])) for x in r["replans"]]}
+
+
+def arm_diff(key: str, seed: int, date: str, a: str = "usual", b: str = "replan", guard: int = PROMPT_GUARD) -> dict:
+    """The same day and disturbances under two arms: totals side by side, and the heats one arm
+    tapped and the other did not (matched by furnace and order of start)."""
+    ra, rb = replay_day(key, seed, date, a, guard), replay_day(key, seed, date, b, guard)
+
+    def seq(r):
+        by: dict = {}
+        for h in r["heats"]:
+            by.setdefault(h["furnace"], []).append(h)
+        return by
+    sa, sb = seq(ra), seq(rb)
+    per_furnace = {f: {"tapped": [sum(1 for h in sa.get(f, []) if h["status"] == "tapped"),
+                                  sum(1 for h in sb.get(f, []) if h["status"] == "tapped")],
+                       a: [(h["switch_on"], h["tap"], h["status"]) for h in sa.get(f, [])],
+                       b: [(h["switch_on"], h["tap"], h["status"]) for h in sb.get(f, [])]}
+                   for f in sorted(set(sa) | set(sb))}
+    return {"unit": key, "seed": seed, "date": date, "guard_wait": guard, "arms": [a, b],
+            "totals": {k: [ra[k], rb[k]] for k in ("planned", "tapped", "kwh", "good_t", "peak_kva")},
+            "per_furnace": per_furnace, "unstarted": {a: ra["unstarted"], b: rb["unstarted"]},
+            "disturbances": ra["disturbances"], "replans": {a: ra["replans"], b: rb["replans"]}}
 
 
 # ---------------------------------------------------------------- what a real pilot measures
