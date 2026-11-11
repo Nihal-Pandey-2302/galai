@@ -3,7 +3,6 @@ the month's avoidable kWh/t by cause and the trend out, every figure from heats.
 
 import pytest
 from fastapi.testclient import TestClient
-
 from galai import heats as H
 from galai import heats_validate as V
 from galai.api import heats_api as HA
@@ -146,3 +145,22 @@ def test_seeded_demo_unit_shows_the_static_demo_day(monkeypatch):
     assert "habitual losses" in next(iter(g["sources"]["expected_kwh_per_t"].values()))
     uid = next(u["id"] for u in c.get("/units", headers=h).json() if "small" in u["name"].lower())
     assert c.get(f"/units/{uid}/heats", headers=h).json()["heats_day"] == g["heats_day"]     # stored once
+
+
+def test_analytics_profile_is_the_onboarded_one():
+    """Measured against the onboarded profile, not the calibrated one; with furnaces changed since onboarding,
+    the current profile with the onboarded kWh/t. Either way the source says why."""
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from galai.fleet import FORMS, onboard
+    form = FORMS["kolhapur_small"]
+    on, _ = onboard(form)
+    cal = replace(on, grades=tuple(replace(g, kwh_per_t=g.kwh_per_t * 1.03) for g in on.grades), base_load_kw=99.0)
+    q = HA.nominal(SimpleNamespace(form=form), cal)
+    assert q.grades == on.grades and q.base_load_kw == on.base_load_kw
+    assert "not the bill-calibrated" in q.sources[f"grades[{on.grades[0].name}].kwh_per_t"]
+    moved = replace(cal, furnaces=tuple(replace(f, id=f.id + "x") for f in cal.furnaces))
+    r = HA.nominal(SimpleNamespace(form=form), moved)
+    assert [g.kwh_per_t for g in r.grades] == [g.kwh_per_t for g in on.grades] and r.base_load_kw == 99.0
+    assert HA.nominal(SimpleNamespace(form=None), cal) is cal

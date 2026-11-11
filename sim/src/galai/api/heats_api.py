@@ -229,10 +229,12 @@ def _thresholds(kind: str, step: int, profile) -> dict | None:
 
 
 def nominal(u, p):
-    """The profile the analytics measure against: the unit's, with each grade's kWh/t the nominal heat from
-    the unit's form (fleet.onboard), not the bill-calibrated one. Calibration fits kWh/t to the bills, so it
-    takes in the shop's habitual losses (an open top, long holding); measured against it those losses would
-    shrink out of sight as the fit improves. Planning keeps the calibrated value: it is what the shop draws."""
+    """The profile the analytics measure against: the unit's onboarded profile (its form and the sourced
+    defaults, fleet.onboard), not the bill-calibrated one. Calibration fits kWh/t to the bills and so takes in
+    the shop's habitual losses (an open top, long holding); measured against it those losses would shrink out
+    of sight as the fit improves (heats.py, spec 7.8). Planning keeps the calibrated profile: it is what the
+    shop draws. Where the furnaces or grades were changed after onboarding (PUT /units/{id}/profile), the
+    current profile with each grade's onboarded kWh/t, said so in its sources."""
     from dataclasses import replace
 
     from ..fleet import onboard
@@ -240,14 +242,21 @@ def nominal(u, p):
         q, _used = onboard(u.form) if u.form else (None, None)
     except (KeyError, TypeError, ValueError):
         q = None
-    ref = {g.name: g.kwh_per_t for g in q.grades} if q else {}
-    if not ref or not all(g.name in ref for g in p.grades) or all(ref[g.name] == g.kwh_per_t for g in p.grades):
+    if q is None:
         return p
+    if [f.id for f in q.furnaces] == [f.id for f in p.furnaces] and [g.name for g in q.grades] == [g.name for g in p.grades]:
+        src = dict(q.sources)
+        for g in q.grades:
+            src[f"grades[{g.name}].kwh_per_t"] = (f"the onboarded profile ({q.sources.get('grades', 'the form')}), "
+                                                  "not the bill-calibrated kWh/t, which takes in habitual losses")
+        return replace(q, sources=src)
+    ref = {g.name: g.kwh_per_t for g in q.grades}
     src = dict(p.sources)
     for g in p.grades:
-        src[f"grades[{g.name}].kwh_per_t"] = (f"the nominal heat from the unit's form ({q.sources.get('grades', 'onboarding')}); "
-                                              f"the bill-calibrated {g.kwh_per_t:.0f} kWh/t includes habitual losses")
-    return replace(p, grades=tuple(replace(g, kwh_per_t=ref[g.name]) for g in p.grades), sources=src)
+        if g.name in ref:
+            src[f"grades[{g.name}].kwh_per_t"] = ("the onboarded kWh/t (furnaces or grades changed since onboarding), "
+                                                  "not the bill-calibrated kWh/t, which takes in habitual losses")
+    return replace(p, grades=tuple(replace(g, kwh_per_t=ref.get(g.name, g.kwh_per_t)) for g in p.grades), sources=src)
 
 
 def _sources(p, th: dict | None, grades) -> dict:
