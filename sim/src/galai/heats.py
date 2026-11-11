@@ -24,6 +24,12 @@ attribution comes from the data, physics only choosing the features:
 
 What the fitted features do not explain stays "unexplained" (without the log fields
 that is mostly overshoot and an open lid on heats that did not hold).
+
+Reference: "expected" and "avoidable" kWh are measured against the SOURCED nominal heat,
+the onboarded profile (form answers and the params' sourced defaults), never a profile
+calibrated from bills: calibration absorbs a shop's habitual losses into its kWh/t, and
+measured against it they would vanish. Callers pass the uncalibrated profile (the
+validation, the pilot and demo-data do: fleet.unit(key)["profile"]).
 """
 
 import datetime as dt
