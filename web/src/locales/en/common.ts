@@ -2,6 +2,7 @@
 export default {
   loading: 'Loading',
   range: '{lo} to {hi}',
+  runLocally: 'How to run it locally',
   retry: 'Try again',
   marker: {
     model: 'model',
@@ -14,7 +15,7 @@ export default {
     assumptionTip: 'No source found. We use this value and test what changes if it is wrong.',
   },
   error: {
-    needs_server: 'This step needs the Galai server. The demo shows what is already computed.',
+    needs_server: 'This step needs the live system, which runs locally (it works out plans and reads bills in the request).',
     network: 'The server could not be reached. Check the connection and try again.',
     not_found: 'Not found.',
     bad_login: 'Wrong username or password.',

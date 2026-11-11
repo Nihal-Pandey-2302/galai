@@ -109,6 +109,8 @@ export default {
   },
 
   changed: {
+    precomputed: 'Precomputed demo: this is the re-plan for the same change at {now} in the scripted day. The live system re-plans from the time you give.',
+    needsLocal: 'This change is not in the precomputed demo. It is worked out in the request by the live system, which runs locally.',
     title: 'Something changed',
     lead: 'Tell us what changed. We plan the rest of the day from now.',
     now: 'Now',
@@ -173,6 +175,9 @@ export default {
   },
 
   live: {
+    precomputed: 'Precomputed: the scripted demo day, played back',
+    replannedPre: '{clock}: {cause}, re-planned (precomputed)',
+    faultsLocal: 'Trying a fault of your own runs in the live system, locally. Here the scripted day plays back with its furnace trip and the re-plan it caused.',
     label: 'Simulated meter · EM6400NG register map · Modbus TCP',
     labelRtu: 'Simulated meter · EM6400NG register map · Modbus RTU',
     kw: 'kW',

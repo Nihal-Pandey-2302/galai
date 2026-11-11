@@ -7,6 +7,7 @@ import { SolverPill } from './parts'
 import { clockNow, nowSlot, setToday, slotClock, useToken, useShare } from './store'
 import type { Change, ChangeKind, ViewProps } from './types'
 import { Button, Marker, useI18n } from '../../shell'
+import { RUN_LOCALLY } from '../../shell/demo'
 
 const KINDS: ChangeKind[] = ['furnace_down', 'power_cut', 'mould_line_stop', 'extra_heats']
 
@@ -26,6 +27,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   const [n, setN] = useState(1)
   const [busy, setBusy] = useState(false)
   const [res, setRes] = useState<ReplanResult | null>(null)
+  const [local, setLocal] = useState(false)      // the change runs in the local version only
   const [fail, setFail] = useState<string | null>(null)
   const now = planNow != null ? slotClock(Math.ceil(planNow)) : clockNow()
 
@@ -38,10 +40,11 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   const submit = async () => {
     const c = change()
     if (!c || !today || !token) return
-    setBusy(true); setFail(null)
+    setBusy(true); setFail(null); setLocal(false)
     try {
       const r = await api.replan(token, today, now, [c])
-      setRes(r)
+      if (r.needsLocal) setLocal(true)          // not one of the precomputed demo's scripted faults
+      else setRes(r)
     } catch (e) {
       setFail((e as Error).message)
     } finally {
@@ -52,7 +55,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
     if (res && token) setToday(token, res)
     navigate(pathOf(base, 'today'))
   }
-  const reset = () => { setKind(null); setRes(null); setFail(null); setFrom(''); setUntil('') }
+  const reset = () => { setKind(null); setRes(null); setFail(null); setLocal(false); setFrom(''); setUntil('') }
 
   return (
     <Frame share={share} tab="changed" base={base} navigate={navigate}>
@@ -106,6 +109,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
             </Button>
           )}
           {fail && <p className="sv-error" role="alert">{t('supervisor.changed.failed', { msg: fail })}</p>}
+          {local && <p className="sv-s" role="status">{t('supervisor.changed.needsLocal')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>}
         </section>
       )}
       {today && res && (
@@ -127,6 +131,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
           ))}
           <Lanes plan={res.plan} tod={res.tod} furnaces={res.unit.furnaces} now={res.plan.now_slot} />
           {res.sample && <p className="sv-s">{t('supervisor.changed.sample')}</p>}
+          {res.precomputed && <p className="sv-s">{t('supervisor.changed.precomputed', { now: res.plan.now ?? '' })}</p>}
           <div className="sv-row">
             <Button variant="primary" onClick={accept}>{t('supervisor.changed.open')}</Button>
             <Button variant="quiet" onClick={reset}>{t('supervisor.changed.again')}</Button>

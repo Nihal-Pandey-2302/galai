@@ -1,0 +1,93 @@
+// The static demo's data: web/public/demo, written by `galai demo-data` (row 10a)
+// and copied into the build by Vite. Everything in it was computed by the model
+// beforehand; screens that show it say so ("Precomputed demo").
+//   index.json        dates, units, the scripted faults
+//   units/<key>.json  unit, today's and tomorrow's plans (PlanOut), re-plans for the
+//                     scripted faults, the scripted day's MD alerts
+//   rig/<key>.json    the scripted meter day, one frame per simulated 15 min
+
+/** Where the live system's run instructions are. */
+export const RUN_LOCALLY = 'https://github.com/Nihal-Pandey-2302/galai/blob/main/deploy/README.md#2-the-full-live-system-locally'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>
+
+export interface DemoIndex {
+  precomputed: true
+  date_today: string
+  date_tomorrow: string
+  units: string[]
+  faults: Array<{ kind: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; at: string; minutes: number }>
+}
+
+export interface DemoReplan { fault: 'furnace_trip' | 'power_cut' | 'mould_line_stop'; now: string; minutes: number; change: Json; plan: Json | null; error?: string }
+export interface DemoUnit { date: string; unit: Json; today: Json; tomorrow: Json; replans: DemoReplan[]; md_alerts: Json[] }
+export interface DemoRig {
+  label: string
+  scenario: Json | null
+  unit: string
+  date: string
+  frame_every_min: number
+  register_table: Json[]
+  plans: Json[]
+  md_alerts: Json[]
+  frames: Array<{ state: Json; registers: Array<[number[], number | string | null]> }>
+}
+
+const cache = new Map<string, Promise<unknown>>()
+function load<T>(path: string): Promise<T> {
+  if (!cache.has(path)) {
+    cache.set(path, fetch(`${import.meta.env.BASE_URL}demo/${path}`).then((r) => {
+      if (!r.ok) throw new Error(`demo/${path}: ${r.status}`)
+      return r.json()
+    }).catch((e) => { cache.delete(path); throw e }))
+  }
+  return cache.get(path) as Promise<T>
+}
+
+export const demoIndex = () => load<DemoIndex>('index.json')
+export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
+export const demoRig = (key: string) => load<DemoRig>(`rig/${key}.json`)
+
+/** Playback: 2 s of real time per recorded frame (15 simulated minutes), 8 s on a frame where
+ * something happens (a demand alert, a fault, a re-plan) so it can be read. The day starts two
+ * frames before its first demand alert and loops. */
+export const PLAYBACK_S = 2
+export const EVENT_S = 8
+
+function eventful(rig: DemoRig, i: number): boolean {
+  const s = rig.frames[i].state, p = i > 0 ? rig.frames[i - 1].state : null
+  return !!s.md_alert || (s.faults?.length ?? 0) > (p?.faults?.length ?? 0) || (s.replans?.length ?? 0) > (p?.replans?.length ?? 0)
+}
+
+const started = new Map<string, number>()
+export function frameIndex(rig: DemoRig, now = Date.now()): number {
+  const n = rig.frames.length
+  const firstAlert = rig.frames.findIndex((f) => f.state.md_alert)
+  const from = firstAlert > 1 ? firstAlert - 2 : 0
+  const order = [...Array(n).keys()].map((k) => (from + k) % n)
+  const lengths = order.map((i) => (eventful(rig, i) ? EVENT_S : PLAYBACK_S) * 1000)
+  const loop = lengths.reduce((a, b) => a + b, 0)
+  if (!started.has(rig.unit)) started.set(rig.unit, now)
+  let t = (now - started.get(rig.unit)!) % loop
+  for (let k = 0; k < n; k++) {
+    if (t < lengths[k]) return order[k]
+    t -= lengths[k]
+  }
+  return order[n - 1]
+}
+
+/** A frame as GET /rig/state: the plan views put back from plans[]. */
+export function rigState(rig: DemoRig, i: number): Json {
+  const s = rig.frames[i].state
+  const view = (x: unknown) => (typeof x === 'number' ? rig.plans[x] : x)
+  return { ...s, plan_original: view(s.plan_original), plan_current: view(s.plan_current), precomputed: true }
+}
+
+/** A frame as GET /rig/registers: each register row with its raw words and decoded value. */
+export function rigRegisters(rig: DemoRig, i: number): Json[] {
+  return rig.register_table.map((row, j) => {
+    const [words, value] = rig.frames[i].registers[j] ?? [[], null]
+    return { ...row, words, value }
+  })
+}

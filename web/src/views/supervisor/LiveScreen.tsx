@@ -7,6 +7,7 @@ import { MdAlertCard } from './parts'
 import { useToken, useShare } from './store'
 import type { RigState, ViewProps } from './types'
 import { Button, Marker, useI18n } from '../../shell'
+import { RUN_LOCALLY } from '../../shell/demo'
 
 const POLL_MS = 2000
 
@@ -16,7 +17,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
   const { t, fmt } = useI18n()
   const base = baseOf(params)
   const { share } = useShare(useToken(params).token)
-  const [st, setSt] = useState<{ state: RigState; live: boolean } | null>(null)
+  const [st, setSt] = useState<{ state: RigState; live: boolean; precomputed?: boolean } | null>(null)
   const [raw, setRaw] = useState(false)
   const [url, setUrl] = useState(rigUrl)
   const [poke, setPoke] = useState(0)            // a fault was injected: read the state again now
@@ -45,13 +46,13 @@ export function LiveScreen({ params, navigate }: ViewProps) {
         <div className="sv-meter-label">{label}</div>
         {st && (
           <div className="sv-flags">
-            <span className={`pill ${st.live ? 'ok' : 'warn'}`}>{st.live ? t('supervisor.live.online') : t('supervisor.live.sample')}</span>
+            <span className={`pill ${st.live ? 'ok' : 'warn'}`}>{st.live ? t('supervisor.live.online') : st.precomputed ? t('supervisor.live.precomputed') : t('supervisor.live.sample')}</span>
             {s?.synthetic && <Marker kind="synthetic" />}
             {s?.scenario && <span className="pill warn" title={s.scenario.note}>{t('supervisor.live.scenario')}</span>}
-            {s && <span className="sv-s">{t('supervisor.live.clock', { time: s.clock })} · {t('supervisor.live.speed', { x: fmt.num(s.speed) })}</span>}
+            {s && <span className="sv-s">{t('supervisor.live.clock', { time: s.clock })}{!st.precomputed && <> · {t('supervisor.live.speed', { x: fmt.num(s.speed) })}</>}</span>}
           </div>
         )}
-        {st && !st.live && <p className="sv-s">{t('supervisor.live.offline')}</p>}
+        {st && !st.live && !st.precomputed && <p className="sv-s">{t('supervisor.live.offline')}</p>}
         {m && (
           <div className="sv-readings">
             <div><span>{t('supervisor.live.kw')}</span><b>{fmt.num(m.kw)}</b></div>
@@ -77,6 +78,11 @@ export function LiveScreen({ params, navigate }: ViewProps) {
 
       {/* demo only: a running simulated rig, never the recorded sample, never a real meter */}
       {st?.live && s?.synthetic && g?.simulated !== false && <FaultCard state={s} onDone={() => setPoke((n) => n + 1)} />}
+      {st?.precomputed && (
+        <section className="card sv-card">
+          <p className="sv-s">{t('supervisor.live.faultsLocal')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>
+        </section>
+      )}
 
       {g?.priced && !g.priced.error && (
         <section className="card sv-card">
@@ -91,7 +97,9 @@ export function LiveScreen({ params, navigate }: ViewProps) {
           <ul className="sv-events">
             {s.replans.map((r, i) => (
               <li key={i}>
-                {t('supervisor.live.replanned', { clock: r.clock, cause: t(`supervisor.changed.kind.${r.cause === 'furnace_trip' ? 'furnace_down' : r.cause}`), s: fmt.num(r.seconds, 2) })}
+                {r.seconds == null   // precomputed: wall-clock times are not recorded
+                  ? t('supervisor.live.replannedPre', { clock: r.clock, cause: t(`supervisor.changed.kind.${r.cause === 'furnace_trip' ? 'furnace_down' : r.cause}`) })
+                  : t('supervisor.live.replanned', { clock: r.clock, cause: t(`supervisor.changed.kind.${r.cause === 'furnace_trip' ? 'furnace_down' : r.cause}`), s: fmt.num(r.seconds, 2) })}
                 {' '}<span className={`pill ${r.proven ? 'ok' : 'warn'}`}>{r.proven ? t('supervisor.solver.proven') : r.gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(r.gap * 100, 1) })}</span>
               </li>
             ))}

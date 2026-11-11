@@ -5,6 +5,7 @@ import { LANGS, useI18n, type Lang } from './shell/i18n'
 import { fill, legacyRedirect, match, navigate, ROUTES, useHash, type RouteDef } from './shell/router'
 import { useSession } from './shell/session'
 import { Loading, ScreenBoundary } from './shell/ui'
+import { RUN_LOCALLY } from './shell/demo'
 import { DEMO_PASSWORD } from './shell/api/mock'
 import type { Role } from './shell/api/types'
 
@@ -33,7 +34,7 @@ export default function App() {
   if (!allowed(route, role)) return <Chrome params={params}><Forbidden /></Chrome>
   const View = route.view
   const view = <ScreenBoundary key={path}><Suspense fallback={<Loading />}><View params={params} query={query} navigate={navigate} /></Suspense></ScreenBoundary>
-  if (route.chrome === 'print') return <main className="g-print">{view}</main>
+  if (route.chrome === 'print') return <main className="g-print">{api.mode === 'mock' && <DemoNote />}{view}</main>
   return <Chrome params={params} bare={route.chrome === 'bare'}>{view}</Chrome>
 }
 
@@ -78,9 +79,19 @@ function Chrome({ children, params = {}, bare = false }: { children: ReactNode; 
           </nav>
         )}
       </header>
-      {api.mode === 'mock' && <div className="g-demo" role="note">{t('app.demoMode')}</div>}
+      {api.mode === 'mock' && <DemoNote />}
       <main className="g-main">{children}</main>
     </>
+  )
+}
+
+/** On every screen of the static demo: what it is, and where the live system is. */
+function DemoNote() {
+  const { t } = useI18n()
+  return (
+    <div className="g-demo" role="note">
+      {t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a>
+    </div>
   )
 }
 

@@ -1,0 +1,129 @@
+// The static demo (GitHub Pages: the build with no server, under /galai/): the same
+// story on the precomputed files in web/public/demo. Every screen says it is a
+// precomputed demo and links to the live system's run instructions; steps that
+// need the solver say they run locally. Fails on console errors, exceptions and
+// pages wider than the window, like demo.spec.ts.
+import { expect, test as base, type Page } from '@playwright/test'
+import { E2E } from './env'
+import { strings, type Lang } from './i18n'
+
+export const test = base.extend<{ lang: Lang }>({ lang: ['en', { option: true }] })
+
+test.describe.configure({ mode: 'serial' })
+
+let page: Page
+let t: Awaited<ReturnType<typeof strings>>
+let errors: string[] = []
+
+test.beforeAll(async ({ browser, lang, viewport, isMobile, hasTouch }) => {
+  t = await strings(lang)
+  const ctx = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: E2E.staticWeb })
+  await ctx.addInitScript((l) => localStorage.setItem('galai.lang', l), lang)
+  page = await ctx.newPage()
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
+  page.on('pageerror', (e) => errors.push(`exception: ${e.message}`))
+})
+
+test.afterAll(async () => { await page?.context().close() })
+
+/** The precomputed-demo label and its link are on the screen; no errors; no sideways scroll. */
+async function screenOk(name: string) {
+  await page.waitForLoadState('networkidle')
+  const note = page.getByRole('note')
+  await expect(note, `${name}: precomputed label`).toContainText(t('app.demoMode').slice(0, 20))
+  await expect(note.getByRole('link', { name: t('common.runLocally') })).toHaveAttribute('href', /deploy\/README\.md/)
+  const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: window.innerWidth }))
+  expect(w.scroll, `${name}: page is ${w.scroll} px wide in a ${w.view} px window`).toBeLessThanOrEqual(w.view)
+  expect(errors, `${name}: errors in the browser: ${errors.join(' | ')}`).toEqual([])
+  errors = []
+  await test.info().attach(name, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+}
+
+const go = (path: string) => page.goto(`${E2E.staticWeb}#${path}`)
+
+test('the demo opens as the auditor: five synthetic units', async () => {
+  await go('/units?as=auditor')
+  await expect(page.getByRole('heading', { level: 1, name: t('portfolio.title') })).toBeVisible()
+  await expect(page.locator('.g-unit-card').filter({ hasText: t('common.marker.synthetic') })).toHaveCount(5)
+  await screenOk('portfolio')
+})
+
+test('a unit: calibration from its synthetic bills', async () => {
+  await go('/u/1')
+  await expect(page.getByRole('heading', { level: 2, name: t('unit.calibration') })).toBeVisible()
+  await screenOk('unit overview')
+})
+
+test('tomorrow\'s plan, precomputed', async () => {
+  await go('/u/1/tomorrow')
+  await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: t('supervisor.day.tomorrow') })).toBeVisible()
+  await expect(page.getByText(t('supervisor.solver.proven')).first()).toBeVisible()
+  await screenOk('plan tomorrow')
+})
+
+test('today: the demand alert of the scripted day', async () => {
+  await go('/u/1/today')
+  await expect(page.getByText(t('supervisor.md.title')).first()).toBeVisible()
+  await screenOk('today with the demand alert')
+})
+
+test('something changed: a furnace trip gets its precomputed re-plan; extra heats run locally', async () => {
+  await go('/u/1/changed')
+  await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()
+  await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
+  await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim())).toBeVisible()
+  await screenOk('re-plan, precomputed')
+  await page.getByRole('button', { name: t('supervisor.changed.again') }).click()
+  await page.getByRole('radio', { name: t('supervisor.changed.kind.extra_heats') }).click()
+  await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
+  const status = page.getByRole('status').filter({ hasText: t('supervisor.changed.needsLocal') })
+  await expect(status).toBeVisible()
+  await expect(status.getByRole('link', { name: t('common.runLocally') })).toBeVisible()
+  await screenOk('a change that runs locally')
+})
+
+test('the meter: the scripted day plays back, with its demand alert', async () => {
+  await go('/u/1/live')
+  await expect(page.getByText(t('supervisor.live.precomputed'))).toBeVisible()
+  await expect(page.getByText(t('supervisor.live.scenario'))).toBeVisible()
+  await expect(page.getByText(t('supervisor.md.title')).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(t('supervisor.live.faultsLocal'))).toBeVisible()
+  await screenOk('meter playback')
+})
+
+test('owner card, workbench, pre-DPR and cluster', async () => {
+  await go('/u/1/card')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
+  await screenOk('owner card')
+  await go('/u/1/workbench')
+  await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
+  await expect(page.getByRole('heading', { name: t('auditor.ecmTitle') })).toBeVisible()
+  await screenOk('workbench')
+  await go('/u/1/dpr')
+  await expect(page.getByRole('heading', { level: 1, name: t('auditor.dprTitle') })).toBeVisible()
+  await screenOk('pre-DPR')
+  await go('/cluster')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await screenOk('cluster')
+})
+
+test('onboarding works in the browser; reading a bill PDF says it runs locally', async () => {
+  const name = `Demo Castings ${test.info().project.name}`
+  await go('/units/new')
+  await page.getByLabel(t('wizard.unit.name')).fill(name)
+  await page.getByRole('button', { name: t('wizard.next') }).click()
+  await page.getByRole('radio', { name: t('wizard.bill.pdf') }).check()
+  await page.getByLabel(t('wizard.bill.file')).setInputFiles(E2E.billPdf)
+  await page.getByRole('button', { name: t('wizard.next') }).click()
+  await page.getByLabel(t('wizard.furnaces.capacity')).fill('1')
+  await page.getByRole('button', { name: t('wizard.next') }).click()
+  await page.getByRole('button', { name: t('wizard.next') }).click()
+  await page.getByLabel(t('wizard.output.tonnage')).fill('240')
+  await page.getByRole('button', { name: t('wizard.next') }).click()
+  await page.getByRole('button', { name: t('wizard.create') }).click()
+  await expect(page.getByRole('heading', { level: 1, name: t('wizard.doneTitle', { name }) })).toBeVisible()
+  const alert = page.getByRole('alert').filter({ hasText: t('common.error.needs_server') })
+  await expect(alert).toBeVisible()
+  await expect(alert.getByRole('link', { name: t('common.runLocally') })).toBeVisible()
+  await screenOk('onboarded in the browser')
+})

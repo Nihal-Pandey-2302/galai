@@ -61,7 +61,7 @@ export function SolverPill({ plan }: { plan: Plan }) {
   const label = s.proven_optimal ? t('supervisor.solver.proven')
     : s.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(s.mip_gap * 100, 1) })
   return (
-    <span className={`pill ${s.proven_optimal ? 'ok' : 'warn'}`} title={t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
+    <span className={`pill ${s.proven_optimal ? 'ok' : 'warn'}`} title={s.seconds == null ? undefined : t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
       {label}
     </span>
   )

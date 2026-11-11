@@ -23,10 +23,16 @@ export default defineConfig<{ lang: Lang }>({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'en-360', use: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, lang: 'en' } },
-    { name: 'en-1280', use: { viewport: { width: 1280, height: 900 }, lang: 'en' } },
-    { name: 'hi-360', use: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, lang: 'hi' } },
-    { name: 'hi-1280', use: { viewport: { width: 1280, height: 900 }, lang: 'hi' } },
+    // the live system: galai-api + the web app built against it
+    ...(['en', 'hi'] as const).flatMap((lang) => [
+      { name: `${lang}-360`, testMatch: 'demo.spec.ts', use: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, lang } },
+      { name: `${lang}-1280`, testMatch: 'demo.spec.ts', use: { viewport: { width: 1280, height: 900 }, lang } },
+    ]),
+    // the static demo (GitHub Pages): the build with no API, served under /galai/
+    ...(['en', 'hi'] as const).flatMap((lang) => [
+      { name: `static-${lang}-360`, testMatch: 'static.spec.ts', use: { baseURL: E2E.staticWeb, viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, lang } },
+      { name: `static-${lang}-1280`, testMatch: 'static.spec.ts', use: { baseURL: E2E.staticWeb, viewport: { width: 1280, height: 900 }, lang } },
+    ]),
   ],
   webServer: [
     {
@@ -39,6 +45,11 @@ export default defineConfig<{ lang: Lang }>({
     {
       command: `VITE_API_URL=${E2E.api} npx vite build --outDir e2e/.dist --emptyOutDir && npx vite preview --outDir e2e/.dist --port ${E2E.webPort} --strictPort`,
       url: E2E.web, timeout: 120_000, reuseExistingServer: false,
+    },
+    {
+      // as GitHub Pages serves it: the plain build (demo mode) under the repository's path
+      command: `npx vite build --outDir e2e/.dist-static --emptyOutDir && npx vite preview --outDir e2e/.dist-static --port ${E2E.staticPort} --strictPort --base /galai/`,
+      url: E2E.staticWeb, timeout: 120_000, reuseExistingServer: false,
     },
   ],
 })

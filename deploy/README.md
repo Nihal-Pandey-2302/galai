@@ -40,7 +40,31 @@ npm ci
 npm run build                     # no VITE_API_URL: the app runs in demo mode on web/public/demo
 ```
 
-`web/dist/` is the whole site. The Pages workflow (row 10b) builds and publishes it. To publish by hand on Cloudflare Pages: create a Pages project, connect the GitHub repo, set the build command to `cd web && npm ci && npm run build` and the output directory to `web/dist`. On GitHub Pages: Settings > Pages > Source "GitHub Actions", with the workflow in `.github/workflows/`. The app uses hash routes and relative asset paths, so it works under any sub-path.
+`web/dist/` is the whole site. The app uses hash routes and relative asset paths, so it works under any sub-path (`/galai/` on GitHub Pages).
+
+#### GitHub Pages (the workflow does it)
+
+`.github/workflows/pages.yml` lints, tests, builds `web/` in demo mode and publishes `web/dist` on every push to `main` that touches `web/` or `data/` (or by hand: Actions > "Static demo on GitHub Pages" > Run workflow). Once, before the first run:
+
+1. On github.com, open the repository's **Settings > Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**. Nothing else to fill in.
+3. Push to `main` (or run the workflow). When the `deploy` job finishes, the site is at **https://nihal-pandey-2302.github.io/galai/** (also shown on the workflow run and under Settings > Pages).
+
+What to check on the live page: the blue note at the top of every screen ("Precomputed demo: the live system runs locally", with the link to section 2 below); `#/units?as=auditor` opens the auditor's view without a password.
+
+#### Cloudflare Pages (by hand)
+
+Create a Pages project, connect the GitHub repo, set the build command to `cd web && npm ci && npm run build` and the output directory to `web/dist`.
+
+#### End-to-end check before publishing
+
+```bash
+cd web
+npm run e2e        # the demo story on the live system and on the static build served under /galai/,
+                   # English and Hindi, 360 and 1280 px; fails on console errors or sideways scroll
+```
+
+It uses the system's Chrome (`E2E_CHANNEL=chromium` for Playwright's own, after `npx playwright install chromium`), starts `galai-api` on a fresh demo database, builds the web app twice (against the API, and plain for the static demo) and starts the demo rig for the meter step. About 6 minutes.
 
 Redeploy: rerun `galai demo-data` when the model changes, commit, push.
 

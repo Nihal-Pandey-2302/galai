@@ -69,7 +69,7 @@ export type Plan = {
   targets: { grade: string; min: number; target: number; planned: number }[]
   shortfall: number
   numbers: Numbers
-  solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number; time_limit_s: number }
+  solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number | null; time_limit_s: number }
   vs_usual?: { usual_total_rs: number; saving_rs: number; usual_peak_kva: number }
   vs_previous?: { previous_total_rs: number; change_rs: number; previous_heats: number; heats: number }
   md_alert?: MdAlert | null
@@ -115,7 +115,7 @@ export type RigState = {
   faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
   md_alert?: MdAlert | null
   scenario?: { label: string; note?: string } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen
-  replans: { clock: string; proven: boolean; gap: number | null; seconds: number; heats: number; shortfall: number; cause: string }[]
+  replans: { clock: string; proven: boolean; gap: number | null; seconds: number | null; heats: number; shortfall: number; cause: string }[]
   gateway: null | {
     label: string
     simulated: boolean

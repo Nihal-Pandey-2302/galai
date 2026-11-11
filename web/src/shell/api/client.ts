@@ -81,6 +81,11 @@ export function rigBase(): string {
   }
 }
 
+/** Demo mode reads a local rig only once one is named (VITE_RIG_URL or a saved address): no localhost probes. */
+export function rigChosen(): boolean {
+  try { return !!import.meta.env.VITE_RIG_URL || localStorage.getItem('galai.rig') !== null } catch { return !!import.meta.env.VITE_RIG_URL }
+}
+
 /** YYYY-MM-DD for today or tomorrow, local time (IST on the shop floor) */
 export function dateFor(day: 'today' | 'tomorrow', now = new Date()): string {
   const d = new Date(now)

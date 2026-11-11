@@ -1,15 +1,19 @@
 // Supervisor data. Two sources behind one interface:
 //  - live: the row 6 API (share-token endpoints, s6-api openapi.json) when
 //    VITE_API_URL is set;
-//  - mock: fixtures from planning.plan_day / replan (web/src/fixtures/supervisor,
-//    see make.py there), so the views work before the API does.
+//  - mock (the static demo): the precomputed demo files in web/public/demo (row 10a's
+//    `galai demo-data`: plans, re-plans for the scripted faults, the scripted meter day),
+//    falling back to the fixtures in web/src/fixtures/supervisor (make.py there).
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
 import type { Change, DayPlan, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
+import { demoIndex, demoRig, demoUnit, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoUnit } from '../../shell/demo'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
 export type Share = { token: string; unit: Unit; today: DayPlan | null; tomorrow: DayPlan | null; mock: boolean }
-export type ReplanResult = DayPlan & { sample?: boolean }
+/** sample: a fixture; precomputed: from the static demo's files; needsLocal: this change is not in
+ *  the precomputed demo and runs in the local version */
+export type ReplanResult = DayPlan & { sample?: boolean; precomputed?: boolean; needsLocal?: boolean }
 
 export interface SupervisorApi {
   share(token: string): Promise<Share>
@@ -17,7 +21,7 @@ export interface SupervisorApi {
   replan(token: string, plan: DayPlan, now: string, changes: Change[]): Promise<ReplanResult>
   tap(token: string, plan: DayPlan, heatId: string, start: string): Promise<Tap>
   taps(token: string, plan: DayPlan): Promise<Tap[]>
-  rigState(): Promise<{ state: RigState; live: boolean }>
+  rigState(): Promise<{ state: RigState; live: boolean; precomputed?: boolean }>
   rigRegisters(): Promise<RawRegister[]>
   rigFault(kind: FaultKind, furnace: string | null, minutes: number): Promise<FaultResult>
 }
@@ -49,10 +53,27 @@ async function mdSample(key: string): Promise<MdAlert | null> {
   return f ? ((await f()).default as unknown as Record<string, MdAlert | null>)[which] : null
 }
 
+/** The static demo's files for a unit, or null where there are none (then the fixtures). */
+const demo = (key: string): Promise<DemoUnit | null> => demoUnit(key).catch(() => null)
+const fromDemo = (d: DemoUnit, key: string, which: 'today' | 'tomorrow', md: MdAlert | null): DayPlan => {
+  const o = d[which] as PlanOut
+  const unit = toUnit({ ...(d.unit as UnitSummary), key }, o.plan)
+  const day = toDay(o, unit, which)
+  // the scripted day's demand alert belongs to today's plan (the live system raises it in the request)
+  return which === 'today' && (md ?? d.md_alerts[0]) ? { ...day, plan: { ...day.plan, md_alert: (md ?? d.md_alerts[0]) as MdAlert } } : day
+}
+/** The supervisor's change kinds and the demo's scripted faults */
+const DEMO_FAULT: Partial<Record<Change['kind'], string>> = { furnace_down: 'furnace_trip', power_cut: 'power_cut', mould_line_stop: 'mould_line_stop' }
+
 const mock: SupervisorApi = {
   async share(token) {
     const key = unitOf(token)
     const md = await mdSample(key)
+    const d = await demo(key)
+    if (d) {
+      const today = fromDemo(d, key, 'today', md)
+      return { token, unit: today.unit, today, tomorrow: fromDemo(d, key, 'tomorrow', null), mock: true }
+    }
     const loaded = await fixture(`${key}.today`)
     const today = loaded && md ? { ...loaded, plan: { ...loaded.plan, md_alert: md } } : loaded
     const tomorrow = await fixture(`${key}.tomorrow`)
@@ -66,10 +87,17 @@ const mock: SupervisorApi = {
     throw new Error(`no ${day} fixture for ${token}`)
   },
   async replan(token, plan, _now, changes) {
-    // The fixtures hold one re-plan per kind of change, made at 11:20 (make.py).
     const kind = [...changes].reverse().find((c) => c.kind !== 'actual')?.kind ?? 'actual'
-    const f = kind === 'actual' ? null : await fixture(`${unitOf(token)}.changed.${kind}`)
     await new Promise((r) => setTimeout(r, 400))
+    const d = await demo(unitOf(token))
+    if (d) {
+      // the demo holds one precomputed re-plan per scripted fault; anything else runs in the local version
+      const r = d.replans.find((x) => x.fault === DEMO_FAULT[kind as Change['kind']] && x.plan)
+      if (!r) return { ...plan, needsLocal: true }
+      return { ...toDay(r.plan as PlanOut, plan.unit, plan.day), precomputed: true }
+    }
+    // The fixtures hold one re-plan per kind of change, made at 11:20 (make.py).
+    const f = kind === 'actual' ? null : await fixture(`${unitOf(token)}.changed.${kind}`)
     if (!f) return { ...plan, sample: true }
     return { ...asDay(f, `${plan.id}-${kind}`), sample: true }
   },
@@ -84,10 +112,15 @@ const mock: SupervisorApi = {
   },
   async taps(token, plan) { return readTaps(tapKey(token, plan)) },
   async rigState() {
-    try {
-      const r = await fetch(`${rigUrl()}/state`, { signal: AbortSignal.timeout(1500) })
-      if (r.ok) return { state: (await r.json()) as RigState, live: true }
-    } catch { /* no rig running: fall back to the recorded sample */ }
+    if (rigChosen()) {               // only a rig the user pointed at: the hosted demo does not probe localhost
+      try {
+        const r = await fetch(`${rigUrl()}/state`, { signal: AbortSignal.timeout(1500) })
+        if (r.ok) return { state: (await r.json()) as RigState, live: true }
+      } catch { /* no rig running: the precomputed day, or the recorded sample */ }
+    }
+    const key = await rigUnit()
+    const rig = await demoRig(key).catch(() => null)
+    if (rig) return { state: demoState(rig, frameIndex(rig)) as unknown as RigState, live: false, precomputed: true }
     const s = await import('../../fixtures/supervisor/rig-state.json')
     const state = s.default as unknown as RigState
     return { state: { ...state, md_alert: await mdSample(state.unit) }, live: false }
@@ -100,13 +133,34 @@ const mock: SupervisorApi = {
     return body as FaultResult
   },
   async rigRegisters() {
-    try {
-      const r = await fetch(`${rigUrl()}/registers`, { signal: AbortSignal.timeout(1500) })
-      if (r.ok) return ((await r.json()) as { registers: RawRegister[] }).registers
-    } catch { /* fall through */ }
+    if (rigChosen()) {
+      try {
+        const r = await fetch(`${rigUrl()}/registers`, { signal: AbortSignal.timeout(1500) })
+        if (r.ok) return ((await r.json()) as { registers: RawRegister[] }).registers
+      } catch { /* fall through */ }
+    }
+    const rig = await demoRig(await rigUnit()).catch(() => null)
+    if (rig) return demoRegisters(rig, frameIndex(rig)) as unknown as RawRegister[]
     const s = await import('../../fixtures/supervisor/rig-registers.json')
     return (s.default as unknown as { registers: RawRegister[] }).registers
   },
+}
+
+/** The unit whose recorded meter day plays back: the one in the address (/u/<id or key>/live,
+ *  /s/demo-<key>/live). Demo ids 1-5 follow the demo index's order, as the shell's mock numbers them. */
+async function rigUnit(): Promise<string> {
+  const m = location.hash.match(/#\/(?:u|s)\/([^/?]+)/)
+  const k = m ? decodeURIComponent(m[1]).replace(/^demo-/, '') : ''
+  if (!/^\d+$/.test(k)) return k || 'kolhapur_medium'
+  const idx = await demoIndex().catch(() => null)
+  return idx?.units[Number(k) - 1] ?? 'kolhapur_medium'
+}
+
+/** In demo mode a local rig is read only once the user names one (?rig=... or the address box),
+ *  so the hosted demo never knocks on localhost; until then the recorded day plays back. */
+export function rigChosen(): boolean {
+  if (new URLSearchParams(location.hash.split('?')[1] ?? '').get('rig')) return true
+  try { return localStorage.getItem('galai.sv.rig') !== null } catch { return false }
 }
 
 /** The rig's HTTP address: ?rig=http://host:port, else the last one used, else galai rig's default. */

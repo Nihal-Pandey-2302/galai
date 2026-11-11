@@ -1,6 +1,7 @@
 // Small shared pieces every screen uses. Styles in index.css (classes g-*).
 import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 'react'
 import { ApiError } from './api/types'
+import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
 import { useSession } from './session'
 
@@ -68,7 +69,8 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
   const wait = error instanceof ApiError ? error.retryAfter : undefined
   return (
     <div className="g-error" role="alert">
-      <p>{known.includes(code) ? t(`common.error.${code}`, { s: wait ?? 60 }) : t('common.error.other')}</p>
+      <p>{known.includes(code) ? t(`common.error.${code}`, { s: wait ?? 60 }) : t('common.error.other')}
+        {code === 'needs_server' && <> <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></>}</p>
       {error instanceof Error && <p className="g-tiny">{error.message}</p>}
       {onRetry && <Button variant="quiet" onClick={onRetry}>{t('common.retry')}</Button>}
     </div>

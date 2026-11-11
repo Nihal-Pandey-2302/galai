@@ -7,6 +7,6 @@ export default {
   home: 'Go to the start',
   notFound: 'This page does not exist.',
   forbidden: 'Your account cannot open this page.',
-  demoMode: 'Demo mode: the five units are synthetic, built from published cluster studies. Nothing you enter leaves this browser.',
+  demoMode: 'Precomputed demo: the live system runs locally. The five units are synthetic, built from published cluster studies; every plan, re-plan and meter reading here was worked out by our model beforehand. Nothing you enter leaves this browser.',
   nav: { units: 'Units', onboard: 'Add a unit', unit: 'Overview', bill: 'Add a bill' },
 }

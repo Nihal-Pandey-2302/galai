@@ -9,6 +9,8 @@ export const E2E = {
   rigModbus: 5041,
   api: 'http://127.0.0.1:8031',
   web: 'http://127.0.0.1:4331',
+  staticPort: 4332,
+  staticWeb: 'http://127.0.0.1:4332/galai/',
   rig: 'http://127.0.0.1:8785',
   tmp: `${here}.tmp`,
   sim: `${here}../../sim`,

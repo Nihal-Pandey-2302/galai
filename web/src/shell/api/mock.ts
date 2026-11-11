@@ -4,12 +4,13 @@
 // this browser only. Anything that needs the model to run (reading a bill PDF,
 // calibrating a new unit, planning without a fixture) answers
 // ApiError('needs_server').
-import { dateFor, rigBase, staticFleet, staticResults, type Api, type Id } from './client'
+import { dateFor, rigBase, rigChosen, staticFleet, staticResults, type Api, type Id } from './client'
 import {
   ApiError, type BillIn, type BillOut, type BillRecord, type Calibration, type OnboardingForm, type PlanOut,
   type Session, type TariffSummary, type Unit, type UnitSummary,
 } from './types'
 import { provenanceOf } from '../../views/shell/onboarding/form'
+import { demoRig, demoUnit, frameIndex, rigRegisters, rigState } from '../demo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
@@ -128,6 +129,8 @@ export function mockApi(): Api {
   }
   async function planFor(unit: Id, day: 'today' | 'tomorrow'): Promise<PlanOut> {
     const { s } = await find(unit)
+    const d = s.fleet_key ? await demoUnit(s.fleet_key).catch(() => null) : null     // the precomputed demo
+    if (d) return d[day] as PlanOut
     const p = await fixture(`${s.fleet_key}.${day}.json`, `${day}.json`)
     if (p) return p as PlanOut
     throw needsServer('Planning')
@@ -222,7 +225,13 @@ export function mockApi(): Api {
         if (p) return p as PlanOut
         throw needsServer('Planning')
       },
-      replan: async (id) => {
+      replan: async (id, body) => {
+        // the precomputed demo holds one re-plan per scripted fault, for plans "<key>-today"
+        const key = String(id).replace(/-(today|tomorrow)$/, '')
+        const d = await demoUnit(key).catch(() => null)
+        const kinds = (body.changes as Array<{ kind: string }>).map((c) => (c.kind === 'furnace_down' ? 'furnace_trip' : c.kind))
+        const r = d?.replans.find((x) => kinds.includes(x.fault) && x.plan)
+        if (r) return r.plan as PlanOut
         const p = await fixture(`plan-${id}.replan.json`, 'replan.json')
         if (p) return p as PlanOut
         throw needsServer('Re-planning')
@@ -241,8 +250,21 @@ export function mockApi(): Api {
       tap: async () => { throw needsServer('The tap log') },
     },
     rig: {
-      state: async () => (await fetch(`${rigBase()}/state`)).json(),
-      registers: async () => (await fetch(`${rigBase()}/registers`)).json(),
+      // a running local rig if there is one, else the precomputed scripted day played back
+      state: async () => {
+        if (rigChosen()) {
+          try { return await (await fetch(`${rigBase()}/state`, { signal: AbortSignal.timeout(1500) })).json() } catch { /* none */ }
+        }
+        const rig = await demoRig('kolhapur_medium')
+        return rigState(rig, frameIndex(rig))
+      },
+      registers: async () => {
+        if (rigChosen()) {
+          try { return await (await fetch(`${rigBase()}/registers`, { signal: AbortSignal.timeout(1500) })).json() } catch { /* none */ }
+        }
+        const rig = await demoRig('kolhapur_medium')
+        return { registers: rigRegisters(rig, frameIndex(rig)), precomputed: true }
+      },
       fault: async (body) => (await fetch(`${rigBase()}/fault`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       })).json(),
