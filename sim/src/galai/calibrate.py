@@ -720,7 +720,8 @@ def savings(calibration: dict, bill: dict, tonnage: float | None = None, operati
         md_lo, md_hi = min(md_of(r) for r in grp) * scale, max(md_of(r) for r in grp) * scale
     else:
         md_base = md_lo = md_hi = base["md_counted_kva"] or 0.0
-    bd_of = lambda md: max(md, bdi.get("ratchet_kva") or 0.0, floor, rule.get("min_kva", 0.0))
+    # billed as the actual bill is, in whole kVA where the tariff rounds, so rounding favours neither side
+    bd_of = lambda md: tariffs.bill_kva(t, max(md, bdi.get("ratchet_kva") or 0.0, floor, rule.get("min_kva", 0.0)))
     bd_base = bd_of(md_base)
     # the comparable months' MD spread (one trip can set a month's MD), as a range on the demand charge
     duty = 1 + t["duty"]["pct"] / 100 * ("demand" in t["duty"]["base"])

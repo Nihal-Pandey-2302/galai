@@ -350,6 +350,14 @@ def bands_summary(t: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- billing demand
+def bill_kva(t: dict, kva: float) -> float:
+    """Billing demand as a printed bill states it: whole kVA, 0.5 and above up, when the
+    tariff's `round_kva` says so (KERC 1(D); MSEDCL INFERRED from three public bills)."""
+    if t["billing_demand"].get("round_kva") == "half_up":
+        return float(math.floor(kva + 0.5))
+    return kva
+
+
 def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kva: float,
                    history: list[float] = (), whole_kva: bool = False) -> tuple[float, float]:
     """(billing demand, value this month adds to the ratchet history).
@@ -373,10 +381,9 @@ def billing_demand(t: dict, md_kva_by_zone: dict[str, float], contract_demand_kv
     if rule.get("ratchet_cap_cd"):
         ratchet = min(ratchet, contract_demand_kva)
     bd = max(md_counted, ratchet, rule["cd_floor_pct"] / 100 * contract_demand_kva, rule.get("min_kva", 0.0))
-    # a printed bill is in whole kVA, 0.5 and above up (KERC 1(D); MSEDCL INFERRED); the model's
-    # year of identical days (annual_billing_demand, the scheduler's demand price) stays continuous
-    if whole_kva and rule.get("round_kva") == "half_up":
-        bd = float(math.floor(bd + 0.5))
+    # the model's year of identical days (annual_billing_demand, the scheduler's demand price) stays continuous
+    if whole_kva:
+        bd = bill_kva(t, bd)
     basis = {"billing_demand": bd, "recorded_md": md_all, "counted_md": md_counted}[rule.get("ratchet_basis", "billing_demand")]
     return bd, basis
 
