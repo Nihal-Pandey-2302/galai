@@ -61,7 +61,7 @@ from .profile import ShopProfile
 from .shop import from_profile, window_of, window_slots
 from .tariff import SLOT_H, SLOTS
 
-MELT_KWH_T_LIQUID = (550.0, 700.0)    # BEE_MAP p.36, p.92; UNIDO_CBE p.19-20; SAM_K K5 550
+MELT_KWH_T_LIQUID = (550.0, 700.0)    # inside BEE_MAP p.36 (580-800 liquid) and p.92 (580-850); UNIDO_CBE p.19-20 (600-700); SAM_K K5 550
 CASTING_YIELD = (0.55, 0.75)          # SAM_K K5 p.2 (0.65), spec 7.1 sweep
 TOLERANCE = 0.015                     # ASSUMPTION: a bill's kWh is matched within 1.5% (meter class 0.5S, tonnage as reported, furnace kWh/t drifting ~1% with tonnage)
 TONNAGE_TOLERANCE = 0.05             # ASSUMPTION: a month's good tonnage as reported is within 5% of what its melting made (rejections, stock, whole heats)

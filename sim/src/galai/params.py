@@ -13,7 +13,7 @@ SOURCES = {
     "SAM_KOL":   "SAMEEEKSHA Cluster Profile Report, Kolhapur (Foundry) Cluster, data c. 2012 "
                  "(sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf)",
     "SAM_K":     "SAMEEEKSHA unit case studies, Kolhapur foundries K1-K10, 2012-14 (sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf; K1, K3, K8, K10 same path)",
-    "BEE_MAP":   "BEE / PwC, Foundry Sector Energy Mapping, National Report, Oct 2021 (beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf)",
+    "BEE_MAP":   "BEE / PwC, Foundry Sector Energy Mapping, National Report, Oct 2021 (archived copy of 26 May 2025: https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf; the original beeindia.gov.in address is offline as of Nov 2026; pages cited are the PDF's)",
     "TERI14":    "E. Nand Gopal (TERI), Energy Conservation in Induction Furnace, 11 Aug 2014 (63 Kolhapur, 15 Belgaum units)",
     "IFC13":     "G. Cooper (Inductotherm), Technology Improving Your Meltshop Performance, 61st Indian Foundry Congress, 2013 (foundryinfo-india.org/images/pdf/3B1.pdf)",
     "MPER25":    "Pandit, Padmakumar, Deshpande, Time-Dependent Green Sand Moulding Parameters, Mgmt & Prod. Eng. Review 16(4), Dec 2025",
@@ -33,7 +33,7 @@ ARCHETYPE = {
     "good_castings_tpa":     2880,        # ASSUMPTION: 240 t/month, inside SAMEEEKSHA 'medium' 1,001-10,000 t/y [SAM_KOL p.5]; top of the typical 50-200 t/month [SAM_KOL p.7]
     "operating_days":        300,         # ASSUMPTION (NOT FOUND): 25 d/month, swept 250
     "casting_yield":         0.65,        # good castings per tonne melted: K5 ~3,040 t liquid for 1,976 t castings [SAM_K K5 p.2]; swept 0.55-0.75
-    "melt_kwh_per_t_liquid": 600,         # 580-800 kWh/t liquid [BEE_MAP p.36, p.92]; "600-700 kWh per ton of molten metal" [UNIDO_CBE p.19-20]; K5 550 [SAM_K]; swept 550-700
+    "melt_kwh_per_t_liquid": 600,         # 580-800 kWh/t liquid metal [BEE_MAP p.36]; induction SEC 580-850 kWh/t [BEE_MAP p.92]; "600-700 kWh per ton of molten metal" [UNIDO_CBE p.19-20]; K5 550 [SAM_K]; swept 550-700
     "base_kwh_per_good_t":   230,         # DERIVED: keeps total SEC at ~1,150 inside 1,000-1,200 kWh/t good [SAM_KOL p.19; UNIDO_CBE p.19-20] with melting ~80% [SAM_KOL p.18; BEE_MAP p.36]
     "n_furnaces":            2,           # ASSUMPTION: two 1 t crucibles, kept from v1
     "furnace_t":             1.0,
