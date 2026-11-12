@@ -409,7 +409,8 @@ DEFINITIONS = {
                   "guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction "
                   "tonnage. Demand charges excluded.",
     "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
-    "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
+    "cluster_tco2_hourly": "The same with a secondary hourly grid shape (EMBER_26): upside only, never the claim; no "
+                           "official hourly emission factor exists for India (CEA publishes annual factors).",
     "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
     "grid_value": "Value to the grid: on a unit's typical working day, the kWh the usual day (B2) buys in each "
                   "price band minus what Galai's standing plan buys there, priced at the exchange price for that "
@@ -446,6 +447,7 @@ def unit_shift(profile, tariff_id: str, month: int | None = None, zone: str | No
         "tco2_t": {"usual": usual["tco2_t"], "plan": plan["numbers"]["tco2_t"]},
         "tco2_t_hourly": {"usual": usual["tco2_t_hourly"], "plan": plan["numbers"]["tco2_t_hourly"]},
         "kwh_t": {"usual": usual["kwh_t"], "plan": plan["numbers"]["kwh_t"]},
+        "energy_rs_t": {"usual": usual["energy_rs_t"], "plan": plan["numbers"]["energy_rs_t"]},
         "proven_optimal": plan["solver"]["proven_optimal"],
         "grid": grid.unit_value(usual["load_kw"], plan["numbers"]["load_kw"], shop.good_t_day, p.operating_days,
                                 prices) if prices else None,
@@ -495,8 +497,21 @@ def cluster(fleet: dict, shifts: dict[str, dict] | None = None, name: str = "Kol
         "units": rows, "definitions": DEFINITIONS, "sources": SOURCES,
         "basis": "energy charges only; demand charges are excluded from the cluster figure",
         "replan_node_limit": fleet.get("replan_node_limit"),
-        "grid": {**grid.cluster_value(gv, ind_lo, ind_hi, gp.pop()), "units": list(gv)} if gv else None,
+        "grid": {**grid.cluster_value(gv, ind_lo, ind_hi, gp.pop()), "units": list(gv),
+                 "basis_check": _basis_check(rows, gv)} if gv else None,
     }
+
+
+def _basis_check(rows: dict, gv: dict) -> dict:
+    """The grid value is a typical-day figure; per unit, the disturbed days' energy-line saving per tonne (re-planned,
+    the cluster_rs basis) as a share of the typical day's, so a reader can see how far the typical day overstates."""
+    out = {}
+    for k in gv:
+        e = rows[k]["shift"].get("energy_rs_t")
+        typ = e["usual"] - e["plan"] if e else None
+        out[k] = {"name": rows[k]["name"], "typical_rs_t_saving": typ, "disturbed_rs_t_saving": rows[k]["rs_t_saving"],
+                  "ratio": rows[k]["rs_t_saving"] / typ if typ else None}
+    return out
 
 
 # ---------------------------------------------------------------- galai views -> data/views.json

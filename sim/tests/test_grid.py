@@ -76,8 +76,15 @@ def test_cluster_scales_the_less_favourable_end_by_low_tonnage():
     a = grid.unit_value(usual, _move(usual, 700.0, (17, 24), (9, 17)), 10.0, 300)
     b = grid.unit_value(usual, _move(usual, 350.0, (17, 24), (9, 17)), 10.0, 300)
     c = grid.cluster_value({"a": a, "b": b}, ind_lo=100_000, ind_hi=200_000)
-    assert c["rs_cr_yr"]["low"] == pytest.approx(35 * (5.50 - 4.50) * 100_000 / 1e7)
-    assert c["rs_cr_yr"]["high"] == pytest.approx(70 * (6.36 - 2.84) * 200_000 / 1e7)
+    assert c["headline_set"] == "allowed" and "rs_cr_yr" not in c       # two labelled ranges, never one merged
+    assert c["rs_cr_yr_by_price_set"]["allowed"]["low"] == pytest.approx(35 * (5.50 - 4.50) * 100_000 / 1e7)
+    assert c["rs_cr_yr_by_price_set"]["allowed"]["high"] == pytest.approx(70 * (5.50 - 4.50) * 200_000 / 1e7)
+    assert c["rs_cr_yr_by_price_set"]["mcp"]["high"] == pytest.approx(70 * (6.36 - 2.84) * 200_000 / 1e7)
+    rw = c["reserve_window_mw"]
+    # 100 kW usual in the window per 3,000 t/yr; unit a moves all of it, b half
+    assert rw["usual_high"] == pytest.approx(0.1 / 3000 * 200_000)
+    assert rw["share_of_usual_pct"] == {"low": pytest.approx(50.0), "high": pytest.approx(100.0)}
+    assert rw["high"] <= rw["usual_high"] and rw["capacity_bound"] is None
     assert c["evening_mwh_yr"] == {"low": pytest.approx(35 * 100), "high": pytest.approx(70 * 200),
                                    "start_h": 17.0, "end_h": 24.0}
     assert c["co2_by_time"] is None

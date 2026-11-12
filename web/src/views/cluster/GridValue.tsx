@@ -13,18 +13,21 @@ export function GridValueCard({ g }: { g: GridValue }) {
   const price = (s: PriceSet, a: number, b: number) => s.rs_kwh.find(([lo, hi]) => lo <= a && b <= hi)?.[2] ?? null
   const mwh = (v: number) => `${fmt.num(v)} MWh`
   const peak = { mw: fmt.num(g.state_peak.mw), time: g.state_peak.time, date: g.state_peak.date }
+  const order = [g.headline_set, ...sets.map(([k]) => k).filter((k) => k !== g.headline_set)]
+  const rw = g.reserve_window_mw
+  const checks = Object.values(g.basis_check ?? {}).filter((c) => c.ratio !== null)
   return (
     <Card title={t('cluster.grid.title')}>
       <p className="r9-sub">{t('cluster.grid.sub', { n: g.units.length })} <Marker kind="model" /> <Marker kind="synthetic" /></p>
       <div className="r9-tiles">
-        <div className="r9-tile"><div className="k">{t('cluster.grid.rs')}</div>
-          <div className="v">{fmt.range(g.rs_cr_yr.low, g.rs_cr_yr.high, (v) => fmt.crore(v))}</div>
-          <div className="s">{t('cluster.grid.rsNote')}</div></div>
+        {order.map((k, i) => <div key={k} className="r9-tile"><div className="k">{t(`cluster.grid.rsSet.${k}`)}</div>
+          <div className="v">{fmt.range(g.rs_cr_yr_by_price_set[k].low, g.rs_cr_yr_by_price_set[k].high, (v) => fmt.crore(v))}</div>
+          <div className="s">{t(i === 0 ? 'cluster.grid.rsNote' : 'cluster.grid.rsAltNote')}</div></div>)}
         <div className="r9-tile"><div className="k">{t('cluster.grid.mwh', { hours: hours(g.evening_mwh_yr.start_h, g.evening_mwh_yr.end_h) })}</div>
           <div className="v">{fmt.range(g.evening_mwh_yr.low, g.evening_mwh_yr.high, mwh)}</div>
           <div className="s">{t('cluster.grid.mwhNote')}</div></div>
         <div className="r9-tile"><div className="k">{t('cluster.grid.reserve', { hours: hours(g.reserve_window_mw.start_h, g.reserve_window_mw.end_h) })}</div>
-          <div className="v">{fmt.range(g.reserve_window_mw.low, g.reserve_window_mw.high, (v) => fmt.mw(v))}</div>
+          <div className="v">{fmt.range(rw.low, rw.high, (v) => fmt.mw(v))}</div>
           <div className="s">{t('cluster.grid.reserveNote')}</div></div>
       </div>
       <div className="r9-scroll" tabIndex={0}>
@@ -39,6 +42,11 @@ export function GridValueCard({ g }: { g: GridValue }) {
           </tbody>
         </table>
       </div>
+      {rw.share_of_usual_pct ? <p className="r9-muted">{t('cluster.grid.reserveShare', {
+        share: fmt.range(rw.share_of_usual_pct.low, rw.share_of_usual_pct.high, (v) => fmt.pct(v, 0)),
+        usual: fmt.range(rw.usual_low, rw.usual_high, (v) => fmt.mw(v)) })} {rw.capacity_bound === null ? t('cluster.grid.noCapacity') : null}</p> : null}
+      {checks.length ? <p className="r9-muted">{t('cluster.grid.basisCheck', {
+        list: checks.map((c) => `${c.name.split(',')[0]} ${fmt.pct(100 * c.ratio!, 0)}`).join(', ') })}</p> : null}
       {sets.map(([k, s]) => <p key={k} className="r9-src">{t(`cluster.grid.set.${k}`)}: {s.label} ({s.source})</p>)}
       <p className="r9-muted">{t('cluster.grid.proxy', { pct: fmt.pct(g.proxy.exchange_share_fy27_pct, 1) })} <span className="r9-src">({g.proxy.source})</span></p>
       <p className="r9-muted">{t('cluster.grid.unpricedNote')} {t('cluster.grid.losses')}</p>

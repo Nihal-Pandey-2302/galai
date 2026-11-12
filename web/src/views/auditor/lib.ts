@@ -155,10 +155,12 @@ export type ClusterView = {
 }
 export type PriceSet = { rs_kwh: [number, number, number | null][]; label: string; source: string }
 export type GridValue = {
-  rs_cr_yr: Lo
+  /** the conservative set leads; the others are shown beside it as a sensitivity */
+  headline_set: string
   rs_cr_yr_by_price_set: Record<string, Lo>
   evening_mwh_yr: Lo & { start_h: number; end_h: number }
-  reserve_window_mw: Lo & { start_h: number; end_h: number }
+  reserve_window_mw: Lo & { start_h: number; end_h: number; usual_low: number; usual_high: number
+    share_of_usual_pct: Lo | null; capacity_bound: number | null; capacity: string }
   price_sets: Record<string, PriceSet>
   proxy: { text: string; source: string; exchange_share_fy27_pct: number }
   unpriced: string
@@ -170,6 +172,8 @@ export type GridValue = {
   basis: string
   units: string[]
   sources: Record<string, string>
+  /** typical-day basis vs the disturbed days' energy-line saving per tonne, per unit */
+  basis_check?: Record<string, { name: string; typical_rs_t_saving: number | null; disturbed_rs_t_saving: number; ratio: number | null }>
 }
 export type Views = { synthetic: boolean; month: string; simulated: string; units: Record<string, { owner: OwnerCard; audit: Audit }>; cluster: ClusterView; definitions: Record<string, string>; sources: Record<string, string> }
 

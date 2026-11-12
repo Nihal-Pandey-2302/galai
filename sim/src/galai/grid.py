@@ -48,6 +48,10 @@ PROXY = {
 }
 UNPRICED = ("ASSUMPTION: an hour a price set does not price (06:00-09:00 in the exchange set) lies between that "
             "set's lowest and highest price; both ends are carried.")
+HEADLINE_SET = "allowed"   # the conservative end leads; the exchange-price set is shown beside it
+CAPACITY = ("No sourced figure for the cluster's connected or evening load was found (the 2012 cluster energy "
+            "figure, SAM_KOL p.19, is internally inconsistent), so the MW is scaled per tonne and not capped by a "
+            "capacity source. Bounded only by the usual day's own load in the window, scaled the same way.")
 LOSSES = ("At the meter. Grossing up for transmission and distribution losses (MERC_DFR p.50-51) would raise it; "
           "the loss figures are not taken, so it is not applied.")
 # MSLDC: upward reserve margins low or negligible in time blocks 75-81 of the day
@@ -131,6 +135,7 @@ def unit_value(usual_kw: list[float], plan_kw: list[float], good_t_day: float, o
         "evening_kwh_cut_per_good_t": (ev["usual_kwh"] - ev["plan_kwh"]) / good_t_day,
         "reserve_window_kw": rw_kw,
         "reserve_window_mw_per_mt_yr": (rw_kw["usual"] - rw_kw["plan"]) / 1e3 / (good_t_day * operating_days) * 1e6,
+        "reserve_window_usual_mw_per_mt_yr": rw_kw["usual"] / 1e3 / (good_t_day * operating_days) * 1e6,
         "unpriced_kwh_cut": {k: sum(bd["usual_kwh"] - bd["plan_kwh"] for bd in bands if bd["rs_kwh"][k] is None)
                              for k in sets},
     }
@@ -151,22 +156,29 @@ def cluster_value(units: dict[str, dict], ind_lo: float, ind_hi: float, prices: 
         hi = max(u["rs_per_good_t"][k]["high"] for u in units.values())
         by_set[k] = {"low": lo * ind_lo / 1e7, "high": hi * ind_hi / 1e7}
     rw = [u["reserve_window_mw_per_mt_yr"] for u in units.values()]
+    rwu = [u["reserve_window_usual_mw_per_mt_yr"] for u in units.values()]
+    share = [u["reserve_window_mw_per_mt_yr"] / u["reserve_window_usual_mw_per_mt_yr"] * 100
+             for u in units.values() if u["reserve_window_usual_mw_per_mt_yr"]]
     ev = [u["evening_kwh_cut_per_good_t"] for u in units.values()]
-    keys = sorted({"MERC_M", "MERC_F", "MERC_DFR", "MSLDC_AR", "CEA_V21"})
+    keys = sorted({"MERC_M", "MERC_F", "MERC_DFR", "MSLDC_AR", "CEA_V21", "SAM_KOL"})
     return {
-        "rs_cr_yr": {"low": min(v["low"] for v in by_set.values()), "high": max(v["high"] for v in by_set.values())},
+        "headline_set": HEADLINE_SET,
         "rs_cr_yr_by_price_set": by_set,
         "evening_mwh_yr": {"low": min(ev) * ind_lo / 1e3, "high": max(ev) * ind_hi / 1e3,
                            "start_h": EVENING[0], "end_h": EVENING[1]},
         "reserve_window_mw": {"low": min(rw) * ind_lo / 1e6, "high": max(rw) * ind_hi / 1e6,
-                              "start_h": RESERVE_WINDOW["start_h"], "end_h": RESERVE_WINDOW["end_h"]},
+                              "start_h": RESERVE_WINDOW["start_h"], "end_h": RESERVE_WINDOW["end_h"],
+                              "usual_low": min(rwu) * ind_lo / 1e6, "usual_high": max(rwu) * ind_hi / 1e6,
+                              "share_of_usual_pct": {"low": min(share), "high": max(share)} if share else None,
+                              "capacity_bound": None, "capacity": CAPACITY},
         "price_sets": sets,
         "proxy": {**PROXY, "exchange_share_fy27_pct": 100 * PROXY["exchange_mu_fy27"] / PROXY["total_mu_fy27"]},
         "unpriced": UNPRICED, "losses": LOSSES,
         "reserve_window": RESERVE_WINDOW, "state_peak": STATE_PEAK,
         "co2_by_time": None,
         "not_claimed": NOT_CLAIMED,
-        "basis": "simulated: synthetic units' typical working day, Galai's standing plan against the usual day; "
-                 "value at the margin to the buyer of the power, not a saving MSEDCL has booked",
+        "basis": "simulated: synthetic units' typical working day, Galai's standing plan against the usual day (the "
+                 "evening-peak MW's basis; fleet.json keeps no per-hour load for disturbed days); value at the margin "
+                 "to the buyer of the power, not a saving MSEDCL has booked",
         "sources": {k: params.SOURCES[k] for k in keys},
     }

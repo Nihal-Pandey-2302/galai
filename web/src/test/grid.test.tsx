@@ -9,10 +9,11 @@ import { GridValueCard } from '../views/cluster/GridValue'
 
 // shaped like galai.grid.cluster_value(); the values are made up so the test checks formatting, not the model
 const G: GridValue = {
-  rs_cr_yr: { low: 1.24, high: 30.5 },
+  headline_set: 'allowed',
   rs_cr_yr_by_price_set: { mcp: { low: 6.24, high: 30.5 }, allowed: { low: 1.24, high: 7.5 } },
   evening_mwh_yr: { low: 18000, high: 70000, start_h: 17, end_h: 24 },
-  reserve_window_mw: { low: 15.5, high: 133.5, start_h: 18.5, end_h: 20.25 },
+  reserve_window_mw: { low: 15.5, high: 133.5, start_h: 18.5, end_h: 20.25, usual_low: 35.5, usual_high: 165.5,
+    share_of_usual_pct: { low: 44, high: 81 }, capacity_bound: null, capacity: 'none sourced' },
   price_sets: {
     mcp: { rs_kwh: [[0, 6, 3.71], [6, 9, null], [9, 17, 2.84], [17, 24, 6.36]], label: 'exchange price', source: 'MERC_M p.563' },
     allowed: { rs_kwh: [[0, 17, 4.5], [17, 24, 5.5]], label: 'allowed rates', source: 'MERC_M p.398' },
@@ -24,6 +25,10 @@ const G: GridValue = {
   co2_by_time: null,
   not_claimed: ['state_peak', 'dfpo', 'net_to_msedcl', 'co2_by_time'].map((code) => ({ code, source: `src-${code}`, text: '' })),
   basis: 'simulated', units: ['kolhapur_medium', 'kolhapur_small'], sources: {},
+  basis_check: {
+    kolhapur_medium: { name: 'Kolhapur medium, 2 x 1 t', typical_rs_t_saving: 456, disturbed_rs_t_saving: 399, ratio: 0.875 },
+    kolhapur_small: { name: 'Kolhapur small', typical_rs_t_saving: 607, disturbed_rs_t_saving: 415, ratio: 0.684 },
+  },
 }
 
 async function show(lang: Lang = 'en') {
@@ -32,14 +37,22 @@ async function show(lang: Lang = 'en') {
 }
 
 describe('value to the grid', () => {
-  it('shows the value, the energy and the reserve-window load as ranges from the data', async () => {
+  it('leads with the conservative price set, shows exchange prices beside it, never one merged range', async () => {
     await show()
     expect(await screen.findByText('Value to the grid')).toBeTruthy()
-    expect(screen.getByText('Rs 1.2 cr to Rs 30.5 cr')).toBeTruthy()
+    const keys = [...document.querySelectorAll('.r9-tile .k')].map((e) => e.textContent)
+    expect(keys[0]).toBe('Worth at the margin per year, at the rates MERC allowed')
+    expect(keys[1]).toBe('At exchange prices, per year')
+    const vals = [...document.querySelectorAll('.r9-tile .v')].map((e) => e.textContent)
+    expect(vals.slice(0, 2)).toEqual(['Rs 1.2 cr to Rs 7.5 cr', 'Rs 6.2 cr to Rs 30.5 cr'])
+    expect(screen.queryByText('Rs 1.2 cr to Rs 30.5 cr')).toBeNull()
     expect(screen.getByText('18,000 MWh to 70,000 MWh')).toBeTruthy()
     expect(screen.getByText('Energy moved out of 17:00 to 24:00 per year')).toBeTruthy()
     expect(screen.getByText('Load moved out of 18:30 to 20:15')).toBeTruthy()
     expect(screen.getByText('15.5 MW to 133.5 MW')).toBeTruthy()
+    expect(screen.getByText(/^That is 44% to 81% of what the usual day draws in those hours \(35\.5 MW to 165\.5 MW/).textContent)
+      .toContain('No sourced figure for the cluster\'s connected load caps it')
+    expect(screen.getByText(/^A typical working day/).textContent).toContain('Kolhapur medium 88%, Kolhapur small 68%')
   })
 
   it('prices each band per set and says which hours a set does not price', async () => {
