@@ -78,7 +78,7 @@ export function Flags({ a, t, fmt }: P) {
         const none = (fl.code === 'zone_a_demand' && !(fl.evidence.excluded_zones as string[]).length)
           || (fl.code === 'load_factor' && fl.evidence.incentive_from_pct == null)
           || (fl.code === 'contract_demand_revision' && !Object.keys(fl.evidence).length)
-        // a flag with several wordings names its variant (contract demand: lower, raise_saves, raise_costs,
+        // a flag with several wordings names its variant (contract demand: lower, raise_saves, raise_free, raise_costs,
         // lowest, no_gain)
         const variant = typeof fl.evidence.variant === 'string' ? `_${fl.evidence.variant}` : ''
         const which = fl.applies ? `on${variant}` : none ? 'none' : `off${variant}`

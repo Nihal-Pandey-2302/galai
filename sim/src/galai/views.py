@@ -184,7 +184,9 @@ def _cd_variant(r: dict) -> str:
     if r["direction"] == "lower":
         return "lower"
     if r["direction"] == "raise":
-        return "raise_saves" if r["saving_rs_year"] >= 0 else "raise_costs"
+        if abs(r["saving_rs_year"]) < 0.5:       # no overrun yet, and the higher floor never binds
+            return "raise_free"
+        return "raise_saves" if r["saving_rs_year"] > 0 else "raise_costs"
     return "lowest" if r["recommended_kva"] == contract.safe_cd([r["max_md_kva"]], r["headroom_pct"] / 100,
                                                                 r["step_kva"]) else "no_gain"
 

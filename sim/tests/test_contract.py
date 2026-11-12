@@ -147,3 +147,18 @@ def test_uppcl_induction_furnace_floor_and_fees():
     assert change_fee(tariffs.load(GERC), 1050, 1000) == 500 and change_fee(tariffs.load(GERC), 1050, 400) == 2000
     assert change_fee(tariffs.load(GERC), 1000, 4000) == 25000 and change_fee(tariffs.load(KERC), 700, 650) == 250
     assert change_fee(tariffs.load(KERC), 700, 700) == 0
+
+
+def test_flag_wording_follows_the_year():
+    """The auditor's flag names its wording from the recommendation: a raise that costs nothing on these bills
+    (no overrun yet, the higher floor never binds) is not called a saving."""
+    from galai.views import _cd_variant
+    base = {"recommended_kva": 710, "max_md_kva": 682.16, "headroom_pct": 2.6, "step_kva": 10}
+    assert _cd_variant({**base, "direction": "raise", "saving_rs_year": 0.0}) == "raise_free"
+    assert _cd_variant({**base, "direction": "raise", "saving_rs_year": 13_800.0}) == "raise_saves"
+    assert _cd_variant({**base, "direction": "raise", "saving_rs_year": -2_575.0}) == "raise_costs"
+    assert _cd_variant({**base, "direction": "lower", "saving_rs_year": 9_000.0}) == "lower"
+    # KERC, CD 700: a peak of 682.16 kVA is above the plans' cap (700 x 0.974 = 681.8), and 710 costs nothing
+    r = recommend(_bills(KERC, 700, [682.16] + [660.0] * 11))
+    assert r["recommended_kva"] == 710 and r["saving_rs_year"] == pytest.approx(0, abs=0.5)
+    assert _cd_variant(r) == "raise_free"
