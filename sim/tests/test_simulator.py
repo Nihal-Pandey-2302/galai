@@ -98,10 +98,21 @@ def _check_floor(d: _Day):
             assert all(r.kw.get(t, 0) == 0 for r in d.ran)
 
 
+def _mid_draw(plan, lo: int = 40) -> int:
+    """The first slot from 10:00 where a heat is mid-draw both in the plan and on the usual day, so a
+    power cut there cuts a running heat under every policy."""
+    k = SHOP.kinds[0][0]
+    spans = [[(h["start_slot"], h["start_slot"] + k.power_slots) for h in plan["heats"]],
+             [(on_timeline(h, WIN).start, on_timeline(h, WIN).start + SHOP.kind(h).power_slots)
+              for h in as_moulds_come(SHOP, WIN)]]
+    return next(t for t in range(lo, WIN[-1][1]) if all(any(a < t < b for a, b in sp) for sp in spans))
+
+
 @pytest.mark.parametrize("policy", POLICIES)
 def test_outage_cuts_and_remelts(policy, plan):
+    s0 = _mid_draw(plan)
     draw = calm_draw()
-    draw.outages = [(40, 44)]                    # 10:00-11:00
+    draw.outages = [(s0, s0 + 4)]                # one hour, from a slot where a heat is drawing
     heats = (_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN) if policy == "usual"
              else _pending_from_plan(plan, P))
     d = _Day(P, SHOP, WIN, MSEDCL, 11, draw, CALM, policy, plan=plan)
@@ -109,8 +120,8 @@ def test_outage_cuts_and_remelts(policy, plan):
     _check_floor(d)
     cut = [x for x in d.ran if x.cut is not None]
     assert r.cut == len(cut) >= 1
-    assert all(x.cut == 40 and max(x.kw) < 40 for x in cut)
-    assert all(r.kw[s % SLOTS] == pytest.approx(0) for s in range(40, 44))   # no base load either
+    assert all(x.cut == s0 and max(x.kw) < s0 for x in cut)
+    assert all(r.kw[s % SLOTS] == pytest.approx(0) for s in range(s0, s0 + 4))   # no base load either
     if policy == "replan":
         assert r.replans >= 1
     assert r.tapped >= r.target - 2
