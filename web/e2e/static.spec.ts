@@ -99,6 +99,7 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await go('/u/1/card')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
   await expect(page.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()      // P7: solar on the roof
+  await expect(page.getByText(t('owner.exampleNote'))).toBeVisible()   // the example month says the fleet figure is the one to expect
   // P10: the demo's measured day exists once `galai demo-data` has written it (index.json units.<key>.heats)
   const heats = !!(await (await page.request.get(`${E2E.staticWeb}demo/index.json`)).json()).units?.kolhapur_medium?.heats
   if (heats) await expect(page.getByText(t('owner.heats.line', { v: 'X', e: 'Y' }).split('X')[0].trim())).toBeVisible()

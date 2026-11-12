@@ -6,6 +6,7 @@ export default {
   title: 'Your bill for {month}',
   titleBenefit: 'What Galai saves this unit',
   exampleTitle: 'One simulated month (example): {month}',
+  exampleNote: 'One month from one run of the shop simulator: a single month can land well above or below the average. The figure above, the average over many simulated days with disturbances, is the one to expect.',
   savedThisMonth: 'Saved this month against your usual pattern',
   costMoreThisMonth: 'Cost more this month than your usual pattern',
   ofBill: '{pct} of what the bill would have been.',

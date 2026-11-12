@@ -37,6 +37,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
             {t('owner.ofBill', { pct: fmt.pct(Math.abs(s.saving_pct)) })}{' '}
             {t('owner.range', { lo: lakh(s.saving_range_rs[0]), hi: lakh(s.saving_range_rs[1]) })}
           </p>
+          {c.benefit && <p className="r9-muted">{t('owner.exampleNote')}</p>}   {/* why this month differs from the fleet figure above */}
           {c.marker === 'synthetic' && <p className="r9-muted">{t('owner.simulated')}</p>}
           <OwnerPilotLine fleetKey={unit.data?.fleet_key} onOpen={() => navigate('/pilot')} />
         </Card>
