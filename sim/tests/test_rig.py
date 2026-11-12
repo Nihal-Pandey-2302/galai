@@ -757,3 +757,38 @@ def test_rig_moves_a_late_heat_off_a_downed_furnace_under_replan(km):
     d.pending = [Pending("R1", 1, 0, 0, t, t, remelt=True)]
     d.start_ready(t)
     assert not d.pending and d.ran[-1].furnace == 0
+
+
+def _noop_replan(d: Driver, t: int) -> dict:
+    """The re-plan the live day would make at slot t with nothing new (the simulator's _replan, same
+    changes and inputs), without replacing the day's plan."""
+    from galai.planning import replan
+    day, prof = d.day, d.day.profile
+    extra = [{"kind": "furnace_down", "furnace": prof.furnaces[r.furnace].id, "from": r.nominal_free, "until": r.free}
+             for r in day.ran if r.cut is None and r.free > r.nominal_free]
+    actual = {"kind": "actual", "heats": [
+        {"id": r.id, "furnace": prof.furnaces[r.furnace].id, "start": r.start, "grade": prof.grades[r.grade].name,
+         "hold_min": r.hold * 15, "cut": r.cut} for r in day.ran]}
+    return replan(day.plan, t, extra + [actual], profile=prof, tariff=day.tariff, time_limit=day.live_limit, why=False,
+                  md_so_far_kva=day.md_so_far(t), node_limit=day.node_limit)
+
+
+def test_a_replan_with_nothing_changed_keeps_the_mornings_cost():
+    """With no count from the supervisor, a re-plan estimates the moulds waiting. It used to round the
+    estimate up to what the heats still melting need, crediting moulds the line had not yet made (up to
+    2 t on this day), so a re-plan with nothing changed priced the day up to Rs 1,314 below the plan it
+    replaced (28 of the 61 presses below, 08:07 to 16:22). Now it credits only what keeps those heats'
+    taps reachable. Kolhapur medium's demo day, every 15 min from 07:07 to 22:07."""
+    u = unit("kolhapur_medium")
+    d = Driver(u["profile"], u["tariff_id"], "2026-11-12", unit="kolhapur_medium", disturb="none", dist=u["disturbances"],
+               standby_kw=u["standby_kw"], start="06:00", scenario="demo", trip_at=None, md_response="wait")
+    morning = d.day.plan
+    rows = []
+    for m in range(7 * 60 + 7, 22 * 60 + 8, 15):
+        d.advance(m * 60)
+        new = _noop_replan(d, d.slot + 1)
+        rows.append((f"{m // 60:02d}:{m % 60:02d}", round(new["numbers"]["energy_rs"] - morning["numbers"]["energy_rs"], 2),
+                     len(new["heats"]), new["shortfall"]))
+    assert d.day.result.replans == 0                          # nothing re-planned the live day itself
+    assert len(rows) == 61
+    assert all(abs(c) < 1.0 and n == len(morning["heats"]) and s == 0 for _, c, n, s in rows), rows

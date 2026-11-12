@@ -783,8 +783,12 @@ def _moulds_estimate(plan: dict, shop: Shop, window, now: int, kept: list[Heat],
     """Moulds waiting at `now` when the supervisor has not counted them: the
     moulds waiting at the last plan's state, plus what its moulding pace made
     since (less any slot the line was stopped), less what the started heats
-    poured since; never less than the heats still melting need (their moulds
-    were made before now). Not clipped at the floor's cap (mould_max_waiting_t):
+    poured since; never so few that the heats still melting could not be poured
+    with the line at its most until each one taps. Rounding up to their whole
+    need instead credited moulds the line had not made yet (it makes them
+    before those taps, and the re-plan's rows count that output again): on
+    Kolhapur medium's demo day a re-plan with nothing changed priced the day up
+    to Rs 1,314 below the plan it replaced. Not clipped at the floor's cap (mould_max_waiting_t):
     no floor-side count exists (row 5's simulator keeps none), so this timeline
     is the only consistent one, and the re-plan's rows (milp, rules._mould_pass)
     already raise the cap to what waits. Clipping deleted moulds the timeline
@@ -793,16 +797,24 @@ def _moulds_estimate(plan: dict, shop: Shop, window, now: int, kept: list[Heat],
     st = plan.get("mould_state") or {"slot": o, "ready_t": 0.0}
     s0, r0 = st["slot"], st["ready_t"]
     made = sum(_moulds_before(plan, day, window)[max(s0 - o, 0):max(now - o, 0)])
-    poured, waiting = 0.0, 0.0
+    poured, melting = 0.0, []
     for h in kept:
         k = shop.kind(h)
         tap = h.start + k.power_slots + h.hold
         if tap >= now:
-            waiting += k.t
+            melting.append((tap, k.t))
         elif tap >= s0:
             poured += k.t
     est = max(0.0, r0 + made - poured)
-    return max(est, waiting)
+    # the least that keeps every melting heat's tap reachable: its moulds and those of the heats tapping
+    # before it, less the most the line can finish from now to that tap (rules.mould_bounds, as the
+    # re-plan's rows: stops, cuts and the shifts included)
+    hi = [b for _, b in rules.mould_bounds(shop, window, day)]
+    need, least = 0.0, 0.0
+    for tap, t in sorted(melting):
+        need += t
+        least = max(least, need - sum(hi[max(now - o, 0):max(tap - o, 0)]))
+    return max(est, least)
 
 
 # ---------------------------------------------------------------- weekly standing plan
