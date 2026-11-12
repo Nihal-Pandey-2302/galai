@@ -325,6 +325,7 @@ export default {
     effect: 'केव्हापासून लागू',
     lowest: 'किमान मान्य',
     sources: 'नियम आणि स्रोत',
+    srcKey: { billing_demand: 'बिलिंग मागणी', excess_demand: 'करार मागणीपेक्षा जास्त मागणीचे शुल्क', revision: 'करार मागणीत सुधारणा', other: 'स्रोत' },
     changeSource: 'बदलाच्या अटी: {src}',
     notModelled: 'मॉडेलमध्ये नाही: {list}.',
     revTriggeredPct: 'टॅरिफचा सुधारणा नियम आधीच लागू झाला आहे: {year} मध्ये {n} वेळा {p}% किंवा त्याहून जास्त वर गेले, तर नियम {kind} {k} वेळांचा आहे.',

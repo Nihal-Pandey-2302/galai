@@ -164,4 +164,16 @@ describe('contract demand', () => {
     expect(tr('fee', undefined, 'hi')).toBe('आवेदन शुल्क')
     expect(tr('fee', undefined, 'mr')).toBe('अर्ज शुल्क')
   })
+
+  for (const lang of ['en', 'hi', 'mr'] as Lang[]) {
+    it(`labels each source by name, never by its data key (${lang})`, async () => {
+      await show('kolhapur_medium', lang)
+      const src = Object.entries(data('kolhapur_medium').sources).filter(([, v]) => v)
+      expect(src.length).toBeGreaterThan(0)
+      const dl = document.querySelector('details.g-details dl.r9-kv') as HTMLElement   // the sources list, not the change terms
+      const terms = within(dl).getAllByRole('term').map((e) => e.textContent)
+      expect(terms).toEqual(src.map(([k]) => tr(`srcKey.${k}`, undefined, lang)))
+      for (const [k] of src) expect(dl.textContent).not.toContain(k)
+    })
+  }
 })

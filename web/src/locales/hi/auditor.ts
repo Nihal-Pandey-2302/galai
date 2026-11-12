@@ -325,6 +325,7 @@ export default {
     effect: 'कब से लागू',
     lowest: 'न्यूनतम मान्य',
     sources: 'नियम और स्रोत',
+    srcKey: { billing_demand: 'बिलिंग माँग', excess_demand: 'अनुबंध माँग से ऊपर की माँग का शुल्क', revision: 'अनुबंध माँग में संशोधन', other: 'स्रोत' },
     changeSource: 'बदलाव की शर्तें: {src}',
     notModelled: 'मॉडल में नहीं: {list}।',
     revTriggeredPct: 'टैरिफ़ का संशोधन नियम लागू हो चुका है: {year} में {n} बार {p}% या उससे ज़्यादा ऊपर गए, जबकि नियम {kind} {k} बार का है।',

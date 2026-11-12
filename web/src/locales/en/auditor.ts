@@ -325,6 +325,7 @@ export default {
     effect: 'Takes effect',
     lowest: 'Lowest allowed',
     sources: 'Rule and sources',
+    srcKey: { billing_demand: 'Billing demand', excess_demand: 'Charge for demand above contract demand', revision: 'Revision of contract demand', other: 'Source' },
     changeSource: 'Change terms: {src}',
     notModelled: 'Not modelled: {list}.',
     revTriggeredPct: 'The tariff\'s revision rule is already met: {n} overruns of {p}% or more in {year}, against {k} {kind}.',

@@ -22,6 +22,8 @@ const EFFECT_CODES = new Set(['on_application_works_if_any', 'development_charge
   'sanction_after_security', 'as_new_installation', 'by_second_billing_cycle', 'next_meter_reading', 'inspection_date',
   'month_after_sanction', 'meter_reading_after_months'])
 const LOWEST_CODES = new Set(['tariff_min_ht', 'above_lt_limit', 'furnace_rating'])
+/** cd.sources keys with a label in auditor.cdCard.srcKey; any other key reads "Source", never the raw key */
+const SRC_KEYS = new Set(['billing_demand', 'excess_demand', 'revision'])
 const FEE_CODES = new Set(['registration_processing_gst', 'registration_processing_fy23', 'registration_per_kva',
   'processing_by_final_load', 'registration_processing'])
 
@@ -143,7 +145,7 @@ export function ContractDemandCard({ cd, synthetic, t, fmt }: { cd: CD; syntheti
         {cd.direction !== 'keep' && cd.change.effect && <p className="r9-src">{t('auditor.cdCard.effectSource', { src: [cd.change.effect, cd.change.effect_source].filter(Boolean).join('. ') })}</p>}
         {cd.direction === 'lower' && cd.change.reduce_lock_in && <p className="r9-src">{t('auditor.cdCard.lockInSource', { src: `${cd.change.reduce_lock_in.text}. ${cd.change.reduce_lock_in.source}` })}</p>}
         {cd.direction !== 'keep' && cd.change.lowest_allowed_why && <p className="r9-src">{t('auditor.cdCard.lowestSource', { src: cd.change.lowest_allowed_why })}</p>}
-        <dl className="r9-kv">{Object.entries(cd.sources).filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd className="r9-src">{v}</dd></Fragment>)}</dl>
+        <dl className="r9-kv">{Object.entries(cd.sources).filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt>{t(`auditor.cdCard.srcKey.${SRC_KEYS.has(k) ? k : 'other'}`)}</dt><dd className="r9-src">{v}</dd></Fragment>)}</dl>
         {cd.not_modelled.length > 0 && <p className="r9-src">{t('auditor.cdCard.notModelled', { list: cd.not_modelled.join('; ') })}</p>}
       </details>
     </Card>
