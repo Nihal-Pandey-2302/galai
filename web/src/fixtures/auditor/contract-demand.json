@@ -115,6 +115,17 @@
         }
       ],
       "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "rule_code": "lowest_safe_step",
+      "rule_params": {
+        "step_kva": 10,
+        "headroom_pct": 2.6,
+        "sweep_low_pct": 0.0,
+        "sweep_high_pct": 4.0,
+        "assumptions": [
+          "step_kva",
+          "headroom_pct"
+        ]
+      },
       "sources": {
         "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice; INFERRED: billing demand is billed in whole kVA, 0.5 and above rounded up: BILL_SOLAR_DEC25 p.2 bills 143 kVA where 75% of the 190 kVA CD is 142.5 (one observation; consistent with KERC's written rule); BILL_OA_NOV24 shows the same rounding (75% of 1,010 = 757.5, billed 758)",
         "excess_demand": "MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged an additional amount at the rate of 150% of the applicable Demand Charge (only for the Demand in excess of the Contract Demand)'; not modified by MERC_F (searched). ASSUMPTION: the excess is the month's recorded MD (all hours) above CD. ASSUMPTION: the charge is outside the duty base (BILL_DEC25 p.3 prints 'Charges For Excess Demand' as its own line after duty). The LF incentive is not payable in a month CD is exceeded (MERC_M p.784-785)",
@@ -123,6 +134,10 @@
       "not_modelled": [
         "how Galai's plans would use more room under a higher contract demand",
         "refundable security deposits on a higher contract demand"
+      ],
+      "not_modelled_codes": [
+        "more_room_plans",
+        "security_deposit"
       ],
       "curve": [
         {
@@ -395,6 +410,17 @@
         }
       ],
       "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "rule_code": "lowest_safe_step",
+      "rule_params": {
+        "step_kva": 10,
+        "headroom_pct": 2.6,
+        "sweep_low_pct": 0.0,
+        "sweep_high_pct": 4.0,
+        "assumptions": [
+          "step_kva",
+          "headroom_pct"
+        ]
+      },
       "sources": {
         "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
         "excess_demand": "UPERC_26 General Provisions 7(ii)(b), p.411: the excess 'shall be levied equal to 200% of the normal rate apart from the normal fixed / demand charges ... as per the maximum load / demand recorded by the meter'. ASSUMPTION: outside the duty base",
@@ -403,6 +429,10 @@
       "not_modelled": [
         "how Galai's plans would use more room under a higher contract demand",
         "refundable security deposits on a higher contract demand"
+      ],
+      "not_modelled_codes": [
+        "more_room_plans",
+        "security_deposit"
       ],
       "curve": [
         {
@@ -641,6 +671,17 @@
         }
       ],
       "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "rule_code": "lowest_safe_step",
+      "rule_params": {
+        "step_kva": 10,
+        "headroom_pct": 2.6,
+        "sweep_low_pct": 0.0,
+        "sweep_high_pct": 4.0,
+        "assumptions": [
+          "step_kva",
+          "headroom_pct"
+        ]
+      },
       "sources": {
         "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded; KERC_A2 HT condition 1(D): billing demand of 0.5 kVA and above rounded to the next higher kVA, below 0.5 ignored",
         "excess_demand": "KERC_A2 HT condition 1(B), printed p.119 (PDF p.24): 'the Consumer shall pay for the quantum of excess demand at two times the normal rate per KVA per month as deterrent charges as per Section 126(6) of the Electricity Act, 2003'. ASSUMPTION: read as twice the rate in all for the excess (1x extra), not 2x on top of the normal charge",
@@ -649,6 +690,10 @@
       "not_modelled": [
         "how Galai's plans would use more room under a higher contract demand",
         "refundable security deposits on a higher contract demand"
+      ],
+      "not_modelled_codes": [
+        "more_room_plans",
+        "security_deposit"
       ],
       "curve": [
         {
@@ -900,6 +945,17 @@
         }
       ],
       "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "rule_code": "lowest_safe_step",
+      "rule_params": {
+        "step_kva": 10,
+        "headroom_pct": 2.6,
+        "sweep_low_pct": 0.0,
+        "sweep_high_pct": 4.0,
+        "assumptions": [
+          "step_kva",
+          "headroom_pct"
+        ]
+      },
       "sources": {
         "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
         "excess_demand": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside the duty base",
@@ -908,6 +964,10 @@
       "not_modelled": [
         "how Galai's plans would use more room under a higher contract demand",
         "refundable security deposits on a higher contract demand"
+      ],
+      "not_modelled_codes": [
+        "more_room_plans",
+        "security_deposit"
       ],
       "curve": [
         {
