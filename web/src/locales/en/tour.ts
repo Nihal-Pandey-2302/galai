@@ -36,8 +36,8 @@ export default {
       label: 'Simulated',
     },
     mv: {
-      title: 'Savings verified from the bills',
-      what: 'The report a foundry would get: a baseline from past bills, the savings with their uncertainty, the published checks, and an invoice on the lower bound.',
+      title: 'Checking savings against the bills',
+      what: 'The report a foundry would get: a baseline from past bills, the savings with their uncertainty, the published checks, passed or not, and an invoice on the lower bound.',
       label: 'Simulated bills',
     },
     docs: {
