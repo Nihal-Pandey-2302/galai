@@ -145,6 +145,7 @@ The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from th
 - **Savings depend on spare melt capacity.** A unit with one crucible at a time and little slack gains little; Galai says so up front (`benefit` in `data/fleet.json`).
 - **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
+- **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That costs money only where the contract demand sits within 2.6% of the full draw (in `results.json`, the 500 kW/t utilisation case); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-robustness-rows-3-and-5).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
 
 ## 10. Source documents
