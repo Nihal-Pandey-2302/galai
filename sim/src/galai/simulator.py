@@ -450,6 +450,17 @@ class _Day:
                         key=lambda f: (self.shop.kinds[f][g] is None, t in self.off[f], self.free[f] or 0, f))
                 self.pending.append(Pending(self._id(), f, g, 0, t, t, remelt=True))
 
+    def _furnace_order(self, p: Pending, t: int) -> list[int]:
+        """Furnaces heat p may start on at slot t, its own first. The supervisor uses another furnace
+        when its own is down: under the static policies for every heat; under re-planning the plan's
+        heats are already on live furnaces, so only a heat melted late (a re-melt, or one the re-plan
+        could not fit) whose furnace has since gone down. The shop simulator and the rig (LiveDay)
+        both start heats through this."""
+        order = [p.furnace]
+        if (self.policy != "replan" or p.remelt) and t in self.off[p.furnace]:
+            order += [f for f in range(self.shop.n_furnaces) if f != p.furnace]
+        return order
+
     def _fi(self, fid: str) -> int:
         return next(i for i, f in enumerate(self.profile.furnaces) if f.id == fid)
 
@@ -469,7 +480,6 @@ class _Day:
             self.cd_kw = self.shop.cd_cap_kva * self.shop.pf
         self.pending = list(heats)
         self.result.target = len(heats)
-        nf = self.shop.n_furnaces
         for t in range(self.o, self.horizon):
             changes = self._events(t)
             if self.policy == "replan":
@@ -483,13 +493,7 @@ class _Day:
                     self._replan(t, changes)
             # start what can start, earliest planned first
             for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
-                order = [p.furnace]
-                # the supervisor uses another furnace when this one is down: the static policies for every
-                # heat; under re-planning the plan's heats are already on live furnaces, so a heat melted
-                # late (a re-melt or one the re-plan could not fit) whose furnace has since gone down
-                if (self.policy != "replan" or p.remelt) and (t in self.off[p.furnace]):
-                    order += [f for f in range(nf) if f != p.furnace]
-                for f in order:
+                for f in self._furnace_order(p, t):
                     ok, r = self._fits(p, f, t)
                     if ok:
                         self._start(r, p)

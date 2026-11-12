@@ -28,6 +28,7 @@ from galai.rig.gateway import Gateway, IdentityError
 from galai.rig.meter import LABEL, LABEL_RTU, MeterConfig, VirtualMeter
 from galai.shop import from_profile, window_of
 from galai.simulator import _pending_from_plan, run_day
+from galai.tariff import load as _load
 from galai import tariff as tariffs
 
 DATE = "2026-11-10"
@@ -737,3 +738,22 @@ def test_md_alert_wait_covers_the_whole_overrun(km):
         else:
             assert new["wait_min"] == 15 and ev["response"] == "waited"
             assert ev["outcome"]["md_kva"] <= ev["alert"]["threshold_kva"] + 1e-6 and ev["outcome"]["rs_month"] == 0
+
+
+def test_rig_moves_a_late_heat_off_a_downed_furnace_under_replan(km):
+    """As the shop simulator (simulator._Day): under re-planning a heat melted late (a re-melt or one the
+    re-plan could not fit) whose furnace is down starts on another furnace that can take it."""
+    from galai.planning import plan_day
+    from galai.simulator import DayDraw, Disturbances, Pending
+    p = km["profile"]
+    shop = from_profile(p)
+    win = [tuple(w) for w in window_of(p.shifts)]
+    plan = plan_day(p, km["tariff_id"], DATE, {}, why=False)
+    draw = DayDraw([[1.0] * 64 for _ in range(shop.n_furnaces)], [], [], [], [])
+    d = LiveDay(p, shop, win, _load(km["tariff_id"]), 11, draw, Disturbances(), "replan", plan=plan)
+    d.begin([])
+    t = win[0][0] + 4
+    d.off[1].update(range(t, d.horizon))                     # furnace B down for the rest of the day
+    d.pending = [Pending("R1", 1, 0, 0, t, t, remelt=True)]
+    d.start_ready(t)
+    assert not d.pending and d.ran[-1].furnace == 0

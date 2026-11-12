@@ -65,14 +65,10 @@ class LiveDay(_Day):
                                     if self.shop.kinds[p.furnace][p.grade] else 0) + p.hold <= self.last]
 
     def start_ready(self, t: int) -> None:
-        nf = self.shop.n_furnaces
         for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
             if self.held.get(p.id, -1) > t:
                 continue
-            order = [p.furnace]
-            if self.policy != "replan" and (t in self.off[p.furnace]):
-                order += [f for f in range(nf) if f != p.furnace]
-            for f in order:
+            for f in self._furnace_order(p, t):           # the shop simulator's rule
                 ok, r = self._fits(p, f, t)
                 if ok:
                     self._start(r, p)
