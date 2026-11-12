@@ -11,18 +11,22 @@ export type Fmt = ReturnType<typeof makeFmt>
 /** `span` is the locale's 'common.range' template, e.g. '{lo} to {hi}' (hi: '{lo} से {hi}', mr: '{lo} ते {hi}'). */
 export function makeFmt(lang: Lang, span = '{lo} to {hi}') {
   const loc = LOCALE[lang]
-  const n = (v: number, d = 0) =>
-    Number.isFinite(v) ? v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d }) : '-'
+  const abs = (v: number, d: number) => Math.abs(v).toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d })
+  /** a true minus (U+2212) when the rounded figure is below zero; never "-0" or "−0" */
+  const sign = (v: number, d: number) => (v < 0 && /[1-9]/.test(abs(v, d)) ? '−' : '')
+  const n = (v: number, d = 0) => (Number.isFinite(v) ? `${sign(v, d)}${abs(v, d)}` : '-')
+  /** money: the minus goes before "Rs" ("−Rs 12.97 L", never "Rs -12.97 L") */
+  const money = (v: number, d: number, unit = '') => (Number.isFinite(v) ? `${sign(v, d)}Rs ${abs(v, d)}${unit}` : `Rs -${unit}`)
   const f = {
     num: n,
-    /** Rs 12,345 */
-    rs: (v: number, d = 0) => `Rs ${n(v, d)}`,
+    /** Rs 12,345; −Rs 12,345 */
+    rs: (v: number, d = 0) => money(v, d),
     /** Rs 12,345/t */
-    rsT: (v: number) => `Rs ${n(v)}/t`,
+    rsT: (v: number) => money(v, 0, '/t'),
     /** Rs 14.6 L (lakh) */
-    lakh: (v: number, d = 1) => `Rs ${n(v, d)} L`,
+    lakh: (v: number, d = 1) => money(v, d, ' L'),
     /** Rs 42.3 cr (crore) */
-    crore: (v: number, d = 1) => `Rs ${n(v, d)} cr`,
+    crore: (v: number, d = 1) => money(v, d, ' cr'),
     /** 4.0% */
     pct: (v: number, d = 1) => `${n(v, d)}%`,
     kwh: (v: number, d = 0) => `${n(v, d)} kWh`,
