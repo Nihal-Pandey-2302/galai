@@ -141,7 +141,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
 .stat .sub { font-size: 12px; color: var(--ink-3); }
 
 /* ---------------------------------------------------------------- tables */
-.tbl-wrap { overflow-x: auto; }
+.tbl-wrap { overflow-x: auto; position: relative; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
@@ -315,7 +315,7 @@ tr.hl td { background: var(--galai-soft); }
 .g-zone-table tfoot td, .g-zone-table tfoot th { border-top: 1px solid var(--line); padding-top: var(--s2); font-variant-numeric: tabular-nums; }
 /* tables, portfolio, calibration */
 .g-table { font-size: var(--text-s); }
-.g-scroll { overflow-x: auto; }
+.g-scroll { overflow-x: auto; position: relative; }   /* holds its absolutely placed .g-sr labels */
 .g-units { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); }
 .g-unit-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); color: var(--ink); text-decoration: none; }
 .g-unit-card:hover { border-color: var(--galai); }

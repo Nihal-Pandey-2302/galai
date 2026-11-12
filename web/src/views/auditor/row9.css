@@ -6,7 +6,7 @@
 .r9 .r { text-align: right; white-space: nowrap; }
 .r9 tr.r9-srcrow td { padding-top: 0; }
 .r9 tr:has(+ tr.r9-srcrow) td { border-bottom: 0; }
-.r9-scroll { overflow-x: auto; }
+.r9-scroll { overflow-x: auto; position: relative; }
 
 .r9-sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 8px; }
 .r9-muted { color: var(--ink-3); font-size: 12px; }
