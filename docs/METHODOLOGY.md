@@ -168,3 +168,20 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 | UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
 | Inductotherm, Indian Foundry Congress 2013 | https://foundryinfo-india.org/images/pdf/3B1.pdf |
 | Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021) | https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List |
+
+Contract-demand change terms (`contract_demand_change` in each tariff file; the key is the one the tariff file cites):
+
+| Key | Source | Link |
+|---|---|---|
+| SC21 | MERC Supply Code and Standards of Performance Regulations 2021 (MSEDCL copy) | https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf |
+| SC24 | MERC Supply Code and SoP (First Amendment) Regulations 2024 | https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf |
+| PD21 | MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021 (lapsed 31 Mar 2022; cited for when a change takes effect) | https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf |
+| GSC | GERC Supply Code 2015, consolidated to Sep 2024 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY4OTgwMF8xNTc1 |
+| GERC_SD | GERC (Security Deposit) Regulations 2005 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz |
+| GERC_REC | GERC (Licensee's Power to Recover Expenditure) Regulations 2005 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw |
+| KERC_COS | KERC Conditions of Supply of Electricity, 2006, compiled 2013 | https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf |
+| KERC_REC | KERC (Recovery of Expenditure for Supply of Electricity) Regulations 2004 | https://kerc.karnataka.gov.in/uploads/media_to_upload1658992215.pdf |
+| TN_C15 | TNERC Supply Code and Distribution Code, consolidated to 31 Mar 2015 | https://tnerc.tn.gov.in/Regulation/files/Reg-160620220646Eng.pdf |
+| TN_MC22 | TNERC Order No. 10 of 2022, non-tariff miscellaneous charges | https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf |
+| ESC | UP Electricity Supply Code 2005, PVVNL compilation to the 12th amendment | https://pvvnl.org/uploads/1757480085.pdf |
+| UPERC_CDB | UPERC Cost Data Book, 31 Dec 2025 (scanned) | https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf |
