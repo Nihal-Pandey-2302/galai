@@ -55,6 +55,8 @@ export function recommended(b: SolarBlock, arr: Arrangement): SolarRow | undefin
   return b.rows.find((r) => r.arrangement === arr && r.kwp === kwp)
 }
 
+/** the plan made with the panels gives the same year as Galai's plan made without them (results.json pv_aware vs pv_blind) */
+const samePlan = (r: SolarRow) => Math.abs(r.pv_aware.annual_rs - r.pv_blind.annual_rs) < 1
 const lakh = (fmt: Fmt, v: number) => (v < 0 ? `−${fmt.lakh(-v)}` : fmt.lakh(v))
 const opt = (v: number | undefined, f: (x: number) => string) => (v == null ? '-' : f(v))
 
@@ -70,8 +72,8 @@ export function SolarCard({ tariffId }: { tariffId: string }) {
       {site && <p>{t('auditor.solar.site', { site: b.site.charAt(0).toUpperCase() + b.site.slice(1), y: fmt.num(site.kwh_per_kwp_year), share: fmt.pct(site.share_09_17_pct, 0) })}</p>}
       <p>{t('auditor.solar.roof', { kwp: fmt.num(b.roof.kwp), m2: fmt.num(b.roof.m2) })}</p>
       {rec && (
-        <p className="r9-action">{t('auditor.solar.rec', {
-          kwp: fmt.num(rec.kwp), pv: lakh(fmt, rec.attribution_lakh.rooftop_pv), galai: lakh(fmt, rec.attribution_lakh.galai_increment),
+        <p className="r9-action">{t(samePlan(rec) ? 'auditor.solar.recSame' : 'auditor.solar.rec', {
+          kwp: fmt.num(rec.kwp), pv: lakh(fmt, rec.attribution_lakh.rooftop_pv), galai: lakh(fmt, rec.attribution_lakh.galai_increment), sun: lakh(fmt, rec.attribution_lakh.galai_melts_into_sun),
           payback: rec.invest.payback_yr == null ? t('auditor.solar.noPayback') : t('auditor.solar.years', { v: fmt.num(rec.invest.payback_yr, 1) }),
         })}</p>
       )}
@@ -144,8 +146,8 @@ export function OwnerSolarLine({ tariffId }: { tariffId?: string | null }) {
 function ownerSolarText(t: T, fmt: Fmt, b: SolarBlock, r: SolarRow): string {
   const before = b.base.galai.grid_kwh_t, after = r.pv_aware.grid_kwh_t
   return [
-    t('owner.solar.line', {
-      kwp: fmt.num(r.kwp), pv: lakh(fmt, r.attribution_lakh.rooftop_pv), galai: lakh(fmt, r.attribution_lakh.galai_increment),
+    t(samePlan(r) ? 'owner.solar.lineSame' : 'owner.solar.line', {
+      kwp: fmt.num(r.kwp), pv: lakh(fmt, r.attribution_lakh.rooftop_pv), galai: lakh(fmt, r.attribution_lakh.galai_increment), sun: lakh(fmt, r.attribution_lakh.galai_melts_into_sun),
       payback: r.invest.payback_yr == null ? t('auditor.solar.noPayback') : t('auditor.solar.years', { v: fmt.num(r.invest.payback_yr, 1) }),
     }),
     before != null && after != null ? t('owner.solar.grid', { before: fmt.num(before), after: fmt.num(after) }) : '',

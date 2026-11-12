@@ -45,6 +45,13 @@ describe('solar on the roof', () => {
     await show(<OwnerSolarLine tariffId={MSEDCL} />)
     const line = (await screen.findByText(/^Solar: a model foundry on your tariff with 288 kWp/)).textContent!
     expect(line).toContain(`Grid power per tonne on Galai's plan: ${before} kWh without panels, ${after} kWh with them.`)
+    // Galai's saving with panels, and the part of it that is melting into the sun: never "more" on top of the panels
+    const a = rec.attribution_lakh
+    expect(line).toContain(`with them, Galai's plan saves ${fmt.lakh(a.galai_increment)} a year (${a.galai_melts_into_sun < 0 ? `−${fmt.lakh(-a.galai_melts_into_sun)}` : fmt.lakh(a.galai_melts_into_sun)} of it from melting while the sun is up`)
+    // with the panels the plan comes out the same as without them, so the line says why the sun's part is nil
+    expect(Math.abs(rec.pv_aware.annual_rs - rec.pv_blind.annual_rs)).toBeLessThan(1)
+    expect(line).toContain('up: Galai already melts in this tariff\'s cheapest hours, which are the sunny ones, so the panels do not change its plan).')
+    expect(line).not.toMatch(/more by planning/)
     document.body.innerHTML = ''
     await show(<OwnerSolarLine tariffId={MSEDCL} />, 'hi')
     expect((await screen.findByText(/^सोलर: आपके टैरिफ पर एक मॉडल फाउंड्री/)).textContent).toContain(makeFmt('hi').num(rec.pv_aware.grid_kwh_t!))

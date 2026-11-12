@@ -46,7 +46,8 @@ export default {
     keep: 'Keep to the plan. This bill shows the shift is holding.',
   },
   solar: {
-    line: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels and {galai} more by planning heats around them. Payback {payback}.',
+    line: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels; with them, Galai\'s plan saves {galai} a year ({sun} of it from melting while the sun is up). Payback {payback}.',
+    lineSame: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels; with them, Galai\'s plan saves {galai} a year ({sun} of it from melting while the sun is up: Galai already melts in this tariff\'s cheapest hours, which are the sunny ones, so the panels do not change its plan). Payback {payback}.',
     grid: 'Grid power per tonne on Galai\'s plan: {before} kWh without panels, {after} kWh with them.',
   },
   heats: {
