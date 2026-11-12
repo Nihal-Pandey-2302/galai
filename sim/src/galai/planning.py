@@ -279,6 +279,38 @@ SEED_MAX_S = 10.0
 KEPT = {"usual": "kept_usual_day", "current": "kept_current_plan", "rules": "kept_rule_plan"}
 
 
+# Throughput first on a disturbed day (fleet diagnosis, docs/PRODUCT.md 7.4): a plan that leaves a
+# furnace idle in the early, costly hours and taps its last heat at the shift's end has no room left
+# when a furnace goes down later (a reline, a trip) or a heat is delayed, where the usual day, which
+# melts as the moulds come, still has it. PACE_K: a plan made ahead for an ordinary day (the shop's
+# heats, nothing changed) keeps, by each hour, at most this many heats behind the usual day's heats
+# started (None: no pace). END_SLACK_SLOTS: its heats tap that many slots before the last shift's end.
+# Chosen by a rule fixed before measuring (k 0 or 1, end slack 0 or 1 slot, on 400 disturbed dev days
+# per unit): re-planned days lose no more heats than the usual day on every unit, then the highest
+# whole-bill saving, the simpler option within 0.1 points. Only k = 0 passes on Agra (with or without
+# end slack, 1.80% and 1.81% mean whole-bill saving): k = 0, no end slack.
+PACE_K: int | None = 0
+END_SLACK_SLOTS = 0
+
+
+def pace_of(shop: Shop, window, k: int | None) -> tuple[tuple[int, int], ...]:
+    """(slot, heats) on the timeline: by each hour from the first shift's start, the usual day's heats
+    started (melt start) less k. () when k is None or the usual day cannot be made."""
+    if k is None:
+        return ()
+    try:
+        usual = [on_timeline(h, window) for h in as_moulds_come(shop, window)]
+    except RuntimeError:
+        return ()
+    o, end = window[0][0], window[-1][1]
+    out = []
+    for t in range(o + 4, end + 1, 4):
+        need = sum(1 for h in usual if h.start < t) - k
+        if need > 0:
+            out.append((t, need))
+    return tuple(out)
+
+
 def _floor_terms(d: Day, shop: Shop, objective: str, month) -> dict:
     cost = objective == "cost"
     return {"demand": ("month" if d.demand_threshold_kva is not None else "year") if cost else None,
@@ -611,6 +643,9 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
         day = replace(day, demand_threshold_kva=thr, demand_spread_days=float(demand_spread_days))
     if profile.solar is not None and profile.solar.kwp:
         day = replace(day, pv="p10")       # plan on a cloudy day: no heat waits for sun that may not come
+    if targets is None and plain == Day():      # an ordinary day: the usual day's pace is the reference
+        day = replace(day, pace=pace_of(shop, window, inputs.get("pace_k", PACE_K)))
+    day = replace(day, end_slack_slots=int(inputs.get("end_slack_slots", END_SLACK_SLOTS)))
     p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit,
                            floors=_usual_floors(shop, window, day, targets))
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,

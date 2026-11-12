@@ -66,6 +66,12 @@ class Day:
     # Which PV day the plan is made or scored on (P7, solar.py): "mean" (the
     # expected day: every reported number) or "p10" (a cloudy day: plans).
     pv: str = "mean"
+    # Pace (planning.PACE_K; docs/PRODUCT.md 7.4): (slot, heats) pairs on the timeline. A plan made
+    # ahead starts at least that many heats (melt start) before each slot, so the hours a cheaper plan
+    # would leave a furnace idle early are not lost for good when a furnace goes down later. (): none.
+    pace: tuple[tuple[int, int], ...] = ()
+    # End slack: a plan made ahead taps its heats this many slots before the last shift's end. 0: none.
+    end_slack_slots: int = 0
 
     def off(self, f: int) -> frozenset[int]:
         return next((s for g, s in self.furnace_off if g == f), frozenset())

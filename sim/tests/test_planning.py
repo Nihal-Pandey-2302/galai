@@ -674,3 +674,20 @@ def test_a_replan_is_never_dearer_than_the_current_plan(day_plan, monkeypatch):
     check(kept)
     assert kept["solver"]["status"] == "kept_current_plan" and len(kept["heats"]) == 15
     assert live["numbers"]["month_rs"] <= kept["numbers"]["month_rs"] + 1e-6
+
+
+def test_a_plan_made_ahead_keeps_the_usual_days_pace():
+    """planning.PACE_K (docs/PRODUCT.md 7.4): by each hour, a day plan has started at least as many heats as
+    the usual day (k = 0), so idle early hours are not lost for good when a furnace goes down later; a
+    re-plan and a day with changes are not held to it."""
+    p = archetype()
+    shop = from_profile(p)
+    window = [tuple(w) for w in shop.window]
+    pace = planning.pace_of(shop, window, planning.PACE_K)
+    assert planning.PACE_K == 0 and pace and planning.pace_of(shop, window, None) == ()
+    plan = planning.plan_day(p, TID, why=False, node_limit=20000)
+    starts = [h["start_slot"] for h in plan["heats"]]
+    for t, need in pace:
+        assert sum(1 for s in starts if s < t) >= need, (t, need)
+    free = planning.plan_day(p, TID, inputs={"pace_k": None}, why=False, node_limit=20000)
+    assert free["numbers"]["total_rs"] <= plan["numbers"]["total_rs"] + 1e-6

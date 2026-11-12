@@ -350,6 +350,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     for (f, g), k in K.items():
         for a, b in segs:
             last_tap = b + (ot if b == L else 0)          # overtime after the last shift (re-plans)
+            if b == L and not replanning:
+                last_tap -= day.end_slack_slots           # end slack (plans made ahead)
             for i in range(max(a, now), b):
                 for d in range(k.max_hold + 1):
                     if i + k.power_slots + d <= last_tap and (f, g, i, d) not in fixed:
@@ -513,6 +515,14 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         else:          # heats of the largest furnace's size
             m += pulp.lpSum(K[j[0], g].t * v for j, v in x.items() if j[1] == g) + cmax * sh >= cmax * hi - 1e-6
     exact = all(not isinstance(sh, pulp.LpVariable) for sh in short)
+    # ---- pace (plans made ahead): at least day.pace's heats started before each slot. Soft, at a tenth
+    # of a lost heat per heat behind, so it outranks any rupee saving but never makes a day infeasible
+    if day.pace and not replanning:
+        for t_abs, need in day.pace:
+            t = t_abs - o
+            behind = pulp.LpVariable(f"behind_{t}", lowBound=0)
+            m += pulp.lpSum(v for j, v in x.items() if j[2] < t) + behind >= need
+            obj.append(penalty / 10 * behind)
     # ---- contract demand less its headroom (params.CD_HEADROOM_PCT): kept unless holding it would
     # cost a heat. The kVA above it costs half a heat's shortfall penalty across the whole headroom
     # band, so no rupee saving buys it, and no heat is dropped for it; the contract demand itself is hard.
