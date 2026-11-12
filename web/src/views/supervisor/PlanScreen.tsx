@@ -78,8 +78,10 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
         <>
           <div className="sv-dayline">
             <h1>{t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}</h1>
-            {d.plan.now && day === 'today' && <span className="sv-s">{t('supervisor.changed.now')} {d.plan.now}</span>}
+            {d.plan.now && day === 'today' && !d.demo_clock && <span className="sv-s">{t('supervisor.changed.now')} {d.plan.now}</span>}
+            {d.plan.now && day === 'today' && d.demo_clock && <span className="pill sv-democlock">{t('supervisor.demoClock.label', { time: d.plan.now })}</span>}
           </div>
+          {d.plan.now && day === 'today' && d.demo_clock && <p className="sv-s">{t('supervisor.demoClock.note', { time: d.plan.now })}</p>}
           <SolarWhatIfBar solar={solar} whatIf={whatIf} />
           {day === 'today' && <NextCard plan={d.plan} now={now} />}
           {day === 'today' && !whatIf && <MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />}

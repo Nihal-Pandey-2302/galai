@@ -106,7 +106,9 @@ export type Tod = { tariff_id: string; name: string; month: number; tod_kind: 'p
 export type Unit = { key: string; name: string; cluster: string; tariff_id: string; synthetic: boolean; furnaces: string[] }
 
 /** One plan as the supervisor sees it: the plan, its unit and its tariff bands. */
-export type DayPlan = { id: string; unit: Unit; day: 'today' | 'tomorrow'; tod: Tod; plan: Plan; synthetic: boolean; wall_s?: number }
+export type DayPlan = { id: string; unit: Unit; day: 'today' | 'tomorrow'; tod: Tod; plan: Plan; synthetic: boolean; wall_s?: number
+  /** the static demo only: the day is shown at a fixed clock (plan.now), a simulated day, not the device's time */
+  demo_clock?: boolean }
 
 export type Change =
   | { kind: 'furnace_down'; furnace: string; from?: string; until?: string }

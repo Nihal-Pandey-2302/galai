@@ -79,8 +79,43 @@ const fromDemo = (d: DemoUnit, key: string, which: 'today' | 'tomorrow', md: MdA
   const o = d[which] as PlanOut
   const unit = toUnit({ ...(d.unit as UnitSummary), key }, o.plan)
   const day = toDay(o, unit, which)
-  // the scripted day's demand alert belongs to today's plan (the live system raises it in the request)
-  return which === 'today' && (md ?? d.md_alerts[0]) ? { ...day, plan: { ...day.plan, md_alert: (md ?? d.md_alerts[0]) as MdAlert } } : day
+  if (which !== 'today') return day
+  // the scripted day's demand alert belongs to today's plan (the live system raises it in the request),
+  // and only while the demo clock is before it
+  const alert = (md ?? d.md_alerts[0] ?? null) as MdAlert | null
+  const pinned = pinDemoClock(day, demoCue(d, alert))
+  const at = alert ? daySlot(pinned.plan, alert.planned_start) : null
+  return alert && (at == null || pinned.plan.now_slot == null || pinned.plan.now_slot < at)
+    ? { ...pinned, plan: { ...pinned.plan, md_alert: alert } } : pinned
+}
+
+/** "HH:MM" as a slot of the plan's day (past midnight = 96 + slot when the window runs past it). */
+const daySlot = (p: Plan, hhmm: string | null | undefined): number | null => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm ?? '')
+  if (!m) return null
+  let s = Number(m[1]) * 4 + Number(m[2]) / 15
+  const [a, b] = [p.window[0][0], p.window[p.window.length - 1][1]]
+  if (s < a && s + 96 <= b) s += 96
+  return s
+}
+
+/** Where the static demo's clock stands: 15 min before the unit's scripted demand alert (the cue), else
+ *  15 min before its first scripted fault, so what the tour shows is still ahead. */
+const DEMO_LEAD_SLOTS = 1
+const demoCue = (d: DemoUnit, alert: MdAlert | null): string | null =>
+  alert?.planned_start ?? (d.replans[0]?.now ?? null)
+
+/** The precomputed day as of the demo clock, the way the fixtures read as of their "now": heats done
+ *  by then are tapped, the one under way is running. No figure changes; the plan is the same. */
+const pinDemoClock = (day: DayPlan, cue: string | null): DayPlan => {
+  const at = daySlot(day.plan, cue)
+  if (at == null) return day
+  const now = Math.max(day.plan.window[0][0], at - DEMO_LEAD_SLOTS)
+  const heats = day.plan.heats.map((h) => (h.status !== 'planned' ? h
+    : h.tap_slot <= now ? { ...h, status: 'tapped' as const }
+    : h.first_slot <= now ? { ...h, status: 'running' as const } : h))
+  const hm = `${String(Math.floor((now % 96) / 4)).padStart(2, '0')}:${String((now % 4) * 15).padStart(2, '0')}`
+  return { ...day, demo_clock: true, plan: { ...day.plan, now: hm, now_slot: now, heats } }
 }
 /** The supervisor's change kinds and the demo's scripted faults */
 const DEMO_FAULT: Partial<Record<Change['kind'], string>> = { furnace_down: 'furnace_trip', power_cut: 'power_cut', mould_line_stop: 'mould_line_stop' }
@@ -113,12 +148,14 @@ const mock: SupervisorApi = {
       const f = await fixture(`${key}.pv`)
       return f && { ...share.solarWhatIf, today: asDay(f, `${key}-pv`), tomorrow: null, sample: true }
     }
-    const ref = (await demo(key))?.what_ifs?.find((w) => w.kind === 'solar')
-    if (!ref) return null
+    const d = await demo(key)
+    const ref = d?.what_ifs?.find((w) => w.kind === 'solar')
+    if (!d || !ref) return null
     const v = await demoWhatIf(ref.file)
     const unit = share.unit
     return { kwp: ref.kwp, arrangement: ref.arrangement,
-             today: v.today && { ...toDay(v.today as PlanOut, unit, 'today'), id: `${key}-solar-today` },
+             today: v.today && pinDemoClock({ ...toDay(v.today as PlanOut, unit, 'today'), id: `${key}-solar-today` },
+                                            demoCue(d, (d.md_alerts[0] ?? null) as MdAlert | null)),
              tomorrow: v.tomorrow && { ...toDay(v.tomorrow as PlanOut, unit, 'tomorrow'), id: `${key}-solar-tomorrow` } }
   },
   async makePlan(token, share, day) {

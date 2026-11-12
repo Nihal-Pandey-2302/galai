@@ -137,6 +137,10 @@ export default {
   },
 
 
+  demoClock: {
+    label: 'Demo clock {time}',
+    note: 'A simulated day, held at {time} so what the demo shows is still ahead. Heats before it are shown as tapped.',
+  },
   whatIf: {
     solar: 'With recommended rooftop solar ({kwp} kWp)',
     badge: 'What if',
