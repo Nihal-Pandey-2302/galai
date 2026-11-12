@@ -231,19 +231,27 @@
     "flags": [
      {
       "code": "contract_demand",
-      "applies": false,
+      "applies": true,
       "evidence": {
-       "months_at_floor": 0,
+       "variant": "raise_costs",
        "months": 12,
        "contract_demand_kva": 1650,
+       "new_contract_demand_kva": 1720,
        "floor_pct": 75,
        "floor_kva": 1237.5,
+       "months_at_floor": 0,
        "max_md_kva": 1668.6312956343772,
-       "new_contract_demand_kva": 2480,
-       "rs_month_before_duty": 0.0
+       "max_md_month": "2026-01",
+       "headroom_pct": 2.6,
+       "months_over": 3,
+       "months_over_with_margin": 10,
+       "rs_excess_year": 23977.671182523016,
+       "rs_change_year": 2574.8288174793124,
+       "saving_rs_year": -2574.8288174793124,
+       "rs_fee": 2780.0
       },
-      "rule": "billed demand is at least 75% of contract demand (msedcl/ht-ia/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
-      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:0; MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged "
      },
      {
       "code": "load_factor",
@@ -274,21 +282,22 @@
      },
      {
       "code": "contract_demand_revision",
-      "applies": false,
+      "applies": true,
       "evidence": {
-       "year": "2026",
-       "overruns": 2,
-       "trigger_overruns": 4,
-       "triggered": false,
+       "variant": "triggered",
+       "revised_kva": 1668.6312956343772,
+       "year": "FY2025-26",
+       "overruns": 3,
+       "trigger_overruns": 3,
+       "triggered": true,
        "one_more_triggers": false,
        "by_year": {
-        "2025": 1,
-        "2026": 2
+        "FY2025-26": 3
        },
-       "year_kind": "calendar"
+       "year_kind": "financial"
       },
-      "rule": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
-      "source": "MERC_M Annexure I p.785"
+      "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+      "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
      },
      {
       "code": "zone_a_demand",
@@ -315,6 +324,192 @@
       "source": "msedcl/ht-ia/2026-04-01"
      }
     ],
+    "contract_demand": {
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "months": 12,
+     "first_month": "2025-04",
+     "last_month": "2026-03",
+     "current_kva": 1650.0,
+     "recommended_kva": 1720,
+     "direction": "raise",
+     "headroom_pct": 2.6,
+     "step_kva": 10,
+     "max_md_kva": 1668.6312956343772,
+     "max_md_month": "2026-01",
+     "floor_pct": 75,
+     "year_rs": {
+      "current": 50924875.502836995,
+      "recommended": 50927450.331654474
+     },
+     "saving_rs_year": -2574.8288174793124,
+     "lines_rs_year": {
+      "demand_rs": {
+       "current": 12525500.0,
+       "recommended": 12550200.0
+      },
+      "excess_rs": {
+       "current": 23977.671182523016,
+       "recommended": 0.0
+      },
+      "lf_incentive_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "duty_rs": {
+       "current": 3483942.869704403,
+       "recommended": 3485795.369704403
+      }
+     },
+     "current": {
+      "months_over": 3,
+      "months_at_floor": 0,
+      "excess_rs_year": 23977.671182523016,
+      "revision": {
+       "year": "financial",
+       "trigger_overruns": 3,
+       "overruns_by_year": {
+        "FY2025-26": 3
+       },
+       "worst_year": "FY2025-26",
+       "worst_overruns": 3,
+       "triggered": true,
+       "one_more_triggers": false,
+       "min_over_pct": 0,
+       "revised_to": "highest",
+       "revised_kva": 1668.6312956343772,
+       "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+       "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+      },
+      "months_over_with_margin": 10,
+      "revision_triggered_with_margin": true
+     },
+     "recommended": {
+      "months_over": 0,
+      "months_at_floor": 1
+     },
+     "change": {
+      "fee_rs": 2780.0,
+      "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
+      "lock_in_months": 0,
+      "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+      "lowest_allowed_kva": 200.0,
+      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
+     },
+     "sweep": [
+      {
+       "headroom_pct": 0.0,
+       "recommended_kva": 1670,
+       "saving_rs_year": 23278.921182520688
+      },
+      {
+       "headroom_pct": 2.6,
+       "recommended_kva": 1720,
+       "saving_rs_year": -2574.8288174793124
+      },
+      {
+       "headroom_pct": 4.0,
+       "recommended_kva": 1740,
+       "saving_rs_year": -13056.078817479312
+      }
+     ],
+     "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+     "sources": {
+      "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice; INFERRED: billing demand is billed in whole kVA, 0.5 and above rounded up: BILL_SOLAR_DEC25 p.2 bills 143 kVA where 75% of the 190 kVA CD is 142.5 (one observation; consistent with KERC's written rule); BILL_OA_NOV24 shows the same rounding (75% of 1,010 = 757.5, billed 758)",
+      "excess_demand": "MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged an additional amount at the rate of 150% of the applicable Demand Charge (only for the Demand in excess of the Contract Demand)'; not modified by MERC_F (searched). ASSUMPTION: the excess is the month's recorded MD (all hours) above CD. ASSUMPTION: the charge is outside the duty base (BILL_DEC25 p.3 prints 'Charges For Excess Demand' as its own line after duty). The LF incentive is not payable in a month CD is exceeded (MERC_M p.784-785)",
+      "revision": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+     },
+     "not_modelled": [
+      "how Galai's plans would use more room under a higher contract demand",
+      "refundable security deposits on a higher contract demand"
+     ],
+     "curve": [
+      {
+       "cd_kva": 1650.0,
+       "year_rs": 50924875.502836995,
+       "months_over": 3,
+       "months_over_with_margin": 10,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1670,
+       "year_rs": 50901596.581654474,
+       "months_over": 0,
+       "months_over_with_margin": 8,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1680,
+       "year_rs": 50906487.831654474,
+       "months_over": 0,
+       "months_over_with_margin": 7,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1690,
+       "year_rs": 50912077.831654474,
+       "months_over": 0,
+       "months_over_with_margin": 4,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1700,
+       "year_rs": 50916969.081654474,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1710,
+       "year_rs": 50922559.081654474,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1720,
+       "year_rs": 50927450.331654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1730,
+       "year_rs": 50933040.331654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1740,
+       "year_rs": 50937931.581654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1750,
+       "year_rs": 50943521.581654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1760,
+       "year_rs": 50948412.831654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1770,
+       "year_rs": 50954002.831654474,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      }
+     ]
+    },
     "scheduler": {
      "saving_lakh_yr": 13.131651831691475,
      "capex_lakh": 0.0,
@@ -356,6 +551,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
        "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -392,6 +592,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
        "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -428,6 +633,11 @@
       "sources": {
        "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
        "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      }
     ],
@@ -438,7 +648,17 @@
      "kwh_t_cut_pct": 11.098829572154878,
      "adeetie_energy_pct": 10,
      "passes_adeetie_energy_test": true,
-     "proven_optimal": true
+     "proven_optimal": true,
+     "basis": {
+      "code": "nominal_uncalibrated",
+      "measured_above_nominal_pct": null,
+      "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
+     }
+    },
+    "ecm_basis": {
+     "code": "nominal_uncalibrated",
+     "measured_above_nominal_pct": null,
+     "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
     },
     "sources": {
      "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
@@ -718,17 +938,25 @@
       "code": "contract_demand",
       "applies": false,
       "evidence": {
-       "months_at_floor": 0,
+       "variant": "lowest",
        "months": 12,
        "contract_demand_kva": 450,
+       "new_contract_demand_kva": 450,
        "floor_pct": 75,
        "floor_kva": 337.5,
+       "months_at_floor": 0,
        "max_md_kva": 433.0460628853427,
-       "new_contract_demand_kva": 650,
-       "rs_month_before_duty": 0.0
+       "max_md_month": "2025-10",
+       "headroom_pct": 2.6,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "rs_excess_year": 0.0,
+       "rs_change_year": 0.0,
+       "saving_rs_year": 0.0,
+       "rs_fee": 0.0
       },
-      "rule": "billed demand is at least 75% of contract demand (msedcl/ht-ia/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
-      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters "
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "source": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:0; MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged "
      },
      {
       "code": "load_factor",
@@ -761,19 +989,19 @@
       "code": "contract_demand_revision",
       "applies": false,
       "evidence": {
-       "year": "2025",
+       "revised_kva": 0.0,
+       "year": "FY2025-26",
        "overruns": 0,
-       "trigger_overruns": 4,
+       "trigger_overruns": 3,
        "triggered": false,
        "one_more_triggers": false,
        "by_year": {
-        "2025": 0,
-        "2026": 0
+        "FY2025-26": 0
        },
-       "year_kind": "calendar"
+       "year_kind": "financial"
       },
-      "rule": "more than three overruns in a calendar year let the licensee raise contract demand (15 days' notice; Schedule of Charges applies)",
-      "source": "MERC_M Annexure I p.785"
+      "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+      "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
      },
      {
       "code": "zone_a_demand",
@@ -800,6 +1028,185 @@
       "source": "msedcl/ht-ia/2026-04-01"
      }
     ],
+    "contract_demand": {
+     "tariff_id": "msedcl/ht-ia/2026-04-01",
+     "months": 12,
+     "first_month": "2025-04",
+     "last_month": "2026-03",
+     "current_kva": 450.0,
+     "recommended_kva": 450,
+     "direction": "keep",
+     "headroom_pct": 2.6,
+     "step_kva": 10,
+     "max_md_kva": 433.0460628853427,
+     "max_md_month": "2025-10",
+     "floor_pct": 75,
+     "year_rs": {
+      "current": 13344604.443315394,
+      "recommended": 13344604.443315394
+     },
+     "saving_rs_year": 0.0,
+     "lines_rs_year": {
+      "demand_rs": {
+       "current": 3314350.0,
+       "recommended": 3314350.0
+      },
+      "excess_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "lf_incentive_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "duty_rs": {
+       "current": 912677.8085539533,
+       "recommended": 912677.8085539533
+      }
+     },
+     "current": {
+      "months_over": 0,
+      "months_at_floor": 0,
+      "excess_rs_year": 0.0,
+      "revision": {
+       "year": "financial",
+       "trigger_overruns": 3,
+       "overruns_by_year": {
+        "FY2025-26": 0
+       },
+       "worst_year": "FY2025-26",
+       "worst_overruns": 0,
+       "triggered": false,
+       "one_more_triggers": false,
+       "min_over_pct": 0,
+       "revised_to": "highest",
+       "revised_kva": null,
+       "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
+       "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+      },
+      "months_over_with_margin": 0,
+      "revision_triggered_with_margin": false
+     },
+     "recommended": {
+      "months_over": 0,
+      "months_at_floor": 0
+     },
+     "change": {
+      "fee_rs": 0.0,
+      "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
+      "lock_in_months": 0,
+      "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+      "lowest_allowed_kva": 200.0,
+      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
+     },
+     "sweep": [
+      {
+       "headroom_pct": 0.0,
+       "recommended_kva": 450,
+       "saving_rs_year": 0.0
+      },
+      {
+       "headroom_pct": 2.6,
+       "recommended_kva": 450,
+       "saving_rs_year": 0.0
+      },
+      {
+       "headroom_pct": 4.0,
+       "recommended_kva": 460,
+       "saving_rs_year": 0.0
+      }
+     ],
+     "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+     "sources": {
+      "billing_demand": "Default follows the order text, MERC_M Annexure I p.787-788 (not modified by MERC_F, para 25 p.87): higher of (a) MD recorded 06:00-22:00, widened to 06:00-24:00, i.e. all but zone A, once ToD meters are reprogrammed (MERC_M para 7.28.11 p.611; BILL_DEC25 p.2 bills this window); (b) 75% of the highest BILLING demand in the preceding eleven months, subject to the limit of CD; (c) 75% of CD (FY2025-26 to FY2029-30). MISMATCH, unresolved: BILL_DEC25 p.2 applies (b) to recorded MD (its 89 kVA is 75% of a recorded MD; a billing demand is at least 210 under the CD floor). Set ratchet_basis to 'counted_md' for the bill's practice. In a steady year neither version binds for the archetype, so results do not depend on the choice; INFERRED: billing demand is billed in whole kVA, 0.5 and above rounded up: BILL_SOLAR_DEC25 p.2 bills 143 kVA where 75% of the 190 kVA CD is 142.5 (one observation; consistent with KERC's written rule); BILL_OA_NOV24 shows the same rounding (75% of 1,010 = 757.5, billed 758)",
+      "excess_demand": "MERC_M Annexure I p.785, 'Penalty for exceeding Contract Demand': billed at the applicable demand charge for the demand actually recorded, 'and also be charged an additional amount at the rate of 150% of the applicable Demand Charge (only for the Demand in excess of the Contract Demand)'; not modified by MERC_F (searched). ASSUMPTION: the excess is the month's recorded MD (all hours) above CD. ASSUMPTION: the charge is outside the duty base (BILL_DEC25 p.3 prints 'Charges For Excess Demand' as its own line after duty). The LF incentive is not payable in a month CD is exceeded (MERC_M p.784-785)",
+      "revision": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+     },
+     "not_modelled": [
+      "how Galai's plans would use more room under a higher contract demand",
+      "refundable security deposits on a higher contract demand"
+     ],
+     "curve": [
+      {
+       "cd_kva": 400,
+       "year_rs": 13636802.030113762,
+       "months_over": 12,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 410,
+       "year_rs": 13519802.030113762,
+       "months_over": 12,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 420,
+       "year_rs": 13402802.030113762,
+       "months_over": 12,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 430,
+       "year_rs": 13348430.94344954,
+       "months_over": 2,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 440,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 2,
+       "allowed": false
+      },
+      {
+       "cd_kva": 450,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 460,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 470,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 480,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 490,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 500,
+       "year_rs": 13344604.443315394,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      }
+     ]
+    },
     "scheduler": {
      "saving_lakh_yr": 4.369365789473675,
      "capex_lakh": 0.0,
@@ -841,6 +1248,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
        "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -877,6 +1289,11 @@
       "sources": {
        "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
        "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -913,6 +1330,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
        "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      }
     ],
@@ -923,7 +1345,17 @@
      "kwh_t_cut_pct": 10.428073841866958,
      "adeetie_energy_pct": 10,
      "passes_adeetie_energy_test": true,
-     "proven_optimal": true
+     "proven_optimal": true,
+     "basis": {
+      "code": "nominal_uncalibrated",
+      "measured_above_nominal_pct": null,
+      "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
+     }
+    },
+    "ecm_basis": {
+     "code": "nominal_uncalibrated",
+     "measured_above_nominal_pct": null,
+     "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
     },
     "sources": {
      "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
@@ -1175,17 +1607,25 @@
       "code": "contract_demand",
       "applies": false,
       "evidence": {
-       "months_at_floor": 0,
+       "variant": "lowest",
        "months": 12,
        "contract_demand_kva": 1050,
+       "new_contract_demand_kva": 1050,
        "floor_pct": 85,
        "floor_kva": 892.5,
+       "months_at_floor": 7,
        "max_md_kva": 1017.9655611156866,
-       "new_contract_demand_kva": 1340,
-       "rs_month_before_duty": 0.0
+       "max_md_month": "2025-11",
+       "headroom_pct": 2.6,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "rs_excess_year": 0.0,
+       "rs_change_year": 0.0,
+       "saving_rs_year": 0.0,
+       "rs_fee": 0.0
       },
-      "rule": "billed demand is at least 85% of contract demand (gerc/htp-i/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
-      "source": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded"
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "source": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded; GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note"
      },
      {
       "code": "load_factor",
@@ -1217,9 +1657,20 @@
      {
       "code": "contract_demand_revision",
       "applies": false,
-      "evidence": {},
-      "rule": "no contract-demand revision rule found for this tariff",
-      "source": "gerc/htp-i/2026-04-01"
+      "evidence": {
+       "revised_kva": 0.0,
+       "year": "FY2025-26",
+       "overruns": 0,
+       "trigger_overruns": 4,
+       "triggered": false,
+       "one_more_triggers": false,
+       "by_year": {
+        "FY2025-26": 0
+       },
+       "year_kind": "financial"
+      },
+      "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
+      "source": "GSC 4.95, p.38"
      },
      {
       "code": "zone_a_demand",
@@ -1244,6 +1695,185 @@
       "source": "gerc/htp-i/2026-04-01"
      }
     ],
+    "contract_demand": {
+     "tariff_id": "gerc/htp-i/2026-04-01",
+     "months": 12,
+     "first_month": "2025-04",
+     "last_month": "2026-03",
+     "current_kva": 1050.0,
+     "recommended_kva": 1050,
+     "direction": "keep",
+     "headroom_pct": 2.6,
+     "step_kva": 10,
+     "max_md_kva": 1017.9655611156866,
+     "max_md_month": "2025-11",
+     "floor_pct": 85,
+     "year_rs": {
+      "current": 12180902.34805355,
+      "recommended": 12180902.34805355
+     },
+     "saving_rs_year": 0.0,
+     "lines_rs_year": {
+      "demand_rs": {
+       "current": 2204579.347080062,
+       "recommended": 2204579.347080062
+      },
+      "excess_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "lf_incentive_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "duty_rs": {
+       "current": 1301259.5218661071,
+       "recommended": 1301259.5218661071
+      }
+     },
+     "current": {
+      "months_over": 0,
+      "months_at_floor": 7,
+      "excess_rs_year": 0.0,
+      "revision": {
+       "year": "financial",
+       "trigger_overruns": 4,
+       "overruns_by_year": {
+        "FY2025-26": 0
+       },
+       "worst_year": "FY2025-26",
+       "worst_overruns": 0,
+       "triggered": false,
+       "one_more_triggers": false,
+       "min_over_pct": 5,
+       "revised_to": "mean_of_overruns",
+       "revised_kva": null,
+       "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
+       "source": "GSC 4.95, p.38"
+      },
+      "months_over_with_margin": 0,
+      "revision_triggered_with_margin": false
+     },
+     "recommended": {
+      "months_over": 0,
+      "months_at_floor": 7
+     },
+     "change": {
+      "fee_rs": 0.0,
+      "fee_note": "registration charge on the kVA reduced or applied for",
+      "lock_in_months": 12,
+      "effect": "from the date of inspection; the agreement runs at least 2 years and a 10% reduction is allowed after 1 year without minimum charges (a larger one may attract them: ASSUMPTION)",
+      "lowest_allowed_kva": 100.0,
+      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "source": "GERC_REC 8.2(A)(vi), (viii), p.9-10 (fees); GSC 4.93, p.38 (effect); GSC 4.100(6), 4.102, p.40 (agreement, 10% after a year); GERC_TS26 HTP-I applicability (100 kVA)"
+     },
+     "sweep": [
+      {
+       "headroom_pct": 0.0,
+       "recommended_kva": 1020,
+       "saving_rs_year": 46410.0
+      },
+      {
+       "headroom_pct": 2.6,
+       "recommended_kva": 1050,
+       "saving_rs_year": 0.0
+      },
+      {
+       "headroom_pct": 4.0,
+       "recommended_kva": 1070,
+       "saving_rs_year": -30940.0
+      }
+     ],
+     "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+     "sources": {
+      "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
+      "excess_demand": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside the duty base",
+      "revision": "GSC 4.95, p.38"
+     },
+     "not_modelled": [
+      "how Galai's plans would use more room under a higher contract demand",
+      "refundable security deposits on a higher contract demand"
+     ],
+     "curve": [
+      {
+       "cd_kva": 1000,
+       "year_rs": 12104989.592942804,
+       "months_over": 1,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1010,
+       "year_rs": 12119659.592942804,
+       "months_over": 1,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1020,
+       "year_rs": 12134492.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1030,
+       "year_rs": 12149962.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1040,
+       "year_rs": 12165432.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1050,
+       "year_rs": 12180902.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1060,
+       "year_rs": 12196372.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1070,
+       "year_rs": 12211842.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1080,
+       "year_rs": 12227312.34805355,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1090,
+       "year_rs": 12245947.333739135,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1100,
+       "year_rs": 12265837.333739135,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      }
+     ]
+    },
     "scheduler": {
      "saving_lakh_yr": 2.7453375000000086,
      "capex_lakh": 0.0,
@@ -1285,6 +1915,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
        "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -1321,6 +1956,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
        "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -1357,6 +1997,11 @@
       "sources": {
        "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
        "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      }
     ],
@@ -1367,7 +2012,17 @@
      "kwh_t_cut_pct": 10.360727272727278,
      "adeetie_energy_pct": 10,
      "passes_adeetie_energy_test": true,
-     "proven_optimal": true
+     "proven_optimal": true,
+     "basis": {
+      "code": "nominal_uncalibrated",
+      "measured_above_nominal_pct": null,
+      "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
+     }
+    },
+    "ecm_basis": {
+     "code": "nominal_uncalibrated",
+     "measured_above_nominal_pct": null,
+     "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
     },
     "sources": {
      "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
@@ -1609,19 +2264,27 @@
     "flags": [
      {
       "code": "contract_demand",
-      "applies": false,
+      "applies": true,
       "evidence": {
-       "months_at_floor": 0,
+       "variant": "raise_free",
        "months": 12,
        "contract_demand_kva": 700,
+       "new_contract_demand_kva": 710,
        "floor_pct": 90,
        "floor_kva": 630.0,
+       "months_at_floor": 0,
        "max_md_kva": 682.1600432679276,
-       "new_contract_demand_kva": 850,
-       "rs_month_before_duty": 0.0
+       "max_md_month": "2025-04",
+       "headroom_pct": 2.6,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "rs_excess_year": 0.0,
+       "rs_change_year": 0.0,
+       "saving_rs_year": 0.0,
+       "rs_fee": 250.0
       },
-      "rule": "billed demand is at least 90% of contract demand (kerc/ht-2a/2026-04-01 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
-      "source": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded; KERC_A2 HT condition 1(D): billing demand of 0.5 kVA and "
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "source": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded; KERC_A2 HT condit; KERC_A2 HT condition 1(B), printed p.119 (PDF p.24): 'the Consumer shall pay for the quantum of excess demand at two times the normal rate per KVA per month as "
      },
      {
       "code": "load_factor",
@@ -1680,6 +2343,170 @@
       "source": "kerc/ht-2a/2026-04-01"
      }
     ],
+    "contract_demand": {
+     "tariff_id": "kerc/ht-2a/2026-04-01",
+     "months": 12,
+     "first_month": "2025-04",
+     "last_month": "2026-03",
+     "current_kva": 700.0,
+     "recommended_kva": 710,
+     "direction": "raise",
+     "headroom_pct": 2.6,
+     "step_kva": 10,
+     "max_md_kva": 682.1600432679276,
+     "max_md_month": "2025-04",
+     "floor_pct": 90,
+     "year_rs": {
+      "current": 15018020.793778917,
+      "recommended": 15018020.793778917
+     },
+     "saving_rs_year": 0.0,
+     "lines_rs_year": {
+      "demand_rs": {
+       "current": 2796150.0,
+       "recommended": 2796150.0
+      },
+      "excess_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "lf_incentive_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "duty_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      }
+     },
+     "current": {
+      "months_over": 0,
+      "months_at_floor": 0,
+      "excess_rs_year": 0.0,
+      "revision": null,
+      "months_over_with_margin": 1,
+      "revision_triggered_with_margin": false
+     },
+     "recommended": {
+      "months_over": 0,
+      "months_at_floor": 0
+     },
+     "change": {
+      "fee_rs": 250.0,
+      "fee_note": "registration cum processing fee, HT power",
+      "lock_in_months": 0,
+      "effect": "from the meter reading after two months from registering the application",
+      "lowest_allowed_kva": 25.0,
+      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
+     },
+     "sweep": [
+      {
+       "headroom_pct": 0.0,
+       "recommended_kva": 700,
+       "saving_rs_year": 0.0
+      },
+      {
+       "headroom_pct": 2.6,
+       "recommended_kva": 710,
+       "saving_rs_year": 0.0
+      },
+      {
+       "headroom_pct": 4.0,
+       "recommended_kva": 720,
+       "saving_rs_year": 0.0
+      }
+     ],
+     "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+     "sources": {
+      "billing_demand": "KERC_A2 PDF p.24, conditions for billing HT installations 1A: higher of MD recorded in the month and 90% of CD; no ratchet, no hours excluded; KERC_A2 HT condition 1(D): billing demand of 0.5 kVA and above rounded to the next higher kVA, below 0.5 ignored",
+      "excess_demand": "KERC_A2 HT condition 1(B), printed p.119 (PDF p.24): 'the Consumer shall pay for the quantum of excess demand at two times the normal rate per KVA per month as deterrent charges as per Section 126(6) of the Electricity Act, 2003'. ASSUMPTION: read as twice the rate in all for the excess (1x extra), not 2x on top of the normal charge",
+      "revision": ""
+     },
+     "not_modelled": [
+      "how Galai's plans would use more room under a higher contract demand",
+      "refundable security deposits on a higher contract demand"
+     ],
+     "curve": [
+      {
+       "cd_kva": 660,
+       "year_rs": 15045443.08507809,
+       "months_over": 8,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 670,
+       "year_rs": 15025068.923121605,
+       "months_over": 4,
+       "months_over_with_margin": 12,
+       "allowed": false
+      },
+      {
+       "cd_kva": 680,
+       "year_rs": 15018776.808922691,
+       "months_over": 1,
+       "months_over_with_margin": 7,
+       "allowed": false
+      },
+      {
+       "cd_kva": 690,
+       "year_rs": 15018020.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 3,
+       "allowed": false
+      },
+      {
+       "cd_kva": 700,
+       "year_rs": 15018020.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 710,
+       "year_rs": 15018020.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 720,
+       "year_rs": 15018020.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 730,
+       "year_rs": 15018020.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 740,
+       "year_rs": 15032370.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 750,
+       "year_rs": 15059320.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 760,
+       "year_rs": 15094670.793778917,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      }
+     ]
+    },
     "scheduler": {
      "saving_lakh_yr": 1.2906249999999855,
      "capex_lakh": 0.0,
@@ -1721,6 +2548,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
        "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -1757,6 +2589,11 @@
       "sources": {
        "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
        "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -1793,6 +2630,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
        "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      }
     ],
@@ -1803,7 +2645,17 @@
      "kwh_t_cut_pct": 10.810618541261041,
      "adeetie_energy_pct": 10,
      "passes_adeetie_energy_test": true,
-     "proven_optimal": true
+     "proven_optimal": true,
+     "basis": {
+      "code": "nominal_uncalibrated",
+      "measured_above_nominal_pct": null,
+      "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
+     }
+    },
+    "ecm_basis": {
+     "code": "nominal_uncalibrated",
+     "measured_above_nominal_pct": null,
+     "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
     },
     "sources": {
      "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
@@ -2038,19 +2890,27 @@
     "flags": [
      {
       "code": "contract_demand",
-      "applies": false,
+      "applies": true,
       "evidence": {
-       "months_at_floor": 0,
+       "variant": "raise_costs",
        "months": 12,
        "contract_demand_kva": 1650,
+       "new_contract_demand_kva": 1720,
        "floor_pct": 75,
        "floor_kva": 1237.5,
+       "months_at_floor": 1,
        "max_md_kva": 1673.1308172198317,
-       "new_contract_demand_kva": 2480,
-       "rs_month_before_duty": 0.0
+       "max_md_month": "2025-08",
+       "headroom_pct": 2.6,
+       "months_over": 1,
+       "months_over_with_margin": 10,
+       "rs_excess_year": 13878.490331899025,
+       "rs_change_year": 1871.5096681043506,
+       "saving_rs_year": -1871.5096681043506,
+       "rs_fee": 15000.0
       },
-      "rule": "billed demand is at least 75% of contract demand (uppcl/hv-2/2026-07-02 billing_demand); a new CD keeps the year's highest MD within 90% of the new floor (ASSUMPTION)",
-      "source": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded"
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "source": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded; UPERC_26 General Provisions 7(ii)(b), p.411: the excess 'shall be levied equal to 200% of the normal rate apart from the normal fixed / demand charges ... as pe"
      },
      {
       "code": "load_factor",
@@ -2083,6 +2943,7 @@
       "code": "contract_demand_revision",
       "applies": false,
       "evidence": {
+       "revised_kva": 0.0,
        "year": "FY2025-26",
        "overruns": 1,
        "trigger_overruns": 3,
@@ -2119,6 +2980,192 @@
       "source": "uppcl/hv-2/2026-07-02"
      }
     ],
+    "contract_demand": {
+     "tariff_id": "uppcl/hv-2/2026-07-02",
+     "months": 12,
+     "first_month": "2025-04",
+     "last_month": "2026-03",
+     "current_kva": 1650.0,
+     "recommended_kva": 1720,
+     "direction": "raise",
+     "headroom_pct": 2.6,
+     "step_kva": 10,
+     "max_md_kva": 1673.1308172198317,
+     "max_md_month": "2025-08",
+     "floor_pct": 75,
+     "year_rs": {
+      "current": 34255907.86831059,
+      "recommended": 34257779.3779787
+     },
+     "saving_rs_year": -1871.5096681043506,
+     "lines_rs_year": {
+      "demand_rs": {
+       "current": 5696983.911129521,
+       "recommended": 5712733.911129521
+      },
+      "excess_rs": {
+       "current": 13878.490331899025,
+       "recommended": 0.0
+      },
+      "lf_incentive_rs": {
+       "current": 0.0,
+       "recommended": 0.0
+      },
+      "duty_rs": {
+       "current": 1991514.800012733,
+       "recommended": 1991514.800012733
+      }
+     },
+     "current": {
+      "months_over": 1,
+      "months_at_floor": 1,
+      "excess_rs_year": 13878.490331899025,
+      "revision": {
+       "year": "financial",
+       "trigger_overruns": 3,
+       "overruns_by_year": {
+        "FY2025-26": 1
+       },
+       "worst_year": "FY2025-26",
+       "worst_overruns": 1,
+       "triggered": false,
+       "one_more_triggers": false,
+       "min_over_pct": 0,
+       "revised_to": "lowest",
+       "revised_kva": null,
+       "rule": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
+       "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
+      },
+      "months_over_with_margin": 10,
+      "revision_triggered_with_margin": true
+     },
+     "recommended": {
+      "months_over": 0,
+      "months_at_floor": 1
+     },
+     "change": {
+      "fee_rs": 15000.0,
+      "fee_note": "processing fee by the final load",
+      "lock_in_months": 24,
+      "effect": "from the first day of the month after sanction (sanction within 30 days)",
+      "lowest_allowed_kva": 1473.6842105263158,
+      "lowest_allowed_why": "the installed furnaces' rating (induction furnace rule)",
+      "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
+     },
+     "sweep": [
+      {
+       "headroom_pct": 0.0,
+       "recommended_kva": 1680,
+       "saving_rs_year": 7128.490331895649
+      },
+      {
+       "headroom_pct": 2.6,
+       "recommended_kva": 1720,
+       "saving_rs_year": -1871.5096681043506
+      },
+      {
+       "headroom_pct": 4.0,
+       "recommended_kva": 1750,
+       "saving_rs_year": -8621.50966810435
+      }
+     ],
+     "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+     "sources": {
+      "billing_demand": "UPERC_26 p.410 para 6: higher of actual MD and 75% of contracted demand; no ratchet, no hours excluded",
+      "excess_demand": "UPERC_26 General Provisions 7(ii)(b), p.411: the excess 'shall be levied equal to 200% of the normal rate apart from the normal fixed / demand charges ... as per the maximum load / demand recorded by the meter'. ASSUMPTION: outside the duty base",
+      "revision": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
+     },
+     "not_modelled": [
+      "how Galai's plans would use more room under a higher contract demand",
+      "refundable security deposits on a higher contract demand"
+     ],
+     "curve": [
+      {
+       "cd_kva": 1650.0,
+       "year_rs": 34255907.86831059,
+       "months_over": 1,
+       "months_over_with_margin": 10,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1670,
+       "year_rs": 34248407.86831059,
+       "months_over": 1,
+       "months_over_with_margin": 9,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1680,
+       "year_rs": 34248779.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 5,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1690,
+       "year_rs": 34251029.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 2,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1700,
+       "year_rs": 34253279.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1710,
+       "year_rs": 34255529.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 1,
+       "allowed": false
+      },
+      {
+       "cd_kva": 1720,
+       "year_rs": 34257779.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1730,
+       "year_rs": 34260029.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1740,
+       "year_rs": 34262279.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1750,
+       "year_rs": 34264529.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1760,
+       "year_rs": 34266779.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      },
+      {
+       "cd_kva": 1770,
+       "year_rs": 34269029.3779787,
+       "months_over": 0,
+       "months_over_with_margin": 0,
+       "allowed": true
+      }
+     ]
+    },
     "scheduler": {
      "saving_lakh_yr": 2.801930921052641,
      "capex_lakh": 0.0,
@@ -2160,6 +3207,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 2.5-4 lakh",
        "effect": "model 3% (TERI14: 20-30 kWh/t); BEE_MAP p.105: insulation and lid cover 5%"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -2196,6 +3248,11 @@
       "sources": {
        "capex": "UNIDO_CBE p.17: invest Rs 3-15 lakh; SAM_K K10 Rs 8.5 lakh",
        "effect": "SAM_K K10: 108,930 kWh/yr, about 5-8% of the non-melt load"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      },
      {
@@ -2232,6 +3289,11 @@
       "sources": {
        "capex": "SAM_K: K1 175 kW Rs 12.7 L, K3 100 kW Rs 10.5 L, K5 1,250 kW Rs 99.6 L, about Rs 7-8 L per 100 kW of melt supply. UNIDO_CBE p.17 gives Rs 8-25 L for the cluster's 500-750 kg furnaces",
        "effect": "BEE_MAP p.93: IGBT furnaces 5-15% more efficient than SCR; model 0.66 -> 0.60 kWh/kg (UNIDO_CBE p.33)"
+      },
+      "basis": {
+       "code": "nominal_uncalibrated",
+       "measured_above_nominal_pct": null,
+       "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
       }
      }
     ],
@@ -2242,7 +3304,17 @@
      "kwh_t_cut_pct": 10.74575033697769,
      "adeetie_energy_pct": 10,
      "passes_adeetie_energy_test": true,
-     "proven_optimal": true
+     "proven_optimal": true,
+     "basis": {
+      "code": "nominal_uncalibrated",
+      "measured_above_nominal_pct": null,
+      "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
+     }
+    },
+    "ecm_basis": {
+     "code": "nominal_uncalibrated",
+     "measured_above_nominal_pct": null,
+     "text": "applied to nominal energy: the profile's sourced priors (no calibration)"
     },
     "sources": {
      "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
