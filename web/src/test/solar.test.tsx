@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '../shell/api/mock'
 import { I18nProvider, loadLang, type Lang } from '../shell/i18n'
 import { SessionProvider } from '../shell/session'
-import { OwnerSolarLine, SolarCard } from '../views/auditor/Solar'
+import { OwnerSolarLine, SolarCard, recommended } from '../views/auditor/Solar'
+import { makeFmt } from '../shell/fmt'
+import results from '../data/results.json'
 
 const MSEDCL = 'msedcl/ht-ia/2026-04-01'
 const GERC = 'gerc/htp-i/2026-04-01'
@@ -35,12 +37,17 @@ describe('solar on the roof', () => {
   })
 
   it('gives the owner one line, grid kWh per tonne without and with panels, in Hindi too', async () => {
+    // the figures as results.json has them (regenerated with the model), formatted as the line formats them
+    const block = (results as unknown as { solar: { msedcl: Parameters<typeof recommended>[0] } }).solar.msedcl
+    const rec = recommended(block, 'btm_zero_export')!
+    const fmt = makeFmt('en')
+    const before = fmt.num(block.base.galai.grid_kwh_t!), after = fmt.num(rec.pv_aware.grid_kwh_t!)
     await show(<OwnerSolarLine tariffId={MSEDCL} />)
     const line = (await screen.findByText(/^Solar: a model foundry on your tariff with 288 kWp/)).textContent!
-    expect(line).toContain('Grid power per tonne on Galai\'s plan: 1,195 kWh without panels, 1,077 kWh with them.')
+    expect(line).toContain(`Grid power per tonne on Galai's plan: ${before} kWh without panels, ${after} kWh with them.`)
     document.body.innerHTML = ''
     await show(<OwnerSolarLine tariffId={MSEDCL} />, 'hi')
-    expect((await screen.findByText(/^सोलर: आपके टैरिफ पर एक मॉडल फाउंड्री/)).textContent).toContain('1,077')
+    expect((await screen.findByText(/^सोलर: आपके टैरिफ पर एक मॉडल फाउंड्री/)).textContent).toContain(makeFmt('hi').num(rec.pv_aware.grid_kwh_t!))
   })
 
   it('shows nothing for a tariff the solar runs do not cover', async () => {
