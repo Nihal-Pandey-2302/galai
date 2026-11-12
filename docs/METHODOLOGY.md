@@ -111,7 +111,7 @@ Every number shown to a user comes from `evaluate.py`, never from the solver's o
 
 - **Rs per tonne** in two labelled forms: energy lines (every per-unit bill line and duty, no demand charge) and whole bill (demand charge included).
 - **kWh per good tonne**, whole site, split by cause (melt, base, cold start, holding).
-- **tCO2 per good tonne** with the CEA flat factor (CEA v22, FY2025-26; the figure we claim) and with an hourly grid profile (shown as upside, never claimed: neither CEA nor Grid-India publishes an hourly or marginal factor).
+- **tCO2 per good tonne** with the CEA flat factor (CEA v22, FY2025-26; the figure we claim; the factor, its version and source are recorded in `results.json` under `grid_co2`) and with an hourly grid profile (shown as upside, never claimed: neither CEA nor Grid-India publishes an hourly or marginal factor).
 
 Savings are always against the same unit's usual day, at the same tonnage.
 
