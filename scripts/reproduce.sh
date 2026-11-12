@@ -16,7 +16,8 @@
 #
 # Environment: GALAI_WORKERS (processes per step, default 6), NICE (niceness, default 10).
 # Needs: bash (3.2 or later), git, uv, Node 24 with npm; for --e2e, Playwright's browsers (npx playwright install).
-# Takes about 2 h without --pilot (two data runs), most of it in `galai fleet`.
+# Takes about 4 h on a 12-thread laptop (Intel i5-1235U, 6 workers, nice 10), measured: 2 h 18 min through the
+# web tests, 1 h 45 min for the second data run; about 2 h 20 min with --no-identity; --pilot adds about 6 h.
 
 set -euo pipefail
 
@@ -26,7 +27,7 @@ for a in "$@"; do
     --pilot) PILOT=1 ;;
     --e2e) E2E=1 ;;
     --no-identity) IDENTITY=0 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -40,7 +41,7 @@ DEMO="$ROOT/web/public/demo"
 TIMING=(results_timing.json fleet_timing.json)       # wall-clock seconds: vary run to run by design
 TMP=""
 declare -a STEPS=() SECS=()
-cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; }
+cleanup() { if [ -n "$TMP" ]; then rm -rf "$TMP"; fi; }   # an if, not &&: under set -e a false test here would become the exit status
 trap cleanup EXIT
 
 step() {                       # step "name" command...: run, time, stop on failure
@@ -77,7 +78,7 @@ PY
   have=$(cd "$ROOT/sim" && uv run --frozen python -c "from galai.pilot import source_sha256; print(source_sha256())" 2>/dev/null || true)
   if [ -n "$want" ] && [ -n "$have" ]; then
     if [ "$want" = "$have" ]; then PILOT_NOTE="kept: its source digest matches today's code (${have:0:12})"
-    else PILOT_NOTE="kept, but its source digest (${want:0:12}) differs from today's code (${have:0:12}); run with --pilot to bring it up to date"
+    else PILOT_NOTE="stale: its source digest (${want:0:12}) differs from today's code (${have:0:12}): kept as committed; run with --pilot to bring it up to date"
     fi
     echo "data/pilot.json $PILOT_NOTE"; return 0
   fi
@@ -90,9 +91,9 @@ PY
   if [ -z "$fp" ]; then PILOT_NOTE="kept (not committed, no source digest)"
   elif [ "$fc" -gt "$fp" ]; then
     newer=$(git -C "$ROOT" log --format='%h %s' --since="@$fp" -- "${PILOT_CODE[@]}" | head -5)
-    PILOT_NOTE="kept, but (no source digest in the file; by git dates) the code it depends on changed after it was committed; run with --pilot to bring it up to date. Newer commits:
+    PILOT_NOTE="stale (no source digest in the file; by git dates, the code it depends on changed after it was committed): kept as committed; run with --pilot to bring it up to date. Newer commits:
 $newer"
-  else PILOT_NOTE="kept: no source digest in the file; no code it depends on changed since it was committed ($(git -C "$ROOT" log -1 --format=%h -- data/pilot.json))"
+  else PILOT_NOTE="kept: no source digest in the file, but by git dates no code it depends on changed since it was committed ($(git -C "$ROOT" log -1 --format=%h -- data/pilot.json))"
   fi
   echo "data/pilot.json $PILOT_NOTE"
 }
