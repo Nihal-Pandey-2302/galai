@@ -1,6 +1,8 @@
 import { Card, Marker, useI18n } from '../../shell'
 import type { GridValue, PriceSet } from '../auditor/lib'
 
+const SET_CODES = new Set(['exchange_mcp_by_time', 'merc_allowed_short_term'])
+
 /** Value to the grid (P13): what the evening load the plans move is worth to the buyer of the power,
  *  and what it is not. Numbers: views.cluster.grid (galai.grid); the card only formats them. */
 export function GridValueCard({ g }: { g: GridValue }) {
@@ -16,6 +18,11 @@ export function GridValueCard({ g }: { g: GridValue }) {
   const order = [g.headline_set, ...sets.map(([k]) => k).filter((k) => k !== g.headline_set)]
   const rw = g.reserve_window_mw
   const checks = Object.values(g.basis_check ?? {}).filter((c) => c.ratio !== null)
+  // a price set's label from its code: Rs per kWh figures (params *_rs_kwh) print as money; the English label otherwise
+  const setLabel = (s: PriceSet) => (s.code && SET_CODES.has(s.code)
+    ? t(`cluster.grid.setLabel.${s.code}`, Object.fromEntries(Object.entries(s.params ?? {}).map(([n, v]) =>
+      (typeof v === 'number' ? [n.replace(/_rs_kwh$/, ''), fmt.rs(v, 2)] : [n, v]))))
+    : s.label)
   return (
     <Card title={t('cluster.grid.title')}>
       <p className="r9-sub">{t('cluster.grid.sub', { n: g.units.length })} <Marker kind="model" /> <Marker kind="synthetic" /></p>
@@ -47,7 +54,7 @@ export function GridValueCard({ g }: { g: GridValue }) {
         usual: fmt.range(rw.usual_low, rw.usual_high, (v) => fmt.mw(v)) })} {rw.capacity_bound === null ? t('cluster.grid.noCapacity') : null}</p> : null}
       {checks.length ? <p className="r9-muted">{t('cluster.grid.basisCheck', {
         list: checks.map((c) => `${c.name.split(',')[0]} ${fmt.pct(100 * c.ratio!, 0)}`).join(', ') })}</p> : null}
-      {sets.map(([k, s]) => <p key={k} className="r9-src">{t(`cluster.grid.set.${k}`)}: {s.label} ({s.source})</p>)}
+      {sets.map(([k, s]) => <p key={k} className="r9-src">{t(`cluster.grid.set.${k}`)}: {setLabel(s)} ({s.source})</p>)}
       <p className="r9-muted">{t('cluster.grid.proxy', { pct: fmt.pct(g.proxy.exchange_share_fy27_pct, 1) })} <span className="r9-src">({g.proxy.source})</span></p>
       <p className="r9-muted">{t('cluster.grid.unpricedNote')} {t('cluster.grid.losses')}</p>
       <p className="r9-sub"><b>{t('cluster.grid.notTitle')}</b></p>

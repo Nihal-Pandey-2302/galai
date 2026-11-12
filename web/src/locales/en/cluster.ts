@@ -54,6 +54,10 @@ export default {
     hours: 'Hours',
     colSet: '{set}, Rs/kWh',
     set: { mcp: 'Exchange price (MERC analysis)', allowed: 'Rates MERC allowed' },
+    setLabel: {
+      exchange_mcp_by_time: 'power exchange clearing price by time of day, {from_fy} to {to}, MERC\'s own analysis (exchange and market segment not named)',
+      merc_allowed_short_term: 'short-term exchange purchase rates MERC allowed in MSEDCL\'s power purchase cost: {peak} a kWh mostly in the evening peak, {other} in other hours (two-year price trend)',
+    },
     unpriced: 'not published',
     perYear: 'Value per year',
     proxy: 'The exchange price stands in for what MSEDCL pays at the margin. MSEDCL disputes it as a reference, and the exchange is about {pct} of what it buys.',

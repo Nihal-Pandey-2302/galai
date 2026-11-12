@@ -331,6 +331,8 @@ export default {
     srcKey: { billing_demand: 'बिलिंग माँग', excess_demand: 'अनुबंध माँग से ऊपर की माँग का शुल्क', revision: 'अनुबंध माँग में संशोधन', other: 'स्रोत' },
     changeSource: 'बदलाव की शर्तें: {src}',
     notModelled: 'मॉडल में नहीं: {list}।',
+    ruleText: { lowest_safe_step: 'नियम: {step_kva} kVA के कदमों में (ASSUMPTION) सबसे कम अनुबंध माँग, जिसमें हर महीने की दर्ज MD उससे कम से कम {headroom_pct}% नीचे रहे (ASSUMPTION: योजना की गुंजाइश, {sweep_low_pct}% से {sweep_high_pct}% तक परखी गई), और हर महीने का बिल टैरिफ़ इंजन से दोबारा बनाकर जो साल सबसे सस्ता पड़े। इस टैरिफ़ पर अनुबंध माँग से ऊपर की MD दंडात्मक दर पर बिल होती है।' },
+    notModelledItem: { more_room_plans: 'ऊँची अनुबंध माँग पर Galai की योजनाएँ अतिरिक्त गुंजाइश का कैसे उपयोग करेंगी', security_deposit: 'ऊँची अनुबंध माँग पर वापस मिलने वाली सुरक्षा जमा राशि' },
     revTriggeredPct: 'टैरिफ़ का संशोधन नियम लागू हो चुका है: {year} में {n} बार {p}% या उससे ज़्यादा ऊपर गए, जबकि नियम {kind} {k} बार का है।',
     revNearPct: '{year} में एक बार और {p}% या उससे ज़्यादा ऊपर गए तो टैरिफ़ का संशोधन नियम लागू होगा ({kind} {k} बार)।',
     meanPick: { highest: 'सबसे ऊँचे {n}', lowest: 'सबसे कम {n}' },

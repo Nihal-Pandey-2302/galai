@@ -2,7 +2,8 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../shell/api/mock'
-import { I18nProvider, loadLang, type Lang } from '../shell/i18n'
+import { makeFmt } from '../shell/fmt'
+import { I18nProvider, loadLang, translate, type Lang } from '../shell/i18n'
 import { SessionProvider } from '../shell/session'
 import type { GridValue } from '../views/auditor/lib'
 import { GridValueCard } from '../views/cluster/GridValue'
@@ -82,5 +83,28 @@ describe('value to the grid', () => {
     await show('hi')
     expect(await screen.findByText('ग्रिड के लिए मूल्य')).toBeTruthy()
     expect((await screen.findAllByRole('listitem'))[0].textContent).toContain('30,307 MW')
+  })
+
+  for (const lang of ['en', 'hi', 'mr'] as Lang[]) {
+    it(`words each price set's label from its code and figures, keeping the source (${lang})`, async () => {
+      const coded: GridValue = { ...G, price_sets: {
+        mcp: { ...G.price_sets.mcp, code: 'exchange_mcp_by_time', params: { from_fy: 'FY2023-24', to: 'Feb 2025' } },
+        allowed: { ...G.price_sets.allowed, code: 'merc_allowed_short_term', params: { peak_rs_kwh: 5.5, other_rs_kwh: 4.5 } },
+      } }
+      await show(lang, coded)
+      const fmt = makeFmt(lang)
+      const t = (k: string, v?: Record<string, string | number>) => translate(lang, k, v)
+      const mcp = `${t('cluster.grid.set.mcp')}: ${t('cluster.grid.setLabel.exchange_mcp_by_time', { from_fy: 'FY2023-24', to: 'Feb 2025' })} (MERC_M p.563)`
+      const allowed = `${t('cluster.grid.set.allowed')}: ${t('cluster.grid.setLabel.merc_allowed_short_term', { peak: fmt.rs(5.5, 2), other: fmt.rs(4.5, 2) })} (MERC_M p.398)`
+      expect(await screen.findByText(mcp)).toBeTruthy()
+      expect(screen.getByText(allowed)).toBeTruthy()
+      expect(allowed).toContain('Rs 5.50')
+      expect(document.body.textContent).not.toContain('exchange price (')     // the English label is replaced, not repeated
+    })
+  }
+
+  it('falls back to the English label when a set has no known code', async () => {
+    await show()
+    expect(await screen.findByText(`${translate('en', 'cluster.grid.set.mcp')}: exchange price (MERC_M p.563)`)).toBeTruthy()
   })
 })

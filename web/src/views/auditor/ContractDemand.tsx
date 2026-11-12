@@ -24,6 +24,8 @@ const EFFECT_CODES = new Set(['on_application_works_if_any', 'development_charge
 const LOWEST_CODES = new Set(['tariff_min_ht', 'above_lt_limit', 'furnace_rating'])
 /** cd.sources keys with a label in auditor.cdCard.srcKey; any other key reads "Source", never the raw key */
 const SRC_KEYS = new Set(['billing_demand', 'excess_demand', 'revision'])
+const RULE_CODES = new Set(['lowest_safe_step'])
+const NOT_MODELLED_CODES = new Set(['more_room_plans', 'security_deposit'])
 const FEE_CODES = new Set(['registration_processing_gst', 'registration_processing_fy23', 'registration_per_kva',
   'processing_by_final_load', 'registration_processing'])
 
@@ -139,17 +141,31 @@ export function ContractDemandCard({ cd, synthetic, t, fmt }: { cd: CD; syntheti
       {cd.direction !== 'keep' && <ChangeTerms cd={cd} t={t} fmt={fmt} />}
       <details className="g-details">
         <summary>{t('auditor.cdCard.sources')}</summary>
-        <p className="r9-src">{cd.rule}</p>
+        <p className="r9-src">{ruleText(cd, t, fmt)}</p>
         <p className="r9-src">{t('auditor.cdCard.changeSource', { src: cd.change.source })}</p>
         {hb && <p className="r9-src">{t('auditor.cdCard.marginSource', { src: hb.source })}</p>}
         {cd.direction !== 'keep' && cd.change.effect && <p className="r9-src">{t('auditor.cdCard.effectSource', { src: [cd.change.effect, cd.change.effect_source].filter(Boolean).join('. ') })}</p>}
         {cd.direction === 'lower' && cd.change.reduce_lock_in && <p className="r9-src">{t('auditor.cdCard.lockInSource', { src: `${cd.change.reduce_lock_in.text}. ${cd.change.reduce_lock_in.source}` })}</p>}
         {cd.direction !== 'keep' && cd.change.lowest_allowed_why && <p className="r9-src">{t('auditor.cdCard.lowestSource', { src: cd.change.lowest_allowed_why })}</p>}
         <dl className="r9-kv">{Object.entries(cd.sources).filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt>{t(`auditor.cdCard.srcKey.${SRC_KEYS.has(k) ? k : 'other'}`)}</dt><dd className="r9-src">{v}</dd></Fragment>)}</dl>
-        {cd.not_modelled.length > 0 && <p className="r9-src">{t('auditor.cdCard.notModelled', { list: cd.not_modelled.join('; ') })}</p>}
+        {cd.not_modelled.length > 0 && <p className="r9-src">{t('auditor.cdCard.notModelled', { list: cd.not_modelled.map((text, i) => {
+          const code = cd.not_modelled_codes?.[i]
+          return code && NOT_MODELLED_CODES.has(code) ? t(`auditor.cdCard.notModelledItem.${code}`) : text
+        }).join('; ') })}</p>}
       </details>
     </Card>
   )
+}
+
+/** The method sentence, from its code and numbers (headroom to 1 decimal and the sweep's ends whole, as the
+ *  English source prints them); the English `rule` when the data carries no known code. */
+function ruleText(cd: CD, t: T, fmt: Fmt): string {
+  const p = cd.rule_params
+  if (!cd.rule_code || !RULE_CODES.has(cd.rule_code) || !p) return cd.rule
+  return t(`auditor.cdCard.ruleText.${cd.rule_code}`, {
+    step_kva: fmt.num(p.step_kva), headroom_pct: fmt.num(p.headroom_pct, 1),
+    sweep_low_pct: fmt.num(p.sweep_low_pct), sweep_high_pct: fmt.num(p.sweep_high_pct),
+  })
 }
 
 /** What asking for the change involves (the tariff's contract_demand_change rules): only when there is a change

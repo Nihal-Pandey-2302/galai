@@ -331,6 +331,8 @@ export default {
     srcKey: { billing_demand: 'Billing demand', excess_demand: 'Charge for demand above contract demand', revision: 'Revision of contract demand', other: 'Source' },
     changeSource: 'Change terms: {src}',
     notModelled: 'Not modelled: {list}.',
+    ruleText: { lowest_safe_step: 'Rule: the lowest contract demand, in {step_kva} kVA steps (ASSUMPTION), that keeps every month\'s recorded MD at least {headroom_pct}% below it (ASSUMPTION: the planning headroom, swept {sweep_low_pct}% to {sweep_high_pct}%), chosen as the cheapest year with each month re-billed by the tariff engine. On this tariff an MD above contract demand is billed at the penal rate.' },
+    notModelledItem: { more_room_plans: 'how Galai\'s plans would use the extra room under a higher contract demand', security_deposit: 'refundable security deposits on a higher contract demand' },
     revTriggeredPct: 'The tariff\'s revision rule is already met: {n} overruns of {p}% or more in {year}, against {k} {kind}.',
     revNearPct: 'One more overrun of {p}% or more in {year} meets the tariff\'s revision rule ({k} {kind}).',
     meanPick: { highest: 'the {n} highest', lowest: 'the {n} lowest' },

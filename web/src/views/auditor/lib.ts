@@ -153,8 +153,13 @@ export type ContractDemand = {
   sweep: Array<{ headroom_pct: number; recommended_kva: number; saving_rs_year: number }>
   curve: Array<{ cd_kva: number; year_rs: number; months_over: number; months_over_with_margin: number; allowed: boolean }>
   rule: string
+  /** the rule as a code and its numbers (contract.recommend), for the locale key; `rule` stays the English source */
+  rule_code?: string
+  rule_params?: { step_kva: number; headroom_pct: number; sweep_low_pct: number; sweep_high_pct: number; assumptions: string[] }
   sources: Record<string, string>
   not_modelled: string[]
+  /** parallel to not_modelled: one code per item */
+  not_modelled_codes?: string[]
 }
 
 export type Apfc = {
@@ -207,7 +212,8 @@ export type ClusterView = {
   /** value to the grid of the load moved (P13, views.cluster -> grid.cluster_value); null where no price set is sourced */
   grid?: GridValue | null
 }
-export type PriceSet = { rs_kwh: [number, number, number | null][]; label: string; source: string }
+/** code + params word the label per language (grid.PRICE_SETS); `label` stays the English source text */
+export type PriceSet = { rs_kwh: [number, number, number | null][]; label: string; source: string; code?: string; params?: Record<string, string | number> }
 export type GridValue = {
   /** the conservative set leads; the others are shown beside it as a sensitivity */
   headline_set: string

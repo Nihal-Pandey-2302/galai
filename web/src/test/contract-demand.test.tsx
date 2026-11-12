@@ -176,4 +176,29 @@ describe('contract demand', () => {
       for (const [k] of src) expect(dl.textContent).not.toContain(k)
     })
   }
+
+  for (const lang of ['en', 'hi', 'mr'] as Lang[]) {
+    it(`words the method and what is not modelled from their codes (${lang})`, async () => {
+      const rp = { step_kva: 10, headroom_pct: 2.6, sweep_low_pct: 0, sweep_high_pct: 4, assumptions: ['step_kva', 'headroom_pct'] }
+      const cd = { ...data('kolhapur_medium'), rule_code: 'lowest_safe_step', rule_params: rp,
+        not_modelled_codes: ['more_room_plans', 'security_deposit'] } as ContractDemand
+      await loadLang(lang)
+      render(<I18nProvider lang={lang}><Card cd={cd} /></I18nProvider>)
+      const f = makeFmt(lang)
+      expect(screen.getByText(tr('ruleText.lowest_safe_step', { step_kva: f.num(10), headroom_pct: f.num(2.6, 1),
+        sweep_low_pct: f.num(0), sweep_high_pct: f.num(4) }, lang))).toBeTruthy()
+      expect(screen.getByText(tr('notModelled', { list: [tr('notModelledItem.more_room_plans', undefined, lang),
+        tr('notModelledItem.security_deposit', undefined, lang)].join('; ') }, lang))).toBeTruthy()
+      if (lang !== 'en') expect(document.body.textContent).not.toContain(cd.rule)
+    })
+  }
+
+  it('keeps the English rule and list when the data carries no codes', async () => {
+    const cd = { ...data('kolhapur_medium') } as ContractDemand
+    delete cd.rule_code; delete cd.not_modelled_codes
+    await loadLang('en')
+    render(<I18nProvider lang="en"><Card cd={cd} /></I18nProvider>)
+    expect(screen.getByText(cd.rule)).toBeTruthy()
+    expect(screen.getByText(tr('notModelled', { list: cd.not_modelled.join('; ') }))).toBeTruthy()
+  })
 })
