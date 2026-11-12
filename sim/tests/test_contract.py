@@ -249,3 +249,17 @@ def test_headroom_basis_adds_up():
     assert b["pf_part_pct"] + b["meter_part_pct"] == pytest.approx(params.CD_HEADROOM_PCT)
     own = recommend(_bills(MSEDCL, 1000, [600.0] * 12), headroom=0.04)
     assert own["headroom_basis"] is None                     # a margin other than the parameter has no such parts
+
+
+def test_rule_and_not_modelled_carry_codes_for_the_web():
+    """The method sentence and the not-modelled list carry a code and the numbers in them, so the web can word
+    them per language; the English text stays as the source line."""
+    r = recommend(_bills(MSEDCL, 400, [80.0] * 12))
+    p = r["rule_params"]
+    assert r["rule_code"] == "lowest_safe_step"
+    assert p["step_kva"] == r["step_kva"] == 10 and p["headroom_pct"] == pytest.approx(r["headroom_pct"])
+    assert (p["sweep_low_pct"], p["sweep_high_pct"]) == (0.0, 4.0)
+    assert set(p["assumptions"]) == {"step_kva", "headroom_pct"}
+    assert f"{p['headroom_pct']:.1f}%" in r["rule"] and f"in {p['step_kva']:.0f} kVA steps" in r["rule"]
+    assert r["not_modelled_codes"] == ["more_room_plans", "security_deposit"]
+    assert len(r["not_modelled"]) == len(r["not_modelled_codes"]) and all(r["not_modelled"])

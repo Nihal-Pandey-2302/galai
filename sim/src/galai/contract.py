@@ -35,6 +35,9 @@ from .bill import bill_tariff
 STEP_KVA = 10                       # ASSUMPTION: contract demand asked for in round 10 kVA
 HEADROOM = params.CD_HEADROOM_PCT / 100     # ASSUMPTION: the planning headroom (PF spread + meter class)
 HEADROOM_SWEEP = (0.0, HEADROOM, 0.04)
+# what recommend() does not model, as (code, text): the web words it from the code, the text is the source line
+NOT_MODELLED = [("more_room_plans", "how Galai's plans would use more room under a higher contract demand"),
+                ("security_deposit", "refundable security deposits on a higher contract demand")]
 
 
 def safe_cd(mds: list[float], headroom: float = HEADROOM, step: float = STEP_KVA) -> float:
@@ -200,11 +203,15 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
                  f"the contract demand less {100 * headroom:.1f}% (ASSUMPTION: the planning headroom, swept "
                  f"{100 * min(sweep):.0f}-{100 * max(sweep):.0f}%), chosen as the cheapest year when each month is "
                  f"re-billed with tariff.bill: an MD above contract demand is penal on this tariff"),
+        # the same sentence as a code and its parameters, for the web's locale key; both are ASSUMPTIONs
+        "rule_code": "lowest_safe_step",
+        "rule_params": {"step_kva": step, "headroom_pct": 100 * headroom, "sweep_low_pct": 100 * min(sweep),
+                        "sweep_high_pct": 100 * max(sweep), "assumptions": ["step_kva", "headroom_pct"]},
         "sources": {"billing_demand": t["provenance"].get("billing_demand", ""),
                     "excess_demand": t["provenance"].get("excess_demand", ""),
                     "revision": ((t.get("excess_demand") or {}).get("revision") or {}).get("source", "")},
-        "not_modelled": ["how Galai's plans would use more room under a higher contract demand",
-                         "refundable security deposits on a higher contract demand"],
+        "not_modelled": [text for _, text in NOT_MODELLED],
+        "not_modelled_codes": [code for code, _ in NOT_MODELLED],
     }
 
 

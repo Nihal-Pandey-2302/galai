@@ -25,12 +25,15 @@ PRICE_SETS = {
     "msedcl": {
         "mcp": {
             "rs_kwh": [[0, 6, 3.71], [6, 9, None], [9, 17, 2.84], [17, 24, 6.36]],
+            # code + params: the web builds the label from a locale key; label stays as the source line
+            "code": "exchange_mcp_by_time", "params": {"from_fy": "FY2023-24", "to": "Feb 2025"},
             "label": "power exchange clearing price by time of day, FY2023-24 and FY2024-25 to Feb 2025, "
                      "MERC's own analysis (exchange and market segment not named)",
             "source": "MERC_M p.563 para 7.13.56; quoted again in MERC_F p.75 para 18.9",
         },
         "allowed": {
             "rs_kwh": [[0, 17, 4.50], [17, 24, 5.50]],
+            "code": "merc_allowed_short_term", "params": {"peak_rs_kwh": 5.50, "other_rs_kwh": 4.50},
             "label": "short-term exchange purchase rates MERC allowed in MSEDCL's power purchase cost: "
                      "Rs 5.50/kWh mostly in the evening peak, Rs 4.50/kWh in other hours (two-year price trend)",
             "source": "MERC_M p.398 para 5.9.44; evening peak = 17:00-24:00, the peak hours MERC set "

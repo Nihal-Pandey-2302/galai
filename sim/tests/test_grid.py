@@ -103,3 +103,16 @@ def test_every_source_key_resolves_and_the_text_follows_the_writing_rules():
               "ecosystem", "platform", "ai-powered", "blockchain"]
     assert not [w for w in banned if w in text.lower()]
     assert {n["code"] for n in c["not_claimed"]} == {"state_peak", "dfpo", "net_to_msedcl", "co2_by_time"}
+
+
+def test_each_price_set_has_a_code_and_the_figures_its_label_names():
+    sets = grid.PRICE_SETS["msedcl"]
+    codes = [s["code"] for s in sets.values()]
+    assert len(set(codes)) == len(codes) and all(s["label"] for s in sets.values())
+    allowed = sets["allowed"]
+    peak = next(v for a, b, v in allowed["rs_kwh"] if (a, b) == grid.EVENING)
+    other = next(v for a, b, v in allowed["rs_kwh"] if (a, b) != grid.EVENING)
+    assert allowed["params"] == {"peak_rs_kwh": peak, "other_rs_kwh": other}
+    assert f"Rs {peak:.2f}/kWh" in allowed["label"] and f"Rs {other:.2f}/kWh" in allowed["label"]
+    mcp = sets["mcp"]["params"]
+    assert mcp["from_fy"] in sets["mcp"]["label"] and mcp["to"] in sets["mcp"]["label"]
