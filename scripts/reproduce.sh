@@ -56,27 +56,43 @@ step() {                       # step "name" command...: run, time, stop on fail
 
 galai() { (cd "$ROOT/sim" && $N uv run --frozen galai "$@"); }
 
-# the code the simulated pilot depends on: if any of it is newer than the committed pilot file,
-# the file is from older code and needs the re-run (--pilot)
+# Is the committed pilot file from today's code? Preferred: the file's design.source_sha256 against the
+# digest of the pilot's sources recomputed here (galai.pilot.source_sha256 over galai.pilot.PILOT_SOURCES).
+# Fallback, for a file written before it carried the digest: if any of that code has a commit newer than
+# the file's, the file is from older code and needs the re-run (--pilot).
 PILOT_CODE=(sim/src/galai/pilot.py sim/src/galai/pilot_day.py sim/src/galai/simulator.py sim/src/galai/planning.py
             sim/src/galai/milp.py sim/src/galai/rules.py sim/src/galai/shop.py sim/src/galai/evaluate.py
             sim/src/galai/losses.py sim/src/galai/params.py sim/src/galai/profile.py sim/src/galai/fleet.py
-            sim/src/galai/tariff.py sim/src/galai/tariffs)
+            sim/src/galai/tariff.py sim/src/galai/baselines.py sim/src/galai/heats.py sim/src/galai/scenarios.py
+            sim/src/galai/solar.py sim/src/galai/tariffs)
 PILOT_NOTE=""
 check_pilot() {
   [ -f "$DATA/pilot.json" ] || { echo "data/pilot.json is missing: run with --pilot"; return 1; }
+  local want have
+  want=$(cd "$ROOT/sim" && uv run --frozen python - "$DATA/pilot.json" <<'PY' 2>/dev/null || true
+import json, sys
+print(json.load(open(sys.argv[1])).get("design", {}).get("source_sha256") or "")
+PY
+)
+  have=$(cd "$ROOT/sim" && uv run --frozen python -c "from galai.pilot import source_sha256; print(source_sha256())" 2>/dev/null || true)
+  if [ -n "$want" ] && [ -n "$have" ]; then
+    if [ "$want" = "$have" ]; then PILOT_NOTE="kept: its source digest matches today's code (${have:0:12})"
+    else PILOT_NOTE="kept, but its source digest (${want:0:12}) differs from today's code (${have:0:12}); run with --pilot to bring it up to date"
+    fi
+    echo "data/pilot.json $PILOT_NOTE"; return 0
+  fi
   if ! git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-    PILOT_NOTE="kept (not a git checkout: its code could not be dated)"; echo "$PILOT_NOTE"; return 0
+    PILOT_NOTE="kept (no source digest in the file and not a git checkout: its code could not be dated)"; echo "$PILOT_NOTE"; return 0
   fi
   local fp fc newer
   fp=$(git -C "$ROOT" log -1 --format=%ct -- data/pilot.json)
   fc=$(git -C "$ROOT" log -1 --format=%ct -- "${PILOT_CODE[@]}")
-  if [ -z "$fp" ]; then PILOT_NOTE="kept (not committed)"
+  if [ -z "$fp" ]; then PILOT_NOTE="kept (not committed, no source digest)"
   elif [ "$fc" -gt "$fp" ]; then
     newer=$(git -C "$ROOT" log --format='%h %s' --since="@$fp" -- "${PILOT_CODE[@]}" | head -5)
-    PILOT_NOTE="kept, but the code it depends on changed after it was committed; run with --pilot to bring it up to date. Newer commits:
+    PILOT_NOTE="kept, but (no source digest in the file; by git dates) the code it depends on changed after it was committed; run with --pilot to bring it up to date. Newer commits:
 $newer"
-  else PILOT_NOTE="kept: no code it depends on changed since it was committed ($(git -C "$ROOT" log -1 --format=%h -- data/pilot.json))"
+  else PILOT_NOTE="kept: no source digest in the file; no code it depends on changed since it was committed ($(git -C "$ROOT" log -1 --format=%h -- data/pilot.json))"
   fi
   echo "data/pilot.json $PILOT_NOTE"
 }
