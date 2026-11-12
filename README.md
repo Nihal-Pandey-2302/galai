@@ -24,12 +24,12 @@ Baseline: two-shift day (07:00 to 23:00), melting as moulds come, Rs 12,824 per 
 | Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) | Net saving / yr |
 |---|---|---|---|---|---|
 | Naive rule: melt from 09:00, no optimiser; ignores the moulding line, so not a day the shop can run | −9.3% | 0% | 0% | −7.1% | Rs 2.2 L (both furnaces at once lift billed demand to 1,619 kVA) |
-| Galai, existing shifts | −4.0% | +0.2% | +0.2% | −2.0% | Rs 14.6 L |
-| Galai, shift moved one hour earlier | −5.8% | +0.3% | +0.3% | −1.2% | Rs 20.3 L |
-| Galai + retrofit package (Rs 116.75 L capex) | −16.1% | −10.4% | −10.4% | −12.0% | Rs 58.4 L, payback 3.1 yr |
-| Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.3% / −5.4% / −3.1% / −2.5% | | | | |
+| Galai, existing shifts | −3.6% | +0.6% | +0.6% | −1.7% | Rs 13.1 L |
+| Galai, shift moved one hour earlier | −5.2% | +1.0% | +1.0% | −0.7% | Rs 18.1 L |
+| Galai + retrofit package (Rs 116.75 L capex) | −16.1% | −10.4% | −10.4% | −11.8% | Rs 58.4 L, payback 2.9 yr |
+| Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.0% / −4.9% / −3.1% / −2.5% | | | | |
 
-Scheduling saves money, not energy: it moves melting out of the dearest hours and keeps billed demand down. The energy-intensity cut comes from the retrofit package. How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / (melt kW x shift hours); 40% for this unit): about 4 to 5% of energy cost below 50% utilisation, about 2.1% at 70%, nothing at 80% (one crucible at a time on a changeover supply). Every plan in `data/results.json` is proven optimal (`proven_optimal`, `mip_gap`). The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it by up to half a point.
+Scheduling saves money, not energy: it moves melting out of the dearest hours and keeps billed demand down. The energy-intensity cut comes from the retrofit package. How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / (melt kW x shift hours); 40% for this unit): about 3.6 to 4.9% of energy cost at 23 to 40% utilisation, 0.2% at 47% and 56% (at 56% the contract demand, less its 2.6% headroom, leaves no room to run both crucibles at full power together), about 2.1% at 70%, nothing at 80% (one crucible at a time on a changeover supply). Every plan in `data/results.json` is proven optimal (`proven_optimal`, `mip_gap`). The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it by up to half a point.
 
 No live unit has been measured yet. Every figure comes from a model built on published sources, each assumption named in `sim/src/galai/params.py` and swept in the sensitivity analysis.
 
@@ -42,7 +42,7 @@ Why the numbers moved from the first draft: the MSEDCL values were corrected fro
 ```bash
 # simulator (Python 3.12, uv)
 cd sim
-uv run pytest            # 376 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode (re-plans priced for the month so far), calibration recovers known settings from synthetic bills and from each synthetic fleet unit's year, the shop simulator matches the evaluator on a calm day, meter CSVs round-trip to the same bills, the gateway reads the simulated meter over Modbus to the watt-hour
+uv run pytest            # 459 tests: the MSEDCL bill reconciles to the paisa (and its PDF is read back into the same lines), the v1 model reproduces, every shop-floor constraint holds for every plan and baseline, every planning mode (re-plans priced for the month so far), calibration recovers known settings from synthetic bills and from each synthetic fleet unit's year, the shop simulator matches the evaluator on a calm day, meter CSVs round-trip to the same bills, the gateway reads the simulated meter over Modbus to the watt-hour
 uv run galai simulate    # writes ../data/results.json (the same to the byte on every run; wall-clock time in results_timing.json); every plan proven optimal
 uv run galai fleet       # writes ../data/fleet.json (the same to the byte on every run; wall-clock times in fleet_timing.json): five synthetic units, a year of bills each, calibration, 1,000 disturbed days per unit; about 9 min
 # simulate, fleet and views use at most min(6, half the cores) worker processes; GALAI_WORKERS=N (or galai fleet --workers N) changes it, never the results
