@@ -908,7 +908,7 @@ def _audit(u: Unit, s: Session) -> dict:
         cd = last.get("contract_demand_kva") or p.contract_demand_kva
         # the contract-demand optimiser (contract.py), the same rule as the full audit's flag
         try:
-            r = contract.recommend(bills, cd)
+            r = contract.recommend(bills, cd, profile=p)
         except (ValueError, KeyError, TypeError):      # a bill without the fields to re-bill it
             r = None
         if r and r["direction"] != "keep":
@@ -918,9 +918,9 @@ def _audit(u: Unit, s: Session) -> dict:
                 "recommended_kva": r["recommended_kva"],
                 "text": (f"Billed demand sits at the {rule['cd_floor_pct']}% floor of {cd:.0f} kVA in "
                          f"{r['current']['months_at_floor']} of {r['months']} months" if lower else
-                         f"With a {r['headroom_pct']:.1f}% margin on each month's MD, {r['current']['months_over_with_margin']}"
-                         f" of {r['months']} months would pass the {cd:.0f} kVA contract demand")
-                        + f": {r['recommended_kva']:.0f} kVA keeps the highest MD ({r['max_md_kva']:.0f} kVA) inside it, "
+                         f"In {r['current']['months_over_with_margin']} of {r['months']} months MD passed the {cd:.0f} kVA "
+                         f"contract demand less its {r['headroom_pct']:.1f}% headroom")
+                        + f": {r['recommended_kva']:.0f} kVA keeps the highest MD ({r['max_md_kva']:.0f} kVA) inside its cap, "
                           f"{r['saving_rs_year']:+,.0f} Rs a year on these bills"})
         lf = [100 * (b.get("kvah") or b["kwh"]) / (cd * 24 * (b.get("days") or 30)) for b in bills if b.get("kwh")]
         if lf and t.get("lf_incentive") and max(lf) < t["lf_incentive"]["from_pct"]:

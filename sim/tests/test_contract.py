@@ -2,9 +2,11 @@
 the margin, inside it, and is the cheapest such year on the bill engine. Worked examples per direction."""
 
 import math
+from dataclasses import replace
 
 import pytest
 
+from galai import params
 from galai import tariff as tariffs
 from galai.calibrate import _action
 from galai.contract import HEADROOM, recommend, safe_cd, year_at
@@ -30,7 +32,7 @@ def _bills(tid: str, cd: float, mds: list[float], units: float = 300_000.0) -> l
 
 def test_lower_when_billed_at_the_floor():
     """MSEDCL, CD 1,000 kVA, peaks 500-600 kVA: billed at the 75% floor (750) every month. The lowest contract
-    demand keeping 600 x 1.026 = 615.6 inside it, in 10 kVA steps, is 620; the saving is the demand charge on
+    demand whose cap, CD x (1 - 2.6%), keeps 600 inside it (600 / 0.974 = 616.0), in 10 kVA steps, is 620; the saving is the demand charge on
     the floor less the unit's own peak, with duty, every month."""
     mds = [500 + 100 * k / 11 for k in range(12)]
     bills = _bills(MSEDCL, 1000, mds)
@@ -49,7 +51,7 @@ def test_lower_when_billed_at_the_floor():
 
 def test_raise_when_the_peak_passes_contract_demand():
     """UPPCL, CD 1,650 kVA: one month at 1,673 (23 kVA over: 2 x Rs 300 x 23 = Rs 13,800 extra) and one light
-    month at 1,157 (billed at the 75% floor). 1,673 x 1.026 = 1,716.5, so 1,720: no overrun charge, but the
+    month at 1,157 (billed at the 75% floor). 1,673 / 0.974 = 1,717.6, so 1,720: no overrun charge, but the
     light month's floor rises from 1,237.5 to 1,290 kVA."""
     mds = [1617, 1634, 1646, 1629, 1673, 1157, 1369, 1639, 1633, 1643, 1627, 1642]
     bills = _bills(UPPCL, 1650, mds)
@@ -61,26 +63,31 @@ def test_raise_when_the_peak_passes_contract_demand():
     duty = 1 + t["duty"]["pct"] / 100 * ("demand" in t["duty"]["base"])
     floor_rise = (tariffs.demand_rs(t, 0.75 * 1720) - tariffs.demand_rs(t, 0.75 * 1650)) * duty
     assert r["saving_rs_year"] == pytest.approx(2 * 300 * 23 - floor_rise, abs=1.0)
-    # one overrun as billed; with the margin on every month, most months pass 1,650 and the DISCOM may revise it
+    # one overrun as billed; most months pass the cap (1,650 less 2.6%), and with that margin the DISCOM may revise it
     assert r["current"]["months_over"] == 1
     assert r["current"]["months_over_with_margin"] >= 3 and r["current"]["revision_triggered_with_margin"]
-    # the margin is an ASSUMPTION, swept: no margin gives 1,680 (and a saving), 4% gives 1,740
+    # the margin is an ASSUMPTION, swept: no margin gives 1,680 (and a saving), 4% gives 1,750 (1,673 / 0.96)
     sweep = {s["headroom_pct"]: s["recommended_kva"] for s in r["sweep"]}
-    assert sweep == {0.0: 1680, 100 * HEADROOM: 1720, 4.0: 1740}
+    assert sweep == {0.0: 1680, 100 * HEADROOM: 1720, 4.0: 1750}
+    # the planning headroom is the one parameter (params.CD_HEADROOM_PCT), and a profile's own wins
+    assert HEADROOM == params.CD_HEADROOM_PCT / 100
+    from galai.profile import archetype
+    assert recommend(bills, profile=replace(archetype(), cd_headroom_pct=0))["recommended_kva"] == 1680
 
 
 def test_keep_when_lowering_saves_nothing_or_the_margin_is_tight():
     # MSEDCL, CD 800 kVA, peaks 700-720: the 600 kVA floor never binds, so a lower CD saves nothing
     r = recommend(_bills(MSEDCL, 800, [700 + 20 * k / 11 for k in range(12)]))
     assert r["direction"] == "keep" and r["recommended_kva"] == 800 and r["saving_rs_year"] == 0
-    # KERC, CD 700 kVA, highest MD 682: 682 x 1.026 = 699.7, so 700 is already the lowest allowed
-    r = recommend(_bills(KERC, 700, [682, 664, 674, 673, 668, 658, 657, 665, 658, 662, 657, 671]))
-    assert r["direction"] == "keep" and r["recommended_kva"] == 700 == safe_cd([682])
+    # KERC, CD 700 kVA, highest MD 681: 681 / 0.974 = 699.2, so 700 is already the lowest allowed
+    r = recommend(_bills(KERC, 700, [681, 664, 674, 673, 668, 658, 657, 665, 658, 662, 657, 671]))
+    assert r["direction"] == "keep" and r["recommended_kva"] == 700 == safe_cd([681])
+    assert safe_cd([682]) == 710                  # 682 / 0.974 = 700.2
 
 
 def test_gerc_slabs_and_floor():
     """GERC HTP-I: demand charge in slabs (150/260/475 per kVA), billed demand at least 85% of CD. Rajkot-like
-    year: CD 1,050, highest MD 1,018 (x 1.026 = 1,044.5, so 1,050 stays); with no margin 1,020 saves the floor
+    year: CD 1,050, highest MD 1,018 (/ 0.974 = 1,045.2, so 1,050 stays); with no margin 1,020 saves the floor
     in the months below 892.5 kVA."""
     mds = [834, 820, 819, 938, 920, 837, 848, 1018, 809, 814, 959, 921]
     bills = _bills(GERC, 1050, mds)

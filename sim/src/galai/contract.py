@@ -11,9 +11,9 @@ demand above contract demand is penal (MSEDCL "Penalty for exceeding Contract De
 double rate, TNSC23 Reg 5(2)(i); UPPCL 200% extra, UPERC_26 7(ii)(b); KERC deterrent charges under Section
 126(6), KERC_A2 1(B); GERC: paying the penal charge gives no right to exceed, GERC_TS26 general note 13), and
 two of them let the licensee raise it after repeated overruns. So a candidate is allowed only if every month's
-recorded MD, raised by a margin, stays within it. The margin is the planning headroom (ASSUMPTION: 2.6%, the
-PF spread and the meter's accuracy class; swept 0-4%): next year's highest MD may pass this year's by that
-much. Among the allowed candidates the cheapest year on the bill engine is recommended (with costs that only
+recorded MD stays within the contract demand less the planning headroom, the cap Galai's plans keep
+(`params.CD_HEADROOM_PCT`, ASSUMPTION: 2.6%, the PF spread and the meter's accuracy class; swept 0-4%; the
+profile's own `cd_headroom_pct` when it sets one): MD <= CD x (1 - h). Among the allowed candidates the cheapest year on the bill engine is recommended (with costs that only
 grow with contract demand, the lowest allowed one; the curve is evaluated, not assumed).
 
 A year of bills is billed twice through, so the ratchet starts from the same year's history (a steady year
@@ -27,17 +27,18 @@ from __future__ import annotations
 
 import math
 
+from . import params
 from . import tariff as tariffs
 from .bill import bill_tariff
 
 STEP_KVA = 10                       # ASSUMPTION: contract demand asked for in round 10 kVA
-HEADROOM = 0.026                    # ASSUMPTION: as the planning headroom (PF spread + meter class)
-HEADROOM_SWEEP = (0.0, 0.026, 0.04)
+HEADROOM = params.CD_HEADROOM_PCT / 100     # ASSUMPTION: the planning headroom (PF spread + meter class)
+HEADROOM_SWEEP = (0.0, HEADROOM, 0.04)
 
 
 def safe_cd(mds: list[float], headroom: float = HEADROOM, step: float = STEP_KVA) -> float:
-    """The lowest contract demand on the step that keeps every MD, raised by the margin, inside it."""
-    return math.ceil(max(mds) * (1 + headroom) / step - 1e-9) * step
+    """The lowest contract demand on the step whose cap, CD x (1 - headroom), keeps every MD inside it."""
+    return math.ceil(max(mds) / (1 - headroom) / step - 1e-9) * step
 
 
 def _recorded_md(b: dict) -> float:
@@ -121,13 +122,17 @@ def year_at(bills: list[dict], cd: float, scale: float = 1.0, _cache: dict | Non
             "revision_triggered": bool(risk and risk["triggered"]), "revision": risk, "months": months}
 
 
-def recommend(bills: list[dict], current_cd: float | None = None, headroom: float = HEADROOM,
-              step: float = STEP_KVA, sweep: tuple = HEADROOM_SWEEP, profile=None) -> dict:
+def recommend(bills: list[dict], current_cd: float | None = None, headroom: float | None = None,
+              step: float = STEP_KVA, sweep: tuple | None = None, profile=None) -> dict:
     """The recommended contract demand for these bills (a year is best: the floor and the ratchet are monthly).
     Plain dict: current and recommended kVA, what the year would have cost at each, the cost curve, the
     margin sweep, the rule and its sources."""
     if not bills:
         raise ValueError("no bills")
+    if headroom is None:     # the profile's own headroom when it sets one, as its plans keep
+        own = getattr(profile, "cd_headroom_pct", None)
+        headroom = HEADROOM if own is None else own / 100
+    sweep = tuple(sorted({0.0, headroom, 0.04} if sweep is None else set(sweep)))
     bills = sorted(bills, key=lambda b: b["month"])
     cd0 = float(current_cd or bills[-1].get("contract_demand_kva") or 0)
     if cd0 <= 0:
@@ -149,7 +154,7 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
         curve = []
         for c in grid:
             y = year_at(bills, c, _cache=cache)
-            stressed = year_at(bills, c, scale=1 + h, _cache=cache)
+            stressed = year_at(bills, c, scale=1 / (1 - h), _cache=cache)
             curve.append({"cd_kva": c, "year_rs": y["year_rs"], "months_over": y["months_over"],
                           "months_at_floor": y["months_at_floor"], "months_over_with_margin": stressed["months_over"],
                           "revision_triggered": y["revision_triggered"],
@@ -161,7 +166,7 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
 
     rec, curve = best(headroom)
     cur, new = year_at(bills, cd0, _cache=cache), year_at(bills, rec, _cache=cache)
-    cur_stress = year_at(bills, cd0, scale=1 + headroom, _cache=cache)
+    cur_stress = year_at(bills, cd0, scale=1 / (1 - headroom), _cache=cache)
     swept = []
     for h in sweep:
         r_h = rec if h == headroom else best(h)[0]
@@ -187,8 +192,8 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
                    "lowest_allowed_kva": floor_kva or None, "lowest_allowed_why": floor_why,
                    "source": rules.get("source", "NOT FOUND for this tariff")},
         "sweep": swept, "curve": curve,
-        "rule": (f"the lowest contract demand, in {step:.0f} kVA steps, that keeps every month's recorded MD raised by "
-                 f"{100 * headroom:.1f}% inside it (ASSUMPTION: the planning headroom, swept "
+        "rule": (f"the lowest contract demand, in {step:.0f} kVA steps, that keeps every month's recorded MD inside "
+                 f"the contract demand less {100 * headroom:.1f}% (ASSUMPTION: the planning headroom, swept "
                  f"{100 * min(sweep):.0f}-{100 * max(sweep):.0f}%), chosen as the cheapest year when each month is "
                  f"re-billed with tariff.bill: an MD above contract demand is penal on this tariff"),
         "sources": {"billing_demand": t["provenance"].get("billing_demand", ""),

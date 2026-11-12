@@ -846,8 +846,8 @@ def _action(out: dict, bill: dict, t: dict, month: int, bands: dict, md_history:
                         f"units: move the heats that melt then into zone {cheap} "
                         f"({_band_hours(t, month, cheap)})."}
     if cd and md is not None and bd["actual"] <= rule["cd_floor_pct"] / 100 * cd + 0.5:
-        # the auditor's rule (contract.py): the lowest contract demand that keeps every month's recorded MD,
-        # with the margin, inside it; the saving is this month's demand charge at the new floor
+        # the auditor's rule (contract.py): the lowest contract demand whose cap, CD less the planning headroom,
+        # keeps every month's recorded MD inside it; the saving is this month's demand charge at the new floor
         from .contract import safe_cd
         new_cd = max(safe_cd([x for x in (bill.get("md_kva") or md, *md_history) if x]),
                      (t.get("contract_demand_change") or {}).get("min_kva") or 0.0)
