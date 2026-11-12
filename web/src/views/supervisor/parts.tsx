@@ -135,22 +135,22 @@ export function DayNumbers({ day }: { day: DayPlan }) {
         {p.shortfall > 0 && <span className="pill warn">{t('supervisor.numbers.short', { n: p.shortfall })}</span>}
         {p.lost.length > 0 && <span className="pill warn">{t('supervisor.numbers.lost', { n: p.lost.length })}</span>}
       </div>
-      {n.pv && <SolarLine pv={n.pv} />}
+      {n.pv && <SolarLine pv={n.pv} day={day.day} />}
     </div>
   )
 }
 
-/** The day's own solar (P7), as served: used on site, and what was curtailed or exported. */
-function SolarLine({ pv }: { pv: Pv }) {
+/** The day's own solar (P7), as served: used on site, and what was curtailed or exported (today's tense or tomorrow's). */
+function SolarLine({ pv, day }: { pv: Pv; day: 'today' | 'tomorrow' }) {
   const { t, fmt } = useI18n()
   const zero = pv.arrangement === 'btm_zero_export'
   return (
     <div className="sv-solar">
       <div className="sv-k">{t('supervisor.numbers.solarTitle', { kwp: fmt.num(pv.kwp) })} <Marker kind="model" /></div>
       <div className="sv-s">
-        {t('supervisor.numbers.solar', { used: fmt.kwh(pv.self_kwh), made: fmt.kwh(pv.pv_kwh) })}
-        {zero && pv.curtailed_kwh >= 1 && <> {t('supervisor.numbers.solarCurtailed', { kwh: fmt.kwh(pv.curtailed_kwh) })}</>}
-        {!zero && pv.export_kwh >= 1 && <> {t('supervisor.numbers.solarExported', { kwh: fmt.kwh(pv.export_kwh) })}</>}
+        {t(`supervisor.numbers.solar.${day}`, { used: fmt.kwh(pv.self_kwh), made: fmt.kwh(pv.pv_kwh) })}
+        {zero && pv.curtailed_kwh >= 1 && <> {t(`supervisor.numbers.solarCurtailed.${day}`, { kwh: fmt.kwh(pv.curtailed_kwh) })}</>}
+        {!zero && pv.export_kwh >= 1 && <> {t(`supervisor.numbers.solarExported.${day}`, { kwh: fmt.kwh(pv.export_kwh) })}</>}
       </div>
       <div className="sv-s">{t('supervisor.numbers.solarCloudy')}</div>
     </div>

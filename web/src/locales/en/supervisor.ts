@@ -127,9 +127,12 @@ export default {
     short: '{n} heats short of the target',
     lost: '{n} heats stopped part way',
     solarTitle: 'Own solar, {kwp} kWp',
-    solar: '{used} used on site of {made} expected today.',
-    solarCurtailed: '{kwh} not used (no export).',
-    solarExported: '{kwh} sent to the grid.',
+    solar: {
+      today: '{used} used on site of {made} expected today.',
+      tomorrow: '{used} to be used on site of {made} expected tomorrow.',
+    },
+    solarCurtailed: { today: '{kwh} not used (no export).', tomorrow: '{kwh} will not be used (no export).' },
+    solarExported: { today: '{kwh} sent to the grid.', tomorrow: '{kwh} to be sent to the grid.' },
     solarCloudy: 'Heats are planned for a cloudy day, so none waits for sun that may not come.',
   },
 

@@ -126,9 +126,12 @@ export default {
     short: 'लक्ष्य से {n} हीट कम',
     lost: '{n} हीट बीच में रुकीं',
     solarTitle: 'अपना सोलर, {kwp} kWp',
-    solar: 'आज अनुमानित {made} में से {used} यहीं इस्तेमाल।',
-    solarCurtailed: '{kwh} इस्तेमाल नहीं हुआ (एक्सपोर्ट नहीं)।',
-    solarExported: '{kwh} ग्रिड को भेजा गया।',
+    solar: {
+      today: 'आज अनुमानित {made} में से {used} यहीं इस्तेमाल।',
+      tomorrow: 'कल अनुमानित {made} में से {used} यहीं इस्तेमाल होगा।',
+    },
+    solarCurtailed: { today: '{kwh} इस्तेमाल नहीं हुआ (एक्सपोर्ट नहीं)।', tomorrow: '{kwh} इस्तेमाल नहीं होगा (एक्सपोर्ट नहीं)।' },
+    solarExported: { today: '{kwh} ग्रिड को भेजा गया।', tomorrow: '{kwh} ग्रिड को भेजा जाएगा।' },
     solarCloudy: 'हीट बादल वाले दिन के हिसाब से तय हैं, ताकि कोई हीट ऐसी धूप का इंतज़ार न करे जो शायद न आए।',
   },
 
