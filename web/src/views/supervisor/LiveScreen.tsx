@@ -137,7 +137,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
         </section>
       )}
 
-      {isMock && (
+      {isMock && !st?.precomputed && (   // the static demo plays its recorded day: no rig to point at
         <section className="card sv-card no-print">
           <label className="sv-s">{t('supervisor.live.url')}{' '}
             <input type="url" defaultValue={url} onBlur={(e) => {
