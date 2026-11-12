@@ -119,7 +119,8 @@
  ],
  "sources": {
   "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable",
-  "KERC_COS": "KERC Conditions of Supply of Electricity of Distribution Licensees in Karnataka, 2006, compiled 9 Jun 2013 (https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)"
+  "KERC_COS": "KERC Conditions of Supply of Electricity of Distribution Licensees in Karnataka, 2006, compiled 9 Jun 2013 (https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)",
+  "KERC_REC": "KERC (Recovery of Expenditure for Supply of Electricity) Regulations 2004 (https://kerc.karnataka.gov.in/uploads/media_to_upload1658992215.pdf)"
  },
  "provenance": {
   "effective_from": "KERC_A2 HT-2(a) schedule, FY2026-27 column (3-year order; FY2026-27 from 1 Apr 2026)",
@@ -143,9 +144,28 @@
    "raise": 250
   },
   "fee_note": "registration cum processing fee, HT power",
-  "lock_in_months": 0,
+  "fee_note_code": "registration_processing",
   "min_kva": 25,
-  "effect": "from the meter reading after two months from registering the application",
+  "min_kva_code": "tariff_min_ht",
+  "min_kva_params": {},
+  "min_kva_text": "the minimum contract demand for HT supply, 25 kVA (KERC_A2 general condition 9)",
+  "reduce_lock_in": null,
+  "effect": {
+   "reduce": {
+    "code": "meter_reading_after_months",
+    "params": {
+     "months": 2
+    },
+    "text": "from the meter reading after two months from registering the application",
+    "source": "KERC_COS 34.02, p.72"
+   },
+   "raise": {
+    "code": "as_new_installation",
+    "params": {},
+    "text": "the procedure for a new installation, with dues cleared; a line or transformer drawn only for the unit at estimated cost",
+    "source": "KERC_COS 34.01, p.72; KERC_REC 3.6.1, p.9"
+   }
+  },
   "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
  }
 }

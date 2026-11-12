@@ -247,7 +247,9 @@ def cd_revision_risk(t: dict, months_md: dict[str, float], contract_demand_kva: 
     contract demand by more than `min_over_pct` (GERC: 5% or more; else any).
     `revised_to` says what the contract demand would become in the worst year:
     the year's highest MD (MSEDCL), the lowest overrun MD (UPPCL), the mean of
-    the overrun MDs (GERC). None if the tariff has no rule."""
+    `mean_of.n` overrun MDs (GERC: four; the four highest when there are more,
+    ASSUMPTION, `mean_of.text`). `period` says which year the rule reads
+    (GERC: the last financial year). None if the tariff has no rule."""
     r = (t.get("excess_demand") or {}).get("revision")
     if not r:
         return None
@@ -270,12 +272,20 @@ def cd_revision_risk(t: dict, months_md: dict[str, float], contract_demand_kva: 
     to = r.get("revised_to")
     revised = (None if worst[1] < trigger or not to else
                max(mds_by_year[worst[0]]) if to == "highest" else min(over) if to == "lowest" else
-               sum(sorted(over, reverse=True)[:trigger]) / trigger if to == "mean_of_overruns" else None)
+               _mean_of(over, r.get("mean_of") or {}, trigger) if to == "mean_of_overruns" else None)
     return {"year": r["year"], "trigger_overruns": trigger, "overruns_by_year": by_year,
             "worst_year": worst[0], "worst_overruns": worst[1],
             "triggered": worst[1] >= trigger, "one_more_triggers": worst[1] == trigger - 1,
             "min_over_pct": r.get("min_over_pct", 0), "revised_to": to, "revised_kva": revised,
+            "period": r.get("period", r["year"]), "mean_of": r.get("mean_of"),
             "rule": r["text"], "source": r["source"]}
+
+
+def _mean_of(over: list[float], mean_of: dict, trigger: int) -> float:
+    """The mean of `n` overrun MDs: the highest ones when the year has more (ASSUMPTION, the tariff says)."""
+    n = int(mean_of.get("n", trigger))
+    pick = sorted(over, reverse=mean_of.get("pick", "highest") == "highest")[:n]
+    return sum(pick) / len(pick)
 
 
 def net_meter(t: dict, month: int, import_by_zone: dict[str, float], export_by_zone: dict[str, float],

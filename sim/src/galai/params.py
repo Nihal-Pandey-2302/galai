@@ -119,6 +119,12 @@ LID_KWH_FACTOR = 0.97                 # 3% saving; radiation losses 5-10% [BEE_M
 # N(PF, 0.01), ASSUMPTION), plus a class 0.5S meter (0.5%; IEC 62053-22; the EM6400NG's active-energy class
 # in Schneider's EM6400NG user manual, feature summary). The usual day keeps no headroom: it runs as shops do.
 CD_HEADROOM_PCT = 2.6
+CD_HEADROOM_BASIS = {           # the parts of CD_HEADROOM_PCT, as the auditor's card states them
+    "pf_planned": 0.95, "pf_billed_low": 0.93, "pf_part_pct": 2.1,      # 1 - 0.93/0.95 = 2.1%
+    "meter_class": "0.5S", "meter_part_pct": 0.5,
+    "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), "
+              "ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)",
+}
 
 OPEN_BATH = {"emissivity": 0.4, "bath_c": 1450.0, "diameter_m_1t": 0.6}
 STEFAN_BOLTZMANN = 5.670e-8           # W/m2K4

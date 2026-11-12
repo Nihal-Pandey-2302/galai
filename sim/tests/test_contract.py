@@ -141,7 +141,15 @@ def test_uppcl_induction_furnace_floor_and_fees():
     r = recommend(bills, profile=p)
     assert r["recommended_kva"] == math.ceil(furnace_floor_kva(p) / 10) * 10
     assert r["change"]["lowest_allowed_why"].startswith("the installed furnaces")
-    assert r["change"]["fee_rs"] == 15000 and r["change"]["lock_in_months"] == 24
+    assert r["change"]["lowest_allowed_why_code"] == "furnace_rating"
+    assert r["change"]["lowest_allowed_params"] == {"furnace_kw": sum(f.rated_kw for f in p.furnaces), "pf": p.pf}
+    assert r["change"]["fee_rs"] == 15000
+    # a reduction: the reduction's clause, and the 24-month lock-in counted from the start of supply
+    assert r["direction"] == "lower" and r["change"]["effect_code"] == "month_after_sanction"
+    assert r["change"]["effect_params"] == {"sanction_days": 30}
+    lock = r["change"]["reduce_lock_in"]
+    assert (lock["months"], lock["from"], lock["buyout"], lock["buyout_months_max"]) == (
+        24, "start_of_supply", "fixed_charge_on_cut", 6)
     # fees on the other tariffs (MERC_M p.702; GERC_REC 8.2(A); KERC_COS 30.01)
     assert change_fee(tariffs.load(MSEDCL), 1000, 620) == 2780
     assert change_fee(tariffs.load(GERC), 1050, 1000) == 500 and change_fee(tariffs.load(GERC), 1050, 400) == 2000
@@ -162,3 +170,80 @@ def test_flag_wording_follows_the_year():
     r = recommend(_bills(KERC, 700, [682.16] + [660.0] * 11))
     assert r["recommended_kva"] == 710 and r["saving_rs_year"] == pytest.approx(0, abs=0.5)
     assert _cd_variant(r) == "raise_free"
+
+
+def test_change_terms_follow_the_direction():
+    """A raise and a reduction follow different clauses: UPPCL sanctions a raise within 7 days after an added
+    security deposit (ESC 4.43), a reduction from the month after a sanction within 30 days (ESC 4.41(b), (e)).
+    Every sentence on the card has a code and its numbers; the English text and the source stay."""
+    up = recommend(_bills(UPPCL, 1650, [1617, 1634, 1646, 1629, 1673, 1157, 1369, 1639, 1633, 1643, 1627, 1642]))
+    c = up["change"]
+    assert up["direction"] == "raise" and c["effect_code"] == "sanction_after_security"
+    assert c["effect_params"]["sanction_days"] == 7 and "ESC 4.43" in c["effect_source"]
+    assert c["reduce_lock_in"]["months"] == 24          # the tariff's rule, for the web to show on a reduction only
+    assert c["lowest_allowed_why_code"] == "tariff_min_ht" and c["lowest_allowed_kva"] == 56
+    assert up["headroom_basis"]["meter_class"] == "0.5S"
+    # MSEDCL: no lock-in either way, and the floor is above the LT limit (SC21 Reg 3.2(b)-(c))
+    ms = recommend(_bills(MSEDCL, 400, [80.0] * 12))
+    assert ms["recommended_kva"] == 210 and ms["direction"] == "lower"
+    c = ms["change"]
+    assert c["reduce_lock_in"] is None and c["effect_code"] == "by_second_billing_cycle"
+    assert c["lowest_allowed_kva"] == 201 and c["lowest_allowed_why_code"] == "above_lt_limit"
+    assert c["lowest_allowed_params"] == {"lt_limit_kva": 200}
+    # keep: nothing to ask, so no effect
+    k = recommend(_bills(KERC, 700, [681, 664, 674, 673, 668, 658, 657, 665, 658, 662, 657, 671]))
+    assert k["direction"] == "keep" and k["change"]["effect"] is None and k["change"]["effect_code"] is None
+
+
+def test_every_tariff_codes_its_change_terms():
+    """Each tariff's contract_demand_change carries a code for each sentence, both directions' effects, and
+    every source it cites by key is in its own sources."""
+    import json
+    from pathlib import Path
+    files = sorted(Path(tariffs.__file__).parent.glob("tariffs/*/*/*.json"))
+    assert len(files) == 7
+    keys = set()
+    for f in files:
+        keys |= set(json.loads(f.read_text()).get("sources", {}))
+    for f in files:
+        t = json.loads(f.read_text())
+        c = t["contract_demand_change"]
+        assert "lock_in_months" not in c and "reduce_lock_in" in c
+        assert c["fee_note_code"] and c["min_kva_code"] and c["min_kva_text"] and isinstance(c["min_kva_params"], dict)
+        for d in ("raise", "reduce"):
+            assert c["effect"][d]["code"] and c["effect"][d]["text"] and c["effect"][d]["source"]
+        lock = c["reduce_lock_in"]
+        if lock:
+            assert lock["months"] > 0 and lock["from"] == "start_of_supply" and lock["source"]
+        cited = json.dumps(c)
+        for k in keys:
+            if f'"{k} ' in cited or f" {k} " in cited or f"; {k} " in cited:
+                assert k in t["sources"], (f.name, k)
+        rev = (t.get("excess_demand") or {}).get("revision")
+        if rev:
+            assert rev["period"] in ("financial", "last_financial", "calendar")
+
+
+def test_gerc_revision_mean_of_four_highest_is_labelled():
+    """GSC 4.95: the average of 'four recordings'; with more than four overruns of 5% or more the four
+    highest are taken, labelled ASSUMPTION in the tariff."""
+    t = tariffs.load(GERC)
+    rev = t["excess_demand"]["revision"]
+    assert rev["period"] == "last_financial" and rev["mean_of"] == {**rev["mean_of"], "n": 4, "pick": "highest",
+                                                                      "assumption": True}
+    assert "ASSUMPTION" in rev["mean_of"]["text"] and "average of four recordings" in rev["source"]
+    mds = {"2025-04": 1105, "2025-05": 1110, "2025-06": 1120, "2025-07": 1130, "2025-08": 1140, "2025-09": 1060,
+           "2025-10": 1040}     # 1,050 x 1.05 = 1,102.5: five overruns of 5% or more (1,060 and 1,040 are not)
+    r = tariffs.cd_revision_risk(t, mds, 1050)
+    assert r["worst_overruns"] == 5 and r["triggered"]
+    assert r["revised_kva"] == pytest.approx((1140 + 1130 + 1120 + 1110) / 4)
+    assert r["period"] == "last_financial" and r["mean_of"]["n"] == 4
+
+
+def test_headroom_basis_adds_up():
+    """The headroom's parts, as the card states them, add up to params.CD_HEADROOM_PCT."""
+    b = params.CD_HEADROOM_BASIS
+    assert 100 * (1 - b["pf_billed_low"] / b["pf_planned"]) == pytest.approx(b["pf_part_pct"], abs=0.01)
+    assert b["pf_part_pct"] + b["meter_part_pct"] == pytest.approx(params.CD_HEADROOM_PCT)
+    own = recommend(_bills(MSEDCL, 1000, [600.0] * 12), headroom=0.04)
+    assert own["headroom_basis"] is None                     # a margin other than the parameter has no such parts

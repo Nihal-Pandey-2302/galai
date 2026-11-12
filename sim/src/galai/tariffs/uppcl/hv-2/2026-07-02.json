@@ -114,7 +114,8 @@
  ],
  "sources": {
   "UPERC_26": "UPERC order, ARR and Tariff of State Discoms for FY2026-27, Petitions 2314-2318/2025, 2 Jul 2026, Annexure-I Rate Schedule (signed copy hosted by PVVNL: https://pvvnl.org/uploads/pdf_file/1783407079.pdf)",
-  "ESC": "UP Electricity Supply Code 2005, PVVNL compilation up to the 12th amendment (https://pvvnl.org/uploads/1757480085.pdf); clause 4.41 as revised to the 3rd amendment"
+  "ESC": "UP Electricity Supply Code 2005, PVVNL compilation up to the 12th amendment (https://pvvnl.org/uploads/1757480085.pdf); clause 4.41 as revised to the 3rd amendment",
+  "UPERC_CDB": "UPERC Cost Data Book, 31 Dec 2025, scanned (https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf)"
  },
  "provenance": {
   "effective_from": "UPERC_26 p.407 para 12.1.2: in force 7 days after the DISCOMs publish it; exact date not stated, so the id uses the order date",
@@ -137,7 +138,8 @@
    "at_least": 3,
    "text": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
    "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411",
-   "revised_to": "lowest"
+   "revised_to": "lowest",
+   "period": "financial"
   }
  },
  "contract_demand_change": {
@@ -154,10 +156,42 @@
    ]
   },
   "fee_note": "processing fee by the final load",
-  "lock_in_months": 24,
+  "fee_note_code": "processing_by_final_load",
   "min_kva": 56,
+  "min_kva_code": "tariff_min_ht",
+  "min_kva_params": {},
+  "min_kva_text": "HT at 11 kV is for loads above 50 kW (56 kVA) (UPERC_CDB note 14, p.17)",
   "furnace_floor": true,
-  "effect": "from the first day of the month after sanction (sanction within 30 days)",
+  "reduce_lock_in": {
+   "months": 24,
+   "from": "start_of_supply",
+   "buyout": "fixed_charge_on_cut",
+   "buyout_months_max": 6,
+   "free_pct": 0,
+   "free_after_months": null,
+   "text": "no reduction within 24 months of the start of supply, unless the unit pays the fixed or minimum charge on the reduced load for the rest of the 24 months or six months, whichever is less",
+   "source": "ESC 4.41(f)(iii), PDF p.278: 'Load shall not be reduced within 24 months of the date of commencement of supply. However, if the consumer is willing to pay the fixed/minimum charge ... for the balance of the 24 months period or six months, which ever is less'"
+  },
+  "effect": {
+   "reduce": {
+    "code": "month_after_sanction",
+    "params": {
+     "sanction_days": 30
+    },
+    "text": "from the first day of the month after sanction (sanction within 30 days)",
+    "source": "ESC 4.41(b), (e), PDF p.277"
+   },
+   "raise": {
+    "code": "sanction_after_security",
+    "params": {
+     "sanction_days": 7,
+     "sanction_days_meter_change": 30,
+     "security_rs_per_kva": 3500
+    },
+    "text": "sanction within 7 days of acceptance where the meter need not change (30 days if it does), after an added security deposit (HV-2 Rs 3,500/kVA, refundable); a fresh agreement of at least 2 years",
+    "source": "ESC 4.43(b)-(d), PDF p.278-279; UPERC_CDB Ch. 4, notes 8-9, p.7-9"
+   }
+  },
   "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
  }
 }

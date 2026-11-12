@@ -19,8 +19,9 @@ grow with contract demand, the lowest allowed one; the curve is evaluated, not a
 A year of bills is billed twice through, so the ratchet starts from the same year's history (a steady year
 at that contract demand). The tariff's `contract_demand_change` rules bound and describe the request: the
 lowest contract demand for HT supply, UPPCL's floor for induction furnaces (not below the furnaces' rating,
-ESC 4.41(f)(i)), the one-time fee, any lock-in and when the change takes effect. Not modelled: how Galai's
-plans would use more room under a higher contract demand, and refundable security deposits.
+ESC 4.41(f)(i)), the one-time fee, the lock-in on reductions and when the change takes effect (a raise and a
+reduction follow different clauses). Not modelled: how Galai's plans would use more room under a higher
+contract demand, and refundable security deposits.
 """
 
 from __future__ import annotations
@@ -141,9 +142,13 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
     t = _tariff_of(bills[-1], cache)
     rules = t.get("contract_demand_change") or {}
     floor_kva = float(rules.get("min_kva") or 0.0)
-    floor_why = "the tariff's lowest contract demand for HT supply" if floor_kva else None
+    floor_why = (rules.get("min_kva_text") or "the tariff's lowest contract demand for HT supply") if floor_kva else None
+    floor_code = (rules.get("min_kva_code") or "tariff_min_ht") if floor_kva else None
+    floor_params = dict(rules.get("min_kva_params") or {})
     if rules.get("furnace_floor") and profile is not None and furnace_floor_kva(profile) > floor_kva:
-        floor_kva, floor_why = furnace_floor_kva(profile), "the installed furnaces' rating (induction furnace rule)"
+        floor_kva, floor_code = furnace_floor_kva(profile), "furnace_rating"
+        floor_why = "the installed furnaces' rating (induction furnace rule, ESC 4.41(f)(i), PDF p.277)"
+        floor_params = {"furnace_kw": sum(f.rated_kw for f in profile.furnaces), "pf": profile.pf}
     mds = [_recorded_md(b) for b in bills]
     peak_month = bills[mds.index(max(mds))]["month"]
 
@@ -187,10 +192,9 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
                     "months_over_with_margin": cur_stress["months_over"],
                     "revision_triggered_with_margin": cur_stress["revision_triggered"]},
         "recommended": {"months_over": new["months_over"], "months_at_floor": new["months_at_floor"]},
-        "change": {"fee_rs": change_fee(t, cd0, rec), "fee_note": rules.get("fee_note"),
-                   "lock_in_months": rules.get("lock_in_months"), "effect": rules.get("effect"),
-                   "lowest_allowed_kva": floor_kva or None, "lowest_allowed_why": floor_why,
-                   "source": rules.get("source", "NOT FOUND for this tariff")},
+        "change": _change_terms(rules, direction, change_fee(t, cd0, rec), floor_kva, floor_why, floor_code,
+                                floor_params),
+        "headroom_basis": params.CD_HEADROOM_BASIS if abs(headroom - HEADROOM) < 1e-12 else None,
         "sweep": swept, "curve": curve,
         "rule": (f"the lowest contract demand, in {step:.0f} kVA steps, that keeps every month's recorded MD inside "
                  f"the contract demand less {100 * headroom:.1f}% (ASSUMPTION: the planning headroom, swept "
@@ -207,3 +211,20 @@ def recommend(bills: list[dict], current_cd: float | None = None, headroom: floa
 def _grid(lo: float, hi: float, step: float) -> list[float]:
     lo = max(step, math.floor(lo / step) * step)
     return [lo + i * step for i in range(int(round((hi - lo) / step)) + 1)]
+
+
+def _change_terms(rules: dict, direction: str, fee: float, floor_kva: float, floor_why: str | None,
+                  floor_code: str | None, floor_params: dict) -> dict:
+    """What asking for the change involves, from the tariff's `contract_demand_change`: the fee, when the
+    change takes effect in this direction (a raise and a reduction follow different clauses), the lock-in on
+    reductions, and the lowest contract demand allowed. Each sentence has a code and its numbers, so the web
+    can word it in any language; the English text and the source stay as the source line."""
+    eff = (rules.get("effect") or {}).get({"raise": "raise", "lower": "reduce"}.get(direction, ""))
+    return {"fee_rs": fee, "fee_note": rules.get("fee_note"), "fee_note_code": rules.get("fee_note_code"),
+            # a lock-in only ever limits a reduction (UPPCL ESC 4.41(f)(iii); GERC GSC 4.102); null elsewhere
+            "reduce_lock_in": rules.get("reduce_lock_in"),
+            "effect": eff["text"] if eff else None, "effect_code": eff["code"] if eff else None,
+            "effect_params": dict(eff.get("params") or {}) if eff else {}, "effect_source": eff["source"] if eff else None,
+            "lowest_allowed_kva": floor_kva or None, "lowest_allowed_why": floor_why,
+            "lowest_allowed_why_code": floor_code, "lowest_allowed_params": floor_params,
+            "source": rules.get("source", "NOT FOUND for this tariff")}
