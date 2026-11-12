@@ -111,6 +111,7 @@ test('plan tomorrow for the demo unit', async () => {
 })
 
 test('live meter, scripted demo: the demand alert, then a furnace trip re-planned live', async () => {
+  test.setTimeout(240_000)                               // two rig boots (one to read the cue), then the alert and a re-plan
   const rig = await startRig()
   try {
     await page.goto(`/#/u/${unitId}/live`)
