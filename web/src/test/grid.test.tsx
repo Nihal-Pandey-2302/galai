@@ -31,9 +31,9 @@ const G: GridValue = {
   },
 }
 
-async function show(lang: Lang = 'en') {
+async function show(lang: Lang = 'en', g: GridValue = G) {
   await loadLang(lang)
-  render(<I18nProvider lang={lang}><SessionProvider api={mockApi()}><GridValueCard g={G} /></SessionProvider></I18nProvider>)
+  render(<I18nProvider lang={lang}><SessionProvider api={mockApi()}><GridValueCard g={g} /></SessionProvider></I18nProvider>)
 }
 
 describe('value to the grid', () => {
@@ -62,6 +62,13 @@ describe('value to the grid', () => {
     expect(rows[1].textContent).toContain('not published')
     expect(rows[1].textContent).toContain('4.50')
     expect(rows[4].textContent).toContain('Rs 6.2 cr to Rs 30.5 cr')
+  })
+
+  it('prints a negative end with the shared sign rule: a true minus before Rs', async () => {
+    // an unpriced hour swept to its set's highest price can turn the low end negative
+    await show('en', { ...G, rs_cr_yr_by_price_set: { ...G.rs_cr_yr_by_price_set, mcp: { low: -0.54, high: 30.5 } } })
+    const vals = [...document.querySelectorAll('.r9-tile .v')].map((e) => e.textContent)
+    expect(vals[1]).toBe('−Rs 0.5 cr to Rs 30.5 cr')
   })
 
   it('says what it is not, with the state peak from the data and each source, in Hindi too', async () => {
