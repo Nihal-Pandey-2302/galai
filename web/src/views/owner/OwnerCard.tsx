@@ -84,6 +84,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
 
         <nav className="r9-links">
           <a href={`#/u/${params.unit}/workbench`} onClick={(e) => { e.preventDefault(); navigate(`/u/${params.unit}/workbench`) }}>{t('owner.toWorkbench')}</a>
+          <a href={`#/u/${params.unit}/mv`} onClick={(e) => { e.preventDefault(); navigate(`/u/${params.unit}/mv`) }}>{t('app.nav.mv')}</a>
         </nav>
       </div>
     </Page>

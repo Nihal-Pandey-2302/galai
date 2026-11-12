@@ -103,10 +103,12 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   // P10: the demo's measured day exists once `galai demo-data` has written it (index.json units.<key>.heats)
   const heats = !!(await (await page.request.get(`${E2E.staticWeb}demo/index.json`)).json()).units?.kolhapur_medium?.heats
   if (heats) await expect(page.getByText(t('owner.heats.line', { v: 'X', e: 'Y' }).split('X')[0].trim())).toBeVisible()
+  await expect(page.locator('main nav.r9-links a[href="#/u/1/mv"]')).toHaveText(t('app.nav.mv'))   // the savings check, one tap from the card
   await screenOk('owner card')
   await go('/u/1/workbench')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
   await expect(page.getByRole('heading', { name: t('auditor.ecmTitle') })).toBeVisible()
+  await expect(page.locator('main nav.r9-links a[href="#/u/1/mv"]')).toHaveText(t('app.nav.mv'))
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.apfcCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P12
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible()   // P10

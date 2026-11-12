@@ -30,6 +30,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
           <a href={`#/u/${params.unit}/whatif`} onClick={go(`/u/${params.unit}/whatif`)}>{t('auditor.toWhatif')}</a>
           <a href={`#/u/${params.unit}/dpr`} onClick={go(`/u/${params.unit}/dpr`)}>{t('auditor.toDpr')}</a>
           <a href={`#/u/${params.unit}/card`} onClick={go(`/u/${params.unit}/card`)}>{t('auditor.toCard')}</a>
+          <a href={`#/u/${params.unit}/mv`} onClick={go(`/u/${params.unit}/mv`)}>{t('app.nav.mv')}</a>
         </nav>
         {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         <Benchmark a={a} t={t} fmt={fmt} />
