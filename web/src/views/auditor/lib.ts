@@ -107,6 +107,12 @@ export type ContractDemand = {
     revision_triggered_with_margin: boolean
     revision: {
       year: 'financial' | 'calendar'
+      /** which year the rule reads: GERC reads the last financial year */
+      period?: 'financial' | 'last_financial' | 'calendar'
+      /** an overrun counts only at this % or more over contract demand (GERC: 5); 0 elsewhere */
+      min_over_pct?: number
+      /** GERC: the revised value is the mean of `n` overrun MDs, the `pick` ones when there are more (ASSUMPTION) */
+      mean_of?: { n: number; pick: 'highest' | 'lowest'; assumption: boolean; text: string } | null
       trigger_overruns: number
       worst_year: string | null
       worst_overruns: number
@@ -123,12 +129,25 @@ export type ContractDemand = {
   change: {
     fee_rs: number | null
     fee_note: string | null
-    lock_in_months: number | null
+    fee_note_code?: string | null
+    /** the tariff's limit on reductions (UPPCL, GERC), whatever the direction; null where there is none */
+    reduce_lock_in?: {
+      months: number; from: string; buyout: 'fixed_charge_on_cut' | 'minimum_charge_on_cut'
+      buyout_months_max: number | null; free_pct: number; free_after_months: number | null; text: string; source: string
+    } | null
+    /** when the change takes effect, for the recommended direction (null on keep); `effect` is the English source line */
     effect: string | null
+    effect_code?: string | null
+    effect_params?: Record<string, number | number[]>
+    effect_source?: string | null
     lowest_allowed_kva: number | null
     lowest_allowed_why: string | null
+    lowest_allowed_why_code?: string | null
+    lowest_allowed_params?: Record<string, number>
     source: string
   }
+  /** the margin's parts when it is params.CD_HEADROOM_PCT (null when it is the profile's own) */
+  headroom_basis?: { pf_planned: number; pf_billed_low: number; pf_part_pct: number; meter_class: string; meter_part_pct: number; source: string } | null
   sweep: Array<{ headroom_pct: number; recommended_kva: number; saving_rs_year: number }>
   curve: Array<{ cd_kva: number; year_rs: number; months_over: number; months_over_with_margin: number; allowed: boolean }>
   rule: string

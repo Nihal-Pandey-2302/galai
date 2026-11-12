@@ -1,4 +1,4 @@
-// The workbench's contract demand card (P11) on contract.recommend() of three synthetic fleet units'
+// The workbench's contract demand card (P11) on contract.recommend() of four synthetic fleet units'
 // year of bills (fixture: their audit.contract_demand and contract-demand flags from data/views.json).
 // Every number expected here is read from the fixture, so a regenerated fixture needs no edit.
 import { render, screen, within } from '@testing-library/react'
@@ -26,6 +26,12 @@ const fmt = makeFmt('en')
 const tr = (key: string, vars?: Record<string, string | number>, lang: Lang = 'en') => translate(lang, `auditor.cdCard.${key}`, vars)
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const has = (s: string) => expect(screen.getByText(new RegExp(esc(s)))).toBeTruthy()
+const vars = (params: Record<string, number | number[]> | undefined) => Object.fromEntries(Object.entries(params ?? {}).flatMap(([k, v]) =>
+  Array.isArray(v) ? v.map((x, i) => [`${k}_${i}`, fmt.num(x, Number.isInteger(x) ? 0 : 2)]) : [[k, fmt.num(v, Number.isInteger(v) ? 0 : 2)]]))
+const lockVars = (l: NonNullable<ContractDemand['change']['reduce_lock_in']>) => ({
+  m: fmt.num(l.months), bm: l.buyout_months_max != null ? fmt.num(l.buyout_months_max) : '-',
+  fp: fmt.num(l.free_pct), fa: l.free_after_months != null ? fmt.num(l.free_after_months) : '-',
+})
 
 describe('contract demand', () => {
   it('says what to ask for and what the year costs either way, from the bill engine', async () => {
@@ -83,11 +89,56 @@ describe('contract demand', () => {
     has(`ASSUMPTION, swept from ${fmt.num(Math.min(...pcts), 1)}% to ${fmt.num(Math.max(...pcts), 1)}%:`)
   })
 
-  it('gives the change terms: UPPCL\'s lock-in and the furnace-rating floor', async () => {
+  it('on a raise shows no lock-in, the raise clause and the furnace-rating floor, worded from their codes', async () => {
     const cd = data('agra_night')
+    const c = cd.change
+    expect(cd.direction).toBe('raise')
+    expect(c.reduce_lock_in).toBeTruthy()                 // UPPCL has one, but it limits reductions only
     await show('agra_night')
-    expect(screen.getByText(tr('lockInMonths', { n: fmt.num(cd.change.lock_in_months!) }))).toBeTruthy()
-    expect(screen.getByText(new RegExp(`^${esc(fmt.num(cd.change.lowest_allowed_kva!))} kVA`))).toBeTruthy()
+    expect(screen.getByText(tr('lockInNone'))).toBeTruthy()
+    expect(screen.queryByText(new RegExp(esc(tr(`lockInReduce.${c.reduce_lock_in!.buyout}`, lockVars(c.reduce_lock_in!)).slice(0, 30))))).toBeNull()
+    expect(screen.getByText(tr(`effectText.${c.effect_code}`, vars(c.effect_params)))).toBeTruthy()
+    has(`${fmt.num(c.lowest_allowed_kva!)} kVA (${tr(`lowestWhy.${c.lowest_allowed_why_code}`, vars(c.lowest_allowed_params))})`)
+    has(`(${tr(`feeNote.${c.fee_note_code}`)})`)
+    has(tr('effectSource', { src: [c.effect, c.effect_source].join('. ') }))   // the English, as the source line
+  })
+
+  it('on a reduction shows the tariff\'s lock-in on reductions', async () => {
+    for (const key of ['agra_night', 'rajkot_shared3'] as const) {
+      const cd = structuredClone(data(key))
+      Object.assign(cd, { direction: 'lower', recommended_kva: cd.current_kva - 50 })
+      await loadLang('en')
+      const { unmount } = render(<I18nProvider lang="en"><Card cd={cd} /></I18nProvider>)
+      const lock = cd.change.reduce_lock_in!
+      expect(screen.getByText(tr(`lockInReduce.${lock.buyout}`, lockVars(lock)))).toBeTruthy()
+      if (lock.buyout === 'minimum_charge_on_cut') expect(tr(`lockInReduce.${lock.buyout}`, lockVars(lock))).toContain('ASSUMPTION')   // GERC's larger cut
+      unmount()
+    }
+  })
+
+  it('words GERC\'s revision rule as it reads: overruns of 5% or more, the last financial year, the mean of the highest', async () => {
+    const cd = structuredClone(data('rajkot_shared3'))
+    const rev = cd.current.revision!
+    expect(rev.period).toBe('last_financial')
+    expect(rev.min_over_pct).toBeGreaterThan(0)
+    Object.assign(rev, { triggered: true, worst_overruns: rev.trigger_overruns, revised_kva: cd.current_kva * 1.07 })
+    await loadLang('en')
+    const { unmount } = render(<I18nProvider lang="en"><Card cd={cd} /></I18nProvider>)
+    const kind = tr(`yearKind.${rev.period}`)
+    has(tr('revTriggeredPct', { n: fmt.num(rev.worst_overruns), year: rev.worst_year ?? '', k: fmt.num(rev.trigger_overruns), kind, p: fmt.num(rev.min_over_pct!) }))
+    has(tr('revThen.mean_of_n', { n: fmt.num(rev.mean_of!.n), pick: tr(`meanPick.${rev.mean_of!.pick}`, { n: fmt.num(rev.mean_of!.n) }), kva: fmt.num(rev.revised_kva!) }))
+    unmount()
+    Object.assign(rev, { triggered: false, one_more_triggers: true })
+    render(<I18nProvider lang="en"><Card cd={cd} /></I18nProvider>)
+    has(tr('revNearPct', { year: rev.worst_year ?? '', k: fmt.num(rev.trigger_overruns), kind, p: fmt.num(rev.min_over_pct!) }))
+  })
+
+  it('gives the margin its two parts from the data, and its source', async () => {
+    const cd = data('kolhapur_medium')
+    const hb = cd.headroom_basis!
+    await show('kolhapur_medium')
+    has(`the billed power factor can run below the planned ${fmt.num(hb.pf_planned, 2)} (down to ${fmt.num(hb.pf_billed_low, 2)}, ${fmt.num(hb.pf_part_pct, 1)}%), and the meter has an accuracy class (${hb.meter_class}, ${fmt.num(hb.meter_part_pct, 1)}%)`)
+    has(tr('marginSource', { src: hb.source }))
   })
 
   it('keeps contract demand without change terms, and says nothing about revision on a tariff without the rule', async () => {
@@ -106,8 +157,11 @@ describe('contract demand', () => {
   it('in Hindi too', async () => {
     const cd = data('kolhapur_medium')
     await show('kolhapur_medium', 'hi')
-    const vars = { cur: fmt.num(cd.current_kva), rec: fmt.num(cd.recommended_kva) }
-    expect(tr(`lead.${cd.direction}`, vars, 'hi')).not.toBe(tr(`lead.${cd.direction}`, vars))   // a Hindi string, not the English fallback
-    expect(screen.getByText(tr(`lead.${cd.direction}`, vars, 'hi'))).toBeTruthy()
+    const lv = { cur: fmt.num(cd.current_kva), rec: fmt.num(cd.recommended_kva) }
+    expect(tr(`lead.${cd.direction}`, lv, 'hi')).not.toBe(tr(`lead.${cd.direction}`, lv))   // a Hindi string, not the English fallback
+    expect(screen.getByText(tr(`lead.${cd.direction}`, lv, 'hi'))).toBeTruthy()
+    expect(screen.getByText(tr('fee', undefined, 'hi'))).toBeTruthy()   // the application fee, not the demand or duty charge
+    expect(tr('fee', undefined, 'hi')).toBe('आवेदन शुल्क')
+    expect(tr('fee', undefined, 'mr')).toBe('अर्ज शुल्क')
   })
 })

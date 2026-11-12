@@ -53,6 +53,8 @@
           "min_over_pct": 0,
           "revised_to": "highest",
           "revised_kva": 1668.6312956343772,
+          "period": "financial",
+          "mean_of": null,
           "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
           "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
         },
@@ -66,11 +68,34 @@
       "change": {
         "fee_rs": 2780.0,
         "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-        "lock_in_months": 0,
-        "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
-        "lowest_allowed_kva": 200.0,
-        "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+        "fee_note_code": "registration_processing_gst",
+        "reduce_lock_in": null,
+        "effect": "on application (Reg 7.6); if the change needs works, at Schedule of Charges rates. A modified connection on the existing network is released within 3, 7 or 15 days (metro, municipal, rural); 90 days if the network is augmented",
+        "effect_code": "on_application_works_if_any",
+        "effect_params": {
+          "release_days": [
+            3,
+            7,
+            15
+          ],
+          "release_days_augmented": 90
+        },
+        "effect_source": "SC21 Reg 7.6 second proviso, PDF p.28; SC24, Reg 5.8 second proviso, p.7",
+        "lowest_allowed_kva": 201.0,
+        "lowest_allowed_why": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+        "lowest_allowed_why_code": "above_lt_limit",
+        "lowest_allowed_params": {
+          "lt_limit_kva": 200
+        },
         "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
+      },
+      "headroom_basis": {
+        "pf_planned": 0.95,
+        "pf_billed_low": 0.93,
+        "pf_part_pct": 2.1,
+        "meter_class": "0.5S",
+        "meter_part_pct": 0.5,
+        "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
       },
       "sweep": [
         {
@@ -301,6 +326,8 @@
           "min_over_pct": 0,
           "revised_to": "lowest",
           "revised_kva": null,
+          "period": "financial",
+          "mean_of": null,
           "rule": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
           "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
         },
@@ -314,11 +341,41 @@
       "change": {
         "fee_rs": 15000.0,
         "fee_note": "processing fee by the final load",
-        "lock_in_months": 24,
-        "effect": "from the first day of the month after sanction (sanction within 30 days)",
+        "fee_note_code": "processing_by_final_load",
+        "reduce_lock_in": {
+          "months": 24,
+          "from": "start_of_supply",
+          "buyout": "fixed_charge_on_cut",
+          "buyout_months_max": 6,
+          "free_pct": 0,
+          "free_after_months": null,
+          "text": "no reduction within 24 months of the start of supply, unless the unit pays the fixed or minimum charge on the reduced load for the rest of the 24 months or six months, whichever is less",
+          "source": "ESC 4.41(f)(iii), PDF p.278: 'Load shall not be reduced within 24 months of the date of commencement of supply. However, if the consumer is willing to pay the fixed/minimum charge ... for the balance of the 24 months period or six months, which ever is less'"
+        },
+        "effect": "sanction within 7 days of acceptance where the meter need not change (30 days if it does), after an added security deposit (HV-2 Rs 3,500/kVA, refundable); a fresh agreement of at least 2 years",
+        "effect_code": "sanction_after_security",
+        "effect_params": {
+          "sanction_days": 7,
+          "sanction_days_meter_change": 30,
+          "security_rs_per_kva": 3500
+        },
+        "effect_source": "ESC 4.43(b)-(d), PDF p.278-279; UPERC_CDB Ch. 4, notes 8-9, p.7-9",
         "lowest_allowed_kva": 1473.6842105263158,
-        "lowest_allowed_why": "the installed furnaces' rating (induction furnace rule)",
+        "lowest_allowed_why": "the installed furnaces' rating (induction furnace rule, ESC 4.41(f)(i), PDF p.277)",
+        "lowest_allowed_why_code": "furnace_rating",
+        "lowest_allowed_params": {
+          "furnace_kw": 1400,
+          "pf": 0.95
+        },
         "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
+      },
+      "headroom_basis": {
+        "pf_planned": 0.95,
+        "pf_billed_low": 0.93,
+        "pf_part_pct": 2.1,
+        "meter_class": "0.5S",
+        "meter_part_pct": 0.5,
+        "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
       },
       "sweep": [
         {
@@ -546,11 +603,25 @@
       "change": {
         "fee_rs": 250.0,
         "fee_note": "registration cum processing fee, HT power",
-        "lock_in_months": 0,
-        "effect": "from the meter reading after two months from registering the application",
+        "fee_note_code": "registration_processing",
+        "reduce_lock_in": null,
+        "effect": "the procedure for a new installation, with dues cleared; a line or transformer drawn only for the unit at estimated cost",
+        "effect_code": "as_new_installation",
+        "effect_params": {},
+        "effect_source": "KERC_COS 34.01, p.72; KERC_REC 3.6.1, p.9",
         "lowest_allowed_kva": 25.0,
-        "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+        "lowest_allowed_why": "the minimum contract demand for HT supply, 25 kVA (KERC_A2 general condition 9)",
+        "lowest_allowed_why_code": "tariff_min_ht",
+        "lowest_allowed_params": {},
         "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
+      },
+      "headroom_basis": {
+        "pf_planned": 0.95,
+        "pf_billed_low": 0.93,
+        "pf_part_pct": 2.1,
+        "meter_class": "0.5S",
+        "meter_part_pct": 0.5,
+        "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
       },
       "sweep": [
         {
@@ -705,6 +776,276 @@
         "evidence": {},
         "rule": "no contract-demand revision rule found for this tariff",
         "source": "kerc/ht-2a/2026-04-01"
+      }
+    ]
+  },
+  "rajkot_shared3": {
+    "contract_demand": {
+      "tariff_id": "gerc/htp-i/2026-04-01",
+      "months": 12,
+      "first_month": "2025-04",
+      "last_month": "2026-03",
+      "current_kva": 1050.0,
+      "recommended_kva": 1050,
+      "direction": "keep",
+      "headroom_pct": 2.6,
+      "step_kva": 10,
+      "max_md_kva": 1017.9655611156866,
+      "max_md_month": "2025-11",
+      "floor_pct": 85,
+      "year_rs": {
+        "current": 12180902.34805355,
+        "recommended": 12180902.34805355
+      },
+      "saving_rs_year": 0.0,
+      "lines_rs_year": {
+        "demand_rs": {
+          "current": 2204579.347080062,
+          "recommended": 2204579.347080062
+        },
+        "excess_rs": {
+          "current": 0.0,
+          "recommended": 0.0
+        },
+        "lf_incentive_rs": {
+          "current": 0.0,
+          "recommended": 0.0
+        },
+        "duty_rs": {
+          "current": 1301259.5218661071,
+          "recommended": 1301259.5218661071
+        }
+      },
+      "current": {
+        "months_over": 0,
+        "months_at_floor": 7,
+        "excess_rs_year": 0.0,
+        "revision": {
+          "year": "financial",
+          "trigger_overruns": 4,
+          "overruns_by_year": {
+            "FY2025-26": 0
+          },
+          "worst_year": "FY2025-26",
+          "worst_overruns": 0,
+          "triggered": false,
+          "one_more_triggers": false,
+          "min_over_pct": 5,
+          "revised_to": "mean_of_overruns",
+          "revised_kva": null,
+          "period": "last_financial",
+          "mean_of": {
+            "n": 4,
+            "pick": "highest",
+            "assumption": true,
+            "text": "the four highest of the year's overruns when there are more than four (ASSUMPTION: GSC 4.95 names 'four recordings' without saying which)"
+          },
+          "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
+          "source": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
+        },
+        "months_over_with_margin": 0,
+        "revision_triggered_with_margin": false
+      },
+      "recommended": {
+        "months_over": 0,
+        "months_at_floor": 7
+      },
+      "change": {
+        "fee_rs": 0.0,
+        "fee_note": "registration charge on the kVA reduced or applied for",
+        "fee_note_code": "registration_per_kva",
+        "reduce_lock_in": {
+          "months": 24,
+          "from": "start_of_supply",
+          "buyout": "minimum_charge_on_cut",
+          "buyout_months_max": null,
+          "free_pct": 10,
+          "free_after_months": 12,
+          "text": "within 2 years of the start of new or additional supply, a reduction of up to 10% of the sanctioned load is allowed after 1 year without minimum charges; a larger cut, or one in the first year, pays the minimum charge on the reduced kVA for the months short of 2 years (ASSUMPTION: GSC 4.102 states only the 10% case and termination)",
+          "source": "GSC 4.102, p.40: 'Reduction of load to the tune of 10% of the sanctioned load specified in the agreement (formal or informal) should be allowed after 1(One) year after the date of the agreement without recovering minimum charge for such reduced load for the period short of the period of 2 years'; GSC 4.100(6), p.40 (agreement valid for at least two years)"
+        },
+        "effect": null,
+        "effect_code": null,
+        "effect_params": {},
+        "effect_source": null,
+        "lowest_allowed_kva": 100.0,
+        "lowest_allowed_why": "HTP-I applies to a contract demand of 100 kVA and above (GERC_TS26 HTP-I applicability)",
+        "lowest_allowed_why_code": "tariff_min_ht",
+        "lowest_allowed_params": {},
+        "source": "GERC_REC 8.2(A)(vi), (viii), p.9-10 (fees); GSC 4.93, p.38 (effect); GSC 4.100(6), 4.102, p.40 (agreement, 10% after a year); GERC_TS26 HTP-I applicability (100 kVA)"
+      },
+      "headroom_basis": {
+        "pf_planned": 0.95,
+        "pf_billed_low": 0.93,
+        "pf_part_pct": 2.1,
+        "meter_class": "0.5S",
+        "meter_part_pct": 0.5,
+        "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
+      },
+      "sweep": [
+        {
+          "headroom_pct": 0.0,
+          "recommended_kva": 1020,
+          "saving_rs_year": 46410.0
+        },
+        {
+          "headroom_pct": 2.6,
+          "recommended_kva": 1050,
+          "saving_rs_year": 0.0
+        },
+        {
+          "headroom_pct": 4.0,
+          "recommended_kva": 1070,
+          "saving_rs_year": -30940.0
+        }
+      ],
+      "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+      "sources": {
+        "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
+        "excess_demand": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside the duty base",
+        "revision": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
+      },
+      "not_modelled": [
+        "how Galai's plans would use more room under a higher contract demand",
+        "refundable security deposits on a higher contract demand"
+      ],
+      "curve": [
+        {
+          "cd_kva": 1000,
+          "year_rs": 12104989.592942804,
+          "months_over": 1,
+          "months_over_with_margin": 1,
+          "allowed": false
+        },
+        {
+          "cd_kva": 1010,
+          "year_rs": 12119659.592942804,
+          "months_over": 1,
+          "months_over_with_margin": 1,
+          "allowed": false
+        },
+        {
+          "cd_kva": 1020,
+          "year_rs": 12134492.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 1,
+          "allowed": false
+        },
+        {
+          "cd_kva": 1030,
+          "year_rs": 12149962.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 1,
+          "allowed": false
+        },
+        {
+          "cd_kva": 1040,
+          "year_rs": 12165432.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 1,
+          "allowed": false
+        },
+        {
+          "cd_kva": 1050,
+          "year_rs": 12180902.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        },
+        {
+          "cd_kva": 1060,
+          "year_rs": 12196372.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        },
+        {
+          "cd_kva": 1070,
+          "year_rs": 12211842.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        },
+        {
+          "cd_kva": 1080,
+          "year_rs": 12227312.34805355,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        },
+        {
+          "cd_kva": 1090,
+          "year_rs": 12245947.333739135,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        },
+        {
+          "cd_kva": 1100,
+          "year_rs": 12265837.333739135,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "allowed": true
+        }
+      ]
+    },
+    "flags": [
+      {
+        "code": "contract_demand",
+        "applies": false,
+        "evidence": {
+          "variant": "lowest",
+          "months": 12,
+          "contract_demand_kva": 1050,
+          "new_contract_demand_kva": 1050,
+          "floor_pct": 85,
+          "floor_kva": 892.5,
+          "months_at_floor": 7,
+          "max_md_kva": 1017.9655611156866,
+          "max_md_month": "2025-11",
+          "headroom_pct": 2.6,
+          "months_over": 0,
+          "months_over_with_margin": 0,
+          "rs_excess_year": 0.0,
+          "rs_change_year": 0.0,
+          "saving_rs_year": 0.0,
+          "rs_fee": 0.0
+        },
+        "rule": "the lowest contract demand, in 10 kVA steps, that keeps every month's recorded MD inside the contract demand less 2.6% (ASSUMPTION: the planning headroom, swept 0-4%), chosen as the cheapest year when each month is re-billed with tariff.bill: an MD above contract demand is penal on this tariff",
+        "source": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded; GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note"
+      },
+      {
+        "code": "contract_demand_exceeded",
+        "applies": false,
+        "evidence": {
+          "months_over": 0,
+          "months": 12,
+          "contract_demand_kva": 1050,
+          "max_md_kva": 1017.9655611156866,
+          "max_excess_kva": 0.0,
+          "rs_year_before_duty": 0.0,
+          "lakh_year": 0.0
+        },
+        "rule": "demand above contract demand is billed at the tariff's excess-demand rate (tariff excess_demand); the rupees are the year's bills priced with it",
+        "source": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside "
+      },
+      {
+        "code": "contract_demand_revision",
+        "applies": false,
+        "evidence": {
+          "revised_kva": 0.0,
+          "year": "FY2025-26",
+          "overruns": 0,
+          "trigger_overruns": 4,
+          "triggered": false,
+          "one_more_triggers": false,
+          "by_year": {
+            "FY2025-26": 0
+          },
+          "year_kind": "financial"
+        },
+        "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
+        "source": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
       }
     ]
   }
