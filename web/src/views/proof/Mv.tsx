@@ -62,6 +62,9 @@ function Report({ r }: { r: MvReport }) {
         <p className="pf-big">{rs(r.invoice.amount_due_rs)}</p>
         <p>{t(r.invoice.invoice_on === 'lower_bound' ? 'proof.mv.invoice.onLow' : 'proof.mv.invoice.onPoint',
           { share: fmt.pct(100 * r.invoice.share, 0), conf: fmt.pct(100 * r.invoice.lower_bound_confidence, 0) })}</p>
+        {r.invoice.invoice_on === 'lower_bound' && r.invoice.avoided_rs_lower_bound < 0 && (
+          <p>{t('proof.mv.invoice.belowZero', { conf: fmt.pct(100 * r.invoice.lower_bound_confidence, 0), low: rs(r.invoice.avoided_rs_lower_bound) })}</p>
+        )}
         <p className="g-help">{t('proof.mv.invoice.alongside', { point: rs(r.invoice.on_point_estimate_rs), low: rs(r.invoice.on_lower_bound_rs) })}</p>
         <p className="g-help" lang="en">{r.invoice.share_basis}</p>
       </section>

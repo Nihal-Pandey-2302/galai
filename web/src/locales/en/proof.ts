@@ -66,6 +66,7 @@ export default {
       onLow: "{share} of the savings at the lower end of the {conf} interval, so the foundry pays only for savings its bills show.",
       onPoint: '{share} of the savings at the central estimate.',
       alongside: 'At the central estimate it would be {point}; at the lower end, {low}.',
+      belowZero: 'The lower end of the {conf} interval is below zero ({low}), so nothing is due.',
     },
     swipe: 'Swipe the table sideways for every column.',
     months: 'Month by month',
