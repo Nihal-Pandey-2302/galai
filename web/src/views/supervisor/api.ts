@@ -114,7 +114,8 @@ const pinDemoClock = (day: DayPlan, cue: string | null): DayPlan => {
   const heats = day.plan.heats.map((h) => (h.status !== 'planned' ? h
     : h.tap_slot <= now ? { ...h, status: 'tapped' as const }
     : h.first_slot <= now ? { ...h, status: 'running' as const } : h))
-  const hm = `${String(Math.floor((now % 96) / 4)).padStart(2, '0')}:${String((now % 4) * 15).padStart(2, '0')}`
+  const mins = Math.round(now * 15) % 1440                  // a cue off the quarter hour (11:05) gives 10:50
+  const hm = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
   return { ...day, demo_clock: true, plan: { ...day.plan, now: hm, now_slot: now, heats } }
 }
 /** The supervisor's change kinds and the demo's scripted faults */

@@ -19,6 +19,13 @@ beforeAll(() => {
 afterAll(() => { vi.unstubAllGlobals() })
 
 describe('static demo clock', () => {
+  it('reads whole minutes when the cue is off the quarter hour', async () => {
+    for (const key of ['kolhapur_small', 'rajkot_shared3', 'belagavi_changeover']) {
+      const d = (await api.share(`demo-${key}`)).today!
+      expect(d.plan.now).toMatch(/^\d\d:\d\d$/)
+    }
+  })
+
   it('pins today 15 min before the scripted cue and shows the day as of then', async () => {
     const file = read('units/kolhapur_medium.json')
     const cue: string = file.md_alerts[0]?.planned_start ?? file.replans[0].now
@@ -30,7 +37,8 @@ describe('static demo clock', () => {
     if (at < w[0][0] && at + 96 <= w[w.length - 1][1]) at += 96
     const now = Math.max(w[0][0], at - 1)
     expect(d.plan.now_slot).toBe(now)
-    expect(d.plan.now).toBe(`${String(Math.floor((now % 96) / 4)).padStart(2, '0')}:${String((now % 4) * 15).padStart(2, '0')}`)
+    const mins = Math.round(now * 15) % 1440
+    expect(d.plan.now).toBe(`${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`)
     for (const h of d.plan.heats) {
       if (h.tap_slot <= now) expect(h.status).toBe('tapped')
       else if (h.first_slot <= now) expect(h.status).toBe('running')
