@@ -58,10 +58,12 @@ export function RangeRows({ rows, fmt, zeroLabel }: {
 }
 
 /** A point estimate and its interval, one row each, against a zero line (the pilot's 95% intervals). */
-export function IntervalRows({ rows, fmt, zeroLabel }: {
+export function IntervalRows({ rows, fmt, zeroLabel, label }: {
   rows: { label: string; mid: number; lo: number; hi: number; title: string }[]
   fmt: (v: number) => string
   zeroLabel: string
+  /** what the chart shows; its accessible name is this and each row's title */
+  label: string
 }) {
   const [ref, W] = useWidth()
   const ticks = niceTicks(Math.min(0, ...rows.map((r) => r.lo)), Math.max(0, ...rows.map((r) => r.hi)), 5)
@@ -71,7 +73,8 @@ export function IntervalRows({ rows, fmt, zeroLabel }: {
   const H = rows.length * rowH + 28
   return (
     <div ref={ref}>
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img">
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="r9-chart" role="img"
+      aria-label={[label, ...rows.map((r) => r.title)].join('. ')}>
       {ticks.map((t) => (
         <g key={t}>
           <line x1={x(t)} x2={x(t)} y1={4} y2={H - 22} className="r9-grid" />

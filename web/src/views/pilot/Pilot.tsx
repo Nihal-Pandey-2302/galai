@@ -86,6 +86,7 @@ export function PilotView(_: ViewProps) {
           <Card tone="galai" title={t('pilot.headTitle', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}>
             <p className="r9-sub">{t('pilot.headSub')}</p>
             <IntervalRows zeroLabel={t('pilot.zero')} fmt={(v) => pctOf(fmt, v)}
+              label={t('pilot.headTitle', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}
               rows={head.map(([k, u]) => ({
                 label: name(k), mid: u.headline.change_pct!, lo: u.headline.ci95_low_pct!, hi: u.headline.ci95_high_pct!,
                 title: `${name(k)}: ${pctOf(fmt, u.headline.change_pct)} (${t('pilot.ci', { range: ciOf(fmt, u.headline.ci95_low_pct, u.headline.ci95_high_pct) })})`,
@@ -129,7 +130,7 @@ function UnitPilot({ name, u, levels, t, fmt }: { name: string; u: PilotUnit; le
           before: h.rs_t.before == null ? '-' : fmt.rsT(h.rs_t.before), after: h.rs_t.after == null ? '-' : fmt.rsT(h.rs_t.after),
         })}</p>
       )}
-      <div className="r9-scroll">
+      <div className="r9-scroll" tabIndex={0} role="region" aria-label={name}>
         <table>
           <thead>
             <tr>
