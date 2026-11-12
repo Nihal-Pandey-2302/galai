@@ -77,7 +77,7 @@ The archetype is a medium Kolhapur grey-iron unit. Its sheet is `params.ARCHETYP
 | Moulding pace | up to 1.2 x its uniform rate | ASSUMPTION (not found); hand moulding in every Kolhapur case study |
 | Cold start | +20% energy and draw time after 2 h idle | TERI 2014 (cold cycle at most 120% of normal); 2 h ASSUMPTION |
 | Holding | 4.5% of rated kW, at most 30 min | ASSUMPTION, scaled from ~14 kW/t at 17.5 t (Inductotherm, IFC 2013 p.8) |
-| Grid CO2 | 0.710 tCO2/MWh | CEA CO2 Baseline Database v21 (FY2024-25), weighted average: the latest version we could verify |
+| Grid CO2 | 0.675 tCO2/MWh | CEA CO2 Baseline Database v22.0 (Aug 2026), FY2025-26 weighted average, User Guide Table S p.6. Figures made with v21 (FY2024-25, 0.710) are about 5% higher |
 
 Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized from TERI/SAMEEEKSHA cluster profiles; their shifts, supply layouts and standby loads are ASSUMPTION. Citations are in `fleet.SOURCES`.
 
@@ -111,7 +111,7 @@ Every number shown to a user comes from `evaluate.py`, never from the solver's o
 
 - **Rs per tonne** in two labelled forms: energy lines (every per-unit bill line and duty, no demand charge) and whole bill (demand charge included).
 - **kWh per good tonne**, whole site, split by cause (melt, base, cold start, holding).
-- **tCO2 per good tonne** with the CEA flat factor (CEA v21, FY2024-25, the latest version we could verify; the figure we claim) and with an hourly grid profile (shown as upside, never claimed: neither CEA nor Grid-India publishes an hourly or marginal factor).
+- **tCO2 per good tonne** with the CEA flat factor (CEA v22, FY2025-26; the figure we claim) and with an hourly grid profile (shown as upside, never claimed: neither CEA nor Grid-India publishes an hourly or marginal factor).
 
 Savings are always against the same unit's usual day, at the same tonnage.
 
@@ -182,6 +182,7 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 | SAMEEEKSHA, Kolhapur case study K5 (K1, K3, K8, K10 at the same path) | https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf |
 | BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025) | https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf |
 | UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
+| CEA CO2 Baseline Database v22.0, User Guide, Aug 2026 (FY2025-26; Table S, PDF p.6) | https://cea.nic.in/api/cdm-report-version/view-pdf/en/82 |
 | Inductotherm, Indian Foundry Congress 2013 | https://foundryinfo-india.org/images/pdf/3B1.pdf |
 | Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021) | https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List |
 

@@ -135,4 +135,4 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 - No test uses a real foundry's bills or load data: we have none.
 - No physical meter has been read.
 - The moulding line's flexibility and the supervisor's behaviour with late heats are modelled, not observed; both are swept or reported both ways.
-- Every tCO2 figure uses the CEA CO2 Baseline Database v21 (FY2024-25) weighted average, 0.710 tCO2/MWh: the latest version we could verify. The hourly CO2 figures rest on our own grid profile, not an official hourly factor, and are never claimed.
+- Every tCO2 figure uses the CEA CO2 Baseline Database v22.0 (Aug 2026) FY2025-26 weighted average, 0.675 tCO2/MWh (User Guide Table S, p.6); v21's 0.710 gave figures about 5% higher. The hourly CO2 figures rest on our own grid profile, not an official hourly factor, and are never claimed.
