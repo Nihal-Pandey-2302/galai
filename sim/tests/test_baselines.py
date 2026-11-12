@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from galai import params
 from galai.baselines import as_moulds_come, back_to_back
 from galai.evaluate import score
 from galai.shop import WINDOWS, v1_shop
@@ -23,6 +24,10 @@ MSEDCL, MSEDCL_OLD, TNERC = (from_file(V1 / f"{n}.json") for n in ("msedcl", "ms
 
 REF = json.loads((Path(__file__).parents[2] / "data" / "results_v1_reference.json").read_text())
 SHOP = v1_shop()
+# The reference's CO2 was made with CEA v21's weighted average; CO2 is grid kWh times the factor (the
+# hourly curve is rescaled to its mean), so the reference scales by today's factor over that one.
+V1_CEA_TCO2_MWH = 0.710
+CO2_SCALE = params.CEA["weighted_avg_tco2_mwh"] / V1_CEA_TCO2_MWH
 CASES = {
     "B1": (as_moulds_come(SHOP, WINDOWS["legacy_night"], legacy=True), WINDOWS["legacy_night"]),
     "B2": (as_moulds_come(SHOP, WINDOWS["day_07_23"], legacy=True), WINDOWS["day_07_23"]),
@@ -65,13 +70,13 @@ def test_msedcl_energy_and_demand(code):
 @pytest.mark.parametrize("code", ["B1", "B2"])
 def test_hourly_co2_exact_for_baselines(code):
     sched, win = CASES[code]
-    assert score(sched, SHOP, win, MSEDCL).co2 == pytest.approx(ref(code)["co2"], abs=0.01)
+    assert score(sched, SHOP, win, MSEDCL).co2 == pytest.approx(ref(code)["co2"] * CO2_SCALE, abs=0.01)
 
 
 def test_r1_co2_within_tolerance():
     # v1 placed R1's cold-start energy slightly differently; 0.1% is noise.
     sched, win = CASES["R1"]
-    assert score(sched, SHOP, win, MSEDCL).co2 == pytest.approx(ref("R1")["co2"], rel=1e-3)
+    assert score(sched, SHOP, win, MSEDCL).co2 == pytest.approx(ref("R1")["co2"] * CO2_SCALE, rel=1e-3)
 
 
 def test_legacy_tariff_check():

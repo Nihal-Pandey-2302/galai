@@ -15,7 +15,7 @@ SOURCES = {
                  "(pwrnxt.in/blog/merc-myt-order-maharashtra-ci-regulatory-insight.html)",
     "TNERC":     "TNERC tariff effective 1 Jul 2025 as summarised by PWRNXT "
                  "(pwrnxt.in/blog/tamil-nadu-ci-tariff-decoded)",
-    "CEA_V21":   "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
+    "CEA_V22":   "CEA (CE&ET Division), CO2 Baseline Database for the Indian Power Sector, User Guide v22.0 (Aug 2026), FY2025-26 factors, Table S p.6 (cea.nic.in/api/cdm-report-version/view-pdf/en/82)",
     "EMBER_26":  "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
     "MERC_OLD":  "MSEDCL ToD structure FY2020-25 (pre-April-2025 regime), MERC MYT Order Case 322 of 2019",
 }
@@ -99,8 +99,8 @@ TNERC_2025 = {
 
 # ---------------------------------------------------------------- Emissions
 CEA = {
-    "weighted_avg_tco2_mwh": 0.710,   # FY2024-25 [CEA_V21]
-    "operating_margin":      0.961,   # thermal-only [CEA_V21]
+    "weighted_avg_tco2_mwh": 0.675,   # FY2025-26 [CEA_V22]
+    "operating_margin":      0.963,   # simple OM [CEA_V22]
 }
 # Stylised hourly grid carbon-intensity SHAPE. Anchors from Ember H1-2026 hourly
 # fossil generation: 125 GW at 13:00 (low), 174 GW at 19:00 (peak), 168 GW avg 17:00-07:00

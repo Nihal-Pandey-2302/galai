@@ -148,7 +148,7 @@ Under the chart, in small type but present: "What we are not claiming: no live u
 
 Then the cluster line: Rs 32 to 63 crore a year across Kolhapur and Sangli; 14 percent kWh reduction on a Rs 870 crore bill is about 1.2 lakh tonnes of CO2 a year.
 
-Source footer: our model; SAMEEEKSHA; UNIDO; MERC; CEA v21.
+Source footer: our model; SAMEEEKSHA; UNIDO; MERC; CEA v22.
 
 ### Slide 10. Feasibility and business model [Feasibility]
 

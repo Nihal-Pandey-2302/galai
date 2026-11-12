@@ -18,7 +18,7 @@ You are building an 8 to 12 slide deck for the Schneider Yuva Yodha 2026 idea ro
    - Tamil Nadu replication: 12.3 percent on the same unit under TNERC
    - Cluster: 300 units, 6 lakh tonnes, Rs 870 crore bill, Rs 32 to 63 crore a year
 
-5. **params.py** (skim, 5 min). Every assumption with its source. If a judge could ask "where does that number come from", the answer is on a line in this file. Use the source names for slide footers: SAMEEEKSHA Kolhapur cluster profile, UNIDO Coimbatore compendium, MERC MYT order March 2025, CEA CO2 baseline v21.
+5. **params.py** (skim, 5 min). Every assumption with its source. If a judge could ask "where does that number come from", the answer is on a line in this file. Use the source names for slide footers: SAMEEEKSHA Kolhapur cluster profile, UNIDO Coimbatore compendium, MERC MYT order March 2025, CEA CO2 baseline v22.
 
 ## How to work
 

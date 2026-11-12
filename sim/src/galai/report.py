@@ -163,6 +163,7 @@ def build() -> dict:
         "ecm": [{"name": m["name"], "capex_lakh": from_profile(profile, ecm=(m["name"],)).ecm_capex_lakh,
                  "effect": m["effect"]} for m in params.ECM],
         "sources": params.SOURCES,
+        "grid_co2": params.CEA,             # the flat factor every tCO2 claim uses, with its version
         "ci_hourly": hourly_ci(),
         **{f"price_{k}": price_vector(t) for k, t in TARIFFS.items()},
         "price_msedcl_old": price_vector(legacy_tariff()),

@@ -17,7 +17,7 @@ SOURCES = {
     "TERI14":    "E. Nand Gopal (TERI), Energy Conservation in Induction Furnace, 11 Aug 2014 (63 Kolhapur, 15 Belgaum units)",
     "IFC13":     "G. Cooper (Inductotherm), Technology Improving Your Meltshop Performance, 61st Indian Foundry Congress, 2013 (foundryinfo-india.org/images/pdf/3B1.pdf)",
     "MPER25":    "Pandit, Padmakumar, Deshpande, Time-Dependent Green Sand Moulding Parameters, Mgmt & Prod. Eng. Review 16(4), Dec 2025",
-    "CEA_V21":   "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
+    "CEA_V22":   "CEA (CE&ET Division), CO2 Baseline Database for the Indian Power Sector, User Guide v22.0 (Aug 2026), FY2025-26 factors, Table S p.6 (cea.nic.in/api/cdm-report-version/view-pdf/en/82)",
     "EMBER_26":  "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
     "MERC_M":    "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
     "MERC_F":    "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
@@ -141,9 +141,12 @@ def open_bath_kw(capacity_t: float, emissivity: float | None = None) -> float:
     return STEFAN_BOLTZMANN * eps * (OPEN_BATH["bath_c"] + 273.15) ** 4 * area / 1e3
 
 # ---------------------------------------------------------------- Emissions
+# Indian grid, adjusted for cross-border transfers, including RES and captive injection [CEA_V22].
+# Older value: v21.0 (Nov 2025), FY2024-25: weighted average 0.710, operating margin 0.961.
 CEA = {
-    "weighted_avg_tco2_mwh": 0.710,   # FY2024-25 [CEA_V21]
-    "operating_margin":      0.961,   # thermal-only [CEA_V21]
+    "weighted_avg_tco2_mwh": 0.675,   # FY2025-26 [CEA_V22]
+    "operating_margin":      0.963,   # simple OM [CEA_V22]
+    "version": "22.0", "year": "FY2025-26", "source": "CEA_V22",
 }
 # Stylised hourly grid carbon-intensity SHAPE. Anchors from Ember H1-2026 hourly
 # fossil generation: 125 GW at 13:00 (low), 174 GW at 19:00 (peak), 168 GW avg 17:00-07:00

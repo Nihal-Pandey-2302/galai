@@ -144,7 +144,7 @@ export function Auditor({ tariff }: { tariff: TariffKey }) {
             <tr><td>Specific energy</td><td className="r">{fmt.n(usual.kwh_t)} kWh/t</td></tr>
             <tr><td>Annual electricity bill (energy + demand)</td><td className="r">{fmt.lakh(usual.annual_cost_lakh)}</td></tr>
             <tr><td>Annual consumption</td><td className="r">{fmt.n(usual.annual_mwh)} MWh</td></tr>
-            <tr><td>Annual emissions (CEA v21, 0.710 tCO₂/MWh)</td><td className="r">{fmt.n(usual.annual_tco2_flat)} tCO₂</td></tr>
+            <tr><td>{t('dpr', 'annualCo2', { v: R.grid_co2.version, f: R.grid_co2.weighted_avg_tco2_mwh.toFixed(3) })}</td><td className="r">{fmt.n(usual.annual_tco2_flat)} tCO₂</td></tr>
           </tbody>
         </table>
 

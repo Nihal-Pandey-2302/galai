@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from galai import solar
+from galai import params, solar
 from galai.baselines import as_moulds_come
 from galai.evaluate import score
 from galai.milp import objective_value, solve
@@ -71,7 +71,7 @@ def test_pv_lowers_grid_kwh_and_co2_not_total_kwh(arrangement):
     a, b = score(b2, shop0, WIN, MSEDCL, month=11), score(b2, shop, WIN, MSEDCL, month=11)
     assert b.kwh == pytest.approx(a.kwh)                                  # Challenge 4's SEC: unchanged
     assert b.grid_kwh == pytest.approx(a.kwh - b.self_kwh)
-    assert b.co2_flat == pytest.approx(b.grid_kwh * 0.710)               # grid import x CEA; own solar is zero
+    assert b.co2_flat == pytest.approx(b.grid_kwh * params.CEA["weighted_avg_tco2_mwh"])               # grid import x CEA; own solar is zero
     assert b.self_kwh + b.export_kwh + b.curtailed_kwh == pytest.approx(b.pv_kwh)
     if arrangement == "net_metering":
         assert b.curtailed_kwh == 0 and b.export_kwh > 0 and b.gsc_rs == pytest.approx(1.42 * b.pv_kwh)
@@ -136,7 +136,7 @@ def test_a_year_with_pv():
     a = solar.year_case(archetype(), MSEDCL, sched)
     b = solar.year_case(pv_profile(500), MSEDCL, sched)
     assert b["kwh_t"] == pytest.approx(a["kwh_t"]) and b["grid_kwh_t"] < a["grid_kwh_t"]
-    assert b["tco2_t"] == pytest.approx(b["grid_kwh_t"] * 0.710 / 1e3)
+    assert b["tco2_t"] == pytest.approx(b["grid_kwh_t"] * params.CEA["weighted_avg_tco2_mwh"] / 1e3)
     assert b["pv_mwh"] == pytest.approx(500 * solar.load_profile("kolhapur")["kwh_per_kwp_year"] / 1e3, rel=0.01)
     assert b["curtailed_mwh"] > 0                       # Sundays: the archetype draws no standby, so PV is lost
     assert b["annual_rs"] < a["annual_rs"]

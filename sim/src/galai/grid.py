@@ -70,7 +70,7 @@ NOT_CLAIMED = [
     {"code": "net_to_msedcl", "source": "MERC_F p.75 para 18.9; tariff ToD rates",
      "text": "Not a net gain to MSEDCL: its ToD rates pay the foundry for the same move, and that payment can "
              "exceed this value."},
-    {"code": "co2_by_time", "source": "CEA_V21 (annual factors only)",
+    {"code": "co2_by_time", "source": "CEA_V22 (annual factors only)",
      "text": "No CO2 by time of day: CEA publishes annual grid factors; no official hourly or marginal factor "
              "for India was found, so none is used here."},
 ]
@@ -160,7 +160,7 @@ def cluster_value(units: dict[str, dict], ind_lo: float, ind_hi: float, prices: 
     share = [u["reserve_window_mw_per_mt_yr"] / u["reserve_window_usual_mw_per_mt_yr"] * 100
              for u in units.values() if u["reserve_window_usual_mw_per_mt_yr"]]
     ev = [u["evening_kwh_cut_per_good_t"] for u in units.values()]
-    keys = sorted({"MERC_M", "MERC_F", "MERC_DFR", "MSLDC_AR", "CEA_V21", "SAM_KOL"})
+    keys = sorted({"MERC_M", "MERC_F", "MERC_DFR", "MSLDC_AR", "CEA_V22", "SAM_KOL"})
     return {
         "headline_set": HEADLINE_SET,
         "rs_cr_yr_by_price_set": by_set,

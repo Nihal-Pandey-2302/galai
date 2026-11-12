@@ -103,6 +103,7 @@ const en = {
     s5: '5. Measurement and verification plan',
     s6: '6. Assumptions and sources',
     mv: 'Baseline: 3 months of DISCOM bills and 15-minute meter data before implementation. Savings: same metering for 3 months after, normalised to tonnage. Schedule adherence logged from the furnace panel.',
+    annualCo2: 'Annual emissions (CEA v{v}, {f} tCO₂/MWh)',
     draft: 'Draft generated from a model. Every figure must be verified on site before filing.',
   },
   whatif: {

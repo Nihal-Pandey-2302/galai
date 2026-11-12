@@ -54,6 +54,7 @@ export interface Results {
   tariffs: Record<TariffKey, { name: string; bands: Band[]; energy_charge: number; wheeling: number; unit: string }>
   benchmark: { sec_total_cluster_kwh_t: [number, number]; sec_melt_cluster_kwh_t: [number, number]; furnace_kwh_kg: { thyristor: number; igbt: number }; src: string }
   sources: Record<string, string>
+  grid_co2: { weighted_avg_tco2_mwh: number; operating_margin: number; version: string; year: string; source: string }
   price_msedcl: number[]
   price_tnerc: number[]
 }

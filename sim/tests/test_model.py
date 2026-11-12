@@ -278,3 +278,22 @@ def test_holding_kw_depends_on_the_lid():
     plan = solve(shop, w, MSEDCL, time_limit=120)
     terms = {"demand": "year", "targets": [(None, shop.heats)], "objective": "cost", "month": None}
     assert objective_value(plan.schedule, shop, w, MSEDCL, Day(), terms) == pytest.approx(plan.objective, rel=1e-6)
+
+
+def test_grid_co2_is_cea_v22_and_the_hourly_curve_keeps_its_level():
+    """CEA v22.0 (Aug 2026), Table S p.6, FY2025-26: weighted average 0.675, simple OM 0.963 tCO2/MWh. Every
+    tCO2 figure is grid kWh times this factor; the hourly curve is only a shape, rescaled to the same mean."""
+    from galai.evaluate import FLAT_CI, hourly_ci
+    c = params.CEA
+    assert (c["weighted_avg_tco2_mwh"], c["operating_margin"], c["version"]) == (0.675, 0.963, "22.0")
+    assert c["source"] in params.SOURCES and "Table S p.6" in params.SOURCES[c["source"]]
+    assert FLAT_CI == c["weighted_avg_tco2_mwh"]
+    ci = hourly_ci()
+    demand = [None] * len(ci)
+    anchors = params.HOURLY_ANCHORS
+    hours = sorted(anchors)
+    for i in range(len(ci)):
+        t = i * SLOT_H
+        a, b = next((a, b) for a, b in zip(hours, hours[1:]) if a <= t <= b)
+        demand[i] = anchors[a][0] + (anchors[b][0] - anchors[a][0]) * (t - a) / (b - a)
+    assert sum(x * d for x, d in zip(ci, demand)) / sum(demand) == pytest.approx(c["weighted_avg_tco2_mwh"])

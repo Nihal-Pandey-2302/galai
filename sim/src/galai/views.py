@@ -38,7 +38,7 @@ SOURCES = {
     "TERI14": "TERI 2014 induction furnace benchmarks (SECONDARY)",
     "MERC_MYT": "MERC Case 217 of 2024, MSEDCL MYT order, Annexure I p.784-788 (billing demand, LF incentive)",
     "PIB_ADEETIE": "PIB release 2144822, 15 Jul 2025: ADEETIE needs at least 10% energy saving",
-    "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average",
+    "CEA_V22": "CEA CO2 Baseline Database v22.0, FY2025-26 weighted average (User Guide Table S p.6)",
 }
 
 # ---------------------------------------------------------------- benchmarks
