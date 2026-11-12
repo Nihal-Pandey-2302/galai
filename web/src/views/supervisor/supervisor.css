@@ -161,7 +161,7 @@
 /* taps */
 .sv-taps { list-style: none; margin: 10px 0; padding: 0; }
 .sv-taps li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.sv-taps li.tapped:not(.done) { opacity: .6; }
+.sv-taps li.tapped:not(.done) { color: var(--ink-3); }   /* dimmed by colour, not opacity: text keeps 4.5:1 */
 .sv-tap-main { display: flex; gap: 10px; align-items: center; }
 .sv-tap-edit { display: flex; gap: 6px; align-items: center; }
 .sv-tap-edit .btn { padding: 10px 14px; }
