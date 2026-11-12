@@ -173,6 +173,10 @@
    "raise": {
     "code": "demand_note_then_works",
     "params": {
+     "band_kva": [
+      100,
+      4000
+     ],
      "demand_note_days": 15,
      "pay_working_days": 30
     },

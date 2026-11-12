@@ -181,6 +181,8 @@ def test_change_terms_follow_the_direction():
     assert up["direction"] == "raise" and c["effect_code"] == "sanction_after_security"
     assert c["effect_params"]["sanction_days"] == 7 and "ESC 4.43" in c["effect_source"]
     assert c["reduce_lock_in"]["months"] == 24          # the tariff's rule, for the web to show on a reduction only
+    g = tariffs.load(GERC)["contract_demand_change"]["effect"]["raise"]
+    assert g["params"] == {"band_kva": [100, 4000], "demand_note_days": 15, "pay_working_days": 30}
     assert c["lowest_allowed_why_code"] == "tariff_min_ht" and c["lowest_allowed_kva"] == 56
     assert up["headroom_basis"]["meter_class"] == "0.5S"
     # MSEDCL: no lock-in either way, and the floor is above the LT limit (SC21 Reg 3.2(b)-(c))
