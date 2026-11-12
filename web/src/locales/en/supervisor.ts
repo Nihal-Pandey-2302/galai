@@ -70,6 +70,12 @@ export default {
     detail: 'Load would reach {now}; the month so far is billed on {md}',
     sample: 'sample figure, the live one comes from the server',
     replan: 'Plan the rest of the day',
+    cd: {
+      choice: 'Wait {min} min (start {at}) or start furnace {f} now and take the load above {cap}, the contract demand less its safety margin',
+      noWait: 'Starting furnace {f} now takes the load above {cap}, the contract demand less its safety margin',
+      blocked: 'Start furnace {f} now: waiting would break a rule ({rule}). The load goes above {cap}, the contract demand less its safety margin',
+      detail: 'Load would reach {now}; the safety margin starts at {cap}. No rise in this month\'s demand charge',
+    },
     history: {
       title: 'Demand alerts today',
       held: '{clock} {heat} held {min} min, started {at}: {rs} a month avoided ({basis})',
@@ -154,6 +160,7 @@ export default {
       power_cut: 'No power then',
       supply: 'The power supply is already full then',
       contract_demand: 'It would go over the contract demand',
+      cd_headroom: 'It would take the load into the safety margin below the contract demand',
       moulds: 'The moulds would not be ready, or would wait too long',
     },
     at: 'at {time}',

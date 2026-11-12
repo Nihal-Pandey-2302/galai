@@ -9,7 +9,7 @@ export type Move =
 
 export type Rule =
   | 'past' | 'outside_shift' | 'hold' | 'furnace_busy' | 'furnace_down' | 'power_cut'
-  | 'supply' | 'contract_demand' | 'moulds'
+  | 'supply' | 'contract_demand' | 'cd_headroom' | 'moulds'
 
 export type Heat = {
   id: string
@@ -173,6 +173,8 @@ export type MdAlert = {
   start_at: string | null
   wait_rs: number | null          // today's cost of waiting wait_min (zone, holding, cold start), from the evaluator
   wait_blocked: Rule | null       // waiting would break this rule; wait_min is then null
+  reason?: 'md' | 'cd_headroom' | null   // what starting now would cross: the month's MD, or the contract demand less its headroom
+  cd_cap_kva?: number | null      // the contract demand less its headroom (planning.md_alert)
   sample?: boolean
 }
 

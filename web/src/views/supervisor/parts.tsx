@@ -34,11 +34,21 @@ export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
 export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undefined; onReplan?: () => void }) {
   const { t, fmt } = useI18n()
   if (!alert) return null
+  // over the contract demand's headroom with no rise in the month's billed demand: say what is crossed,
+  // not "Rs 0 more this month" (the API's reason and cap; whole-rupee rounding as fmt.rs)
+  const cd = alert.reason === 'cd_headroom' && Math.round(alert.rs_month) === 0 && alert.cd_cap_kva != null
+  const cap = cd ? fmt.kva(alert.cd_cap_kva!) : ''
   return (
     <section className="sv-alert" role="alert">
       <div className="sv-alert-k">{t('supervisor.md.title')}{alert.now && <> · {t('supervisor.md.asOf', { time: alert.now })}</>}</div>
       <div className="sv-alert-big">
-        {alert.wait_blocked
+        {cd
+          ? alert.wait_blocked
+            ? t('supervisor.md.cd.blocked', { f: alert.furnace, rule: t(`supervisor.why.rule.${alert.wait_blocked}`), cap })
+            : alert.wait_min != null
+              ? t('supervisor.md.cd.choice', { min: alert.wait_min, at: alert.start_at ?? '', f: alert.furnace, cap })
+              : t('supervisor.md.cd.noWait', { f: alert.furnace, cap })
+          : alert.wait_blocked
           ? t('supervisor.md.blocked', { f: alert.furnace, rule: t(`supervisor.why.rule.${alert.wait_blocked}`), rs: fmt.rs(alert.rs_month) })
           : alert.wait_min != null
             // waiting that costs nothing today says so, not "Rs 0 more" (same whole-rupee rounding as fmt.rs)
@@ -50,7 +60,9 @@ export function MdAlertCard({ alert, onReplan }: { alert: MdAlert | null | undef
         {' '}<Marker kind="model" />
       </div>
       <div className="sv-alert-sub">
-        {t('supervisor.md.detail', { now: fmt.kva(alert.start_now_kva), md: fmt.kva(alert.threshold_kva ?? alert.md_so_far_kva) })}
+        {cd
+          ? t('supervisor.md.cd.detail', { now: fmt.kva(alert.start_now_kva), cap })
+          : t('supervisor.md.detail', { now: fmt.kva(alert.start_now_kva), md: fmt.kva(alert.threshold_kva ?? alert.md_so_far_kva) })}
         {alert.sample && <> · {t('supervisor.md.sample')}</>}
       </div>
       {alert.wait_blocked && onReplan && <Button variant="primary" className="sv-go" onClick={onReplan}>{t('supervisor.md.replan')}</Button>}
