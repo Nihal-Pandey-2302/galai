@@ -41,10 +41,23 @@ describe('saying what each figure is compared with', () => {
         energy: fmt.pct(p.energy_pct), bill: fmt.pct(p.bill_pct), reading: t('auditor.benefit.when.guard'),
         other: fmt.pct(p.other_bill_pct), otherReading: t('auditor.benefit.when.no_guard'),
       })} ${t('auditor.benefit.whyHeadline')}`
-      expect(screen.getByText(want)).toBeTruthy()
+      expect(p.other_bill_pct).toBeGreaterThan(p.bill_pct)
+      expect(screen.getByText(`${want} ${t('auditor.benefit.whyReport')}`)).toBeTruthy()   // the report counts the alert too
       expect(screen.getByText(fmt.pct(unit.owner.benefit.bill_saving_pct))).toBeTruthy()     // the hero is the first reading
     })
   }
+
+  it('benefit card: no savings-report sentence when both readings are the same', async () => {
+    await loadLang('en')
+    const t = (k: string, v?: Record<string, string | number>) => translate('en', k, v)
+    const all = views.units as unknown as Record<string, { owner: { benefit: Benefit } }>
+    const same = Object.values(all).map((u) => u.owner.benefit).find((b) => b.reasons.some((r) => r.code === 'savings'
+      && (r.params as { other_bill_pct: number; bill_pct: number }).other_bill_pct <= (r.params as { bill_pct: number }).bill_pct))
+    expect(same).toBeTruthy()
+    render(<I18nProvider lang="en"><BenefitCard b={same!} t={t} fmt={makeFmt('en')} /></I18nProvider>)
+    expect(screen.getByText(new RegExp(t('auditor.benefit.whyHeadline').slice(0, 30)))).toBeTruthy()
+    expect(screen.queryByText(new RegExp(t('auditor.benefit.whyReport').slice(0, 30)))).toBeNull()
+  })
 
   it("owner's example month names its baseline, beside the M&V report's", async () => {
     await show(<OwnerCardView params={{ unit: KEY }} {...nav} />)

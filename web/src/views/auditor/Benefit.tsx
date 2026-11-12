@@ -33,6 +33,8 @@ function reasonText(r: BenefitReason, t: T, fmt: Fmt): string {
         energy: spct(r.params.energy_pct, fmt), bill: spct(r.params.bill_pct, fmt), reading: t(`auditor.benefit.when.${r.params.reading}`),
         other: spct(r.params.other_bill_pct, fmt), otherReading: t(`auditor.benefit.when.${r.params.other_reading}`),
       }) + (r.params.reading === 'guard' ? ` ${t('auditor.benefit.whyHeadline')}` : '')
+        // the M&V report's baseline is the pre-Galai bills (no alert), so it also credits the held late heats
+        + (r.params.reading === 'guard' && r.params.other_bill_pct > r.params.bill_pct ? ` ${t('auditor.benefit.whyReport')}` : '')
     case 'md_rise':
       return t('auditor.benefit.reason.md_rise', { usual: fmt.num(r.params.usual_kva), galai: fmt.num(r.params.galai_kva) })
     case 'heats_lost':
