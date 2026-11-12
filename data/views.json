@@ -377,6 +377,8 @@
        "min_over_pct": 0,
        "revised_to": "highest",
        "revised_kva": 1668.6312956343772,
+       "period": "financial",
+       "mean_of": null,
        "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
        "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
       },
@@ -390,11 +392,34 @@
      "change": {
       "fee_rs": 2780.0,
       "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-      "lock_in_months": 0,
-      "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
-      "lowest_allowed_kva": 200.0,
-      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "fee_note_code": "registration_processing_gst",
+      "reduce_lock_in": null,
+      "effect": "on application (Reg 7.6); if the change needs works, at Schedule of Charges rates. A modified connection on the existing network is released within 3, 7 or 15 days (metro, municipal, rural); 90 days if the network is augmented",
+      "effect_code": "on_application_works_if_any",
+      "effect_params": {
+       "release_days": [
+        3,
+        7,
+        15
+       ],
+       "release_days_augmented": 90
+      },
+      "effect_source": "SC21 Reg 7.6 second proviso, PDF p.28; SC24, Reg 5.8 second proviso, p.7",
+      "lowest_allowed_kva": 201.0,
+      "lowest_allowed_why": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+      "lowest_allowed_why_code": "above_lt_limit",
+      "lowest_allowed_params": {
+       "lt_limit_kva": 200
+      },
       "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
+     },
+     "headroom_basis": {
+      "pf_planned": 0.95,
+      "pf_billed_low": 0.93,
+      "pf_part_pct": 2.1,
+      "meter_class": "0.5S",
+      "meter_part_pct": 0.5,
+      "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
      },
      "sweep": [
       {
@@ -692,7 +717,87 @@
      "usual": 1192.5,
      "plan": 1199.3778398737836
     },
-    "proven_optimal": true
+    "energy_rs_t": {
+     "usual": 12824.022203947368,
+     "plan": 12368.062070902522
+    },
+    "proven_optimal": true,
+    "grid": {
+     "prices": "msedcl",
+     "bands": [
+      {
+       "start_h": 0.0,
+       "end_h": 6.0,
+       "usual_kwh": 0.0,
+       "plan_kwh": 0.0,
+       "rs_kwh": {
+        "mcp": 3.71,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 6.0,
+       "end_h": 9.0,
+       "usual_kwh": 1641.0,
+       "plan_kwh": 1641.0,
+       "rs_kwh": {
+        "mcp": null,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 9.0,
+       "end_h": 17.0,
+       "usual_kwh": 5729.0,
+       "plan_kwh": 6951.009087596108,
+       "rs_kwh": {
+        "mcp": 2.84,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 17.0,
+       "end_h": 24.0,
+       "usual_kwh": 4078.0,
+       "plan_kwh": 2922.0181751922155,
+       "rs_kwh": {
+        "mcp": 6.36,
+        "allowed": 5.5
+       }
+      }
+     ],
+     "rs_day": {
+      "mcp": {
+       "low": 3881.5385970045636,
+       "high": 3881.5385970045636
+      },
+      "allowed": {
+       "low": 858.8591422603304,
+       "high": 858.8591422603304
+      }
+     },
+     "rs_per_good_t": {
+      "mcp": {
+       "low": 404.3269371879754,
+       "high": 404.3269371879754
+      },
+      "allowed": {
+       "low": 89.46449398545109,
+       "high": 89.46449398545109
+      }
+     },
+     "evening_kwh_cut_per_good_t": 120.41477341747756,
+     "reserve_window_kw": {
+      "usual": 680.8571428571429,
+      "plan": 380.85714285714283
+     },
+     "reserve_window_mw_per_mt_yr": 104.16666666666669,
+     "reserve_window_usual_mw_per_mt_yr": 236.40873015873018,
+     "unpriced_kwh_cut": {
+      "mcp": 0.0,
+      "allowed": 0
+     }
+    }
    }
   },
   "kolhapur_small": {
@@ -1081,6 +1186,8 @@
        "min_over_pct": 0,
        "revised_to": "highest",
        "revised_kva": null,
+       "period": "financial",
+       "mean_of": null,
        "rule": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
        "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
       },
@@ -1094,11 +1201,27 @@
      "change": {
       "fee_rs": 0.0,
       "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-      "lock_in_months": 0,
-      "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
-      "lowest_allowed_kva": 200.0,
-      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "fee_note_code": "registration_processing_gst",
+      "reduce_lock_in": null,
+      "effect": null,
+      "effect_code": null,
+      "effect_params": {},
+      "effect_source": null,
+      "lowest_allowed_kva": 201.0,
+      "lowest_allowed_why": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+      "lowest_allowed_why_code": "above_lt_limit",
+      "lowest_allowed_params": {
+       "lt_limit_kva": 200
+      },
       "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
+     },
+     "headroom_basis": {
+      "pf_planned": 0.95,
+      "pf_billed_low": 0.93,
+      "pf_part_pct": 2.1,
+      "meter_class": "0.5S",
+      "meter_part_pct": 0.5,
+      "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
      },
      "sweep": [
       {
@@ -1389,7 +1512,87 @@
      "usual": 1305.0,
      "plan": 1305.0
     },
-    "proven_optimal": true
+    "energy_rs_t": {
+     "usual": 13428.784999999998,
+     "plan": 12821.928640350876
+    },
+    "proven_optimal": true,
+    "grid": {
+     "prices": "msedcl",
+     "bands": [
+      {
+       "start_h": 0.0,
+       "end_h": 6.0,
+       "usual_kwh": 60.0,
+       "plan_kwh": 60.0,
+       "rs_kwh": {
+        "mcp": 3.71,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 6.0,
+       "end_h": 9.0,
+       "usual_kwh": 388.5,
+       "plan_kwh": 301.0,
+       "rs_kwh": {
+        "mcp": null,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 9.0,
+       "end_h": 17.0,
+       "usual_kwh": 1905.5,
+       "plan_kwh": 2293.0,
+       "rs_kwh": {
+        "mcp": 2.84,
+        "allowed": 4.5
+       }
+      },
+      {
+       "start_h": 17.0,
+       "end_h": 24.0,
+       "usual_kwh": 778.0,
+       "plan_kwh": 478.0,
+       "rs_kwh": {
+        "mcp": 6.36,
+        "allowed": 5.5
+       }
+      }
+     ],
+     "rs_day": {
+      "mcp": {
+       "low": 1056.0,
+       "high": 1364.0
+      },
+      "allowed": {
+       "low": 300.0,
+       "high": 300.0
+      }
+     },
+     "rs_per_good_t": {
+      "mcp": {
+       "low": 440.0,
+       "high": 568.3333333333334
+      },
+      "allowed": {
+       "low": 125.0,
+       "high": 125.0
+      }
+     },
+     "evening_kwh_cut_per_good_t": 125.0,
+     "reserve_window_kw": {
+      "usual": 212.28571428571428,
+      "plan": 40.857142857142854
+     },
+     "reserve_window_mw_per_mt_yr": 238.0952380952381,
+     "reserve_window_usual_mw_per_mt_yr": 294.8412698412698,
+     "unpriced_kwh_cut": {
+      "mcp": 87.5,
+      "allowed": 0
+     }
+    }
    }
   },
   "rajkot_shared3": {
@@ -1670,7 +1873,7 @@
        "year_kind": "financial"
       },
       "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
-      "source": "GSC 4.95, p.38"
+      "source": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
      },
      {
       "code": "zone_a_demand",
@@ -1748,8 +1951,15 @@
        "min_over_pct": 5,
        "revised_to": "mean_of_overruns",
        "revised_kva": null,
+       "period": "last_financial",
+       "mean_of": {
+        "n": 4,
+        "pick": "highest",
+        "assumption": true,
+        "text": "the four highest of the year's overruns when there are more than four (ASSUMPTION: GSC 4.95 names 'four recordings' without saying which)"
+       },
        "rule": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
-       "source": "GSC 4.95, p.38"
+       "source": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
       },
       "months_over_with_margin": 0,
       "revision_triggered_with_margin": false
@@ -1761,11 +1971,34 @@
      "change": {
       "fee_rs": 0.0,
       "fee_note": "registration charge on the kVA reduced or applied for",
-      "lock_in_months": 12,
-      "effect": "from the date of inspection; the agreement runs at least 2 years and a 10% reduction is allowed after 1 year without minimum charges (a larger one may attract them: ASSUMPTION)",
+      "fee_note_code": "registration_per_kva",
+      "reduce_lock_in": {
+       "months": 24,
+       "from": "start_of_supply",
+       "buyout": "minimum_charge_on_cut",
+       "buyout_months_max": null,
+       "free_pct": 10,
+       "free_after_months": 12,
+       "text": "within 2 years of the start of new or additional supply, a reduction of up to 10% of the sanctioned load is allowed after 1 year without minimum charges; a larger cut, or one in the first year, pays the minimum charge on the reduced kVA for the months short of 2 years (ASSUMPTION: GSC 4.102 states only the 10% case and termination)",
+       "source": "GSC 4.102, p.40: 'Reduction of load to the tune of 10% of the sanctioned load specified in the agreement (formal or informal) should be allowed after 1(One) year after the date of the agreement without recovering minimum charge for such reduced load for the period short of the period of 2 years'; GSC 4.100(6), p.40 (agreement valid for at least two years)"
+      },
+      "effect": null,
+      "effect_code": null,
+      "effect_params": {},
+      "effect_source": null,
       "lowest_allowed_kva": 100.0,
-      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "lowest_allowed_why": "HTP-I applies to a contract demand of 100 kVA and above (GERC_TS26 HTP-I applicability)",
+      "lowest_allowed_why_code": "tariff_min_ht",
+      "lowest_allowed_params": {},
       "source": "GERC_REC 8.2(A)(vi), (viii), p.9-10 (fees); GSC 4.93, p.38 (effect); GSC 4.100(6), 4.102, p.40 (agreement, 10% after a year); GERC_TS26 HTP-I applicability (100 kVA)"
+     },
+     "headroom_basis": {
+      "pf_planned": 0.95,
+      "pf_billed_low": 0.93,
+      "pf_part_pct": 2.1,
+      "meter_class": "0.5S",
+      "meter_part_pct": 0.5,
+      "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
      },
      "sweep": [
       {
@@ -1788,7 +2021,7 @@
      "sources": {
       "billing_demand": "GERC_TS26 p.16 para 11.4: highest of actual MD, 85% of contract demand, 100 kVA; no ratchet, no hours excluded",
       "excess_demand": "GERC_TS26 clause 11.1.2, p.15: 'For billing demand in excess over the contract demand Rs. 555 per kVA per month', in place of the 11.1.1 slab rate; general note 13, p.1: paying penal charges gives no right to exceed CD. ASSUMPTION: outside the duty base",
-      "revision": "GSC 4.95, p.38"
+      "revision": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'"
      },
      "not_modelled": [
       "how Galai's plans would use more room under a higher contract demand",
@@ -2394,11 +2627,25 @@
      "change": {
       "fee_rs": 250.0,
       "fee_note": "registration cum processing fee, HT power",
-      "lock_in_months": 0,
-      "effect": "from the meter reading after two months from registering the application",
+      "fee_note_code": "registration_processing",
+      "reduce_lock_in": null,
+      "effect": "the procedure for a new installation, with dues cleared; a line or transformer drawn only for the unit at estimated cost",
+      "effect_code": "as_new_installation",
+      "effect_params": {},
+      "effect_source": "KERC_COS 34.01, p.72; KERC_REC 3.6.1, p.9",
       "lowest_allowed_kva": 25.0,
-      "lowest_allowed_why": "the tariff's lowest contract demand for HT supply",
+      "lowest_allowed_why": "the minimum contract demand for HT supply, 25 kVA (KERC_A2 general condition 9)",
+      "lowest_allowed_why_code": "tariff_min_ht",
+      "lowest_allowed_params": {},
       "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
+     },
+     "headroom_basis": {
+      "pf_planned": 0.95,
+      "pf_billed_low": 0.93,
+      "pf_part_pct": 2.1,
+      "meter_class": "0.5S",
+      "meter_part_pct": 0.5,
+      "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
      },
      "sweep": [
       {
@@ -3033,6 +3280,8 @@
        "min_over_pct": 0,
        "revised_to": "lowest",
        "revised_kva": null,
+       "period": "financial",
+       "mean_of": null,
        "rule": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
        "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411"
       },
@@ -3046,11 +3295,41 @@
      "change": {
       "fee_rs": 15000.0,
       "fee_note": "processing fee by the final load",
-      "lock_in_months": 24,
-      "effect": "from the first day of the month after sanction (sanction within 30 days)",
+      "fee_note_code": "processing_by_final_load",
+      "reduce_lock_in": {
+       "months": 24,
+       "from": "start_of_supply",
+       "buyout": "fixed_charge_on_cut",
+       "buyout_months_max": 6,
+       "free_pct": 0,
+       "free_after_months": null,
+       "text": "no reduction within 24 months of the start of supply, unless the unit pays the fixed or minimum charge on the reduced load for the rest of the 24 months or six months, whichever is less",
+       "source": "ESC 4.41(f)(iii), PDF p.278: 'Load shall not be reduced within 24 months of the date of commencement of supply. However, if the consumer is willing to pay the fixed/minimum charge ... for the balance of the 24 months period or six months, which ever is less'"
+      },
+      "effect": "sanction within 7 days of acceptance where the meter need not change (30 days if it does), after an added security deposit (HV-2 Rs 3,500/kVA, refundable); a fresh agreement of at least 2 years",
+      "effect_code": "sanction_after_security",
+      "effect_params": {
+       "sanction_days": 7,
+       "sanction_days_meter_change": 30,
+       "security_rs_per_kva": 3500
+      },
+      "effect_source": "ESC 4.43(b)-(d), PDF p.278-279; UPERC_CDB Ch. 4, notes 8-9, p.7-9",
       "lowest_allowed_kva": 1473.6842105263158,
-      "lowest_allowed_why": "the installed furnaces' rating (induction furnace rule)",
+      "lowest_allowed_why": "the installed furnaces' rating (induction furnace rule, ESC 4.41(f)(i), PDF p.277)",
+      "lowest_allowed_why_code": "furnace_rating",
+      "lowest_allowed_params": {
+       "furnace_kw": 1400,
+       "pf": 0.95
+      },
       "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
+     },
+     "headroom_basis": {
+      "pf_planned": 0.95,
+      "pf_billed_low": 0.93,
+      "pf_part_pct": 2.1,
+      "meter_class": "0.5S",
+      "meter_part_pct": 0.5,
+      "source": "the billed PF two standard deviations below the planned 0.95 (simulator.year's spread, N(PF, 0.01), ASSUMPTION); class 0.5S meter, IEC 62053-22 (EM6400NG user manual, feature summary)"
      },
      "sweep": [
       {
@@ -3414,7 +3693,87 @@
       "usual": 1192.5,
       "plan": 1199.3778398737836
      },
-     "proven_optimal": true
+     "energy_rs_t": {
+      "usual": 12824.022203947368,
+      "plan": 12368.062070902522
+     },
+     "proven_optimal": true,
+     "grid": {
+      "prices": "msedcl",
+      "bands": [
+       {
+        "start_h": 0.0,
+        "end_h": 6.0,
+        "usual_kwh": 0.0,
+        "plan_kwh": 0.0,
+        "rs_kwh": {
+         "mcp": 3.71,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 6.0,
+        "end_h": 9.0,
+        "usual_kwh": 1641.0,
+        "plan_kwh": 1641.0,
+        "rs_kwh": {
+         "mcp": null,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 9.0,
+        "end_h": 17.0,
+        "usual_kwh": 5729.0,
+        "plan_kwh": 6951.009087596108,
+        "rs_kwh": {
+         "mcp": 2.84,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 17.0,
+        "end_h": 24.0,
+        "usual_kwh": 4078.0,
+        "plan_kwh": 2922.0181751922155,
+        "rs_kwh": {
+         "mcp": 6.36,
+         "allowed": 5.5
+        }
+       }
+      ],
+      "rs_day": {
+       "mcp": {
+        "low": 3881.5385970045636,
+        "high": 3881.5385970045636
+       },
+       "allowed": {
+        "low": 858.8591422603304,
+        "high": 858.8591422603304
+       }
+      },
+      "rs_per_good_t": {
+       "mcp": {
+        "low": 404.3269371879754,
+        "high": 404.3269371879754
+       },
+       "allowed": {
+        "low": 89.46449398545109,
+        "high": 89.46449398545109
+       }
+      },
+      "evening_kwh_cut_per_good_t": 120.41477341747756,
+      "reserve_window_kw": {
+       "usual": 680.8571428571429,
+       "plan": 380.85714285714283
+      },
+      "reserve_window_mw_per_mt_yr": 104.16666666666669,
+      "reserve_window_usual_mw_per_mt_yr": 236.40873015873018,
+      "unpriced_kwh_cut": {
+       "mcp": 0.0,
+       "allowed": 0
+      }
+     }
     }
    },
    "kolhapur_small": {
@@ -3453,7 +3812,87 @@
       "usual": 1305.0,
       "plan": 1305.0
      },
-     "proven_optimal": true
+     "energy_rs_t": {
+      "usual": 13428.784999999998,
+      "plan": 12821.928640350876
+     },
+     "proven_optimal": true,
+     "grid": {
+      "prices": "msedcl",
+      "bands": [
+       {
+        "start_h": 0.0,
+        "end_h": 6.0,
+        "usual_kwh": 60.0,
+        "plan_kwh": 60.0,
+        "rs_kwh": {
+         "mcp": 3.71,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 6.0,
+        "end_h": 9.0,
+        "usual_kwh": 388.5,
+        "plan_kwh": 301.0,
+        "rs_kwh": {
+         "mcp": null,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 9.0,
+        "end_h": 17.0,
+        "usual_kwh": 1905.5,
+        "plan_kwh": 2293.0,
+        "rs_kwh": {
+         "mcp": 2.84,
+         "allowed": 4.5
+        }
+       },
+       {
+        "start_h": 17.0,
+        "end_h": 24.0,
+        "usual_kwh": 778.0,
+        "plan_kwh": 478.0,
+        "rs_kwh": {
+         "mcp": 6.36,
+         "allowed": 5.5
+        }
+       }
+      ],
+      "rs_day": {
+       "mcp": {
+        "low": 1056.0,
+        "high": 1364.0
+       },
+       "allowed": {
+        "low": 300.0,
+        "high": 300.0
+       }
+      },
+      "rs_per_good_t": {
+       "mcp": {
+        "low": 440.0,
+        "high": 568.3333333333334
+       },
+       "allowed": {
+        "low": 125.0,
+        "high": 125.0
+       }
+      },
+      "evening_kwh_cut_per_good_t": 125.0,
+      "reserve_window_kw": {
+       "usual": 212.28571428571428,
+       "plan": 40.857142857142854
+      },
+      "reserve_window_mw_per_mt_yr": 238.0952380952381,
+      "reserve_window_usual_mw_per_mt_yr": 294.8412698412698,
+      "unpriced_kwh_cut": {
+       "mcp": 87.5,
+       "allowed": 0
+      }
+     }
     }
    }
   },
@@ -3461,8 +3900,10 @@
    "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
    "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction tonnage. Demand charges excluded.",
    "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
-   "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
-   "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."
+   "cluster_tco2_hourly": "The same with a secondary hourly grid shape (EMBER_26): upside only, never the claim; no official hourly emission factor exists for India (CEA publishes annual factors).",
+   "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
+   "grid_value": "Value to the grid: on a unit's typical working day, the kWh the usual day (B2) buys in each price band minus what Galai's standing plan buys there, priced at the exchange price for that band (a proxy for the distribution company's marginal purchase cost), per good tonne, x induction tonnage. low = the less favourable unit, price set and unpriced-hour end x low tonnage; high = the opposite ends.",
+   "reserve_window_mw": "Load moved out of 18:30-20:15, the time blocks where the state load despatch centre reports the thinnest upward reserves: average kW, usual day minus plan, scaled like evening-peak MW."
   },
   "sources": {
    "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",
@@ -3476,14 +3917,163 @@
    "CEA_V21": "CEA CO2 Baseline Database v21.0, FY2024-25 weighted average"
   },
   "basis": "energy charges only; demand charges are excluded from the cluster figure",
-  "replan_node_limit": 100
+  "replan_node_limit": 100,
+  "grid": {
+   "headline_set": "allowed",
+   "rs_cr_yr_by_price_set": {
+    "mcp": {
+     "low": 6.064904057819631,
+     "high": 31.826666666666668
+    },
+    "allowed": {
+     "low": 1.3419674097817662,
+     "high": 7.0
+    }
+   },
+   "evening_mwh_yr": {
+    "low": 18062.216012621633,
+    "high": 70000.0,
+    "start_h": 17.0,
+    "end_h": 24.0
+   },
+   "reserve_window_mw": {
+    "low": 15.625000000000004,
+    "high": 133.33333333333334,
+    "start_h": 18.5,
+    "end_h": 20.25,
+    "usual_low": 35.46130952380953,
+    "usual_high": 165.11111111111111,
+    "share_of_usual_pct": {
+     "low": 44.06210658833404,
+     "high": 80.75370121130553
+    },
+    "capacity_bound": null,
+    "capacity": "No sourced figure for the cluster's connected or evening load was found (the 2012 cluster energy figure, SAM_KOL p.19, is internally inconsistent), so the MW is scaled per tonne and not capped by a capacity source. Bounded only by the usual day's own load in the window, scaled the same way."
+   },
+   "price_sets": {
+    "mcp": {
+     "rs_kwh": [
+      [
+       0,
+       6,
+       3.71
+      ],
+      [
+       6,
+       9,
+       null
+      ],
+      [
+       9,
+       17,
+       2.84
+      ],
+      [
+       17,
+       24,
+       6.36
+      ]
+     ],
+     "label": "power exchange clearing price by time of day, FY2023-24 and FY2024-25 to Feb 2025, MERC's own analysis (exchange and market segment not named)",
+     "source": "MERC_M p.563 para 7.13.56; quoted again in MERC_F p.75 para 18.9"
+    },
+    "allowed": {
+     "rs_kwh": [
+      [
+       0,
+       17,
+       4.5
+      ],
+      [
+       17,
+       24,
+       5.5
+      ]
+     ],
+     "label": "short-term exchange purchase rates MERC allowed in MSEDCL's power purchase cost: Rs 5.50/kWh mostly in the evening peak, Rs 4.50/kWh in other hours (two-year price trend)",
+     "source": "MERC_M p.398 para 5.9.44; evening peak = 17:00-24:00, the peak hours MERC set (MERC_M p.561 para 7.13.50; ASSUMPTION that the allowed evening rate covers all of them)"
+    }
+   },
+   "proxy": {
+    "text": "ASSUMPTION: the exchange price stands in for MSEDCL's marginal power purchase cost. MSEDCL publishes no purchase cost by hour, argues the exchange price cannot serve as the reference for a licensee on long-term contracts (MERC_F p.75 para 18.9), and exchange buying is a small share of what it buys (exchange_share_fy27). Both price sets are carried as the two ends.",
+    "exchange_mu_fy27": 1751,
+    "total_mu_fy27": 180111,
+    "source": "MERC_M p.405 Table 259 (approved FY2026-27 purchase)",
+    "exchange_share_fy27_pct": 0.9721782678459394
+   },
+   "unpriced": "ASSUMPTION: an hour a price set does not price (06:00-09:00 in the exchange set) lies between that set's lowest and highest price; both ends are carried.",
+   "losses": "At the meter. Grossing up for transmission and distribution losses (MERC_DFR p.50-51) would raise it; the loss figures are not taken, so it is not applied.",
+   "reserve_window": {
+    "start_h": 18.5,
+    "end_h": 20.25,
+    "source": "MSLDC_AR PDF p.105-106, p.113 (CY2025): unscheduled upward reserve margins low or negligible in time blocks 75-81, 18:30-20:15; ramp-up constraints mostly in evening peak blocks (PDF p.136)"
+   },
+   "state_peak": {
+    "mw": 30307,
+    "date": "2025-04-24",
+    "time": "15:45",
+    "source": "MSLDC_AR PDF p.151 (CY2025 maximum demand, time block 63); MERC_M p.482 para 7.1.20"
+   },
+   "co2_by_time": null,
+   "not_claimed": [
+    {
+     "code": "state_peak",
+     "source": "MSLDC_AR PDF p.151; MERC_M p.570 para 7.13.77",
+     "text": "Not a cut in Maharashtra's peak demand: the state peak falls in solar hours, where the plans add load."
+    },
+    {
+     "code": "dfpo",
+     "source": "MERC_DFR p.45 Reg. 4(c)",
+     "text": "Not counted toward MSEDCL's demand flexibility obligation, which is measured at the time of the state peak."
+    },
+    {
+     "code": "net_to_msedcl",
+     "source": "MERC_F p.75 para 18.9; tariff ToD rates",
+     "text": "Not a net gain to MSEDCL: its ToD rates pay the foundry for the same move, and that payment can exceed this value."
+    },
+    {
+     "code": "co2_by_time",
+     "source": "CEA_V21 (annual factors only)",
+     "text": "No CO2 by time of day: CEA publishes annual grid factors; no official hourly or marginal factor for India was found, so none is used here."
+    }
+   ],
+   "basis": "simulated: synthetic units' typical working day, Galai's standing plan against the usual day (the evening-peak MW's basis; fleet.json keeps no per-hour load for disturbed days); value at the margin to the buyer of the power, not a saving MSEDCL has booked",
+   "sources": {
+    "CEA_V21": "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
+    "MERC_DFR": "MERC (Demand Flexibility and Demand Side Management) Regulations, 2024, Maharashtra Gazette 19 Nov 2024 (https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf)",
+    "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
+    "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
+    "MSLDC_AR": "MSLDC, Annual Operations and Performance Report 2025 (CY2025), Jan 2026 (https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf); PDF pages, printed = PDF - 1",
+    "SAM_KOL": "SAMEEEKSHA Cluster Profile Report, Kolhapur (Foundry) Cluster, data c. 2012 (sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf)"
+   },
+   "units": [
+    "kolhapur_medium",
+    "kolhapur_small"
+   ],
+   "basis_check": {
+    "kolhapur_medium": {
+     "name": "Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic)",
+     "typical_rs_t_saving": 455.96013304484586,
+     "disturbed_rs_t_saving": 396.60692672110054,
+     "ratio": 0.8698280792064168
+    },
+    "kolhapur_small": {
+     "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
+     "typical_rs_t_saving": 606.8563596491222,
+     "disturbed_rs_t_saving": 414.79527715948643,
+     "ratio": 0.6835147569341065
+    }
+   }
+  }
  },
  "definitions": {
   "shiftable_mw": "Evening-peak MW moved: on a unit's typical operating day, the average kW the usual day (B2) draws in the tariff's evening peak zone minus what Galai's standing plan draws there, in MW. Base load is the same on both days, so the difference is melt load moved out of the peak. Scaled to the cluster per tonne of good castings: MW per Mt/yr of induction tonnage.",
   "cluster_rs": "Energy-line saving per good tonne (fleet.json disturbed days, replan policy, the unit's headline guard: usual rs_t minus replan rs_t; re-plans solved to fleet.json's fixed work limit) x induction tonnage. Demand charges excluded.",
   "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
-  "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
-  "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends."
+  "cluster_tco2_hourly": "The same with a secondary hourly grid shape (EMBER_26): upside only, never the claim; no official hourly emission factor exists for India (CEA publishes annual factors).",
+  "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
+  "grid_value": "Value to the grid: on a unit's typical working day, the kWh the usual day (B2) buys in each price band minus what Galai's standing plan buys there, priced at the exchange price for that band (a proxy for the distribution company's marginal purchase cost), per good tonne, x induction tonnage. low = the less favourable unit, price set and unpriced-hour end x low tonnage; high = the opposite ends.",
+  "reserve_window_mw": "Load moved out of 18:30-20:15, the time blocks where the state load despatch centre reports the thinnest upward reserves: average kW, usual day minus plan, scaled like evening-peak MW."
  },
  "sources": {
   "UNIDO_CBE": "UNIDO/BEE/DESL Technology Compendium, Coimbatore foundry cluster, Sept 2020, p.17 summary table and p.19-20 (params.SOURCES)",

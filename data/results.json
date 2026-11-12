@@ -14896,7 +14896,11 @@
   "IFC13": "G. Cooper (Inductotherm), Technology Improving Your Meltshop Performance, 61st Indian Foundry Congress, 2013 (foundryinfo-india.org/images/pdf/3B1.pdf)",
   "MPER25": "Pandit, Padmakumar, Deshpande, Time-Dependent Green Sand Moulding Parameters, Mgmt & Prod. Eng. Review 16(4), Dec 2025",
   "CEA_V21": "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
-  "EMBER_26": "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026"
+  "EMBER_26": "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
+  "MERC_M": "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
+  "MERC_F": "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
+  "MERC_DFR": "MERC (Demand Flexibility and Demand Side Management) Regulations, 2024, Maharashtra Gazette 19 Nov 2024 (https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf)",
+  "MSLDC_AR": "MSLDC, Annual Operations and Performance Report 2025 (CY2025), Jan 2026 (https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf); PDF pages, printed = PDF - 1"
  },
  "ci_hourly": [
   0.8532514512179316,
@@ -15919,7 +15923,8 @@
    "sources": {
     "GERC_TS26": "GERC Tariff Schedules of State Owned DISCOMs (DGVCL, MGVCL, PGVCL, UGVCL) w.e.f. 01.04.2026, annexure to the FY2026-27 orders of 25 Mar 2026 (https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==)",
     "GSC": "GERC Supply Code 2015, consolidated with amendments 1-4 (Sep 2024) (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY4OTgwMF8xNTc1)",
-    "GERC_REC": "GERC (Licensee's Power to Recover Expenditure ... and other Miscellaneous Charges) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw)"
+    "GERC_REC": "GERC (Licensee's Power to Recover Expenditure ... and other Miscellaneous Charges) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw)",
+    "GERC_SD": "GERC (Security Deposit) Regulations 2005 (https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz)"
    },
    "provenance": {
     "energy_charge": "GERC_TS26 p.15 para 11.2: 4.20 Rs/kWh for billing demand above 500 up to 2,500 kVA, on all consumption",
@@ -15941,7 +15946,14 @@
      "min_over_pct": 5,
      "revised_to": "mean_of_overruns",
      "text": "MD above contract demand by 5% or more at least four times in the last financial year: 30 days' notice, then contract demand enhanced to the average of the four recordings",
-     "source": "GSC 4.95, p.38"
+     "source": "GSC 4.95, p.38: 'if the maximum demand was recorded to be in excess of contract demand by 5% or more for at least four times during last financial year, the licensee shall issue a 30-day notice ... If there is no response from the consumer by the end of the notice period, the licensee shall start the procedure for enhancing the consumer's contract demand to the average of four recordings of maximum demand shown by the consumer's MDI meter in the last financial year'",
+     "period": "last_financial",
+     "mean_of": {
+      "n": 4,
+      "pick": "highest",
+      "assumption": true,
+      "text": "the four highest of the year's overruns when there are more than four (ASSUMPTION: GSC 4.95 names 'four recordings' without saying which)"
+     }
     }
    },
    "contract_demand_change": {
@@ -15952,9 +15964,44 @@
      "raise_max": 25000
     },
     "fee_note": "registration charge on the kVA reduced or applied for",
-    "lock_in_months": 12,
+    "fee_note_code": "registration_per_kva",
     "min_kva": 100,
-    "effect": "from the date of inspection; the agreement runs at least 2 years and a 10% reduction is allowed after 1 year without minimum charges (a larger one may attract them: ASSUMPTION)",
+    "min_kva_code": "tariff_min_ht",
+    "min_kva_params": {},
+    "min_kva_text": "HTP-I applies to a contract demand of 100 kVA and above (GERC_TS26 HTP-I applicability)",
+    "reduce_lock_in": {
+     "months": 24,
+     "from": "start_of_supply",
+     "buyout": "minimum_charge_on_cut",
+     "buyout_months_max": null,
+     "free_pct": 10,
+     "free_after_months": 12,
+     "text": "within 2 years of the start of new or additional supply, a reduction of up to 10% of the sanctioned load is allowed after 1 year without minimum charges; a larger cut, or one in the first year, pays the minimum charge on the reduced kVA for the months short of 2 years (ASSUMPTION: GSC 4.102 states only the 10% case and termination)",
+     "source": "GSC 4.102, p.40: 'Reduction of load to the tune of 10% of the sanctioned load specified in the agreement (formal or informal) should be allowed after 1(One) year after the date of the agreement without recovering minimum charge for such reduced load for the period short of the period of 2 years'; GSC 4.100(6), p.40 (agreement valid for at least two years)"
+    },
+    "effect": {
+     "reduce": {
+      "code": "inspection_date",
+      "params": {
+       "decision_working_days": 7
+      },
+      "text": "from the date of inspection; decided within 7 working days of it",
+      "source": "GSC 4.92-4.93, p.38"
+     },
+     "raise": {
+      "code": "demand_note_then_works",
+      "params": {
+       "band_kva": [
+        100,
+        4000
+       ],
+       "demand_note_days": 15,
+       "pay_working_days": 30
+      },
+      "text": "demand note within 15 days for 100-4,000 kVA, paid within 30 working days, with a supplementary agreement; works at estimated cost (or a per-kVA charge, rate NOT FOUND) and a security deposit of 1.5 months' consumption charges",
+      "source": "GSC 4.81, 4.84-4.87, p.36-37; GERC_REC 2nd amendment 2020 cl. 5; GERC_SD 4.2, p.6"
+     }
+    },
     "source": "GERC_REC 8.2(A)(vi), (viii), p.9-10 (fees); GSC 4.93, p.38 (effect); GSC 4.100(6), 4.102, p.40 (agreement, 10% after a year); GERC_TS26 HTP-I applicability (100 kVA)"
    },
    "options_applied": {}
@@ -16080,7 +16127,8 @@
    ],
    "sources": {
     "KERC_A2": "KERC Tariff Order 2025 (27 Mar 2025, FY2025-26 to FY2027-28), Annexure-2 Electricity Tariff, as republished by HRECS, Hukeri, Belagavi district (https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf); kerc.karnataka.gov.in was not reachable",
-    "KERC_COS": "KERC Conditions of Supply of Electricity of Distribution Licensees in Karnataka, 2006, compiled 9 Jun 2013 (https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)"
+    "KERC_COS": "KERC Conditions of Supply of Electricity of Distribution Licensees in Karnataka, 2006, compiled 9 Jun 2013 (https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)",
+    "KERC_REC": "KERC (Recovery of Expenditure for Supply of Electricity) Regulations 2004 (https://kerc.karnataka.gov.in/uploads/media_to_upload1658992215.pdf)"
    },
    "provenance": {
     "effective_from": "KERC_A2 HT-2(a) schedule, FY2026-27 column (3-year order; FY2026-27 from 1 Apr 2026)",
@@ -16104,9 +16152,28 @@
      "raise": 250
     },
     "fee_note": "registration cum processing fee, HT power",
-    "lock_in_months": 0,
+    "fee_note_code": "registration_processing",
     "min_kva": 25,
-    "effect": "from the meter reading after two months from registering the application",
+    "min_kva_code": "tariff_min_ht",
+    "min_kva_params": {},
+    "min_kva_text": "the minimum contract demand for HT supply, 25 kVA (KERC_A2 general condition 9)",
+    "reduce_lock_in": null,
+    "effect": {
+     "reduce": {
+      "code": "meter_reading_after_months",
+      "params": {
+       "months": 2
+      },
+      "text": "from the meter reading after two months from registering the application",
+      "source": "KERC_COS 34.02, p.72"
+     },
+     "raise": {
+      "code": "as_new_installation",
+      "params": {},
+      "text": "the procedure for a new installation, with dues cleared; a line or transformer drawn only for the unit at estimated cost",
+      "source": "KERC_COS 34.01, p.72; KERC_REC 3.6.1, p.9"
+     }
+    },
     "source": "KERC_COS 30.01, p.64 (fee); 34.02, p.72 (effect); KERC_A2 general conditions (minimum HT CD 25 kVA); no automatic revision for HT: above 25% over contract demand the licensee may disconnect for 3 days (KERC_COS 42.03)"
    },
    "options_applied": {}
@@ -16232,7 +16299,9 @@
     "CC329": "MSEDCL Commercial Circular 329, electricity duty for industrial consumers, 1 Sep 2020 (https://www.mahadiscom.in/consumer/wp-content/uploads/2020/09/Commercial-Circular-329-Revision-in-Rate-of-ED-of-Industrial-Consumer.pdf)",
     "CC354": "MSEDCL Commercial Circular 354, revision in rate of Tax on Sale of Electricity, 15 Apr 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/04/Commercial-Circular-354_Revision-in-Rate-of-ToSE_15-04-2026-F.Rv_.pdf)",
     "OA_CHARGES": "MSEDCL 'Open Access Charges' sheet, FY2023-24 and FY2024-25 (https://www.mahadiscom.in/consumer/wp-content/uploads/2023/05/OA-Charges_April_23-1.pdf)",
-    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4"
+    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4",
+    "SC24": "MERC Supply Code and SoP (First Amendment) Regulations 2024, Maharashtra Gazette Extraordinary No. 65, 5 Jul 2024 (https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf)",
+    "PD21": "MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021, valid until 31 Mar 2022; cited for MERC's reading of when a change takes effect (https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf)"
    },
    "provenance": {
     "energy_charge": "MERC_MTR p.621: HT-I(A) FY2024-25 8.36 Rs/kVAh",
@@ -16261,7 +16330,8 @@
      "at_least": 3,
      "revised_to": "highest",
      "text": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
-     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used",
+     "period": "financial"
     }
    },
    "kwh_lines_units": "billed_units_x_pf_rounded",
@@ -16304,9 +16374,35 @@
      "raise": 2780
     },
     "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-    "lock_in_months": 0,
-    "min_kva": 200,
-    "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+    "fee_note_code": "registration_processing_gst",
+    "min_kva": 201,
+    "min_kva_code": "above_lt_limit",
+    "min_kva_params": {
+     "lt_limit_kva": 200
+    },
+    "min_kva_text": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+    "reduce_lock_in": null,
+    "effect": {
+     "reduce": {
+      "code": "by_second_billing_cycle",
+      "params": {},
+      "text": "on application, by the second billing cycle (MERC's reading: the next bill)",
+      "source": "SC21 Annexure II item 7(ii), PDF p.75; PD21 para 4, p.2"
+     },
+     "raise": {
+      "code": "on_application_works_if_any",
+      "params": {
+       "release_days": [
+        3,
+        7,
+        15
+       ],
+       "release_days_augmented": 90
+      },
+      "text": "on application (Reg 7.6); if the change needs works, at Schedule of Charges rates. A modified connection on the existing network is released within 3, 7 or 15 days (metro, municipal, rural); 90 days if the network is augmented",
+      "source": "SC21 Reg 7.6 second proviso, PDF p.28; SC24, Reg 5.8 second proviso, p.7"
+     }
+    },
     "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
    },
    "options_applied": {
@@ -16457,7 +16553,9 @@
     "BILL_OA_NOV24": "MSEDCL sample HT-IA open-access bill, Nov 2024 (https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf)",
     "RRE19": "MERC (Grid Interactive Rooftop Renewable Energy Generating Systems) Regulations, 2019 (https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)",
     "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)",
-    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4"
+    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4",
+    "SC24": "MERC Supply Code and SoP (First Amendment) Regulations 2024, Maharashtra Gazette Extraordinary No. 65, 5 Jul 2024 (https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf)",
+    "PD21": "MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021, valid until 31 Mar 2022; cited for MERC's reading of when a change takes effect (https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf)"
    },
    "provenance": {
     "effective_from": "MERC_F p.98-99: FY2025-26 rates apply from 1 Jul 2025",
@@ -16511,7 +16609,8 @@
      "at_least": 3,
      "revised_to": "highest",
      "text": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
-     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used",
+     "period": "financial"
     }
    },
    "kwh_lines_units": "billed_units_x_pf_rounded",
@@ -16567,9 +16666,35 @@
      "raise": 2780
     },
     "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-    "lock_in_months": 0,
-    "min_kva": 200,
-    "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+    "fee_note_code": "registration_processing_gst",
+    "min_kva": 201,
+    "min_kva_code": "above_lt_limit",
+    "min_kva_params": {
+     "lt_limit_kva": 200
+    },
+    "min_kva_text": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+    "reduce_lock_in": null,
+    "effect": {
+     "reduce": {
+      "code": "by_second_billing_cycle",
+      "params": {},
+      "text": "on application, by the second billing cycle (MERC's reading: the next bill)",
+      "source": "SC21 Annexure II item 7(ii), PDF p.75; PD21 para 4, p.2"
+     },
+     "raise": {
+      "code": "on_application_works_if_any",
+      "params": {
+       "release_days": [
+        3,
+        7,
+        15
+       ],
+       "release_days_augmented": 90
+      },
+      "text": "on application (Reg 7.6); if the change needs works, at Schedule of Charges rates. A modified connection on the existing network is released within 3, 7 or 15 days (metro, municipal, rural); 90 days if the network is augmented",
+      "source": "SC21 Reg 7.6 second proviso, PDF p.28; SC24, Reg 5.8 second proviso, p.7"
+     }
+    },
     "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
    },
    "options_applied": {
@@ -16720,7 +16845,9 @@
     "BILL_OA_NOV24": "MSEDCL sample HT-IA open-access bill, Nov 2024 (https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf)",
     "RRE19": "MERC (Grid Interactive Rooftop Renewable Energy Generating Systems) Regulations, 2019 (https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)",
     "GT26": "MERC suo motu Order, Case 1/SM/2026, Generic RE Tariff FY2026-27, 30 Mar 2026 (https://merc.gov.in/wp-content/uploads/2026/03/Order-in-Case-No.1-SM-2026.pdf)",
-    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4"
+    "SC21": "MERC (Electricity Supply Code and Standards of Performance of Distribution Licensees including Power Quality) Regulations 2021, MSEDCL copy with Commercial Circular 336 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf); printed page = PDF page - 4",
+    "SC24": "MERC Supply Code and SoP (First Amendment) Regulations 2024, Maharashtra Gazette Extraordinary No. 65, 5 Jul 2024 (https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf)",
+    "PD21": "MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021, valid until 31 Mar 2022; cited for MERC's reading of when a change takes effect (https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf)"
    },
    "provenance": {
     "effective_from": "MERC_F p.99-100: FY2026-27 rates from 1 Apr 2026",
@@ -16774,7 +16901,8 @@
      "at_least": 3,
      "revised_to": "highest",
      "text": "exceeding contract demand on three occasions in a financial year: the licensee asks the consumer to apply, else revises contract demand to the year's highest recorded MD in the next bill",
-     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used"
+     "source": "SC21 Reg 7.6 first proviso, PDF p.27 (printed p.23), https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf : 'Provided that in case Consumer exceeds its Contract Demand on Three (3) occasions in any Financial Year, then Distribution Licensee shall intimate such Consumer to apply for regularising its Contract Demand. In case Consumer refuses or fails to do so, Distribution Licensee shall revise its Contract Demand to the highest recorded Maximum Demand in that Financial Year in the immediate next ensuing bill'. MERC_M p.785 ('more than three occasions during a calendar year') states that 'the action to be taken would be governed by the provisions of the Supply Code Regulations', so the Supply Code's count is used",
+     "period": "financial"
     }
    },
    "kwh_lines_units": "billed_units_x_pf_rounded",
@@ -16830,9 +16958,35 @@
      "raise": 2780
     },
     "fee_note": "application registration and processing, HT up to 33 kV, plus GST",
-    "lock_in_months": 0,
-    "min_kva": 200,
-    "effect": "on application, by the second billing cycle (MERC's reading: the next bill)",
+    "fee_note_code": "registration_processing_gst",
+    "min_kva": 201,
+    "min_kva_code": "above_lt_limit",
+    "min_kva_params": {
+     "lt_limit_kva": 200
+    },
+    "min_kva_text": "11 kV supply is for a contract demand above 200 kVA (SC21 Reg 3.2(c)); up to 200 kVA is an LT installation (3.2(b)), unless the unit asks for the higher voltage, where technically feasible and at its expense (3.2, first proviso). Whole kVA: ASSUMPTION",
+    "reduce_lock_in": null,
+    "effect": {
+     "reduce": {
+      "code": "by_second_billing_cycle",
+      "params": {},
+      "text": "on application, by the second billing cycle (MERC's reading: the next bill)",
+      "source": "SC21 Annexure II item 7(ii), PDF p.75; PD21 para 4, p.2"
+     },
+     "raise": {
+      "code": "on_application_works_if_any",
+      "params": {
+       "release_days": [
+        3,
+        7,
+        15
+       ],
+       "release_days_augmented": 90
+      },
+      "text": "on application (Reg 7.6); if the change needs works, at Schedule of Charges rates. A modified connection on the existing network is released within 3, 7 or 15 days (metro, municipal, rural); 90 days if the network is augmented",
+      "source": "SC21 Reg 7.6 second proviso, PDF p.28; SC24, Reg 5.8 second proviso, p.7"
+     }
+    },
     "source": "SC21 Reg 7.6, PDF p.27 (either direction, no lock-in); SC21 Annexure II item 7(ii), PDF p.75 (second billing cycle); SC21 Reg 3.2(b)-(c), PDF p.14 (11 kV supply above 200 kVA); MERC_M Table 459, p.702 (fee Rs 2,780 + GST)"
    },
    "options_applied": {
@@ -16930,7 +17084,8 @@
    "sources": {
     "TNERC_TO6": "TNERC suo-motu Tariff Order No. 6 of 2025, 30 Jun 2025, effective 1 Jul 2025 (https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)",
     "TNSC23": "Tamil Nadu Electricity Supply Code, Regulation 5(2) as substituted by TNERC Notification No. TNERC/SC/7-48 of 02.09.2023, TN Govt Gazette Extraordinary No. 335, 8 Sep 2023 (https://tnerc.tn.gov.in/Regulation/files/Reg-150920232017Eng.pdf)",
-    "TN_MC22": "TNERC Order No. 10 of 2022, Non-Tariff Miscellaneous Charges, 9 Sep 2022 (https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf)"
+    "TN_MC22": "TNERC Order No. 10 of 2022, Non-Tariff Miscellaneous Charges, 9 Sep 2022 (https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf)",
+    "TN_C15": "TNERC Supply Code and Distribution Code, consolidated as amended to 31 Mar 2015 (https://tnerc.tn.gov.in/Regulation/files/Reg-160620220646Eng.pdf)"
    },
    "provenance": {
     "energy_charge": "TNERC_TO6 p.24 para 3.1.2: 750 paise per unit (kWh)",
@@ -16954,9 +17109,29 @@
      "raise": 2000
     },
     "fee_note": "registration cum processing charge per service at FY2022-23 rates; it rises each year by the lower of CPI and 6% (FY2026-27 figure NOT FOUND)",
-    "lock_in_months": 0,
+    "fee_note_code": "registration_processing_fy23",
     "min_kva": 63,
-    "effect": "as far as possible at the next meter reading",
+    "min_kva_code": "tariff_min_ht",
+    "min_kva_params": {},
+    "min_kva_text": "the minimum demand for HT supply, 63 kVA (TN_C15 Supply Code Reg 3(1), p.497)",
+    "reduce_lock_in": null,
+    "effect": {
+     "reduce": {
+      "code": "next_meter_reading",
+      "params": {},
+      "text": "as far as possible at the next meter reading",
+      "source": "TNSC23 Reg 9(1), p.7"
+     },
+     "raise": {
+      "code": "development_charges_and_works",
+      "params": {
+       "days_extension": 60,
+       "rs_per_kva_overhead_fy23": 3000
+      },
+      "text": "development charges on the added kVA at the new-connection rate (HT overhead Rs 3,000/kVA, cable Rs 8,000/kVA, FY2022-23; not in the fee); supply within 60 days where the network is extended or improved, 120 if a power transformer is enhanced",
+      "source": "TN_C15 Distribution Code Reg 47, p.100; TN_MC22 Tables 19, 21, p.68, para 3.15, p.50; TN_C15 Distribution SoP Table II, p.130"
+     }
+    },
     "source": "TN_MC22 para 3.16, Table 22, p.51 and p.69 (fee); TNSC23 Reg 9(1), p.7 (effect); the 2007 lock-in was omitted from 1 Apr 2009 (Notification TNERC/SC/7-12); minimum HT demand 63 kVA (consolidated Supply Code 2015 Reg 3(1)); no automatic revision for HT (TNSC23 Reg 5(2)(ii) is LT)"
    },
    "options_applied": {}
@@ -17077,7 +17252,8 @@
    ],
    "sources": {
     "UPERC_26": "UPERC order, ARR and Tariff of State Discoms for FY2026-27, Petitions 2314-2318/2025, 2 Jul 2026, Annexure-I Rate Schedule (signed copy hosted by PVVNL: https://pvvnl.org/uploads/pdf_file/1783407079.pdf)",
-    "ESC": "UP Electricity Supply Code 2005, PVVNL compilation up to the 12th amendment (https://pvvnl.org/uploads/1757480085.pdf); clause 4.41 as revised to the 3rd amendment"
+    "ESC": "UP Electricity Supply Code 2005, PVVNL compilation up to the 12th amendment (https://pvvnl.org/uploads/1757480085.pdf); clause 4.41 as revised to the 3rd amendment",
+    "UPERC_CDB": "UPERC Cost Data Book, 31 Dec 2025, scanned (https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf)"
    },
    "provenance": {
     "effective_from": "UPERC_26 p.407 para 12.1.2: in force 7 days after the DISCOMs publish it; exact date not stated, so the id uses the order date",
@@ -17100,7 +17276,8 @@
      "at_least": 3,
      "text": "recorded MD above the sanctioned load at least three times in a financial year revises it to the lowest such MD from the next financial year",
      "source": "UPERC_26 General Provisions 7(ii)(c)(i), p.411",
-     "revised_to": "lowest"
+     "revised_to": "lowest",
+     "period": "financial"
     }
    },
    "contract_demand_change": {
@@ -17117,10 +17294,42 @@
      ]
     },
     "fee_note": "processing fee by the final load",
-    "lock_in_months": 24,
+    "fee_note_code": "processing_by_final_load",
     "min_kva": 56,
+    "min_kva_code": "tariff_min_ht",
+    "min_kva_params": {},
+    "min_kva_text": "HT at 11 kV is for loads above 50 kW (56 kVA) (UPERC_CDB note 14, p.17)",
     "furnace_floor": true,
-    "effect": "from the first day of the month after sanction (sanction within 30 days)",
+    "reduce_lock_in": {
+     "months": 24,
+     "from": "start_of_supply",
+     "buyout": "fixed_charge_on_cut",
+     "buyout_months_max": 6,
+     "free_pct": 0,
+     "free_after_months": null,
+     "text": "no reduction within 24 months of the start of supply, unless the unit pays the fixed or minimum charge on the reduced load for the rest of the 24 months or six months, whichever is less",
+     "source": "ESC 4.41(f)(iii), PDF p.278: 'Load shall not be reduced within 24 months of the date of commencement of supply. However, if the consumer is willing to pay the fixed/minimum charge ... for the balance of the 24 months period or six months, which ever is less'"
+    },
+    "effect": {
+     "reduce": {
+      "code": "month_after_sanction",
+      "params": {
+       "sanction_days": 30
+      },
+      "text": "from the first day of the month after sanction (sanction within 30 days)",
+      "source": "ESC 4.41(b), (e), PDF p.277"
+     },
+     "raise": {
+      "code": "sanction_after_security",
+      "params": {
+       "sanction_days": 7,
+       "sanction_days_meter_change": 30,
+       "security_rs_per_kva": 3500
+      },
+      "text": "sanction within 7 days of acceptance where the meter need not change (30 days if it does), after an added security deposit (HV-2 Rs 3,500/kVA, refundable); a fresh agreement of at least 2 years",
+      "source": "ESC 4.43(b)-(d), PDF p.278-279; UPERC_CDB Ch. 4, notes 8-9, p.7-9"
+     }
+    },
     "source": "ESC 4.41(a), (d), PDF p.277 (fee); 4.41(f)(iii), p.278 (no reduction within 24 months of supply unless the fixed charge on the cut is paid for the lesser of the balance or 6 months); 4.41(f)(i), p.277 (arc and induction furnaces may not reduce below the total rating of the machines and furnaces installed, auxiliary load excluded); 4.41(f)(v) (not below either of the last two MDs); 4.41(b), (e), p.277 (effect)"
    },
    "options_applied": {}
