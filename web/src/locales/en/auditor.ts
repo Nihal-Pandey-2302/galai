@@ -178,8 +178,10 @@ export default {
     source: '1,000 simulated disturbed days, work-limited re-plans.',
     level: { good: 'Good fit', moderate: 'Some benefit', low: 'Little benefit' },
     basis: 'From 1,000 simulated disturbed days with re-planning, against the usual day. The level thresholds are assumptions.',
+    when: { guard: 'if your floor already holds a late heat until demand allows, as Galai’s alert asks', no_guard: 'if late heats start whenever the supply has room' },
+    whyHeadline: 'The figure above is the first. The usual day follows the same rule, so it counts only what the plan adds, and it is how Galai’s alert asks the floor to work. If late heats start whenever there is room, the usual day lifts its own billed demand too, so the saving against it comes out larger.',
     reason: {
-      savings: 'Saving with re-planning: {energy} on energy charges a day and {bill} on the whole bill a month when {reading}; {other} on the whole bill when {otherReading}.',
+      savings: 'Saving with re-planning: {energy} on energy charges a day. On the whole bill a month: {bill} {reading}; {other} {otherReading}.',
       md_rise: 'Billed demand rises from {usual} kVA on the usual pattern to {galai} kVA with the plan, which costs more than the energy saved.',
       heats_lost: '{n} more heats a day are left unmelted than on the usual day.',
       one_crucible: 'One furnace, or one supply switched between crucibles, leaves little room to move heats.',

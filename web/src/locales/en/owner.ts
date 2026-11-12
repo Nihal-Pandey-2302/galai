@@ -7,6 +7,7 @@ export default {
   titleBenefit: 'What Galai saves this unit',
   exampleTitle: 'One simulated month (example): {month}',
   exampleNote: 'One month from one run of the shop simulator: a single month can land well above or below the average. The figure above, the average over many simulated days with disturbances, is the one to expect.',
+  exampleBasis: 'Compared with your usual pattern: Galai’s model of your furnaces and shifts, fitted to your {months} bills before Galai and repriced at this month’s tonnage, working days and tariff. The savings report compares the same bills with a regression on working days and tonnes, so its figure differs.',
   savedThisMonth: 'Saved this month against your usual pattern',
   costMoreThisMonth: 'Cost more this month than your usual pattern',
   ofBill: '{pct} of what the bill would have been.',

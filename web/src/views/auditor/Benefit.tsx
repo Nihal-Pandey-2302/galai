@@ -27,10 +27,12 @@ const spct = (v: number, fmt: Fmt) => (v < 0 ? `−${fmt.pct(-v)}` : fmt.pct(v))
 function reasonText(r: BenefitReason, t: T, fmt: Fmt): string {
   switch (r.code) {
     case 'savings':
+      // Both readings compare like with like: the usual day runs under the same floor rule, so the
+      // headline (the "guard" reading) counts only what the plan adds; say so beside the two figures.
       return t('auditor.benefit.reason.savings', {
-        energy: spct(r.params.energy_pct, fmt), bill: spct(r.params.bill_pct, fmt), reading: t(`auditor.guard.${r.params.reading}`),
-        other: spct(r.params.other_bill_pct, fmt), otherReading: t(`auditor.guard.${r.params.other_reading}`),
-      })
+        energy: spct(r.params.energy_pct, fmt), bill: spct(r.params.bill_pct, fmt), reading: t(`auditor.benefit.when.${r.params.reading}`),
+        other: spct(r.params.other_bill_pct, fmt), otherReading: t(`auditor.benefit.when.${r.params.other_reading}`),
+      }) + (r.params.reading === 'guard' ? ` ${t('auditor.benefit.whyHeadline')}` : '')
     case 'md_rise':
       return t('auditor.benefit.reason.md_rise', { usual: fmt.num(r.params.usual_kva), galai: fmt.num(r.params.galai_kva) })
     case 'heats_lost':

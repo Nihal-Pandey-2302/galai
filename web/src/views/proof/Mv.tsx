@@ -44,6 +44,7 @@ function Report({ r }: { r: MvReport }) {
       </p>
       <p className="g-help">{t('proof.mv.lead', { from: r.method.baseline_period[0], to: r.method.baseline_period[1],
         rfrom: r.method.reporting_period[0], rto: r.method.reporting_period[1] })}</p>
+      <p className="g-help">{t('proof.mv.basis')}</p>
 
       <section className="g-card pf-headline" aria-labelledby="pf-mv-total">
         <h2 className="g-h2" id="pf-mv-total">{t('proof.mv.total', { n: T.months })}</h2>

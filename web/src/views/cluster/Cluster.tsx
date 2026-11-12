@@ -16,6 +16,8 @@ export function ClusterView({ navigate }: ViewProps) {
   const c = res.data!
   const sc = c.scale
   const tonnes = (v: number) => fmt.num(v)
+  /** a CO2 change worded by its sign: "286 t more" (the plans add CO2), "1,227 t less" */
+  const co2 = (v: number) => (v < 0 ? t('cluster.co2More', { v: tonnes(-v) }) : t('cluster.co2Less', { v: tonnes(v) }))
   return (
     <Page title={t('cluster.title', { cluster: c.cluster })}
       sub={<>{t('cluster.sub', { n: c.synthetic_units.length })} <Marker kind="model" /> <Marker kind="synthetic" /></>}>
@@ -29,8 +31,8 @@ export function ClusterView({ navigate }: ViewProps) {
               <div className="v">{fmt.range(c.evening_peak_mw.low, c.evening_peak_mw.high, (v) => fmt.mw(v))}</div>
               <div className="s">{t('cluster.mwNote')}</div></div>
             <div className="r9-tile"><div className="k">{t('cluster.co2Flat')}</div>
-              <div className="v">{fmt.range(c.tco2_yr_flat.low, c.tco2_yr_flat.high, tonnes)}</div>
-              <div className="s">{t('cluster.co2FlatNote')}</div></div>
+              <div className="v">{fmt.range(c.tco2_yr_flat.low, c.tco2_yr_flat.high, co2)}</div>
+              <div className="s">{t('cluster.co2FlatNote')}{c.tco2_yr_flat.low < 0 ? ` ${t('cluster.co2LowMore')}` : ''}</div></div>
             <div className="r9-tile"><div className="k">{t('cluster.co2Hourly')} <span className="r9-tag">{t('cluster.upside')}</span></div>
               <div className="v">{fmt.range(c.tco2_yr_hourly_upside.low, c.tco2_yr_hourly_upside.high, tonnes)}</div>
               <div className="s">{t('cluster.co2HourlyNote')}</div></div>
