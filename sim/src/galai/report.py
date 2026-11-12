@@ -182,6 +182,20 @@ def build() -> dict:
     return res
 
 
+def _code_hash() -> str:
+    """The commit the run is made on (+ "-dirty" with uncommitted changes under sim/), for the record."""
+    import subprocess
+    here = Path(__file__).resolve().parent
+    try:
+        h = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=here, capture_output=True, text=True,
+                           check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", str(here.parents[1])], cwd=here,
+                               capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return h + ("-dirty" if dirty else "")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="galai", description="Galai foundry energy model")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -236,7 +250,10 @@ def main() -> None:
             prev = json.loads(Path(args.out).read_text())
             first = prev.get("first_run") or {"design": prev["design"], "units": prev["units"]}
             first["design"]["run"] = "first run (seeds 201-204), before the fixes"
+            first["design"]["code"] = P.FIRST_RUN_CODE
+            first["design"]["reproducible_on_later_code"] = P.FIRST_RUN_NOTE
             res["design"]["run"] = "re-run (seeds 211-220, registered before any fix was tried)"
+            res["design"]["code"] = _code_hash()
             res["first_run"] = first
         Path(args.out).write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
         for k, u in res["units"].items():

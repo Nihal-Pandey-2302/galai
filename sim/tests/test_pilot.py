@@ -105,3 +105,38 @@ def test_arm_diff_shows_the_same_disturbances_and_both_arms():
     assert set(x["totals"]) == {"planned", "tapped", "kwh", "good_t", "peak_kva"}
     assert all(len(v) == 2 for v in x["totals"].values())
     assert x["replans"]["usual"] == [] and x["replans"]["replan"]
+
+
+def _long_trip(monkeypatch):
+    """Furnace 0 trips 4 h into the day and stays down past the overtime hour; nothing else happens."""
+    from dataclasses import replace
+    from galai import pilot_day
+
+    real = pilot_day.draw_day
+
+    def draw(rng, shop, window, dist, hpf):
+        d = real(rng, shop, window, dist, hpf)
+        return replace(d, outages=[], mould_stops=[], trips=[(0, window[0][0] + 16, window[-1][1] + 8)])
+    monkeypatch.setattr(pilot_day, "draw_day", draw)
+
+
+def test_the_usual_day_moves_a_heat_off_a_downed_furnace(monkeypatch):
+    """As the shop simulator's static arms do (simulator.furnace_order): the supervisor uses the other furnace."""
+    _long_trip(monkeypatch)
+    x = P.replay_day("kolhapur_medium", 301, P._dates(P.GALAI_START, 1)[0].isoformat(), "usual")
+    trip = next(e for e in x["disturbances"] if e["kind"] == "furnace_trip")
+    a = trip["furnace"]
+    prof = P.fleet_unit("kolhapur_medium")["profile"]
+    planned_on = {h["id"]: prof.furnaces[h["furnace"]].id for h in P.usual(prof)[0]}
+    moved = [h for h in x["heats"] if h["furnace"] != a and planned_on[h["id"].split("-", 1)[1]] == a]
+    assert moved and all(h["switch_on"] >= trip["from"] for h in moved)
+
+
+def test_a_heat_the_replan_could_not_fit_goes_to_a_furnace_that_is_up(monkeypatch):
+    """simulator._Day._replan's rule: a heat melted late is put on a furnace that is up, and under
+    re-planning such a heat moves off a furnace that has gone down; none is left waiting on the downed one."""
+    _long_trip(monkeypatch)
+    x = P.replay_day("kolhapur_medium", 301, P._dates(P.GALAI_START, 1)[0].isoformat(), "replan")
+    trip = next(e for e in x["disturbances"] if e["kind"] == "furnace_trip")
+    assert x["replans"] and x["replans"][0]["ok"]
+    assert not [u for u in x["unstarted"] if u["remelt"] and u["furnace"] == trip["furnace"]]

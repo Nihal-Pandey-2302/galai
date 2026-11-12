@@ -31,7 +31,7 @@ import random
 from . import losses as L
 from .planning import replan as plan_replan
 from .shop import from_profile, window_of
-from .simulator import Disturbances, _heats_per_furnace, draw_day
+from .simulator import Disturbances, _heats_per_furnace, draw_day, furnace_order
 from .tariff import SLOTS, zones
 
 # Galai re-plans on events, not on drift (as the rig and the simulator: Disturbances.replan_late_min None;
@@ -138,14 +138,15 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                    for h in new["heats"] if h["status"] == "planned"]
         # row 5's rule (simulator.LiveDay): a heat the re-plan could not fit (it keeps every rule,
         # the moulds' included) is melted as soon as a furnace can take it, late, as the static
-        # arms do with a late heat; the floor has no mould accounting in any arm
+        # arms do with a late heat, on a furnace that is up now (simulator._Day._replan's rule); the
+        # floor has no mould accounting in any arm
         want = [t["target"] for t in new["targets"]]
         have = [sum(1 for r in started if r.get("cut") is None and r["g"] == g) + sum(1 for p in pending if p["grade"] == g)
                 for g in range(len(want))]
         late = 0
         for g, (w, h) in enumerate(zip(want, have)):
             for _i in range(max(0, w - h)):
-                f = min(range(nf), key=lambda f: (shop.kinds[f][g] is None, free[f] or 0, f))
+                f = min(range(nf), key=lambda f: (shop.kinds[f][g] is None, m in off[f], free[f] or 0, f))
                 pending.append({"id": f"{date:%m%d}-L{len(replans)}{late}", "furnace": f, "grade": g, "first_min": m,
                                 "hold_planned_min": 0, "plan_heat_id": None, "remelt": True})
                 late += 1
@@ -194,43 +195,47 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
             do_replan(m, changes, "+".join(sorted(set(causes))))     # on success the plan places the re-melts
         # start what can start
         for p in sorted(pending, key=lambda p: (p["first_min"], p["furnace"])):
-            f = p["furnace"]
-            if p["first_min"] > m or (free[f] is not None and free[f] > m) or m in off[f] or m in no_power:
+            if p["first_min"] > m or m in no_power:
                 continue
-            k = shop.kinds[f][p["grade"]]
-            fur = profile.furnaces[f]
-            cold = free[f] is None or m - free[f] >= cold_gap
-            d, acted, prof, info = draws(f, n_start[f], k, fur, cold, p["hold_planned_min"], p["id"])
-            if m + len(prof) > end + OVERTIME_MIN:
-                continue
-            mm = m - o
-            # the guard holds a heat for the plan's peak unless waiting would stop it tapping in time
-            # (throughput first), as row 5's simulator guard does (be0236d): a heat that must start now
-            # to tap by the shift's end plus the overtime hour starts now
-            in_time = m + 1 + len(prof) <= end + OVERTIME_MIN
-            if peak is not None and m - p["first_min"] < guard_wait and in_time:
-                top = max((sum(kw[x][mm + j] for x in range(nf)) + v + base_in
-                           for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
-                if top > peak + 1e-6:
+            # another furnace when this one is down: the shop simulator's and the rig's rule
+            for f in furnace_order(policy, p["furnace"], p["remelt"], m in off[p["furnace"]], nf):
+                if (free[f] is not None and free[f] > m) or m in off[f] or shop.kinds[f][p["grade"]] is None:
                     continue
-            for j, v in enumerate(prof):
-                if 0 <= mm + j < span:
-                    kw[f][mm + j] += v
-            tap = m + len(prof)
-            n_start[f] += 1
-            hrec = {"id": p["id"], "hold_planned_min": p["hold_planned_min"], "plan_heat_id": p.get("plan_heat_id")}
-            tr = L.heat_truth(hrec, fur, k, d, cold, info, acted)
-            lg = L.heat_log(hrec, fur, profile.grades[p["grade"]].name, k, d, date, m, tap)
-            truth.append(tr)
-            log.append(lg)
-            r = {"id": p["id"], "f": f, "g": p["grade"], "first": m, "m0": mm, "prof": prof, "reheat": info["reheat_min"],
-                 "melt_end": m + info["reheat_min"] + info["melt_min"],
-                 "nominal_melt_end": m + info["reheat_min"] + int(round(info["nominal_melt_min"])),
-                 "free": tap + RECHARGE_MIN, "hold": p["hold_planned_min"], "truth": tr, "log": lg, "cut": None}
-            running[f] = r
-            started.append(r)
-            free[f] = r["free"]
-            pending.remove(p)
+                k = shop.kinds[f][p["grade"]]
+                fur = profile.furnaces[f]
+                cold = free[f] is None or m - free[f] >= cold_gap
+                d, acted, prof, info = draws(f, n_start[f], k, fur, cold, p["hold_planned_min"], p["id"])
+                if m + len(prof) > end + OVERTIME_MIN:
+                    continue
+                mm = m - o
+                # the guard holds a heat for the plan's peak unless waiting would stop it tapping in time
+                # (throughput first), as row 5's simulator guard does (be0236d): a heat that must start now
+                # to tap by the shift's end plus the overtime hour starts now
+                in_time = m + 1 + len(prof) <= end + OVERTIME_MIN
+                if peak is not None and m - p["first_min"] < guard_wait and in_time:
+                    top = max((sum(kw[x][mm + j] for x in range(nf)) + v + base_in
+                               for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
+                    if top > peak + 1e-6:
+                        continue
+                for j, v in enumerate(prof):
+                    if 0 <= mm + j < span:
+                        kw[f][mm + j] += v
+                tap = m + len(prof)
+                n_start[f] += 1
+                hrec = {"id": p["id"], "hold_planned_min": p["hold_planned_min"], "plan_heat_id": p.get("plan_heat_id")}
+                tr = L.heat_truth(hrec, fur, k, d, cold, info, acted)
+                lg = L.heat_log(hrec, fur, profile.grades[p["grade"]].name, k, d, date, m, tap)
+                truth.append(tr)
+                log.append(lg)
+                r = {"id": p["id"], "f": f, "g": p["grade"], "first": m, "m0": mm, "prof": prof, "reheat": info["reheat_min"],
+                     "melt_end": m + info["reheat_min"] + info["melt_min"],
+                     "nominal_melt_end": m + info["reheat_min"] + int(round(info["nominal_melt_min"])),
+                     "free": tap + RECHARGE_MIN, "hold": p["hold_planned_min"], "truth": tr, "log": lg, "cut": None}
+                running[f] = r
+                started.append(r)
+                free[f] = r["free"]
+                pending.remove(p)
+                break
         for f in range(nf):
             r = running[f]
             if r is not None and m >= r["free"]:

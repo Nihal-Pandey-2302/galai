@@ -55,7 +55,14 @@ from .shop import from_profile, window_of
 
 UNITS = ("kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night")
 SEEDS = tuple(range(201, 205))          # fresh: P10 used 1-3 (development) and 101-105 (holdout)
-RERUN_SEEDS = tuple(range(211, 221))    # the re-run after fixes (spec 7.10, registered before any fix); 201-210
+RERUN_SEEDS = tuple(range(211, 221))
+# The first run (seeds 201-204) was made on this commit and is kept in data/pilot.json as it ran. Later
+# fixes to the shop floor (a heat the re-plan cannot fit is melted late; re-plans on events only; the
+# guard lets a heat start that must start to tap in time; a heat on a downed furnace moves to one that is
+# up) changed the usual arm as well, so it does not repeat on later code, by design
+FIRST_RUN_CODE = "08394a6"
+FIRST_RUN_NOTE = ("no, by design: later fixes to the shop floor (late heats melted, re-plans on events only, "
+                  "the guard's tap-in-time exception, heats moved off a downed furnace) changed the usual arm too")    # the re-run after fixes (spec 7.10, registered before any fix); 201-210
                                         # are retired, and fixes are diagnosed on DEV_SEEDS only
 DEV_SEEDS = tuple(range(301, 305))
 FOLLOW = (0.4, 0.6, 0.8)

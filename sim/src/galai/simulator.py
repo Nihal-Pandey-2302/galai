@@ -207,6 +207,17 @@ class DayResult:
     replan_wall_s: list[float] = field(default_factory=list)   # wall time of each replan() call, failures included
 
 
+def furnace_order(policy: str, own: int, late: bool, own_down: bool, n_furnaces: int) -> list[int]:
+    """The furnaces a pending heat may start on now, its own first (_Day._furnace_order; the pilot's
+    minute-level floor, pilot_day, calls it too): another furnace when its own is down, under the static
+    policies for every heat, under re-planning only for a heat melted late (`late`: a re-melt, or one
+    the re-plan could not fit)."""
+    order = [own]
+    if (policy != "replan" or late) and own_down:
+        order += [f for f in range(n_furnaces) if f != own]
+    return order
+
+
 # ---------------------------------------------------------------- the day
 class _Day:
     def __init__(self, profile: ShopProfile, shop: Shop, window, tariff: dict, month: int | None,
@@ -456,10 +467,7 @@ class _Day:
         heats are already on live furnaces, so only a heat melted late (a re-melt, or one the re-plan
         could not fit) whose furnace has since gone down. The shop simulator and the rig (LiveDay)
         both start heats through this."""
-        order = [p.furnace]
-        if (self.policy != "replan" or p.remelt) and t in self.off[p.furnace]:
-            order += [f for f in range(self.shop.n_furnaces) if f != p.furnace]
-        return order
+        return furnace_order(self.policy, p.furnace, p.remelt, t in self.off[p.furnace], self.shop.n_furnaces)
 
     def _fi(self, fid: str) -> int:
         return next(i for i, f in enumerate(self.profile.furnaces) if f.id == fid)
