@@ -439,13 +439,15 @@ class _Day:
         self.pending = [Pending(h["id"], self._fi(h["furnace"]), self._gi(h["grade"]), h["hold_min"] // 15,
                                 h["first_slot"], h["start_slot"]) for h in new["heats"] if h["status"] == "planned"]
         # A heat the re-plan could not fit (it keeps every rule, the moulds' freshness included) is
-        # melted as soon as a furnace can take it, late, as the static policies do with a late heat
+        # melted as soon as a furnace can take it, late, as the static policies do with a late heat:
+        # on a furnace that is up now (a relined or tripped one cannot start it), else the soonest free
         want = [hi for _lo, hi in ((t["min"], t["target"]) for t in new["targets"])]
         have = [sum(1 for r in self.ran if r.cut is None and r.grade == g) + sum(1 for p in self.pending if p.grade == g)
                 for g in range(len(want))]
         for g, (w, h) in enumerate(zip(want, have)):
             for i in range(max(0, w - h)):
-                f = min(range(self.shop.n_furnaces), key=lambda f: (self.shop.kinds[f][g] is None, self.free[f] or 0, f))
+                f = min(range(self.shop.n_furnaces),
+                        key=lambda f: (self.shop.kinds[f][g] is None, t in self.off[f], self.free[f] or 0, f))
                 self.pending.append(Pending(self._id(), f, g, 0, t, t, remelt=True))
 
     def _fi(self, fid: str) -> int:
@@ -482,8 +484,11 @@ class _Day:
             # start what can start, earliest planned first
             for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
                 order = [p.furnace]
-                if self.policy != "replan" and (t in self.off[p.furnace]):
-                    order += [f for f in range(nf) if f != p.furnace]   # the supervisor uses another furnace
+                # the supervisor uses another furnace when this one is down: the static policies for every
+                # heat; under re-planning the plan's heats are already on live furnaces, so a heat melted
+                # late (a re-melt or one the re-plan could not fit) whose furnace has since gone down
+                if (self.policy != "replan" or p.remelt) and (t in self.off[p.furnace]):
+                    order += [f for f in range(nf) if f != p.furnace]
                 for f in order:
                     ok, r = self._fits(p, f, t)
                     if ok:

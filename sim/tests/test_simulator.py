@@ -265,3 +265,27 @@ def test_galai_guard_keeps_the_contract_demand_headroom(plan):
     u = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "usual")
     u.run(_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN), guard_kw=900.0)
     assert u.cd_kw is None
+
+
+def test_replan_tops_up_on_a_furnace_that_is_up(plan, monkeypatch):
+    """A heat the re-plan could not fit is melted late on a furnace that is up: never on one relined
+    or tripped at that moment, where it could not start and would be lost (the static policies move
+    such a heat to another furnace)."""
+    draw = calm_draw()
+    draw.reline = [(1, 2)]                       # furnace B relined after its second tap, freed before A: A alone after
+    d = _Day(P, SHOP, WIN, MSEDCL, 11, draw, CALM, "replan", plan=plan, node_limit=100)
+    tops = []
+    orig = _Day._replan
+
+    def spy(self, t, changes):
+        before = {p.id for p in self.pending}
+        orig(self, t, changes)
+        tops.extend((t, p) for p in self.pending if p.remelt and p.id not in before)
+    monkeypatch.setattr(_Day, "_replan", spy)
+    r = d.run(_pending_from_plan(plan, P))
+    assert tops, "the day should leave heats the re-plan cannot fit"
+    assert all(t not in d.off[p.furnace] for t, p in tops)
+    relined = min(d.off[1])
+    assert not any(x.furnace == 1 and x.first >= relined for x in d.ran)
+    assert any(p.furnace == 0 for _t, p in tops)                # they go to the furnace that is up
+    assert r.tapped <= r.target                            # the rest are counted short (target - tapped)
