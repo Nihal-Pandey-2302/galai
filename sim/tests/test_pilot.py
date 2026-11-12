@@ -140,3 +140,25 @@ def test_a_heat_the_replan_could_not_fit_goes_to_a_furnace_that_is_up(monkeypatc
     trip = next(e for e in x["disturbances"] if e["kind"] == "furnace_trip")
     assert x["replans"] and x["replans"][0]["ok"]
     assert not [u for u in x["unstarted"] if u["remelt"] and u["furnace"] == trip["furnace"]]
+
+
+def test_pilot_source_hash_moves_with_the_pilots_code_only(tmp_path):
+    """design.source_sha256 (scripts/reproduce.sh): a docs change leaves it, a change to a listed source moves it."""
+    import shutil
+    repo = Path(__file__).resolve().parents[2]
+    for rel in P.PILOT_SOURCES:
+        src = repo / rel
+        dst = tmp_path / rel
+        if src.is_dir():
+            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+    h = P.source_sha256(tmp_path)
+    assert h == P.source_sha256(repo)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "PRODUCT.md").write_text("a docs change\n")
+    assert P.source_sha256(tmp_path) == h
+    f = tmp_path / "sim/src/galai/pilot_day.py"
+    f.write_bytes(f.read_bytes() + b"\n")
+    assert P.source_sha256(tmp_path) != h

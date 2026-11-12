@@ -246,6 +246,8 @@ def main() -> None:
         P.DAYS = args.days
         seeds = P.RERUN_SEEDS if args.rerun else tuple(range(201, 201 + args.seeds))
         res = P.run(tuple(args.units) if args.units else P.UNITS, seeds, workers=min(6, args.workers))
+        res["design"]["code"] = _code_hash()
+        res["design"]["source_sha256"] = P.source_sha256()
         if args.rerun:          # the re-run is what the file reports; the first run stays beside it, unchanged
             prev = json.loads(Path(args.out).read_text())
             first = prev.get("first_run") or {"design": prev["design"], "units": prev["units"]}
@@ -253,7 +255,6 @@ def main() -> None:
             first["design"]["code"] = P.FIRST_RUN_CODE
             first["design"]["reproducible_on_later_code"] = P.FIRST_RUN_NOTE
             res["design"]["run"] = "re-run (seeds 211-220, registered before any fix was tried)"
-            res["design"]["code"] = _code_hash()
             res["first_run"] = first
         Path(args.out).write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
         for k, u in res["units"].items():

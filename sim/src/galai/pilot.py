@@ -42,6 +42,7 @@ import datetime as dt
 import functools
 import random
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 from . import heats as H
 from . import losses as L
@@ -60,6 +61,31 @@ RERUN_SEEDS = tuple(range(211, 221))
 # fixes to the shop floor (a heat the re-plan cannot fit is melted late; re-plans on events only; the
 # guard lets a heat start that must start to tap in time; a heat on a downed furnace moves to one that is
 # up) changed the usual arm as well, so it does not repeat on later code, by design
+# The sources the pilot's numbers depend on (the modules a run imports, and the tariff files), in a fixed
+# order: source_sha256() over them says whether data/pilot.json is current for this code, without the git
+# hash changing on every docs commit (scripts/reproduce.sh reads PILOT_SOURCES and compares with design.source_sha256)
+PILOT_SOURCES = tuple(f"sim/src/galai/{n}" for n in (
+    "baselines.py", "evaluate.py", "fleet.py", "heats.py", "losses.py", "milp.py", "params.py", "pilot.py",
+    "pilot_day.py", "planning.py", "profile.py", "rules.py", "scenarios.py", "shop.py", "simulator.py",
+    "solar.py", "tariff.py", "tariffs"))      # paths from the repo root; a directory means every file in it
+
+
+def source_sha256(root: Path | None = None) -> str:
+    """sha256 over PILOT_SOURCES under `root` (default: this checkout's repo root): for each path, sorted,
+    a directory expanded to its files, sorted, the path from the root, a NUL, the file's bytes as read, a NUL."""
+    import hashlib
+    root = Path(root) if root is not None else Path(__file__).resolve().parents[3]
+    files = []
+    for rel in sorted(PILOT_SOURCES):
+        p = root / rel
+        files += sorted((q for q in p.rglob("*") if q.is_file() and "__pycache__" not in q.parts),
+                        key=lambda q: q.relative_to(root).as_posix()) if p.is_dir() else [p]
+    h = hashlib.sha256()
+    for p in files:
+        h.update(p.relative_to(root).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
 FIRST_RUN_CODE = "08394a6"
 FIRST_RUN_NOTE = ("no, by design: later fixes to the shop floor (late heats melted, re-plans on events only, "
                   "the guard's tap-in-time exception, heats moved off a downed furnace) changed the usual arm too")    # the re-run after fixes (spec 7.10, registered before any fix); 201-210
