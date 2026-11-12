@@ -348,12 +348,12 @@ Built in P7 (`solar.py`; `ShopProfile.solar`; `evaluate.score`; `milp.solve`; `p
 
 **Sizing (an ECM) and attribution.** Rooftop size is capped by the roof: 10 m2 per kWp ("Typically, 1(one) kWp RTS plant requires about 10 sq. m area": MNRE Phase-II Grid Connected Rooftop Solar guidelines, 20 Aug 2019, para 1.2, p.1; 10-12 in a 2022 PIB note: swept) over the usable roof, 1.0 m2 per t/yr of good castings (ASSUMPTION, swept 0.5-1.75: no source gives foundry floor area per tonne; built-up anchors, SECONDARY: a Kolhapur foundry sale listing 0.31, the Kasturi Foundry Kagal expansion 1.75 m2 per t/yr), and by the net-metering cap min(5 MW, contract demand) (RT23 Reg 2.1(j)). Each size and arrangement is run for a year: twelve monthly plans proven optimal, days off on standby, settlement monthly, billing demand per month from grid import. So that nobody can credit Galai with the sun, five cases run on the same plant: the usual day without PV; the usual day with PV (what rooftop PV alone does: the ECM, "rooftop PV sized for this unit", and its investment case); Galai's plan without PV; Galai's no-PV plan with PV; Galai's plan made with PV. Galai's increment on top of PV is reported separately and split into its usual scheduling and melting into its own solar. The recommended size is the best net present value of the ECM that fits the roof; where a bigger size would pay better, the open-access alternative is named with its rules (results.json `solar.msedcl.open_access`; its cost basis was NOT FOUND, so no payback is given). Capex Rs 40,000/kWp (ASSUMPTION, swept 32,000-48,000), O&M Rs 600/kWp/yr (MERC RE Tariff Regs 2019 Reg 67, utility-scale proxy, not escalated), 25 years (Reg 6.1(d)), degradation 0.8%/yr (ASSUMPTION, swept 0.5-2.0), discount 10% (ASSUMPTION, swept 8-12%).
 
-**Results (results.json `solar`; the archetype, a year of twelve proven monthly plans per case).** Kolhapur, MSEDCL HT-I(A): the usual day costs Rs 473.1 L a year at 1,192 kWh/t and 0.847 tCO2/t; Galai's plan alone saves Rs 13.1 L. The roof holds 288 kWp (2,880 m2).
+**Results (results.json `solar`; the archetype, a year of twelve proven monthly plans per case).** Kolhapur, MSEDCL HT-I(A): the usual day costs Rs 473.1 L a year at 1,192 kWh/t and 0.805 tCO2/t; Galai's plan alone saves Rs 13.1 L. The roof holds 288 kWp (2,880 m2).
 
 | 288 kWp, Kolhapur | Rooftop PV alone (ECM) | Payback | NPV, 25 yr | Grid kWh/t | tCO2/t | Galai on top: scheduling + melting into the sun |
 |---|---|---|---|---|---|---|
-| Zero export | Rs 30.8 L/yr | 3.96 yr | Rs 132.6 L | 1,076 | 0.765 | Rs 13.3 L + 0.0 L |
-| Net metering | Rs 31.5 L/yr (after Rs 5.9 L GSC) | 3.87 yr | Rs 139.0 L | 1,076 | 0.765 | Rs 13.1 L + 0.0 L |
+| Zero export | Rs 30.8 L/yr | 3.96 yr | Rs 132.6 L | 1,076 | 0.726 | Rs 13.3 L + 0.0 L |
+| Net metering | Rs 31.5 L/yr (after Rs 5.9 L GSC) | 3.87 yr | Rs 139.0 L | 1,076 | 0.726 | Rs 13.1 L + 0.0 L |
 
 How to read it:
 - Total kWh/t stays 1,192 (Challenge 4's SEC); grid kWh/t and CO2 fall by the solar used on site. Under zero export 74 of 412 MWh a year are curtailed, mostly on days off, when the plant draws only standby.
