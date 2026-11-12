@@ -2,7 +2,7 @@
 
 How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 9 lists the limits plainly.
+**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 10 lists the limits plainly.
 
 ## 1. The pipeline
 
@@ -136,7 +136,20 @@ Whether a supervisor lets a late heat start beside the other crucible (lifting t
 
 The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent.
 
-## 9. Limitations
+## 9. Value to the grid
+
+For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours at what that energy is worth to the distribution company, and `grid.cluster_value` scales it to Kolhapur-Sangli as in section 8 (`cluster.grid` in `data/views.json`). Other tariffs have no sourced price set and return nothing. Full notes: [PRODUCT.md 7.12](PRODUCT.md#712-value-to-the-grid-p13).
+
+- **Method.** On a unit's typical working day, for each price band: the usual day's kWh minus the plan's kWh, times the band's price; summed, per good tonne, then times induction tonnage.
+- **Prices: two published sets, carried as the two ends.** The exchange clearing price by time of day from MERC's own analysis: Rs 3.71/kWh 00:00-06:00, 2.84 09:00-17:00, 6.36 17:00-24:00 (MERC Case 217 of 2024 p.563 para 7.13.56; Case 75 of 2025 p.75 para 18.9). The exchange rates MERC allowed in MSEDCL's power purchase cost: Rs 5.50 in the evening peak, 4.50 in other hours (Case 217 p.398 para 5.9.44).
+- **ASSUMPTION:** the exchange price stands in for MSEDCL's marginal purchase cost. MSEDCL publishes none by hour, and exchange buying is 0.97% of its approved FY2026-27 purchase (Case 217 p.405 Table 259).
+- **ASSUMPTION:** the exchange set has no price for 06:00-09:00; that band is swept between the set's lowest and highest price.
+- **ASSUMPTION:** the allowed evening rate covers 17:00-24:00, MERC's peak hours (Case 217 p.561 para 7.13.50).
+- **At the meter.** No gross-up for network losses.
+- **Reserve window.** Load moved out of 18:30-20:15, the blocks where MSLDC reports upward reserve margins low or negligible (MSLDC annual report 2025, PDF p.105-106, p.113), is reported as average MW.
+- **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day.
+
+## 10. Limitations
 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
 - **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
@@ -148,7 +161,7 @@ The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from th
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That costs money only where the contract demand sits within 2.6% of the full draw (in `results.json`, the 500 kW/t utilisation case); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-robustness-rows-3-and-5).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
 
-## 10. Source documents
+## 11. Source documents
 
 Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file.
 
@@ -158,6 +171,8 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 | MERC MYT order, Case 217 of 2024 | https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf |
 | MERC MTR order, Case 226 of 2022 | https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf |
 | MSEDCL public HT-IA bill, Dec 2025 | https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf |
+| MERC Demand Flexibility and DSM Regulations 2024 (Gazette, 19 Nov 2024) | https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf |
+| MSLDC Annual Operations and Performance Report 2025 (PDF page = printed page + 1) | https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf |
 | GERC tariff schedule from 1 Apr 2026 | https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA== |
 | KERC tariff order 2025, Annexure-2 (republished by HRECS) | https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf |
 | UPERC tariff order FY2026-27, Annexure-I (hosted by PVVNL) | https://pvvnl.org/uploads/pdf_file/1783407079.pdf |
