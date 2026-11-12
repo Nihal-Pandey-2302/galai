@@ -54,6 +54,7 @@ export default {
     simulated: 'Simulated: synthetic bills priced by the tariff engine. Model output, not a measured result.',
     lead: 'Baseline: the bills from {from} to {to}, before Galai. Reporting period: {rfrom} to {rto}. Each month is compared with what the baseline says it would have cost at its own tonnage, working days and tariff.',
     basis: 'This report’s baseline is a regression on those bills (working days, tonnes and calendar days). The owner’s card prices the same months against Galai’s model of the unit’s furnaces and shifts, fitted to the same bills, so its figure differs.',
+    basisAlert: 'It compares with the bills from before Galai, so it counts both the plan and the demand alert; the owner’s card headline counts the plan alone.',
     total: 'Avoided over {n} months',
     interval: '{conf} interval: {lo} to {hi}.',
     pct: 'That is {pct} of the baseline bill.',
