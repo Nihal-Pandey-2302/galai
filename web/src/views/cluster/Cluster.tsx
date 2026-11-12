@@ -3,6 +3,7 @@ import { Card, Drawer, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad
 import { RangeRows, TableView } from '../auditor/charts'
 import { signed, type ClusterView as CV } from '../auditor/lib'
 import '../auditor/row9.css'
+import { GridValueCard } from './GridValue'
 
 /** Cluster and grid view (P5): bottom-up ranges from the synthetic Kolhapur units,
  *  scaled by sourced tonnage and induction-share ends. Numbers: GET /cluster
@@ -39,6 +40,8 @@ export function ClusterView({ navigate }: ViewProps) {
           </div>
           <p className="r9-muted">{t('cluster.basis')}</p>
         </Card>
+
+        {c.grid ? <GridValueCard g={c.grid} /> : null}
 
         <Card title={t('cluster.scaleTitle')}>
           <div className="r9-scroll" tabIndex={0}>

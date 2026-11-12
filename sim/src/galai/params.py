@@ -19,6 +19,10 @@ SOURCES = {
     "MPER25":    "Pandit, Padmakumar, Deshpande, Time-Dependent Green Sand Moulding Parameters, Mgmt & Prod. Eng. Review 16(4), Dec 2025",
     "CEA_V21":   "CEA CO2 Baseline Database v21.0 (Nov 2025), FY2024-25 factors",
     "EMBER_26":  "Ember, India hourly fossil generation H1-2026, via Down To Earth 12 Aug 2026",
+    "MERC_M":    "MERC Case 217 of 2024, MSEDCL MYT order FY2025-26 to FY2029-30, 28 Mar 2025 (https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf); page numbers are printed numbers, equal to PDF pages in this copy",
+    "MERC_F":    "MERC Case 75 of 2025, post-remand tariff order for MSEDCL, 25 Mar 2026 (https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)",
+    "MERC_DFR":  "MERC (Demand Flexibility and Demand Side Management) Regulations, 2024, Maharashtra Gazette 19 Nov 2024 (https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf)",
+    "MSLDC_AR":  "MSLDC, Annual Operations and Performance Report 2025 (CY2025), Jan 2026 (https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf); PDF pages, printed = PDF - 1",
 }
 
 # ---------------------------------------------------------------- Foundry archetypes

@@ -150,6 +150,26 @@ export type ClusterView = {
   sources: Record<string, string>
   basis: string
   replan_node_limit: number | null
+  /** value to the grid of the load moved (P13, views.cluster -> grid.cluster_value); null where no price set is sourced */
+  grid?: GridValue | null
+}
+export type PriceSet = { rs_kwh: [number, number, number | null][]; label: string; source: string }
+export type GridValue = {
+  rs_cr_yr: Lo
+  rs_cr_yr_by_price_set: Record<string, Lo>
+  evening_mwh_yr: Lo & { start_h: number; end_h: number }
+  reserve_window_mw: Lo & { start_h: number; end_h: number }
+  price_sets: Record<string, PriceSet>
+  proxy: { text: string; source: string; exchange_share_fy27_pct: number }
+  unpriced: string
+  losses: string
+  reserve_window: { start_h: number; end_h: number; source: string }
+  state_peak: { mw: number; date: string; time: string; source: string }
+  co2_by_time: null
+  not_claimed: { code: string; source: string; text: string }[]
+  basis: string
+  units: string[]
+  sources: Record<string, string>
 }
 export type Views = { synthetic: boolean; month: string; simulated: string; units: Record<string, { owner: OwnerCard; audit: Audit }>; cluster: ClusterView; definitions: Record<string, string>; sources: Record<string, string> }
 

@@ -22,7 +22,7 @@ import datetime as dt
 import math
 
 from .workers import default_workers
-from . import contract, params
+from . import contract, grid, params
 from . import tariff as tariffs
 from .baselines import as_moulds_come
 from .calibrate import calibrate, savings
@@ -411,6 +411,14 @@ DEFINITIONS = {
     "cluster_tco2_flat": "kWh per good tonne saved x CEA flat factor x induction tonnage (the claim).",
     "cluster_tco2_hourly": "The same with the hourly grid profile: upside only, never the claim.",
     "range": "low = fewest tonnes x least induction x the less favourable Kolhapur unit; high = the opposite ends.",
+    "grid_value": "Value to the grid: on a unit's typical working day, the kWh the usual day (B2) buys in each "
+                  "price band minus what Galai's standing plan buys there, priced at the exchange price for that "
+                  "band (a proxy for the distribution company's marginal purchase cost), per good tonne, x induction "
+                  "tonnage. low = the less favourable unit, price set and unpriced-hour end x low tonnage; high = "
+                  "the opposite ends.",
+    "reserve_window_mw": "Load moved out of 18:30-20:15, the time blocks where the state load despatch centre "
+                         "reports the thinnest upward reserves: average kW, usual day minus plan, scaled like "
+                         "evening-peak MW.",
 }
 
 
@@ -430,6 +438,7 @@ def unit_shift(profile, tariff_id: str, month: int | None = None, zone: str | No
     u_kw = sum(usual["load_kw"][i] for i in idx) / len(idx)
     p_kw = sum(plan["numbers"]["load_kw"][i] for i in idx) / len(idx)
     good_t_yr = shop.good_t_day * p.operating_days
+    prices = grid.prices_for(tariff_id)
     return {
         "zone": zone, "zone_hours": _band_hours(t, m, zone),
         "usual_kw_in_zone": u_kw, "plan_kw_in_zone": p_kw, "shifted_mw": (u_kw - p_kw) / 1e3,
@@ -438,6 +447,8 @@ def unit_shift(profile, tariff_id: str, month: int | None = None, zone: str | No
         "tco2_t_hourly": {"usual": usual["tco2_t_hourly"], "plan": plan["numbers"]["tco2_t_hourly"]},
         "kwh_t": {"usual": usual["kwh_t"], "plan": plan["numbers"]["kwh_t"]},
         "proven_optimal": plan["solver"]["proven_optimal"],
+        "grid": grid.unit_value(usual["load_kw"], plan["numbers"]["load_kw"], shop.good_t_day, p.operating_days,
+                                prices) if prices else None,
     }
 
 
@@ -469,6 +480,10 @@ def cluster(fleet: dict, shifts: dict[str, dict] | None = None, name: str = "Kol
     mw_lo, mw_hi = span(lambda r: r["mw_per_mt_yr"])
     kwh_lo, kwh_hi = span(lambda r: r["kwh_t_saving"])
     hr_lo, hr_hi = span(lambda r: r["shift"]["tco2_t_hourly"]["usual"] - r["shift"]["tco2_t_hourly"]["plan"])
+    gv = {k: r["shift"]["grid"] for k, r in rows.items() if r["shift"].get("grid")}
+    gp = {v["prices"] for v in gv.values()}
+    if len(gp) > 1:
+        raise ValueError(f"cluster {name} mixes price sets {sorted(gp)}")
     return {
         "cluster": sc["name"], "synthetic_units": list(rows), "scale": sc,
         "induction_good_t_yr": {"low": ind_lo, "high": ind_hi},
@@ -480,6 +495,7 @@ def cluster(fleet: dict, shifts: dict[str, dict] | None = None, name: str = "Kol
         "units": rows, "definitions": DEFINITIONS, "sources": SOURCES,
         "basis": "energy charges only; demand charges are excluded from the cluster figure",
         "replan_node_limit": fleet.get("replan_node_limit"),
+        "grid": {**grid.cluster_value(gv, ind_lo, ind_hi, gp.pop()), "units": list(gv)} if gv else None,
     }
 
 

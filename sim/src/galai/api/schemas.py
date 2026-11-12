@@ -490,7 +490,8 @@ class WhatIfOut(Open):
 
 
 class ClusterOut(Open):
-    """Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only."""
+    """Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only;
+    `grid`: value to the grid of the load moved (P13, galai.grid), null where no price set is sourced."""
     synthetic: bool
 
 
