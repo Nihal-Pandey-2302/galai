@@ -6,7 +6,7 @@
 # Steps, in order, stopping at the first failure:
 #   1. Python environment (uv sync, from sim/uv.lock) and the test suite (pytest)
 #   2. every data file: galai simulate, fleet, views, heats-validate, the simulated pilot
-#      (--pilot: the registered re-run, about 6 h; default: the committed data/pilot.json is
+#      (--pilot: the registered re-run, about 1 h 15 min; default: the committed data/pilot.json is
 #      kept and checked against the code it depends on), then the static demo (demo-data)
 #   3. the web app's copy of the data (web/src/data)
 #   4. the web app: npm ci, build, lint, unit tests (vitest); --e2e adds the Playwright tests
@@ -17,7 +17,7 @@
 # Environment: GALAI_WORKERS (processes per step, default 6), NICE (niceness, default 10).
 # Needs: bash (3.2 or later), git, uv, Node 24 with npm; for --e2e, Playwright's browsers (npx playwright install).
 # Takes about 4 h on a 12-thread laptop (Intel i5-1235U, 6 workers, nice 10), measured: 2 h 18 min through the
-# web tests, 1 h 45 min for the second data run; about 2 h 20 min with --no-identity; --pilot adds about 6 h.
+# web tests, 1 h 45 min for the second data run; about 2 h 20 min with --no-identity; --pilot adds about 1 h 15 min.
 
 set -euo pipefail
 
