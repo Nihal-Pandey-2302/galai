@@ -2,7 +2,7 @@
 
 Each claim Galai makes, the test or file that backs it, the command to check it, and what it gives. How the model works is in [METHODOLOGY.md](METHODOLOGY.md).
 
-Every result here is a simulation on synthetic units: no foundry has shared bills or load data with us, and the demo meter is simulated. Numbers in the "Result" column come from the data files the code generates (`data/results.json`, `data/fleet.json`, `data/views.json`) or from the test's own assertion; none is typed in by hand. Figures here were read from the data files at main @ 1a13b66 and are refreshed from the final files at dev freeze.
+Every result here is a simulation on synthetic units: no foundry has shared bills or load data with us, and the demo meter is simulated. Numbers in the "Result" column come from the data files the code generates (`data/results.json`, `data/fleet.json`, `data/views.json`) or from the test's own assertion; none is typed in by hand. Figures here were read from the data files at main @ 610e1c8 (13 Nov 2026); the simulated pilot's figures follow its re-run (marked TODO-PILOT), and every figure is checked again on the final files at dev freeze.
 
 ## Run everything
 
@@ -12,8 +12,11 @@ uv run pytest                      # the whole suite
 uv run galai simulate -o /tmp/results.json   # scenarios and sweeps
 uv run galai fleet -o /tmp/fleet.json        # 5 synthetic units x 1,000 disturbed days
 uv run galai views -o /tmp/views.json --fleet /tmp/fleet.json
+uv run galai heats-validate -o /tmp/heats_validation.json   # per-heat analytics on a holdout
 sha256sum /tmp/results.json ../data/results.json   # and the same for fleet and views
 ```
+
+`scripts/reproduce.sh` runs all of it from a clean clone, then the data step a second time, and compares every file byte for byte (about 4 h on a 12-thread laptop with 6 workers; `--pilot` adds the pilot's 6 h re-run).
 
 Commands below run from `sim/`. `-k` picks one test by name.
 
@@ -58,7 +61,7 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | Claim | Every scenario plan in `results.json` is proven optimal by HiGHS. Live plans report whether they are proven and their gap. |
 | Tests | `tests/test_planning.py::test_day_plan_is_valid_proven_and_priced_by_the_evaluator`, `test_hard_case_returns_best_plan_in_time_with_its_gap`, `test_no_plan_in_time_falls_back_to_greedy`, `test_live_budget_covers_the_whole_call`; `tests/test_milp.py::test_every_solve_runs_on_one_thread`, `test_a_multithread_solve_breaks_later_solves_until_reset` |
 | Command | `uv run pytest tests/test_planning.py tests/test_milp.py` |
-| Result | All 20 optimised scenario plans in `results.json` (I1, I2, I2c, I3 under five tariffs) are proven; the largest final gap is 0.008%. Optimality is read from HiGHS's status, because PuLP labels a time-limit stop "Optimal". |
+| Result | All 20 optimised scenario plans in `results.json` (I1, I2, I2c, I3 under five tariffs) are proven; the largest final gap is 0.010%. Optimality is read from HiGHS's status, because PuLP labels a time-limit stop "Optimal". |
 | Data | `data/results.json`: `<tariff>[*].proven_optimal`, `.mip_gap` |
 
 ## 5. An independent check of every shop-floor rule
@@ -66,9 +69,9 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | | |
 |---|---|
 | Claim | Plans keep every shop-floor rule, checked by code written apart from the solver's rows. |
-| Tests | `tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `test_rules_catch_a_broken_plan`, `test_greedy_plan_is_valid`, `test_supply_cap_plan_is_valid`; `tests/test_model.py` (one test per constraint: shifts past midnight, split shifts, shared and changeover supplies, contract demand, grades, SG iron, holding, cold start, moulds and floor space) |
+| Tests | `tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `test_rules_catch_a_broken_plan`, `test_greedy_plan_is_valid`, `test_supply_cap_plan_is_valid`; `tests/test_model.py` (one test per constraint: shifts past midnight, split shifts, shared and changeover supplies, contract demand, grades, SG iron, holding, cold start, moulds and floor space; `test_holding_kw_depends_on_the_lid`); `tests/test_cd_headroom.py` (the cap is the contract demand less its headroom; heats come before the headroom, never before the contract demand; the usual day keeps none) |
 | Command | `uv run pytest tests/test_planning.py tests/test_model.py` |
-| Result | `rules.violations` is empty for every plan the tests make, and it flags a plan broken on purpose. |
+| Result | `rules.violations` is empty for every plan the tests make, and it flags a plan broken on purpose. Holding is 88.0 kW on the archetype's open baths (`results.json` `shop.hold_kw`), the same in the planner, the evaluator and the simulator. |
 
 ## 6. The baseline is held to the same rules
 
@@ -84,10 +87,10 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | | |
 |---|---|
 | Claim | Re-planned days keep most of the energy saving when heats run long, the feeder trips, furnaces trip and the moulding line stops. |
-| Tests | `tests/test_simulator.py::test_disturbed_days_keep_the_floor`, `test_draws_are_common_and_deterministic`, `test_guard_holds_the_month_not_the_planned_peak`, `test_every_replan_is_told_the_month_so_far`, `test_disturbed_days_summary` |
+| Tests | `tests/test_simulator.py::test_disturbed_days_keep_the_floor`, `test_draws_are_common_and_deterministic`, `test_guard_holds_the_month_not_the_planned_peak`, `test_every_replan_is_told_the_month_so_far`, `test_disturbed_days_summary`, `test_galai_guard_keeps_the_contract_demand_headroom` |
 | Command | `uv run pytest tests/test_simulator.py`; full run: `uv run galai fleet` |
-| Result | 1,000 operating days per unit, every policy meeting the same disturbances, Galai's re-plans against the usual day (headline "guard" reading). Saving in energy charges per tonne, mean (5th to 95th percentile): Kolhapur medium 3.3% (0.0 to 6.5), Kolhapur small 2.8% (0.0 to 5.9), Rajkot 4.7% (2.0 to 7.9), Belagavi 1.1% (-1.2 to 3.4), Agra 2.1% (-0.1 to 4.5). kWh per tonne moves by less than 0.3% on every unit. Benefit as Galai states it up front: good, good, good, moderate, low. Whole-bill savings are reported beside these in the file; Agra's is negative (-0.7%), and the file says why. |
-| Data | `data/fleet.json`: `units.<unit>.disturbed_days.guard.policies.replan.energy_rs_t_saving_pct`, `.kwh_t_saving_pct`, `.bill_rs_t_saving_pct`; `units.<unit>.benefit` |
+| Result | 1,000 operating days per unit, every policy meeting the same disturbances, Galai's re-plans against the usual day (headline "guard" reading). Saving in energy charges per tonne, mean (5th to 95th percentile): Kolhapur medium 3.0% (0.0 to 6.3), Kolhapur small 3.0% (0.2 to 6.4), Rajkot 3.4% (1.2 to 6.3), Belagavi 1.1% (-0.4 to 2.9), Agra 1.2% (0.0 to 3.0). Whole bill, mean over the 41 months: 3.1%, 2.3%, 2.9%, 0.9%, 1.1% (without the guard: 7.1%, 2.3%, 3.7%, 0.9%, 3.4%). The mean kWh per tonne moves by less than 0.7% on every unit. Heats not melted per day, re-planned against the usual day: 0.045 against 0.094, 0.165 against 0.192, 0.002 against 0.030, 0.004 against 0.023, 0.126 against 0.145: re-planning loses fewer heats on every unit. The plan followed as written, with no re-plan, loses more than the usual day on Belagavi (0.049) and Agra (0.153). Benefit as Galai states it up front: good, good, good, moderate, moderate. |
+| Data | `data/fleet.json`: `units.<unit>.disturbed_days.<guard or no_guard>.policies.<usual, plan or replan>.energy_rs_t_saving_pct`, `.kwh_t_saving_pct`, `.bill_rs_t_saving_pct`, `.heats_short_per_day`; `units.<unit>.benefit` |
 
 ## 8. The same inputs give the same files, to the byte
 
@@ -95,8 +98,8 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 |---|---|
 | Claim | The data files do not depend on machine load or timing. |
 | Tests | `tests/test_fleet.py::test_fleet_build_is_reproducible` (two builds are identical to the byte, and no wall-clock time is in `fleet.json`); `tests/test_planning.py::test_node_limit_gives_the_same_plan_whatever_the_clock`; `tests/test_simulator.py::test_draws_are_common_and_deterministic` |
-| How | Scenario plans are solved to proven optimality; disturbed-day re-plans stop after a fixed number of branch-and-bound nodes (100 per re-plan, 20,000 per standing plan), never at a time limit; random draws use a fixed seed (0). Wall-clock times go to `data/fleet_timing.json`, outside the compared files. |
-| Result | TO FILL at dev freeze: regenerate all three files on the final tip and compare byte for byte. Pre-check on main @ 1a13b66 (2026-11-12, niced and pinned to 6 CPUs, a different machine load from the original run): `fleet.json` regenerated byte-identical (5 units x 1,000 days; sha256 3c37ee52...); `results.json` regenerated with every value equal, the one difference being `generated_s`, the run's own wall-clock time, which is being moved out of the file before the freeze. |
+| How | Scenario plans are solved to proven optimality; disturbed-day re-plans stop after a fixed number of branch-and-bound nodes (100 per re-plan, 20,000 per standing plan), never at a time limit; random draws use a fixed seed (0). Wall-clock times go to `data/fleet_timing.json` and `data/results_timing.json`, outside the compared files. |
+| Result | TO FILL at dev freeze: regenerate all three files on the final tip and compare byte for byte. Pre-check on main @ 1a13b66 (2026-11-12, niced and pinned to 6 CPUs, a different machine load from the original run): `fleet.json` regenerated byte-identical (5 units x 1,000 days; sha256 3c37ee52...); `results.json` regenerated with every value equal, the one difference being `generated_s`, the run's own wall-clock time, since moved out of the file to `data/results_timing.json`. |
 
 ## 9. The old model still reproduces
 
@@ -130,9 +133,70 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | Tests | `tests/test_fleet.py::test_every_value_has_a_source`; `tests/test_tariff.py::test_library_files_load` (a tariff without provenance for its energy charge, demand charge, unit, ToD or billing-demand rule does not load) |
 | Where | `sim/src/galai/params.py` (archetype sheet, sources inline), `sim/src/galai/tariffs/*/*.json` (`provenance`), `fleet.SOURCES` |
 
+## 13. Plans never cost more than the shop's own day, and re-plans do not drift
+
+| | |
+|---|---|
+| Claim | A plan is never worse, on the day's own objective, than the usual day or a greedy rule-keeping plan; a plan made ahead keeps the usual day's pace of started heats; a re-plan with nothing changed keeps the cost of the plan it replaces. |
+| Tests | `tests/test_planning.py::test_a_plan_dearer_than_the_floor_is_replaced`, `test_no_plan_at_all_returns_the_better_floor`, `test_the_floor_ranks_on_the_days_own_objective`, `test_a_plan_made_ahead_keeps_the_usual_days_pace`, `test_plans_made_ahead_keep_slack_after_each_heat`, `test_replan_runs_a_heat_into_overtime_rather_than_drop_it`, `test_supervisor_counts_moulds_ready`; `tests/test_rig.py::test_a_replan_with_nothing_changed_keeps_the_mornings_cost` |
+| Command | `uv run pytest tests/test_planning.py tests/test_rig.py -k "floor or pace or slack or overtime or moulds or nothing_changed"` |
+| Result | On Kolhapur medium's demo day, a re-plan with nothing changed, pressed every 15 minutes from 07:07 to 22:07, keeps the morning's cost on all 61 presses (before the moulds-estimate fix, 28 of 61 priced the day up to Rs 1,314 below the plan they replaced). The pace rule (k = 0) was chosen on development days against a rule fixed before; section 7's 1,000 days are out of sample. |
+
+## 14. The contract-demand recommendation is the bill engine
+
+| | |
+|---|---|
+| Claim | Each candidate contract demand is priced by re-billing the unit's own months, and only candidates that keep every month's MD inside the headroom cap are allowed. |
+| Tests | `tests/test_contract.py` (`test_year_is_the_bill_engine`, `test_lower_when_billed_at_the_floor`, `test_raise_when_the_peak_passes_contract_demand`, `test_keep_when_lowering_saves_nothing_or_the_margin_is_tight`, `test_change_terms_follow_the_direction`, `test_every_tariff_codes_its_change_terms`, `test_headroom_basis_adds_up`); `tests/test_excess.py` |
+| Command | `uv run pytest tests/test_contract.py tests/test_excess.py` |
+| Result | On the fleet's year before Galai: raise Kolhapur medium and Agra from 1,650 to 1,720 kVA (Rs 2,575 and Rs 1,872 a year more, for no overrun charge), Belagavi from 700 to 710 kVA (no cost); keep Kolhapur small and Rajkot. |
+| Data | `data/views.json`: `units.<unit>.audit.contract_demand` (`recommended_kva`, `saving_rs_year`, `max_md_kva`, `rule`) |
+
+## 15. The power-factor row is the bill engine at both power factors
+
+| | |
+|---|---|
+| Claim | Raising each month's PF to 0.99 is priced by re-billing the same months at both PFs, with each tariff's own PF clause. |
+| Tests | `tests/test_apfc.py` (`test_kvah_row_is_the_bill_engine_at_both_pfs`, `test_kwh_tariff_row_counts_the_clause_and_the_demand`, `test_tnerc_low_pf_compensation`, `test_gerc_pf_adjustment`, `test_kerc_surcharge_and_rounding`, `test_kvar_textbook`, `test_row_says_where_its_pf_comes_from`) |
+| Command | `uv run pytest tests/test_apfc.py` |
+| Result | Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2. The fleet's PF is synthetic (drawn around an assumed 0.95), and each row says so. |
+| Data | `data/views.json`: `units.<unit>.audit.apfc` (`saving_lakh_yr`, `capex_lakh`, `added_kvar`, `pf_source`) |
+
+## 16. Value to the grid uses published prices only, and says what it is not
+
+| | |
+|---|---|
+| Claim | The energy a plan moves out of the evening is priced only with MERC's published figures, the conservative set first, and the card lists what is not claimed. |
+| Tests | `tests/test_grid.py` (`test_evening_to_solar_hours_is_priced_at_each_sets_spread`, `test_an_unpriced_hour_is_swept_between_the_sets_lowest_and_highest_price`, `test_the_same_load_is_worth_nothing`, `test_cluster_scales_the_less_favourable_end_by_low_tonnage`, `test_every_source_key_resolves_and_the_text_follows_the_writing_rules`, `test_each_price_set_has_a_code_and_the_figures_its_label_names`) |
+| Command | `uv run pytest tests/test_grid.py` |
+| Result | Kolhapur-Sangli: Rs 1.3 to 7.0 crore a year at MERC's allowed rates (headline), Rs 6.1 to 31.8 crore at exchange prices (sensitivity); 18,062 to 70,000 MWh a year out of 17:00-24:00. Basis check: the disturbed days keep 87% and 68% of the typical day's saving per tonne on the two Kolhapur units. |
+| Data | `data/views.json`: `cluster.grid` (`rs_cr_yr_by_price_set`, `evening_mwh_yr`, `reserve_window_mw`, `basis_check`, `not_claimed`) |
+
+## 17. Per-heat analytics recover causes they never see
+
+| | |
+|---|---|
+| Claim | From a meter and the heat log, each heat's kWh per tonne and its excess by cause are recovered, without the analytics reading the simulator's hidden causes. |
+| Tests | `tests/test_heats.py::test_analytics_never_reads_the_truth` (fails if the analytics imports the generator), `test_attribution_recovers_the_causes_at_one_minute`, `test_site_meter_split_with_the_log`, `test_heats_inferred_without_a_log` |
+| Command | `uv run pytest tests/test_heats.py`; full holdout: `uv run galai heats-validate` |
+| Result | Thresholds were frozen on development seeds; on a holdout of 5 fresh seeds x 5 units (7,810 heats), the mean error of each heat's kWh per tonne is 0.05% from a furnace meter at 1 minute with the log, 1.5% from the site meter at 1 minute with the log, 4.7% from the site meter at 15 minutes. |
+| Data | `data/heats_validation.json`: `modes.<mode>.holdout_all.kwh_per_t_error_pct`, `.causes`, `.unexplained_kwh_t` |
+
+## 18. A simulated pilot, judged by a rule fixed before it ran
+
+| | |
+|---|---|
+| Claim | Over 30 observed and 30 Galai days per unit, on fresh seeds, Rs per tonne falls at the headline setting fixed before the run (Level 1, mid effects, 60% follow-through, guard 60 min), with a 95% interval. |
+| Tests | `tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`, `test_pilot_source_hash_moves_with_the_pilots_code_only` |
+| Command | `uv run galai pilot --rerun -o /tmp/pilot.json` (about 6 h; the registered re-run, seeds 211-220; the first run is kept under `first_run`) |
+| Result | TODO-PILOT: re-run on seeds 211-220 in progress. Per unit, Rs/t, kWh/t and tCO2/t at Level 1 with intervals; Level 0; the plan run as written; heats tapped against the observed days. |
+| Data | `data/pilot.json` (`design.code` and `design.source_sha256` name the code its numbers came from) |
+
 ## What is not validated
 
 - No test uses a real foundry's bills or load data: we have none.
 - No physical meter has been read.
+- The pilot is simulated on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept.
+- The fleet's power factors are drawn around an assumed 0.95, so the power-factor row shows the method, not a measured gain.
 - The moulding line's flexibility and the supervisor's behaviour with late heats are modelled, not observed; both are swept or reported both ways.
 - Every tCO2 figure uses the CEA CO2 Baseline Database v22.0 (Aug 2026) FY2025-26 weighted average, 0.675 tCO2/MWh (User Guide Table S, p.6); v21's 0.710 gave figures about 5% higher. The hourly CO2 figures rest on our own grid profile, not an official hourly factor, and are never claimed.

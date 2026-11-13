@@ -2,7 +2,7 @@
 
 How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 10 lists the limits plainly.
+**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 11 lists the limits plainly. Figures here were read from the data files at main @ 610e1c8 (13 Nov 2026); each names the file and key it comes from.
 
 ## 1. The pipeline
 
@@ -71,17 +71,18 @@ The archetype is a medium Kolhapur grey-iron unit. Its sheet is `params.ARCHETYP
 | Furnaces | 2 x 1 t at 700 kW (0.7 MW/t; swept 0.4 to 1.0) | BEE/PwC p.92; SAMEEEKSHA cases K1, K3 |
 | Supply | one shared 1,400 kW supply | SAMEEEKSHA K5 (one supply feeding three crucibles at once) |
 | Contract demand | 1,650 kVA | DERIVED: (supply kW + base kW) / PF, rounded up |
+| Contract-demand headroom | plans keep the load below the contract demand less 2.6% | ASSUMPTION, swept 0 to 4%: the billed PF two standard deviations below the planned 0.95 (2.1%) plus a class 0.5S meter (0.5%, IEC 62053-22) (`params.CD_HEADROOM_PCT`) |
 | Power factor | 0.95 (swept 0.85) | ASSUMPTION; 12-pulse case 0.955, BEE/PwC p.107 |
 | Moulding shifts | 07:00 to 23:00 | ASSUMPTION (not found) |
 | Mould wait | at most 1 h (swept 0.25 to 3 h) | ASSUMPTION; green sand dries within 30 min (Pandit et al. 2025, p.5-6) |
 | Moulding pace | up to 1.2 x its uniform rate | ASSUMPTION (not found); hand moulding in every Kolhapur case study |
 | Cold start | +20% energy and draw time after 2 h idle | TERI 2014 (cold cycle at most 120% of normal); 2 h ASSUMPTION |
-| Holding | 4.5% of rated kW, at most 30 min | ASSUMPTION, scaled from ~14 kW/t at 17.5 t (Inductotherm, IFC 2013 p.8) |
+| Holding | with a lid, 4.5% of rated kW (31.5 kW); without one, plus the open bath's radiation, 56.5 kW at 1 t, so 88.0 kW; at most 30 min | lidded share ASSUMPTION, scaled from ~14 kW/t at 17.5 t (Inductotherm, IFC 2013 p.8); open bath DERIVED (Stefan-Boltzmann at 1,450 C over a bath 0.6 m across, emissivity 0.4 swept 0.3 to 0.5: all ASSUMPTION), cross-checked against a 15 t furnace's lid-open loss (OTTO JUNKER, Foundry-Planet, 2024); no fleet furnace has a lid (`params.open_bath_kw`; `results.json` `shop.hold_kw` 88.0) |
 | Grid CO2 | 0.675 tCO2/MWh | CEA CO2 Baseline Database v22.0 (Aug 2026), FY2025-26 weighted average, User Guide Table S p.6. Figures made with v21 (FY2024-25, 0.710) are about 5% higher |
 
 Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized from TERI/SAMEEEKSHA cluster profiles; their shifts, supply layouts and standby loads are ASSUMPTION. Citations are in `fleet.SOURCES`.
 
-**Melt-capacity utilisation** = daily melt kWh / (melt kW x shift hours): the share of what the furnaces could melt in the shift that the day's tonnage needs. The rest is the room a plan has to move heats. The archetype runs at 40%.
+**Melt-capacity utilisation** = daily melt kWh / (melt kW x shift hours): the share of what the furnaces could melt in the shift that the day's tonnage needs. The rest is the room a plan has to move heats. The archetype runs at 40% (`results.json` `msedcl[B2].melt_utilisation_pct`).
 
 ## 5. Planner
 
@@ -90,18 +91,27 @@ Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized fro
 **Constraints**, the shop floor's, not the optimiser's:
 
 - each grade's tonnes are melted (throughput is kept);
-- a changeover supply feeds one crucible at a time; a shared supply caps total kW; load stays within the contract demand;
+- a changeover supply feeds one crucible at a time; a shared supply caps total kW; the load stays below the contract demand less its headroom (kVA in the headroom band costs half a lost heat across the band, so a heat always comes first; the contract demand itself is a hard limit);
 - a furnace holds one heat at a time (lining re-heat, draw, wait, tap and recharge);
 - every heat melts and taps inside a shift;
 - every tap needs moulds finished by then; the moulding line runs at most its maximum pace; a finished mould waits at most the mould wait; the floor holds a limited number of moulds;
 - metal may wait only as long as its grade allows (SG iron pours at once);
-- a heat on a furnace idle 2 h or more is cold: its lining is re-heated first.
+- a heat on a furnace idle 2 h or more is cold: its lining is re-heated first;
+- metal held in a furnace draws its holding power (88.0 kW on the archetype's open baths), priced by the planner, the evaluator and the simulator alike.
+
+**Rules for plans that must survive the day** (`planning.py`, PRODUCT.md 7.3, rows 3c and 3d):
+
+- **Slack.** A planned heat keeps its furnace for the extra slots a heat at the 90th percentile of the heat-time spread takes, and in the last hour of the shift the demand charge counts each heat as if it started that much later, so the day's last heats keep apart. Not applied where one crucible draws at a time.
+- **The usual day's pace.** A plan made ahead (standing or day plan, never a re-plan) must have started, by each hour of the shift, at least as many heats as the usual day had (k = 0; each heat behind costs a tenth of a lost heat). Chosen on 400 paired development days per unit against a rule fixed before: no more heats lost than the usual day on any unit, then the highest whole-bill saving; k = 0 passed, and so did k = 0 with one slot of end-of-day slack, within 0.1 point (1.80% against 1.81% whole bill), so the simpler k = 0 was kept; k = 1, slack alone and k = 1 with slack failed on Agra.
+- **Never worse than what the shop already does.** Every plan is compared on the day's own objective with the usual day (for a re-plan, the current plan's remainder) and a greedy rule-keeping plan; if the solver's plan is worse, the better of the two is returned, labelled.
+- **Moulds made before now.** A re-plan counts the moulds already waiting (the supervisor's figure, or the last plan's moulding pace less what was poured) and credits only the moulds that keep a heat still melting able to tap; the rest count as finished at `now` (ASSUMPTION: their real age is unknown). Before this, a re-plan with nothing changed could price the day below the plan it replaced; now none does (tested every 15 minutes across the demo day).
+- **Overtime.** A re-plan that would drop a heat or lift the month's billed demand is solved again with its last heats allowed to tap up to 1 h after the shift (ASSUMPTION; crew overtime pay not priced), and the one losing fewer heats is kept.
 
 **Objective.** The day's bill lines in rupees (energy, ToD, wheeling, FAC, tax, duty), plus the demand charge whenever the plan can move the billed demand. In planning modes that know the month, only the rise in the month's billed demand above what it already is counts. An alternative objective minimises CO2.
 
-**Solver.** PuLP builds the model; HiGHS solves it on one thread. Optimality is read from the solver's own status: PuLP labels a time-limit stop "Optimal", so we never trust that label. Every plan carries `proven_optimal` and the MIP gap. The data files hold only proven plans (scenarios) or plans solved to a fixed node limit (disturbed days), so they do not depend on machine load. The live API gives HiGHS a 3-second budget and shows whether the plan is proven, with its gap.
+**Solver.** PuLP builds the model; HiGHS solves it on one thread. Optimality is read from the solver's own status: PuLP labels a time-limit stop "Optimal", so we never trust that label. Every plan carries `proven_optimal` and the MIP gap. The data files hold only proven plans (scenarios) or plans solved to a fixed node limit (disturbed days), so they do not depend on machine load. The live API answers within 2.8 s for the whole call, under a 3-second target (`api/routes.py` `LIVE_BUDGET_S`); the solver gets what is left after the call's own work, and the plan shows whether it is proven, with its gap.
 
-**Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand.
+**Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand or the load would pass the headroom cap. Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's "something changed"), not on drift: a heat running late starts when its furnace is free, as on the floor.
 
 **Independent rule check.** `rules.violations` re-reads the shop-floor rules from scratch, apart from the MILP's rows. Every plan is checked before it is returned.
 
@@ -132,13 +142,25 @@ A plan that works only on a calm day is not worth much on a foundry floor. The s
 
 Whether a supervisor lets a late heat start beside the other crucible (lifting the month's billed demand) or waits is not sourced, and it moves the bill. Both readings are run. The headline is `guard` (the late heat waits, which Galai's demand alert makes possible); `no_guard` is reported beside it. Months are billed through `tariff.bill()`.
 
-## 8. Cluster scale-up
+**Simulated pilot** (`pilot.py`, `pilot_day.py`, `data/pilot.json`, PRODUCT.md 7.10). A pilot as a foundry would run it, on the synthetic fleet: 30 operating days observed, then 30 with Galai, per unit, on a minute-level shop with hidden operating habits and the same disturbances in every arm. Level 0 is the plan with re-plans on events, no meter; Level 1 adds the site meter and the heat log, whose per-heat analytics raise prompts that the floor follows with a set probability (ASSUMPTION, swept 40, 60 and 80%). Each figure is a ratio of sums over (seed, day) rows with a 95% bootstrap interval (2,000 resamples); prompts and planning are split by a switchback, as a real pilot could split them. The headline was fixed before the run: Level 1, mid effects, 60% follow-through, guard 60 min, Rs/t. A first run (seeds 201-204) found two faults in the pilot's own floor; after the fixes it runs again on fresh seeds 211-220 under the same rule. Results: TODO-PILOT (the re-run is in progress).
 
-The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent.
+## 8. Contract demand and power factor (audit rows)
 
-## 9. Value to the grid
+Both rows re-bill the unit's own months with `tariff.bill`, so the difference between the options comes from the bill engine alone. Neither cuts a kWh, so neither counts toward the retrofit package or ADEETIE's 10% energy test.
 
-For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours at what that energy is worth to the distribution company, and `grid.cluster_value` scales it to Kolhapur-Sangli as in section 8 (`cluster.grid` in `data/views.json`). Other tariffs have no sourced price set and return nothing. Full notes: [PRODUCT.md 7.12](PRODUCT.md#712-value-to-the-grid-p13).
+**Contract demand** (`contract.recommend`, PRODUCT.md 7.11). Every candidate contract demand, in 10 kVA steps (ASSUMPTION), re-bills each month: billing demand with the floor on contract demand and the ratchet, demand charge, excess-demand charge, load-factor incentive and duty. A candidate is allowed only if every month's recorded maximum demand stays below it less the 2.6% headroom, because a demand above contract demand is penal on all five tariffs. The cheapest allowed year is recommended; on a tie, the current one. Each tariff file carries the terms for a change (fee, lock-in, when it takes effect, the lowest HT contract demand, the revision rule after overruns), each with its source; section 12 lists them.
+
+On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_demand`): Kolhapur medium 1,650 to 1,720 kVA (highest MD 1,669 kVA; the year's bills Rs 2,575 more, for no overrun charge and no forced revision); Agra 1,650 to 1,720 kVA (highest MD 1,673 kVA; Rs 1,872 more); Belagavi 700 to 710 kVA (highest MD 682 kVA, above its 681.8 kVA cap; no cost on these bills); Kolhapur small and Rajkot keep theirs. Not modelled: how plans would use the extra room; refundable security deposits.
+
+**Power factor** (`apfc.row`, PRODUCT.md 7.13). The fleet already runs APFC at about 0.95, so the row is the capacitor kVAr added to raise each month's own PF to 0.99 (ASSUMPTION, swept 0.97 to 0.99; SIDBI foundry guide 2009, UNIDO Faridabad compendium 2022). Added kVAr = peak kW x (tan(acos PF) - tan(acos 0.99)) (BEE Guide Book 3 ch. 1), priced at Rs 1,691 to 1,948 per kVAr (LT APFC panels, Delhi Jal Board SoR (E&M) 2022 ch. 14; an HT panel's price was not found). On kVAh-billed tariffs (MSEDCL HT, UPPCL HV-2) billed units fall by PF / 0.99; on kWh-billed tariffs the units stay and the tariff's PF clause applies; on all five the month's kVA falls by the same ratio, down to the contract-demand floor. Flagged when it pays back within 3 years (ASSUMPTION). The fleet's PF is synthetic (drawn around the assumed 0.95), so these rows show the method more than a finding: Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
+
+## 9. Cluster scale-up
+
+The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent. Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): on the low end the Kolhapur medium plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
+
+## 10. Value to the grid
+
+For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours at what that energy is worth to the distribution company, and `grid.cluster_value` scales it to Kolhapur-Sangli as in section 9 (`cluster.grid` in `data/views.json`). Other tariffs have no sourced price set and return nothing. Full notes: [PRODUCT.md 7.12](PRODUCT.md#712-value-to-the-grid-p13).
 
 - **Method.** For each price band: the usual day's kWh minus the plan's kWh, times the band's price; summed, per good tonne, then times induction tonnage.
 - **Basis: a typical working day.** `fleet.json` keeps no per-hour load for the disturbed days, so the per-band kWh come from each unit's standing plan against its usual day, the same basis as the cluster's evening-peak MW. The data carries a check, `cluster.grid.basis_check`: per unit, the disturbed days' re-planned energy-line saving per tonne as a share of the typical day's. The typical day overstates the move by about that share; the figure is not scaled down by it.
@@ -148,21 +170,22 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **ASSUMPTION:** the allowed evening rate covers 17:00-24:00, MERC's peak hours (Case 217 p.561 para 7.13.50).
 - **At the meter.** No gross-up for network losses.
 - **Reserve window.** Load moved out of 18:30-20:15, the blocks where MSLDC reports upward reserve margins low or negligible (MSLDC annual report 2025, PDF p.105-106, p.113), is reported as average MW. No sourced figure for the cluster's connected or evening load exists (the 2012 cluster energy figure, SAMEEEKSHA Kolhapur p.19, is internally inconsistent), so the MW is scaled per tonne and not capped by a capacity source; the data gives its share of the usual day's own load in that window instead.
+- **Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
 - **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: CEA publishes annual factors only, and no official hourly or marginal factor was found. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
 
-## 10. Limitations
+## 11. Limitations
 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
 - **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
 - **The moulding line is the main uncertainty.** How far a hand-moulding line can speed up or slow down, and how long a mould can wait, decide how much room a plan has. Both are ASSUMPTION and swept; at a 15-minute mould wait no plan keeps every rule.
-- **Scheduling saves money, not energy.** On our models it keeps kWh per tonne within 0.4% of the usual day; the energy cut comes from the retrofit package. Hourly CO2 is shown only as upside.
+- **Scheduling saves money, not energy.** On the archetype a plan uses 0.6% more kWh per tonne than the usual day with existing shifts and 1.0% more with the shift moved; all of the extra is holding metal on open baths (`results.json` `msedcl[I1|I2].kwh_t_vs_B2_pct`, `.kwh_holding`); over the fleet's re-planned disturbed days the mean moves by less than 0.7% (`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut comes from the retrofit package. Hourly CO2 is shown only as upside.
 - **Savings depend on spare melt capacity.** A unit with one crucible at a time and little slack gains little; Galai says so up front (`benefit` in `data/fleet.json`).
 - **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That costs money only where the contract demand sits within 2.6% of the full draw (in `results.json`, the 500 kW/t utilisation case); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-robustness-rows-3-and-5).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
 
-## 11. Source documents
+## 12. Source documents
 
 Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file.
 
