@@ -34,6 +34,13 @@ def as_heat(h) -> Heat:
     return h if isinstance(h, Heat) else Heat(*h)
 
 
+def heat_row(h) -> list:
+    """A heat as a JSON row: furnace, start slot, grade, wait slots, and run only when the heat was
+    clipped (Heat.run), so unclipped heats serialize exactly as before; Heat(*row) reads both."""
+    h = as_heat(h)
+    return [h.furnace, h.start, h.grade, h.hold] + ([h.run] if h.run else [])
+
+
 _CLIPPED: dict = {}
 
 

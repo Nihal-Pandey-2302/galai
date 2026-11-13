@@ -15,7 +15,7 @@ from .evaluate import annualise, score
 from .milp import solve
 from .profile import ShopProfile, archetype
 from .rules import violations
-from .shop import WINDOWS, Shop, from_profile, shifted_window, window_slots, with_overrides
+from .shop import WINDOWS, Shop, from_profile, heat_row, shifted_window, window_slots, with_overrides
 from .tariff import load, mean_band_value, slot_hour
 
 # One tariff per cluster the deck names, the version in force in Nov 2026;
@@ -153,7 +153,7 @@ def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict
             "ecm_capex_lakh": shop.ecm_capex_lakh,
             "melt_utilisation_pct": 100 * shop.melt_utilisation(win),
             "starts": [[h.furnace, h.start] for h in sched],
-            "heats": [list(h) for h in sched],          # furnace, start slot, grade, wait slots
+            "heats": [heat_row(h) for h in sched],      # furnace, start slot, grade, wait slots
             "proven_optimal": proven, "mip_gap": gap,
             "breaks_rules": sorted({v.code for v in violations(sched, shop, win)}),
             "load_kw": sc.load_kw,

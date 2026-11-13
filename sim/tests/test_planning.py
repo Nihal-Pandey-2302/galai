@@ -730,3 +730,12 @@ def test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_
     same = [a, Heat(0, 45, 0, 0)]
     assert planning._finished_by_next(same, shop) == {a: a}
     assert "furnace_busy" in [v.code for v in violations(same, shop, window, Day(fixed=tuple(same)))]
+
+
+def test_an_unclipped_heat_serializes_as_before_and_a_clipped_one_round_trips():
+    """shop.heat_row: four fields (furnace, start, grade, wait) unless the heat was clipped, so results,
+    plans and the API carry the same rows as before the clip; Heat(*row) reads both."""
+    from galai.shop import Heat, heat_row
+    assert heat_row(Heat(0, 45, 0, 1)) == [0, 45, 0, 1]
+    assert Heat(*heat_row(Heat(1, 50, 0, 0, 3))) == Heat(1, 50, 0, 0, 3)
+    assert planning._day_dict(planning.Day(fixed=(Heat(0, 45, 0, 0),)))["fixed"] == [[0, 45, 0, 0]]

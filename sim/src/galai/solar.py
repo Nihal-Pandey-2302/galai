@@ -351,7 +351,7 @@ def _plans(profile_dict: dict, tariff_id: str, time_limit: float = 900.0) -> dic
     """The proven plan for each month (solar-aware if the profile has PV, planned on the p10 day)."""
     from .milp import solve
     from .profile import ShopProfile
-    from .shop import Day, from_profile, window_of
+    from .shop import Day, from_profile, heat_row, window_of
     from .tariff import load
     p = ShopProfile.from_dict(profile_dict)
     shop, t = from_profile(p), load(tariff_id)
@@ -359,7 +359,7 @@ def _plans(profile_dict: dict, tariff_id: str, time_limit: float = 900.0) -> dic
     out = {}
     for m in range(1, 13):
         pl = solve(shop, window, t, month=m, time_limit=time_limit, day=Day(pv="p10" if p.solar else "mean"))
-        out[m] = {"schedule": [tuple(h) for h in pl.schedule], "proven": pl.proven_optimal, "gap": pl.mip_gap}
+        out[m] = {"schedule": [heat_row(h) for h in pl.schedule], "proven": pl.proven_optimal, "gap": pl.mip_gap}
     return out
 
 

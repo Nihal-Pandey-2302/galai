@@ -74,7 +74,7 @@ from .evaluate import (annualise, cold_starts, counted_md_kva, demand_floor_kva,
 from .milp import solve_live
 from .profile import ShopProfile
 from .rules import heat_load, on_timeline, violations
-from .shop import Day, Heat, Shop, from_profile, window_of, with_overrides
+from .shop import Day, Heat, Shop, from_profile, heat_row, window_of, with_overrides
 from .tariff import SLOTS, zones
 
 LIVE_LIMIT_S = 3.0          # the API solves inside the request (docs/PRODUCT.md 8)
@@ -626,7 +626,7 @@ def _cd_block(sched, shop: Shop, window, d: Day) -> dict:
 
 
 def _day_dict(d: Day) -> dict:
-    return {"fixed": [list(h) for h in d.fixed], "now": d.now,
+    return {"fixed": [heat_row(h) for h in d.fixed], "now": d.now,
             "furnace_off": [[f, sorted(s)] for f, s in d.furnace_off], "no_power": sorted(d.no_power),
             "mould_off": sorted(d.mould_off), "lost_kw": [list(x) for x in d.lost_kw],
             "heats": [list(r) for r in d.heats] if d.heats else None, "shortfall_rs": d.shortfall_rs,
