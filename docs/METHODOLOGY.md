@@ -2,7 +2,7 @@
 
 How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 11 lists the limits plainly. Figures here were read from the data files at main @ 610e1c8 (13 Nov 2026); each names the file and key it comes from.
+**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 610e1c8 (13 Nov 2026); each names the file and key it comes from.
 
 ## 1. The pipeline
 
@@ -173,7 +173,38 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
 - **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: CEA publishes annual factors only, and no official hourly or marginal factor was found. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
 
-## 11. Limitations
+## 11. On-site solar
+
+`solar.py`, `ShopProfile.solar`, `results.json` `solar`; PRODUCT.md 7.8.
+
+- **PV profiles.** PVGIS 5.3 (PVGIS-ERA5, hourly, 2005-2023), c-Si, 1 kWp, 14% system loss, 10 degree tilt facing south; the request URL is stored in each `data/pv/<site>.json`. Each PVGIS hour is a UTC hour's average, so it fills four IST quarter hours exactly. Per month, a mean day (what every number is priced on) and a p10 day, the mean day's shape scaled to the 10th percentile of daily energy (what plans are made on, so no heat waits for sun that may not come; ASSUMPTION: a cloudy day keeps the clear day's shape).
+- **Physics and settlement**, per 15-minute slot: import = max(load - PV, 0), self-consumed = min(load, PV), the surplus curtailed under zero export or exported under net metering. MSEDCL net metering settles each month's export against import by ToD zone (MERC Grid-Interactive Rooftop RE Regulations 2019, Reg 11.4(d), p.13; Case 75 of 2025 para 18.21-18.22, p.79), credit left is paid at Rs 2.82/kWh, and the grid support charge of Rs 1.42/kWh applies on all generation now that the state's rooftop capacity has passed 5,000 MW (Case 75 para 21.7-21.14, p.83-84). Zero-export systems pay neither. Demand is set by grid import; CO2 is grid import times the CEA factor (solar used on site counts as zero-emission, BEE CCTS para 17(i)). kWh per tonne is reported two ways: grid kWh/t (the bill, CO2) and total kWh/t (Challenge 4's SEC, which PV does not change).
+- **Sizing.** The roof caps the size: 10 m2 per kWp (MNRE rooftop solar Phase-II guidelines, 20 Aug 2019, para 1.2, p.1; swept 12) over a usable roof of 1.0 m2 per tonne a year of good castings (ASSUMPTION, swept 0.5 to 1.75: no source gives foundry roof area per tonne). Capex Rs 40,000/kWp (ASSUMPTION, swept 32,000 to 48,000), O&M Rs 600/kWp a year (MERC RE Tariff Regulations 2019 Reg 67), 25 years, degradation 0.8% a year (ASSUMPTION, swept 0.5 to 2.0), discount rate 10% (ASSUMPTION, swept 8 to 12%).
+- **Attribution.** So that nobody credits Galai with the sun, five cases run on the same plant for a year of twelve proven monthly plans: the usual day without and with PV, Galai's plan without PV, Galai's no-PV plan with PV, and Galai's plan made with PV. Rooftop PV alone is its own retrofit row; Galai's increment on top is reported apart and split into its usual scheduling and melting into its own solar.
+- **Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`). At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that load: Rs 0.15 lakh at 750 kWp, 0.88 at 1,000, 2.37 at 1,500 (zero export).
+
+## 12. Savings measured from the bills (M&V)
+
+`mv.py`, `GET /units/{id}/mv`; checked in `tests/test_mv.py`. Whole-facility measurement from the utility bills, in the manner of IPMVP Option C (EVO, IPMVP Core Concepts 2016), with the savings uncertainty of ASHRAE Guideline 14-2014 as restated in public by LBNL.
+
+- **Baseline period:** the unit's pre-Galai bills. Each is repriced at the reporting month's tariff and printed rates with `tariff.bill`, so a tariff change is a routine adjustment, not a saving.
+- **Baseline model:** least squares with no intercept, y = a x operating days + b x good tonnes + c x calendar days (standby runs on days off too), fitted for kWh, for billed units (kVAh on a kVAh tariff), for the repriced energy lines in rupees, and per ToD zone for the zone shares. The demand side is the baseline months' median counted maximum demand put through the reporting month's billing-demand rule, so one month's spike is not spread over the year. Fit statistics: R2, CV(RMSE) and NMBE (n - p degrees of freedom) and lag-1 autocorrelation.
+- **Reporting months:** the model at the month's tonnage and days is what the unit would have used and paid without Galai; the bill is what it did. Avoided = baseline - actual, per month and in total, split into the ToD shift, the demand charge and the rest.
+- **Uncertainty:** dS = 1.26 t(1 - alpha/2, n - p) (E_post / (m E_pre_mean)) sqrt(MSE (n/n') (1 + 2/n') m), with n' corrected for autocorrelation (Touzani, Granderson, Jump and Rebello, LBNL, eq. 9 and 13; the 1.26 factor from Reddy and Claridge 2000), at 90% confidence (LBNL M&V 2.0 guidance: 80 to 90%).
+- **Acceptance criteria, stated on the report** (not enforced): at least 12 baseline and 9 reporting months, and savings above about 10 to 15% of monthly use for Option C (US DOE FEMP M&V Guidelines 5.0, 2024, section 4.4, p.24-26); CV(RMSE) under 25%, NMBE within 0.5%, fractional savings uncertainty up to 25% good and 25 to 50% possibly acceptable (LBNL M&V 2.0 acceptance criteria, 2019); uncertainty below 50% of the savings at 68% confidence (Guideline 14).
+- **Invoice on the lower bound.** The shared-savings invoice (20% of avoided cost, the Phase 1 business model; ASSUMPTION for any real contract) is billed on the lower bound of the interval by default, so a foundry never pays for savings its bills do not show at the stated confidence.
+- **Why it reads higher than the owner card.** The card's headline compares Galai's plan alone against the usual day run with the demand guard. M&V compares the bills with the pre-Galai bills, when no alert existed, so it also credits the demand alert. Both say which comparison they make.
+- **Result, 12 months from April 2026 on the synthetic fleet** (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`; each file also carries the true saving from the same months run the usual way): TO FILL at dev freeze.
+
+## 13. Learning from measured heats
+
+`heats.py` (per-heat analytics, PRODUCT.md 7.9) and `learn.py` (P9).
+
+- **Per-heat analytics.** From a furnace or site meter (1 to 15-minute kW) and the heat log when there is one, each heat is cut into lining re-heat, melt and holding, compared with its nominal heat from the profile, and its excess kWh split by cause: cold start, holding beyond the plan, part power while charging, a loose charge, an open top, overshoot. The analytics reads the meter, the log and the profile only; a test fails if it imports the simulator's loss generator. Thresholds were set on development seeds and frozen before the holdout (VALIDATION 17).
+- **Learning.** Per furnace and grade, a running estimate with its uncertainty of four quantities against the nominal heat: heat-time factor, melt-energy factor, holding minutes beyond the plan, and the cold re-heat factor. Each starts from a weak prior at the nominal value (ASSUMPTION: 2 pseudo-heats), each heat weighted by the analytics' quality grade, with exponential forgetting (half-life 300 heats, about 3 to 4 weeks; ASSUMPTION) so a reline or a new scrap supplier shows within weeks. Intervals are Student's t on the effective number of heats, or of days when that is wider. Melt time, melt energy and holding are learned only from meters of 5 minutes or finer (ASSUMPTION; 1 minute validated): a 15-minute series cannot place the phases, so they stay at the nominal value and the summary says so.
+- **Feedback.** Once a key has 20 effective heats, `learn.apply` scales the grade's kWh per tonne and the cold-start fraction in the profile (from the nominal profile each time, so it never compounds), and `learn.margins` gives the 90th-percentile heat time that sets the planner's slack (section 5).
+
+## 14. Limitations
 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
 - **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
@@ -185,7 +216,7 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That costs money only where the contract demand sits within 2.6% of the full draw (in `results.json`, the 500 kW/t utilisation case); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-robustness-rows-3-and-5).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
 
-## 12. Source documents
+## 15. Source documents
 
 Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file.
 
@@ -206,6 +237,11 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 | BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025) | https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf |
 | UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
 | CEA CO2 Baseline Database v22.0, User Guide, Aug 2026 (FY2025-26; Table S, PDF p.6) | https://cea.nic.in/api/cdm-report-version/view-pdf/en/82 |
+| US DOE FEMP, M&V Guidelines 5.0 (2024), section 4.4 | https://www.energy.gov/sites/default/files/2024-10/mv_guide_5_0.pdf |
+| Touzani, Granderson, Jump, Rebello (LBNL), Evaluation of Methods to Assess the Uncertainty in Estimated Energy Savings | https://eta-publications.lbl.gov/sites/default/files/evaluation_of_methods_-_granderson.pdf |
+| LBNL, M&V 2.0 acceptance criteria and documentation guidance (2019) | https://bies.lbl.gov/sites/default/files/AcceptanceCriteriaAndDocumentation%202019%2006%2030.pdf |
+| MERC Grid-Interactive Rooftop RE Regulations 2019 | https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf |
+| PVGIS 5.3 hourly series API (EU JRC); each site's request is stored in `data/pv/<site>.json` | https://re.jrc.ec.europa.eu/api/v5_3/seriescalc |
 | Inductotherm, Indian Foundry Congress 2013 | https://foundryinfo-india.org/images/pdf/3B1.pdf |
 | Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021) | https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List |
 

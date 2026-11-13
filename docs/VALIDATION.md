@@ -192,6 +192,35 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 | Result | TODO-PILOT: re-run on seeds 211-220 in progress. Per unit, Rs/t, kWh/t and tCO2/t at Level 1 with intervals; Level 0; the plan run as written; heats tapped against the observed days. |
 | Data | `data/pilot.json` (`design.code` and `design.source_sha256` name the code its numbers came from) |
 
+## 19. Solar is credited to the roof, not to Galai
+
+| | |
+|---|---|
+| Claim | Rooftop PV's saving is reported as its own retrofit; Galai's increment on top is measured apart, from five cases on the same plant, and is not inflated by the sun. |
+| Tests | `tests/test_solar.py` (`test_attribution_adds_up_and_credits_the_sun`, `test_no_pv_is_exactly_as_before`, `test_pv_lowers_grid_kwh_and_co2_not_total_kwh`, `test_settlement_reads_the_tariffs_net_metering_block`, `test_zero_export_objective_is_the_evaluators`, `test_the_plan_melts_into_own_solar_where_the_tariff_does_not`, `test_utc_hours_land_on_ist_quarter_hours`, `test_roof_caps_rooftop_size`, `test_investment_arithmetic`) |
+| Command | `uv run pytest tests/test_solar.py` |
+| Result | Kolhapur archetype, 288 kWp (the roof), zero export: rooftop PV alone Rs 30.8 lakh a year (payback 3.96 years); Galai on top Rs 13.3 lakh, of which Rs 0.0 lakh is melting into the sun. At 500 kWp: Rs 14.0 lakh and Rs 0.0 lakh, because the plan made with PV equals the plan made without it. Every plan behind these figures is proven (`plans_proven`). |
+| Data | `data/results.json`: `solar.msedcl.rows[].attribution_lakh`, `.invest`, `.pv_usual`, `.pv_blind`, `.pv_aware`; `solar.msedcl.plans_proven` |
+
+## 20. Savings measured from the bills recover a known saving
+
+| | |
+|---|---|
+| Claim | The bill-based M&V (IPMVP Option C style, Guideline 14 uncertainty) recovers a saving known in advance, treats a tariff change as routine, and invoices only on the lower bound. |
+| Tests | `tests/test_mv.py` (`test_recovers_a_known_saving`: on synthetic bills the true saving lies inside the 90% interval, the baseline fit has CV(RMSE) under 25% and NMBE within 0.5%, and the ToD part is known at least three times more tightly than the total; `test_tariff_change_is_not_a_saving`; `test_invoice_at_any_share`; `test_an_overrun_month_does_not_overstate_the_saving`; `test_needs_tonnage_and_enough_baseline`; `test_fit_exact_data_and_uncertainty_shape`) |
+| Command | `uv run pytest tests/test_mv.py` |
+| Result | Tests: as above. On 40 independent draws of the same synthetic test, 39 intervals held the true saving and the mean error was 1.4% of it (the check recorded in `mv.py`). Twelve months from April 2026 on the synthetic fleet, avoided Rs, its 90% interval, the invoice on the lower bound and the true saving per unit: TO FILL at dev freeze. |
+| Data | `web/public/demo/units/<unit>.mv.json` (`total`, `invoice`, `compliance`, `truth`), written by `demo_data.mv_file` |
+
+## 21. Learning converges to the hidden truth, and says when it cannot
+
+| | |
+|---|---|
+| Claim | Estimates learned from measured heats converge to the simulator's hidden values with 90% intervals that hold them, and a 15-minute meter leaves the heat's phases at their nominal values instead of guessing. |
+| Tests | `tests/test_learn.py` (`test_learning_never_reads_the_truth`, `test_converges_to_the_hidden_truth_at_one_minute`: after 8 weeks the error is below 0.02 on the heat-time factor, 0.008 on the melt-energy factor and 1 minute on holding, smaller than after week 1 and than the prior's, with at least 80% of 90% intervals holding the truth and every interval narrower than week 1's; `test_a_15_minute_meter_leaves_the_phases_at_the_nominal`; `test_apply_feeds_the_profile_and_never_compounds`; `test_margins_set_planning_slack`; `test_tracks_a_drift`) |
+| Command | `uv run pytest tests/test_learn.py` |
+| Result | Tests: as above, on holdout seeds only. The per-heat records it learns from are validated in section 17 (7,810 holdout heats). |
+
 ## What is not validated
 
 - No test uses a real foundry's bills or load data: we have none.
