@@ -56,15 +56,15 @@ Kolhapur-Sangli cluster, scaled bottom-up (250 to 400 units, both ends of the pu
 
 Rooftop solar on the model foundry (MSEDCL, 288 kWp, the best size that fits the roof, no export): the panels save Rs 30.8 lakh a year, planning heats around them Rs 13.3 lakh more; payback 4.0 years.
 
-Simulated pilot, 30 days as usual then 30 with Galai on each unit (headline fixed before the run: Rs per tonne, whole bill, prompts followed on 60% of days):
+Simulated pilot, 30 days as usual then 30 with Galai on each unit, 10 runs each (headline fixed before the run: Rs per tonne, whole bill, prompts followed on 60% of days):
 
 | Unit (synthetic) | Rs per tonne | 95% interval | Clear of zero |
 |---|---|---|---|
-| Agra unit | -0.6% | -1.3% to -0.0% | yes |
-| Belagavi unit | -7.1% | -7.5% to -6.0% | yes |
-| Kolhapur medium unit | -2.9% | -4.5% to -2.1% | yes |
-| Kolhapur small unit | -5.4% | -6.5% to -4.5% | yes |
-| Rajkot unit | -8.0% | -8.6% to -5.6% | yes |
+| Agra unit | -0.9% | -1.4% to -0.6% | yes |
+| Belagavi unit | -6.1% | -6.4% to -5.4% | yes |
+| Kolhapur medium unit | -2.5% | -2.9% to -2.1% | yes |
+| Kolhapur small unit | -6.2% | -6.8% to -5.5% | yes |
+| Rajkot unit | -4.9% | -5.2% to -4.3% | yes |
 
 Where each number comes from:
 
@@ -120,7 +120,7 @@ uv run galai simulate     # data/results.json: the archetype's scenarios, sweeps
 uv run galai fleet        # data/fleet.json: five synthetic units, a year of bills each, calibration, 1,000 disturbed days per unit
 uv run galai views        # data/views.json: owner cards, audits, the cluster view
 uv run galai heats-validate   # data/heats_validation.json: per-heat analytics against the simulator's hidden causes
-uv run galai pilot        # data/pilot.json: the simulated pilot, 30 days as usual and 30 with Galai per unit (hours; run it last)
+uv run galai pilot        # data/pilot.json: the simulated pilot, 30 days as usual and 30 with Galai per unit, 10 runs each (about 1 h 15 min; run it last)
 uv run galai demo-data    # web/public/demo: the static demo's precomputed files
 uv run python ../docs/readme_numbers.py --write    # the results block above, from the data files
 ```

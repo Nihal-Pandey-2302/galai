@@ -172,7 +172,8 @@ def pilot_lines(p: dict | None, fleet: dict) -> list[str]:
                     f"| {'yes' if h['excludes_zero'] else 'no'} |")
     lv = float(p["units"][next(iter(p["units"]))]["headline"]["level"])
     return [
-        f"Simulated pilot, {d['observe_days']} days as usual then {d['galai_days']} with Galai on each unit "
+        f"Simulated pilot, {d['observe_days']} days as usual then {d['galai_days']} with Galai on each unit, "
+        f"{len(d['seeds'])} runs each "
         f"(headline fixed before the run: Rs per tonne, whole bill, prompts followed on {lv:.0%} of days):",
         "",
         "| Unit (synthetic) | Rs per tonne | 95% interval | Clear of zero |",
