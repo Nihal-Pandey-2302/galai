@@ -2,7 +2,7 @@
 
 How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 610e1c8 (13 Nov 2026); each names the file and key it comes from.
+**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026), the dev-freeze regeneration on the final code (7d52b11); each names the file and key it comes from.
 
 ## 1. The pipeline
 
@@ -213,7 +213,20 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **Acceptance criteria, stated on the report** (not enforced): at least 12 baseline and 9 reporting months, and savings above about 10 to 15% of monthly use for Option C (US DOE FEMP M&V Guidelines 5.0, 2024, section 4.4, p.24-26); CV(RMSE) under 25%, NMBE within 0.5%, fractional savings uncertainty up to 25% good and 25 to 50% possibly acceptable (LBNL M&V 2.0 acceptance criteria, 2019); uncertainty below 50% of the savings at 68% confidence (Guideline 14).
 - **Invoice on the lower bound.** The shared-savings invoice (20% of avoided cost, the Phase 1 business model; ASSUMPTION for any real contract) is billed on the lower bound of the interval by default, so a foundry never pays for savings its bills do not show at the stated confidence.
 - **Why it reads higher than the owner card.** The card's headline compares Galai's plan alone against the usual day run with the demand guard. M&V compares the bills with the pre-Galai bills, when no alert existed, so it also credits the demand alert. Both say which comparison they make.
-- **Result, 12 months from April 2026 on the synthetic fleet** (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`; each file also carries the true saving from the same months run the usual way): TO FILL at dev freeze.
+- **Result, 12 months from April 2026 on the synthetic fleet** (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`; baseline April 2025 to March 2026, reporting April 2026 to March 2027, re-planned with the unit's headline guard). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
+
+| Unit | Avoided, % of baseline bill | Avoided Rs (90% interval) | True saving | Invoice, 20% of the lower bound | Uncertainty at 90% (FSU) |
+|---|---|---|---|---|---|
+| Kolhapur medium | 8.19% | 42.2 L (35.8 to 48.6) | 39.2 L | Rs 7,15,679 | 15.2% |
+| Kolhapur small | 2.01% | 2.7 L (1.5 to 4.0) | 2.8 L | Rs 29,509 | 45.7% |
+| Rajkot shared | 3.74% | 4.5 L (3.5 to 5.5) | 5.1 L | Rs 70,641 | 21.9% |
+| Belagavi changeover | 0.77% | 1.2 L (0.9 to 1.5) | 1.3 L | Rs 17,009 | 28.4% |
+| Agra night | 3.60% | 12.5 L (-13.0 to 38.0) | 12.9 L | Rs 0 | 203.7% |
+
+  - Every Rs interval holds the true saving; the point estimates are 3.3 to 11.7% from it (Kolhapur medium 7.6% above, Rajkot 11.7% below).
+  - The kWh interval misses the truth on Rajkot: 36,072 kWh avoided (23,789 to 48,354) against 7,584 true. On the other four units it holds it. The invoice is on rupees, not kWh.
+  - Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.6%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,50,354.
+  - Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.01% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi, and above 50% on Agra.
 
 ## 13. Learning from measured heats
 
