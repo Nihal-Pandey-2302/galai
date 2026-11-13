@@ -129,6 +129,8 @@ uv run python ../docs/readme_numbers.py --write    # the results block above, fr
 
 ## Tests
 
+TODO-FREEZE: recount the three counts below on the freeze run.
+
 ```bash
 cd sim && uv run pytest     # 509 tests
 cd web && npm test          # 90 tests
