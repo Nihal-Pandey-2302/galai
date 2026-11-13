@@ -197,6 +197,31 @@ def _code_hash() -> str:
     return h + ("-dirty" if dirty else "")
 
 
+REGISTERED_RUN_NOTE = ("the registered re-run as it ran, before the fix that takes a logged heat that ran fast to have "
+                       "finished by the next logged start on its furnace (a re-plan after such a heat was refused as "
+                       "furnace_busy and the old plan kept); the run above is the same seeds on the fixed code")
+
+
+def carry_forward(prev: dict, res: dict, P) -> dict:
+    """The pilot re-run `res` is what the file reports; the earlier runs in `prev` (the file it replaces) stay
+    beside it, unchanged: the first run under first_run, and the registered re-run under registered_run when it
+    was made on other pilot sources (a fix after registration). Applying it again to its own output keeps both."""
+    first = prev.get("first_run") or {"design": prev["design"], "units": prev["units"]}
+    first["design"]["run"] = "first run (seeds 201-204), before the fixes"
+    first["design"]["code"] = P.FIRST_RUN_CODE
+    first["design"]["reproducible_on_later_code"] = P.FIRST_RUN_NOTE
+    res["design"]["run"] = "re-run (seeds 211-220, registered before any fix was tried)"
+    res["first_run"] = first
+    registered = prev.get("registered_run")
+    if registered is None and "first_run" in prev and tuple(prev["design"].get("seeds", ())) == P.RERUN_SEEDS \
+            and prev["design"].get("source_sha256") != res["design"]["source_sha256"]:
+        registered = {"design": prev["design"], "units": prev["units"]}
+        registered["design"]["superseded"] = REGISTERED_RUN_NOTE
+    if registered is not None:
+        res["registered_run"] = registered
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="galai", description="Galai foundry energy model")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -227,7 +252,8 @@ def main() -> None:
     pl.add_argument("--units", nargs="*")
     pl.add_argument("--seeds", type=int, default=4, help="pilot seeds per unit (from 201)")
     pl.add_argument("--rerun", action="store_true",
-                    help="the re-run registered in spec 7.10: seeds 211-220; the file's first run is kept under first_run")
+                    help="the re-run registered in spec 7.10: seeds 211-220; the file's first run is kept under "
+                         "first_run, and a registered re-run made on other sources under registered_run")
     pl.add_argument("--days", type=int, default=30)
     pl.add_argument("--workers", type=int, default=5, help="processes (one per unit; at most 6 by the heavy-job rule)")
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
@@ -249,14 +275,8 @@ def main() -> None:
         res = P.run(tuple(args.units) if args.units else P.UNITS, seeds, workers=min(6, args.workers))
         res["design"]["code"] = _code_hash()
         res["design"]["source_sha256"] = P.source_sha256()
-        if args.rerun:          # the re-run is what the file reports; the first run stays beside it, unchanged
-            prev = json.loads(Path(args.out).read_text())
-            first = prev.get("first_run") or {"design": prev["design"], "units": prev["units"]}
-            first["design"]["run"] = "first run (seeds 201-204), before the fixes"
-            first["design"]["code"] = P.FIRST_RUN_CODE
-            first["design"]["reproducible_on_later_code"] = P.FIRST_RUN_NOTE
-            res["design"]["run"] = "re-run (seeds 211-220, registered before any fix was tried)"
-            res["first_run"] = first
+        if args.rerun:
+            carry_forward(json.loads(Path(args.out).read_text()), res, P)
         Path(args.out).write_text(json.dumps(res, indent=1, sort_keys=True, default=str) + "\n")
         for k, u in res["units"].items():
             for g, v in u["by_guard_wait"].items():
