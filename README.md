@@ -130,9 +130,9 @@ uv run python ../docs/readme_numbers.py --write    # the results block above, fr
 ## Tests
 
 ```bash
-cd sim && uv run pytest     # TESTS_SIM tests
-cd web && npm test          # TESTS_WEB tests
-cd web && npm run e2e       # TESTS_E2E checks: the demo story on the live system and on the static build
+cd sim && uv run pytest     # 509 tests
+cd web && npm test          # 90 tests
+cd web && npm run e2e       # 76 checks: the demo story on the live system and on the static build
 cd sim && uv run galai rig --check   # the meter rig headless: gateway reads against the meter, faults re-planned
 ```
 
