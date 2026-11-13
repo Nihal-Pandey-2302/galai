@@ -1,7 +1,7 @@
 {
  "design": {
   "bootstrap": 2000,
-  "code": "0a612a1",
+  "code": "d7a80f0",
   "configs": [
    "mid|0.4",
    "mid|0.6",
@@ -62,7 +62,7 @@
    219,
    220
   ],
-  "source_sha256": "93c579a3a54c855c9ea3b5adcb1a9f80dfc04496e675e0adc5355a9eb58a156d",
+  "source_sha256": "bddf699e0829f60798dc117ea114fd74f5aa913001ef02eaf6d9c34230896c22",
   "standing_node_limit": 20000,
   "units": [
    "kolhapur_medium",
