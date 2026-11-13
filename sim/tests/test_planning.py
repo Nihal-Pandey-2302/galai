@@ -691,3 +691,42 @@ def test_a_plan_made_ahead_keeps_the_usual_days_pace():
         assert sum(1 for s in starts if s < t) >= need, (t, need)
     free = planning.plan_day(p, TID, inputs={"pace_k": None}, why=False, node_limit=20000)
     assert free["numbers"]["total_rs"] <= plan["numbers"]["total_rs"] + 1e-6
+
+
+def test_a_tap_log_after_a_fast_heat_on_one_furnace_still_re_plans():
+    """Kolhapur small (one furnace, 4-slot heats): H3 switched on at 11:15 and tapped at 12:10, 5 min
+    early, so the floor started H4 at 12:25, which the tap log rounds down to 12:15. Rebuilt at its
+    nominal 4 slots plus recharge, H3 would hold the furnace to 12:30, so the logged heats clash on
+    furnace_busy and the re-plan used to be rejected (pilot seed 211, 2027-01-09, at 15:45)."""
+    from galai import pilot as P
+    from galai.fleet import unit
+    u = unit("kolhapur_small")
+    plan = P.standing_plan("kolhapur_small", P.GALAI_START)
+    log = [{"id": f"H{i + 1}", "furnace": "A", "start": s, "grade": "Grey iron", "hold_min": 0, "cut": None}
+           for i, s in enumerate(["08:30", "10:03", "11:15", "12:25", "13:36", "14:47"])]
+    new = planning.replan(plan, "15:45", [{"kind": "mould_line_stop", "from": "15:45", "until": "16:30"},
+                                          {"kind": "furnace_down", "furnace": "A", "from": "15:45", "until": "16:45"},
+                                          {"kind": "actual", "heats": log}],
+                          profile=u["profile"], tariff=u["tariff_id"], why=False, node_limit=P.REPLAN_NODE_LIMIT)
+    kept = [h["id"] for h in new["heats"] if h["status"] != "planned"]
+    assert kept[:6] == [h["id"] for h in log]
+
+
+def test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_slot_still_clash():
+    """planning._finished_by_next: the clipped heat ends (hold and recharge included) where the next
+    logged heat begins, so the rules hold with no rule relaxed; a heat logged in the same slot as
+    another on its furnace is a logging error and stays a furnace_busy clash."""
+    from galai.fleet import unit
+    from galai.shop import Day, Heat, from_profile, window_of
+    prof = unit("kolhapur_small")["profile"]
+    shop, window = from_profile(prof), [tuple(w) for w in window_of(prof.shifts)]
+    k = shop.kinds[0][0]
+    a, b = Heat(0, 45, 0, 0), Heat(0, 45 + k.power_slots, 0, 0)          # b starts as a nominally taps
+    assert [v.code for v in violations([a, b], shop, window, Day(fixed=(a, b)))] == ["furnace_busy"]
+    ran = planning._finished_by_next([a, b], shop)
+    assert ran[a].run == k.power_slots - k.recharge_slots and ran[b] == b
+    assert shop.kind(ran[a]).kw_slots == k.kw_slots[:ran[a].run]
+    assert violations([ran[a], b], shop, window, Day(fixed=(ran[a], b))) == []
+    same = [a, Heat(0, 45, 0, 0)]
+    assert planning._finished_by_next(same, shop) == {a: a}
+    assert "furnace_busy" in [v.code for v in violations(same, shop, window, Day(fixed=tuple(same)))]

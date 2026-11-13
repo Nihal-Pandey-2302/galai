@@ -321,6 +321,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     off = {f: {s - o for s in day.off(f)} for f in F}
     cut = {s - o for s in day.no_power}
     fixed = {(h.furnace, h.grade, rel(h.start), h.hold) for h in day.fixed}
+    # a started heat that ran faster (Heat.run, planning.replan's tap-log rebuild) keeps its clipped draw
+    run = {(h.furnace, h.grade, rel(h.start), h.hold): h.run for h in day.fixed if h.run}
     m = pulp.LpProblem("galai_heats", pulp.LpMinimize)
 
     # ---- variables: a heat melts, waits d slots and taps inside one shift
@@ -328,7 +330,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
 
     def add(j, first):
         f, g, i, d = j
-        k = K[f, g]
+        k = shop.kind(Heat(f, 0, g, 0, run.get(j, 0)))
         cold_ok = i - k.cold_extra >= first                   # the lining re-heat happens inside the shift
         mg = 0 if j in fixed else (busy_margin or {}).get((f, g), 0)
         warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok, mg)
@@ -692,7 +694,8 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         gap = None                         # a plan (say the seed) but no bound yet
 
     chosen = [j for j, v in x.items() if v.value() > 0.5]
-    schedule = sorted((Heat(f, (o + i) % SLOTS, g, d) for f, g, i, d in chosen), key=lambda h: (h.start, h.furnace))
+    schedule = sorted((Heat(f, (o + i) % SLOTS, g, d, run.get((f, g, i, d), 0)) for f, g, i, d in chosen),
+                      key=lambda h: (h.start, h.furnace))
     return Plan(schedule=schedule, moulds=[v.value() if isinstance(v, pulp.LpVariable) else v for v in mould],
                 status=status,
                 objective=pulp.value(m.objective), proven_optimal=proven, mip_gap=gap,

@@ -129,7 +129,12 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                               tariff=tariff, time_limit=live_limit, why=False, md_so_far_kva=md_so_far(m),
                               node_limit=node_limit)
         except (RuntimeError, ValueError) as e:
-            replans.append({"minute": m, "cause": cause, "ok": False, "error": str(e)[:80]})
+            # outcome: "rejected" when the rules check refused the scheduler's plan (code: the rule), else
+            # "error" (no plan in time, an infeasible day); either way the floor keeps the current plan
+            msg = str(e)
+            rule = msg.split("breaks ", 1)[1].split(" ", 1)[0] if "returned a plan that breaks " in msg else None
+            replans.append({"minute": m, "cause": cause, "ok": False, "outcome": "rejected" if rule else "error",
+                            "code": rule or type(e).__name__, "proven": None, "error": msg[:80]})
             return
         plan = new
         peak = max(new["numbers"]["load_kw"])
@@ -150,7 +155,8 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 pending.append({"id": f"{date:%m%d}-L{len(replans)}{late}", "furnace": f, "grade": g, "first_min": m,
                                 "hold_planned_min": 0, "plan_heat_id": None, "remelt": True})
                 late += 1
-        replans.append({"minute": m, "cause": cause, "ok": True, "proven": new["solver"]["proven_optimal"],
+        replans.append({"minute": m, "cause": cause, "ok": True, "outcome": "plan", "code": None,
+                        "proven": new["solver"]["proven_optimal"],
                         "heats": len(new["heats"]), "melted_late": late})
 
     for m in range(o, o + span):

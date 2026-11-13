@@ -26,10 +26,24 @@ class Heat(NamedTuple):
     start: int                 # slot the draw starts; may be >= SLOTS for a shift past midnight
     grade: int = 0
     hold: int = 0              # slots molten metal waits in the furnace between melt end and tap
+    run: int = 0               # a started heat's draw slots when it ran faster than its kind (0: as its kind;
+                               # set only by planning.replan's tap-log rebuild, see shop.Shop.kind)
 
 
 def as_heat(h) -> Heat:
     return h if isinstance(h, Heat) else Heat(*h)
+
+
+_CLIPPED: dict = {}
+
+
+def _clipped(k: "HeatKind", run: int) -> "HeatKind":
+    """k drawing only its first `run` slots (a started heat that ran faster than nominal)."""
+    key = (id(k), run)
+    if key not in _CLIPPED:
+        kept = k.kw_slots[:run]
+        _CLIPPED[key] = (k, replace(k, kw_slots=kept, kwh=k.kwh * sum(kept) / sum(k.kw_slots)))
+    return _CLIPPED[key][1]
 
 
 @dataclass(frozen=True)
@@ -176,8 +190,13 @@ class Shop:
         return self.contract_demand_kva * (1 - self.cd_headroom_pct / 100)
 
     def kind(self, h) -> HeatKind:
+        """The heat's kind; a started heat that ran faster (h.run) draws only its first h.run slots,
+        with the kWh of those slots (the tail slots are dropped)."""
         h = as_heat(h)
-        return self.kinds[h.furnace][h.grade]
+        k = self.kinds[h.furnace][h.grade]
+        if 0 < h.run < k.power_slots:
+            return _clipped(k, h.run)
+        return k
 
     def melt_utilisation(self, window=None) -> float:
         """Daily melt energy over what the furnaces could draw in the shift:

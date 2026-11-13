@@ -222,7 +222,9 @@ def day_stats(profile, day: dict, seed: int) -> dict:
     metal = sum(h["tonnes"] for h in tapped)
     return {"seed": seed, "kwh": sum(day["site"]) / 60, "good_t": metal / profile.metal_per_good_t, "slots": slots,
             "tapped": len(tapped), "planned": day["planned"], "replans": len(day["replans"]),
-            "replans_ok": sum(1 for x in day["replans"] if x["ok"])}
+            "replans_ok": sum(1 for x in day["replans"] if x["ok"]),
+            "replans_proven": sum(1 for x in day["replans"] if x["ok"] and x.get("proven")),
+            "replans_rejected": sum(1 for x in day["replans"] if x.get("outcome") == "rejected")}
 
 
 def analytics_avoidable(profile, days: list[dict]) -> dict:
@@ -289,7 +291,12 @@ def _effects(A: list, C: list, profile, tariff, key: str, boot: int) -> dict:
                          "observe_tapped": sum(x["tapped"] for x in A), "observe_planned": sum(x["planned"] for x in A),
                          "good_t_day": _r(gd), "observe_good_t_day": _r(ogd), "change_pct": _r(100 * (gd / ogd - 1), 2)}
     out["replans_per_day"] = _r(sum(x["replans"] for x in C) / len(C), 2)
-    out["replans_ok_share"] = _r(sum(x["replans_ok"] for x in C) / max(1, sum(x["replans"] for x in C)), 3)
+    # of all re-plans: those that returned a plan (ok), those proven best within the node limit (a node-limit
+    # stop is not proven: milp._HiGHS reports it as an iteration-limit stop), those the rules check refused
+    n_rp = max(1, sum(x["replans"] for x in C))
+    out["replans_ok_share"] = _r(sum(x["replans_ok"] for x in C) / n_rp, 3)
+    out["replans_proven_share"] = _r(sum(x["replans_proven"] for x in C) / n_rp, 3)
+    out["replans_rejected_share"] = _r(sum(x["replans_rejected"] for x in C) / n_rp, 3)
     return out
 
 

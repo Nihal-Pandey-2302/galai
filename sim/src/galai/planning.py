@@ -232,6 +232,36 @@ def _apply(changes: list[dict], profile: ShopProfile, shop: Shop, window, now: i
     return day, kept, lost, targets
 
 
+def _finished_by_next(started: list[Heat], shop: Shop, cuts: dict | None = None) -> dict[Heat, Heat]:
+    """Started heat -> the heat as the floor must have run it. A logged heat that ran faster than nominal
+    is taken to have finished by the next logged start on its furnace: its draw keeps its first slots
+    (Heat.run, at least one) so that its hold and recharge end where the next heat's furnace time
+    (lining re-heat included) begins; the tail slots, and their kWh, are dropped (shop.Shop.kind). The
+    tap log gives start slots, rounded down, and the plan rebuilds each heat at its nominal length, so a
+    heat a few minutes fast and the next one started at once would otherwise overlap on the furnace
+    (a re-plan rejected on furnace_busy). Two logged starts in one slot on one furnace are not clipped:
+    that is a logging error, and rules.violations reports it. A heat cut short ends at its cut."""
+    out = {h: h for h in started}
+    for _ in range(3):              # a clipped heat can turn the next one cold; settle it
+        now_ran = [out[h] for h in started]
+        cold = set(cold_starts(now_ran, shop))
+        changed = False
+        for f in {h.furnace for h in started}:
+            mine = sorted((h for h in started if h.furnace == f), key=lambda h: h.start)
+            for a, b in zip(mine, mine[1:]):
+                if b.start == a.start or (cuts and cuts.get(a) is not None):
+                    continue
+                k, kb = shop.kinds[a.furnace][a.grade], shop.kind(out[b])
+                room = b.start - (kb.cold_extra if out[b] in cold else 0) - a.start - a.hold - k.recharge_slots
+                run = max(1, room) if room < k.power_slots else 0
+                if out[a].run != run:
+                    out[a] = a._replace(run=run)
+                    changed = True
+        if not changed:
+            break
+    return out
+
+
 def _first(h: Heat, shop: Shop, cold: bool) -> int:
     return h.start - (shop.kind(h).cold_extra if cold else 0)
 
@@ -706,6 +736,12 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
         if any("cut" in r for r in log):
             logged_cuts = {h: None if r.get("cut") is None else to_slot(r["cut"], window)
                            for h, r in zip(started, log)}
+    # a logged heat that ran faster than nominal is taken to have finished by the next logged start on its furnace
+    ran = _finished_by_next(started, shop, logged_cuts)
+    started = [ran[h] for h in started]
+    ids = {ran.get(h, h): i for h, i in ids.items()}
+    if logged_cuts is not None:
+        logged_cuts = {ran[h]: c for h, c in logged_cuts.items()}
     id_floor = max((_id_number(i) for i in list(planned.values()) + list(ids.values())), default=0)
 
     targets = [(t["min"], t["target"]) for t in plan["targets"]]

@@ -162,3 +162,11 @@ def test_pilot_source_hash_moves_with_the_pilots_code_only(tmp_path):
     f = tmp_path / "sim/src/galai/pilot_day.py"
     f.write_bytes(f.read_bytes() + b"\n")
     assert P.source_sha256(tmp_path) != h
+
+
+def test_a_fast_heat_on_one_furnace_does_not_reject_the_next_re_plan():
+    """Pilot seed 211, 2027-01-09, Kolhapur small: a heat 5 min under its nominal time let the next
+    start mid-slot; the re-plan at 15:45 (a moulding stop) used to be rejected on furnace_busy and the
+    floor kept the old plan. Every re-plan of that day now returns a plan."""
+    r = P.replay_day("kolhapur_small", 211, "2027-01-09", "replan", 60)
+    assert r["replans"] and all(x["ok"] for x in r["replans"]), r["replans"]
