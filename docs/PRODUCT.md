@@ -1,7 +1,7 @@
 # Galai product spec (Prototype Round)
 
 Yuva Yodha 2026, Challenge 4. Prototype submission on YouNoodle by **7 Dec 2026, 23:59 IST**; we aim for 5 Dec.
-This file is the source of truth for every build session. If code and this file disagree, fix one of them in the same commit.
+This file is the source of truth for the build. If code and this file disagree, fix one of them in the same commit.
 
 ## 1. What Galai is
 
@@ -266,7 +266,7 @@ Built in row 5b (`sim/src/galai/rig/`; `sim/tests/test_rig.py`; `galai rig`, `ga
 - **Driver** (`rig/driver.py`): the row 5 simulator's day (`simulator._Day`, not edited) stepped one 15-minute slot at a time against a clock, 60x by default (a slot every 15 s). Faults from the HTTP endpoint or the terminal (furnace trip, power cut, moulding line stop) apply at once and call `planning.replan` with the heats as they ran. Disturbances: `none`, `spread` (heat time x0.85-1.3, default) or `all` (row 5's random outages, trips, relines, line stops). Stepped with no faults, the live day equals `simulator.run_day`'s day kW for kW (tested).
 - **Gateway** (`rig/gateway.py`, a separate process): reads the blocks above over Modbus, checks the Product ID, reads clock and INT64 energy with a clock re-read so they belong together, polls fast near each quarter hour so it reads the boundary itself, interpolates a missed boundary only between polls at most 5 min apart (flagged) and otherwise leaves a gap. Writes `meter.csv` in `meter.py`'s format (read back by `meter.read_csv` unchanged), `series.json` and `gateway.json` (live readings, raw words of the last read, plan vs metered Rs so far priced by `evaluate.score_load`, the day's highest 15-minute kVA).
 - **Web hook** (rows 8-9): `galai rig` serves `GET /state` (driver + gateway JSON), `GET /registers` (address, raw words, decoded value, list row), `GET /meter.csv`, `POST /fault`.
-- **Results** (this laptop, under load from other jobs): `galai rig --check` on all five fleet units: every 15-minute interval the gateway read over Modbus TCP (83 to 99 a day) within 1 Wh of what the meter integrated (the INT64 registers floor to whole Wh), all read at the boundary itself. Re-plans after a live fault: 0.05 to 0.92 s. In real time at 60x with the gateway as its own process, every boundary was read exactly, over TCP and over RTU. Where a fault lands mid-slot, the meter counts it from that minute and the simulator's 15-minute book from the slot start (up to 1% of the day's kWh with three faults); the meter is what gets priced.
+- **Results** (measured under heavy machine load): `galai rig --check` on all five fleet units: every 15-minute interval the gateway read over Modbus TCP (83 to 99 a day) within 1 Wh of what the meter integrated (the INT64 registers floor to whole Wh), all read at the boundary itself. Re-plans after a live fault: 0.05 to 0.92 s. In real time at 60x with the gateway as its own process, every boundary was read exactly, over TCP and over RTU. Where a fault lands mid-slot, the meter counts it from that minute and the simulator's 15-minute book from the slot start (up to 1% of the day's kWh with three faults); the meter is what gets priced.
 - **Row 5c fixes** (after an end-to-end test): at 1800x the gateway used to poll on a real-time cadence and missed most quarter hours (one run metered 210 of 11,650 kWh). It now schedules its reads on the meter's own clock: when the next quarter hour is due within one poll period it sleeps until just before it, watches the clock and reads the boundary itself. At connect it times a snapshot on its link and refuses a `--speed` it cannot keep (`max_speed` = 60 s / (3 x snapshot), shown in `gateway.json`). Runs stop after 24 h, so no clock quarter hour is metered or priced twice; the summary is written whatever the run reached and compares every quarter hour with the meter. `--check` reads over RTU with `--rtu auto`; RTU on the pty pair runs at 38400 baud (the meter's top rate, manual p.73). `--faults script|random|none` injects faults live through the same path as `POST /fault` (script: a fixed day; random: drawn with `--seed` from row 5's rates); `--disturb all` remains the simulator's own random disturbances. `/state` names the transport the gateway reads over. Real-time runs, kolhapur_medium, whole day (96 quarter hours, past midnight): 1800x and 600x over TCP and over RTU read 96 of 96 at the boundary, 11,655.2 kWh metered against 11,655.2 on the meter, worst interval 1 Wh; 60x for 2 h over each read 12 of 12. Snapshot: TCP 0.2 to 1.1 ms (keeps up to about 18,000x), RTU 7 to 13 ms (about 1,600 to 2,800x, so under heavy load the gateway refuses 1800x over RTU rather than miss quarter hours).
 - **Maximum-demand alert** (row 5c, on row 3b's `planning.md_alert`): `GET /state` carries `md_alert` (heat_id, furnace, planned_start, now_kva, md_so_far_kva, floor_kva, start_now_kva, rs_month, wait_min, start_at, wait_rs, wait_blocked). It is worked out at the start of each quarter hour, before the floor starts what is due, for the plan's heat that is due (or up to 2 h late) and has not started, with the meter's kVA at that instant and the day's metered MD so far (the highest finished quarter hour in the zones the billing demand counts; the plan's month MD if higher). The rig's floor still starts the heat (no guard), so the alert shows what the supervisor would have been told. A day run as planned raises none (the first version read the meter one minute late and alerted at every planned hand-over between crucibles); with furnace A's heats overrunning at full power it fires at 08:00 (1,387 kVA against the 1,238 kVA floor) and 09:45 (1,619 against 1,387), and not after the day's MD reached 1,619.
 - **Demo scenario** (`--scenario demo`, labelled "scripted demo scenario" in `/state` and in the terminal): a scripted kolhapur_medium day for the video. No random spread; the heat running beside the one due at the cue takes 1.3x its time at full power (a slow charge; ASSUMPTION, scripted on purpose), so the next heat would start beside it and the alert fires on cue. The cue is placed by one rule, shared with the static demo (`rig.driver.demo_cue`): the first heat due beside another furnace's melting heat, 2 h or more into the shift, whose alert can wait within every shop-floor rule (labelled "placed where waiting is possible, to show the alert's advice"); if no overlap allows it, the first whose alert fires, labelled with the reason ("no overlap today allows waiting within the mould rule; the alert advises a re-plan"). No other unit or day is searched. A scripted trip within an hour of the cue would cut the overrunning or the waiting heat, so it moves to 65 min after the cue (`scenario.trip.moved_from`). `--overrun-at` places it by hand. `/state` carries the choice in `scenario.placement`; a furnace trip at `--trip-at` (13:05), re-planned. The same day for any seed. Each fault's record also carries the re-plan's proven flag, gap, and the plan's whole-day energy Rs before and after with the change, so the supervisor screen never subtracts.
@@ -573,9 +573,9 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 - `data/results.json` is generated, never edited by hand.
 - User-facing text follows the writing rules in `galai_designer_pack/submission_pack.md` section 2 (no em dashes, no banned words).
 
-## 12. Sessions
+## 12. Build plan
 
-| # | Session | Done when |
+| # | Step | Done when |
 |---|---|---|
 | 0 | Spec (this file), push to GitHub | done when pushed |
 | 1 | Tariff library as JSON, bill-verified MSEDCL values, GERC, UPPCL, KERC | **done** (merged a77f980): bill reconciles to the paisa, 58 tests |
@@ -595,7 +595,6 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | 10 | Deploy, end-to-end tests, translation fixes, performance | public URL works on a low-end phone |
 | 11 | Submission: demo script, numbers synced into deck and form, video support | submitted by 5 Dec |
 
-Rows 7 and 8 can run in parallel worktrees once the API from row 6 is fixed. Coordination between sessions happens outside the repo.
 
 ## 13. Submission: YouNoodle Phase 2 fields
 
@@ -607,15 +606,15 @@ If a real foundry ever agrees to share one bill, onboarding must work from that 
 |---|---|
 | Prototype stage * | Working prototype, simulated data (state it plainly) |
 | What it does, key features built * | Flows in section 3 that actually shipped |
-| Architecture or flow diagram * (image/PDF) | Mermaid diagram exported with mmdc, session 11 |
+| Architecture or flow diagram * (image/PDF) | Mermaid diagram exported with mmdc, row 11 |
 | Technologies * | Python, uv, PuLP + HiGHS, FastAPI, SQLModel, Postgres, pymodbus, React, Vite, TypeScript, free hosts; no hardware (software-in-the-loop meter) |
 | Third-party integrations | Free hosts and DB only; no paid APIs; Modbus TCP (EM6400NG register map); Tesseract if OCR ships |
 | Data used: real, sample or simulated | Public sources (BEE, UNIDO, SAMEEEKSHA, SERC orders, public MSEDCL sample bill) + synthetic fleet, all labelled simulated |
 | Demo video 3 to 5 min * | Hindi or English, Nihal records |
-| Live demo link | Session 10 URL |
+| Live demo link | Row 10 URL |
 | Source repo * | https://github.com/Nihal-Pandey-2302/galai (public) |
 | Deck PDF, max 15 slides * | The Phase 1 deck, unchanged (team decision) |
-| Screenshots (zip) | Generated in session 11 |
+| Screenshots (zip) | Generated in row 11 |
 | Problem today, with numbers * | MERC orders (tariff change, national ToD rule of 14 Jun 2023), bottom-up cluster ranges; not the 2012 Rs 870 crore figure |
 | Results and how measured * | Simulation on the synthetic fleet, savings as a distribution over disturbed days, calibration recovery test, paisa-exact bill test; say "simulation" |
 | Key success metric and improvement * | kWh/t and tCO2/t (Challenge 4's measure) with Rs/t beside them, vs the unit's own baseline at equal throughput |
@@ -631,10 +630,10 @@ The deck stays as submitted. The prototype is built to deliver the deck's roadma
 | Slide 11, stage 2 item | How the prototype meets it |
 |---|---|
 | Bill photo + nameplates -> daily heat plan | Bill PDF upload and manual entry; photo OCR if time allows (section 3.1) |
-| Add UPPCL + GERC tariffs | Tariff library, session 1 |
-| Supervisor plan in English, Hindi and Marathi | Supervisor view, session 8 |
-| Benchmark energy card | Owner card fed by bills, session 9 |
-| One ADEETIE-format pre-DPR | DPR from the unit's own profile, session 9 |
+| Add UPPCL + GERC tariffs | Tariff library, row 1 |
+| Supervisor plan in English, Hindi and Marathi | Supervisor view, row 8 |
+| Benchmark energy card | Owner card fed by bills, row 9 |
+| One ADEETIE-format pre-DPR | DPR from the unit's own profile, row 9 |
 | Run the plan for one week and log furnace operation | A simulated week on a synthetic unit with the tap log |
 | "We will demo a plan for one real foundry" | Not possible without field data. The demo unit is synthetic, calibrated from the public MSEDCL bill format; the form's "Data used" field says so. |
 
