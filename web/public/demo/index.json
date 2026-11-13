@@ -15,7 +15,18 @@
     "power_cut",
     "mould_line_stop"
    ],
-   "md_alerts": 1
+   "md_alerts": 1,
+   "md_events": 1,
+   "heats": "heats/kolhapur_medium.json",
+   "what_ifs": [
+    {
+     "kind": "solar",
+     "kwp": 288,
+     "arrangement": "btm_zero_export",
+     "site": "kolhapur",
+     "file": "units/kolhapur_medium.solar.json"
+    }
+   ]
   },
   "kolhapur_small": {
    "name": "Kolhapur small unit, one 500 kg furnace (synthetic)",
@@ -27,7 +38,9 @@
     "power_cut",
     "mould_line_stop"
    ],
-   "md_alerts": 2
+   "md_alerts": 0,
+   "md_events": 0,
+   "heats": "heats/kolhapur_small.json"
   },
   "rajkot_shared3": {
    "name": "Rajkot unit, 3 x 500 kg on one shared supply (synthetic)",
@@ -39,7 +52,9 @@
     "power_cut",
     "mould_line_stop"
    ],
-   "md_alerts": 0
+   "md_alerts": 0,
+   "md_events": 0,
+   "heats": "heats/rajkot_shared3.json"
   },
   "belagavi_changeover": {
    "name": "Belagavi unit, 2 x 500 kg on a changeover supply (synthetic)",
@@ -51,7 +66,9 @@
     "power_cut",
     "mould_line_stop"
    ],
-   "md_alerts": 0
+   "md_alerts": 0,
+   "md_events": 0,
+   "heats": "heats/belagavi_changeover.json"
   },
   "agra_night": {
    "name": "Agra unit, 2 x 1 t on a shared supply, night and morning shifts (synthetic)",
@@ -63,7 +80,9 @@
     "power_cut",
     "mould_line_stop"
    ],
-   "md_alerts": 1
+   "md_alerts": 1,
+   "md_events": 1,
+   "heats": "heats/agra_night.json"
   }
  },
  "faults": [
@@ -83,5 +102,15 @@
    "minutes": 30
   }
  ],
- "note": "Precomputed by the model for the static demo; the live system computes the same in the request."
+ "note": "Precomputed by the model for the static demo; the live system computes the same in the request.",
+ "mv": {
+  "kolhapur_medium": "units/kolhapur_medium.mv.json",
+  "kolhapur_small": "units/kolhapur_small.mv.json",
+  "rajkot_shared3": "units/rajkot_shared3.mv.json",
+  "belagavi_changeover": "units/belagavi_changeover.mv.json",
+  "agra_night": "units/agra_night.mv.json"
+ },
+ "bill_check": "bill_check.json",
+ "learn": "learn/kolhapur_medium.json",
+ "pilot": "pilot.json"
 }
