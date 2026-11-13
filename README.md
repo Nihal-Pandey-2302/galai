@@ -129,11 +129,9 @@ uv run python ../docs/readme_numbers.py --write    # the results block above, fr
 
 ## Tests
 
-TODO-FREEZE: recount the three counts below on the freeze run.
-
 ```bash
-cd sim && uv run pytest     # 509 tests
-cd web && npm test          # 90 tests
+cd sim && uv run pytest     # 513 tests
+cd web && npm test          # 90 tests, and 5 more against the live API
 cd web && npm run e2e       # 76 checks: the demo story on the live system and on the static build
 cd sim && uv run galai rig --check   # the meter rig headless: gateway reads against the meter, faults re-planned
 ```
