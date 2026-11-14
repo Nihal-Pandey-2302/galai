@@ -250,7 +250,7 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 
 ## 15. Source documents
 
-Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file.
+Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file. Where the publisher's site serves a broken or expiring certificate, an archive copy saved on 14 Nov 2026 follows the link; each is byte-identical to the copy the parameters were read from (same SHA-1).
 
 | Source | Link |
 |---|---|
@@ -260,11 +260,12 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 | MSEDCL public HT-IA bill, Dec 2025 | https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf |
 | MERC Demand Flexibility and DSM Regulations 2024 (Gazette, 19 Nov 2024) | https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf |
 | MSLDC Annual Operations and Performance Report 2025 (PDF page = printed page + 1) | https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf |
-| GERC tariff schedule from 1 Apr 2026 | https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA== |
+| GERC tariff schedule from 1 Apr 2026 | https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA== (archive copy: https://web.archive.org/web/20261114051638/https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==) |
 | KERC tariff order 2025, Annexure-2 (republished by HRECS) | https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf |
 | UPERC tariff order FY2026-27, Annexure-I (hosted by PVVNL) | https://pvvnl.org/uploads/pdf_file/1783407079.pdf |
 | TNERC Tariff Order No. 6 of 2025 | https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf |
 | SAMEEEKSHA, Kolhapur (Foundry) cluster profile | https://sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf |
+| TERI 2012, Cluster Profile Report: Kolhapur Foundry Industry (SIDBI) | https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf (archive copy: https://web.archive.org/web/20261114051542/https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf) |
 | SAMEEEKSHA, Kolhapur case study K5 (K1, K3, K8, K10 at the same path) | https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf |
 | BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025) | https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf |
 | UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
