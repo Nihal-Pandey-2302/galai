@@ -6,9 +6,9 @@
 
 Every number in the block is a key in data/fleet.json, data/views.json,
 data/results.json (the solar rows) or data/pilot.json when the pilot has run
-(the generated model outputs; see docs/PRODUCT.md 7.7, 7.9 and the row 9 views);
+(the generated model outputs; see docs/PRODUCT.md 7.3, 7.7, 7.8 and 7.10);
 the list under the table names each key. Nothing here computes a number:
-it rounds and formats. Run it again whenever `galai fleet` or `galai views`
+it picks, rounds and formats. Run it again whenever `galai fleet` or `galai views`
 regenerates the data.
 """
 
@@ -27,6 +27,12 @@ def pct(v: float, d: int = 1) -> str:
     return f"{v:.{d}f}%"
 
 
+def chg(v: float, d: int = 1) -> str:
+    """A change, signed, with a true minus: minus is a lower bill or less energy in every table."""
+    s = f"{v:+.{d}f}%"
+    return "0%" if float(s[:-1]) == 0 else s.replace("-", "\u2212")
+
+
 def block() -> str:
     fleet = json.loads((ROOT / "data" / "fleet.json").read_text())
     views = json.loads((ROOT / "data" / "views.json").read_text())
@@ -42,8 +48,8 @@ def block() -> str:
         pkg = views["units"][key]["audit"]["package"]
         rows.append(
             f"| {u['name'].replace(' (synthetic)', '')} | `{u['tariff_id']}` | {LEVEL[b['level']]} "
-            f"| {pct(b['bill_saving_pct'])} | {pct(b['energy_saving_pct'])} "
-            f"| {pct(pkg['kwh_t_cut_pct'])} | {pkg['payback_yr']:.1f} yr |"
+            f"| {chg(-b['bill_saving_pct'])} | {chg(-b['energy_saving_pct'])} "
+            f"| {chg(-pkg['kwh_t_cut_pct'])} | {pkg['payback_yr']:.1f} yr |"
         )
     kwh = [u["disturbed_days"][u["headline_guard"]]["policies"]["replan"]["kwh_t_saving_pct"]["mean"]
            for u in fleet["units"].values()]
@@ -54,22 +60,29 @@ def block() -> str:
     mlo, mhi = c["evening_peak_mw"]["low"], c["evening_peak_mw"]["high"]
     ulo, uhi = c["scale"]["units"]["low"], c["scale"]["units"]["high"]
     rule = fleet["benefit_rule"]
+    results = json.loads((ROOT / "data" / "results.json").read_text())
+    raw_pilot = json.loads(pilot_path.read_text()) if pilot else None
+    worse = [fleet["units"][k]["name"].split(",")[0].replace(" (synthetic)", "")
+             for k in fleet["units"] if fleet["units"][k]["benefit"]["bill_saving_pct"] < 0]
     return "\n".join([
         START,
         "",
-        *foundry_lines(json.loads((ROOT / "data" / "results.json").read_text())),
+        *headline_lines(results, fleet, views, pilot),
+        "In every table below a change is Galai against the usual day (in the pilot, against the month before Galai): "
+        "a minus sign means a lower bill or less energy.",
+        "",
+        *foundry_lines(results),
         "**Simulated, on five synthetic units** built from published cluster studies; no real foundry's data. "
         f"Savings are Galai's plan, re-planned on each upset, against the usual day over the same "
         f"{fleet['n_days']:,} "
         "disturbed days per unit (slow heats, power cuts, furnace trips, moulding-line stops).",
         "",
-        "| Unit (synthetic) | Tariff | Benefit | Whole bill saved, per month | Energy lines saved, per day | Retrofit package: kWh/t cut | Package payback |",
+        "| Unit (synthetic) | Tariff | Benefit | Whole bill, per month | Energy lines, per day | Retrofit package: kWh/t | Package payback |",
         "|---|---|---|---|---|---|---|",
         *rows,
         "",
-        "A negative whole-bill figure means the month's bill came out higher than on the usual day; the unit's "
-        "`benefit.reasons` say why (for example, billed demand rising on disturbed days).",
-        "",
+        *([f"A plus on the whole bill ({', '.join(worse)}) means the month's bill came out higher than on the usual day; "
+           "the unit's `benefit.reasons` say why (for example, billed demand rising on disturbed days).", ""] if worse else []),
         f"kWh per tonne under the plan stays within {max(abs(x) for x in kwh):.2f}% of the usual day on every unit: "
         f"scheduling moves rupees, not kWh. The retrofit package clears ADEETIE's {adeetie}% "
         f"energy test on {passes} of {len(fleet['units'])} units.",
@@ -79,7 +92,7 @@ def block() -> str:
         "out of the evening peak.",
         "",
         *solar_lines(solar),
-        *pilot_lines(pilot, fleet),
+        *pilot_lines(pilot, raw_pilot, fleet),
         "Where each number comes from:",
         "",
         "- Benefit: `data/fleet.json` `units.<unit>.benefit.level`; the rule is `benefit_rule` there: "
@@ -93,7 +106,8 @@ def block() -> str:
         "`cluster.scale` for the unit count and its sources.",
         "- Rooftop solar: `data/results.json` `solar.msedcl.rows[]` at `recommended_kwp.btm_zero_export` "
         "(`attribution_lakh`, `invest.payback_yr`); the model foundry on MSEDCL, PVGIS yield.",
-        *(["- Pilot: `data/pilot.json` through `galai.api.pilot_api.summary` (`units.<unit>.headline`)."] if pilot else []),
+        *(["- Pilot: `data/pilot.json` through `galai.api.pilot_api.summary` (`units.<unit>.headline`); Level 0 is "
+           "`units.<unit>.by_guard_wait.<guard>.level0_plan_and_replan.rs_t.pct`."] if pilot else []),
         "",
         END,
     ])
@@ -104,7 +118,7 @@ def foundry_lines(r: dict) -> list[str]:
     rows = {x["code"]: x for x in r["msedcl"]}
     b2, r1, i3 = rows["B2"], rows["R1"], rows["I3"]
     p, shop = r["profile"], r["shop"]
-    cut = lambda v: f"{-v:+.1f}%".replace("+0.0%", "0%").replace("-0.0%", "0%").replace("-", "\u2212")
+    cut = lambda v: chg(-v)
     def row(label: str, x: dict, net: str) -> str:
         return (f"| {label} | {cut(x['cost_t_vs_B2_pct'])} | {cut(x['kwh_t_vs_B2_pct'])} | {cut(x['co2_flat_t_vs_B2_pct'])} "
                 f"| {cut(x['co2_t_vs_B2_pct'])} | {net} |")
@@ -131,10 +145,10 @@ def foundry_lines(r: dict) -> list[str]:
         "How much a plan can save depends on spare melt capacity (melt-capacity utilisation = daily melt kWh / "
         "(melt kW x shift hours)). The same unit with other furnace sizes:",
         "",
-        "| Furnace kW per t | Contract demand | Utilisation | Saving, existing shifts | Saving, shift moved |",
+        "| Furnace kW per t | Contract demand | Utilisation | Energy cost / t, existing shifts | Energy cost / t, shift moved |",
         "|---|---|---|---|---|",
         *[f"| {x['kw_per_t']:,}{' (this unit)' if x is here else ''} | {x['contract_demand_kva']:,} kVA | {x['util_pct']:.0f}% "
-          f"| {x['I1_cost_pct']:.1f}% | {x['I2_cost_pct']:.1f}% |" for x in util if x["feasible"]],
+          f"| {chg(-x['I1_cost_pct'])} | {chg(-x['I2_cost_pct'])} |" for x in util if x["feasible"]],
         "",
         "At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power "
         "together (`docs/PRODUCT.md` 7.3).",
@@ -143,6 +157,27 @@ def foundry_lines(r: dict) -> list[str]:
         "upside only and not unique: plans that tie on cost and kWh can differ in it.",
         "",
     ]
+
+
+def headline_lines(r: dict, fleet: dict, views: dict, pilot: dict | None) -> list[str]:
+    """Three lines a reader sees first; each figure is one of the tables below."""
+    i1 = next(x for x in r["msedcl"] if x["code"] == "I1")
+    bill = [u["benefit"]["bill_saving_pct"] for u in fleet["units"].values()]
+    cut = [views["units"][k]["audit"]["package"]["kwh_t_cut_pct"] for k in fleet["units"]]
+    out = [
+        f"- Scheduling alone, no capital: the model foundry's energy cost per tonne falls {i1['cost_t_vs_B2_pct']:.1f}% "
+        f"with today's shifts; across the five synthetic units the whole bill falls {min(bill):.1f} to {max(bill):.1f}% a month.",
+        f"- The retrofit package (IGBT furnace, lid, VFD compressed air) cuts kWh per tonne {min(cut):.1f} to {max(cut):.1f}%.",
+    ]
+    if pilot:
+        h = [u["headline"] for u in pilot["units"].values() if u["headline"].get("change_pct") is not None]
+        falls = sum(x["change_pct"] < 0 for x in h)
+        clear = sum(x["change_pct"] < 0 and x["excludes_zero"] for x in h)
+        units = f"all {len(h)} units" if falls == len(h) else f"{falls} of {len(h)} units"
+        ci = ("every 95% interval clear of zero" if clear == falls
+              else f"{clear} of them with the 95% interval clear of zero")
+        out.append(f"- In the simulated pilot, Rs per tonne falls on {units}, {ci}.")
+    return [*out, ""]
 
 
 def solar_lines(s: dict) -> list[str]:
@@ -158,17 +193,20 @@ def solar_lines(s: dict) -> list[str]:
     ]
 
 
-def pilot_lines(p: dict | None, fleet: dict) -> list[str]:
+def pilot_lines(p: dict | None, raw: dict | None, fleet: dict) -> list[str]:
     if not p:
         return []
     d = p["design"]
+    guard = str(d["guard_wait_min"])
+    l0 = {k: raw["units"][k]["by_guard_wait"][guard]["level0_plan_and_replan"]["rs_t"]["pct"] for k in p["units"]}
+    lo_k, hi_k = min(l0, key=l0.get), max(l0, key=l0.get)
+    nm = lambda k: fleet["units"].get(k, {}).get("name", k).split(",")[0].replace(" (synthetic)", "")
     rows = []
     for k, u in p["units"].items():
         h = u["headline"]
         if h.get("change_pct") is None:
             continue
-        name = fleet["units"].get(k, {}).get("name", k).split(",")[0].replace(" (synthetic)", "")
-        rows.append(f"| {name} | {h['change_pct']:+.1f}% | {h['ci95_low_pct']:+.1f}% to {h['ci95_high_pct']:+.1f}% "
+        rows.append(f"| {nm(k)} | {chg(h['change_pct'])} | {chg(h['ci95_low_pct'])} to {chg(h['ci95_high_pct'])} "
                     f"| {'yes' if h['excludes_zero'] else 'no'} |")
     lv = float(p["units"][next(iter(p["units"]))]["headline"]["level"])
     return [
@@ -179,6 +217,12 @@ def pilot_lines(p: dict | None, fleet: dict) -> list[str]:
         "| Unit (synthetic) | Rs per tonne | 95% interval | Clear of zero |",
         "|---|---|---|---|",
         *rows,
+        "",
+        "The pilot measures something different from the fleet table. It compares a month with Galai against the month "
+        "before it, and its headline includes the prompts drawn from the site meter and heat log (Level 1). With plans "
+        f"and re-plans alone (Level 0, no meter) Rs per tonne changes {chg(l0[hi_k])} ({nm(hi_k)}) to {chg(l0[lo_k])} "
+        f"({nm(lo_k)}). The fleet table compares the plan with the usual day on the same disturbed days. "
+        "Why the figures differ: `docs/PRODUCT.md` 7.10.",
         "",
     ]
 
