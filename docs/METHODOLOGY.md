@@ -2,7 +2,7 @@
 
 How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026), the dev-freeze regeneration on the final code (7d52b11); each names the file and key it comes from.
+**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026), the dev-freeze regeneration on 7d52b11, where the results last changed (later commits change one code comment, one test assertion, two web links and docs, and the full test suite was re-run on 9a49404 with the same count (513 passed)); each names the file and key it comes from.
 
 ## 1. The pipeline
 
