@@ -173,6 +173,23 @@ test('the owner: no workbench link; the cluster opens a unit as the demo auditor
   await screenOk('workbench from the cluster')
 })
 
+test('on paper: no demo strip, menus or tour bar, and every folded box opens', async () => {
+  for (const path of ['/u/1/dpr', '/u/1/today/print', '/u/1/workbench']) {
+    await go(path)
+    await page.waitForLoadState('networkidle')
+    await page.emulateMedia({ media: 'print' })
+    for (const sel of ['.k-demo', '.g-top', '.g-unitbar', '.g-unithead', '.g-tabbar', '.tb']) {
+      expect(await page.locator(sel).filter({ visible: true }).count(), `${path}: ${sel} shows on paper`).toBe(0)
+    }
+    const closed = await page.locator('main details:not([open])').count()
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))   // a scripted print fires none of its own
+    expect(await page.locator('main details:not([open])').count(), `${path}: a folded box stays closed on paper`).toBe(0)
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+    expect(await page.locator('main details:not([open])').count(), `${path}: the boxes close again after printing`).toBe(closed)
+    await page.emulateMedia({ media: 'screen' })
+  }
+})
+
 test('onboarding works in the browser; reading a bill PDF says it runs locally', async () => {
   const name = `Demo Castings ${test.info().project.name}`
   await go('/units/new')

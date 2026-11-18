@@ -448,7 +448,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 @media (min-width: 720px) { .k-fig { font-size: var(--k-fig); } }
 @media print {
   .k-how > summary::before { content: ''; }
-  .k-index, .k-demo-about { display: none !important; }
+  .k-index, .k-demo { display: none !important; }   /* the demo strip stays on screen only: a printed sheet carries its own synthetic chip */
   .k-indexed { display: block; }
   .k-card { break-inside: avoid; }
 }

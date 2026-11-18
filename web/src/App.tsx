@@ -6,6 +6,7 @@ import { legacyRedirect, match, navigate, useHash } from './shell/router'
 import { useSession } from './shell/session'
 import { TourBar } from './views/tour/TourBar'
 import { DemoStrip, Loading, ScreenBoundary } from './shell/ui'
+import { useOpenAllForPrint } from './shell/print'
 import { TopBar, UnitBar, UnitPhoneNav } from './shell/chrome'
 import { allowed } from './shell/nav'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './shell/api/mock'
@@ -13,6 +14,7 @@ import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './shell/api/mock'
 export default function App() {
   const { path, query } = useHash()
   const { role, session, api, login } = useSession()
+  useOpenAllForPrint()                                   // paper shows every folded box open
   const m = match(path)
   // demo mode only: '#/units?as=auditor' opens straight in, for shared demo links and screenshots
   const as = api.mode === 'mock' ? query.get('as') : null

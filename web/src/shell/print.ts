@@ -16,3 +16,20 @@ export function useOpenForPrint() {
   }, [])
   return ref
 }
+
+/** Printing opens every box on the page: on beforeprint each closed <details> inside <main> opens, and on
+ *  afterprint those it opened close again (boxes the reader had opened stay open). Installed once by App. */
+export function useOpenAllForPrint() {
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = []
+    const before = () => {
+      // every closed box, nested ones included (they are in the document whether or not their parent is open)
+      opened = [...document.querySelectorAll<HTMLDetailsElement>('main details:not([open])')]
+      opened.forEach((d) => { d.open = true })
+    }
+    const after = () => { opened.forEach((d) => { d.open = false }); opened = [] }
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
+  }, [])
+}
