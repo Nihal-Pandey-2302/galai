@@ -29,8 +29,9 @@ export function CalibrationCard({ cal, folded = false, actions }: { cal: Calibra
   if (!folded) return <Card title={t('unit.calibration')}><p className="g-confidence-line">{line}</p><CalibrationBody cal={cal} />{actions}</Card>
   return (
     <section className="k-card st-fold">
+      <h2 className="k-h2">{t('unit.calibration')}</h2>
       <details ref={ref}>
-        <summary><span className="k-h2">{t('unit.calibration')}</span><span className="st-fold-line">{line}</span></summary>
+        <summary><span className="st-fold-line">{line}</span></summary>
         <div className="st-fold-body"><CalibrationBody cal={cal} />{actions}</div>
       </details>
     </section>

@@ -27,9 +27,11 @@ export function useOpenAllForPrint() {
       opened = [...document.querySelectorAll<HTMLDetailsElement>('main details:not([open])')]
       opened.forEach((d) => { d.open = true })
     }
-    const after = () => { opened.forEach((d) => { d.open = false }); opened = [] }
-    window.addEventListener('beforeprint', before)
+    // screens may keep their own print handlers (they restore what they saw at beforeprint): record the closed
+    // boxes before any of them runs (capture), and close them again after all of them have run (next task)
+    const after = () => { const list = opened; opened = []; setTimeout(() => { list.forEach((d) => { d.open = false }) }, 0) }
+    window.addEventListener('beforeprint', before, { capture: true })
     window.addEventListener('afterprint', after)
-    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
+    return () => { window.removeEventListener('beforeprint', before, { capture: true }); window.removeEventListener('afterprint', after) }
   }, [])
 }

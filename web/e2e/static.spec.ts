@@ -185,7 +185,7 @@ test('on paper: no demo strip, menus or tour bar, and every folded box opens', a
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))   // a scripted print fires none of its own
     expect(await page.locator('main details:not([open])').count(), `${path}: a folded box stays closed on paper`).toBe(0)
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
-    expect(await page.locator('main details:not([open])').count(), `${path}: the boxes close again after printing`).toBe(closed)
+    await expect.poll(() => page.locator('main details:not([open])').count(), { message: `${path}: the boxes close again after printing` }).toBe(closed)
     await page.emulateMedia({ media: 'screen' })
   }
 })
