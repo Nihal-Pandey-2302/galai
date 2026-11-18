@@ -28,6 +28,14 @@ export function lineName(t: T, k: string): string {
   return key ? t(key) : k
 }
 
+// verdicts in the order a reader takes them; each count says what happened to that many printed lines
+const VERDICTS: [Verdict, string][] = [['match', 'match'], ['as printed', 'asPrinted'], ['differs', 'differs'], ['not printed', 'notPrinted']]
+/** "30 rebuilt and matched to the paisa, 1 taken as printed": counted from the served verdicts, nothing else. */
+function verdictParts(t: T, num: (v: number) => string, lines: PublicBill['lines']): string {
+  return VERDICTS.map(([v, key]) => [key, lines.filter((l) => l.verdict === v).length] as const)
+    .filter(([, n]) => n > 0).map(([key, n]) => t(`proof.bill.count.${key}`, { n: num(n) })).join(', ')
+}
+
 const asReconcile = (b: PublicBill): Reconcile => ({
   tariff_id: b.tariff_id, ok: b.ok,
   lines: Object.fromEntries(b.lines.map((l) => [l.line, { printed: l.printed, model: l.engine ?? 0, diff: l.diff }])),
@@ -43,7 +51,6 @@ function BillCheckPage() {
   const bills = data.data?.bills ?? []
   // the page's one line, counted from the served verdicts: bills, lines, and lines that match
   const lines = bills.flatMap((b) => b.lines)
-  const matching = lines.filter((l) => l.verdict === 'match').length
   return (
     <section className="pf-page">
       <PageHeader title={t('proof.bill.title')} sub={t('proof.bill.sub')} />
@@ -51,7 +58,7 @@ function BillCheckPage() {
       {data.error && <ErrorBox error={data.error} onRetry={data.reload} />}
       {data.data && (
         <>
-          <p className="pf-lead" role="status">{t('proof.bill.summary', { bills: fmt.num(bills.length), match: fmt.num(matching), lines: fmt.num(lines.length) })}</p>
+          <p className="pf-lead" role="status">{t('proof.bill.summary', { bills: fmt.num(bills.length), lines: fmt.num(lines.length), parts: verdictParts(t, (v) => fmt.num(v), lines) })}</p>
           <HowWeKnow><p>{t('proof.bill.how')}</p></HowWeKnow>
           {data.data.sample && <p className="g-help pf-sample">{t('proof.sample')}</p>}
           {bills.map((b, i) => <OneBill key={b.id} bill={b} open={i === 0} />)}
@@ -78,7 +85,9 @@ function OneBill({ bill: b, open }: { bill: PublicBill; open: boolean }) {
         <h2 className="g-h2" id={headId}>{t(`proof.bill.kind.${b.kind}`)}</h2>
         <span className="pf-verdict">
           <ReconcileCheck reconcile={asReconcile(b)} compact />{' '}
-          {b.ok ? t('proof.bill.allMatch', { n: b.lines.length }) : t('proof.bill.someDiffer')}
+          {/* the same verdict counts as the page's line, so the two always agree */}
+          {b.lines.every((l) => l.verdict === 'match') ? t('proof.bill.allMatch', { n: b.lines.length })
+            : t('proof.bill.linesParts', { n: fmt.num(b.lines.length), parts: verdictParts(t, (v) => fmt.num(v), b.lines) })}
         </span>
       </summary>
       <p className="g-tiny">

@@ -31,7 +31,7 @@
 .pf-page > * { min-width: 0; }
 .pf-lead { font-size: var(--k-16); font-weight: 600; margin: 0; }
 .pf-bill { margin-bottom: 0; }
-.pf-bill-sum { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); min-height: var(--touch); }
+.pf-bill-sum { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s1) var(--s3); min-height: var(--touch); }
 .pf-bill-sum .g-h2 { margin: 0; display: inline; }
 .pf-bill[open] > .pf-bill-sum { margin-bottom: var(--s2); }
 .pf-tick { color: var(--ok); font-weight: 700; font-size: var(--k-16); }
@@ -44,3 +44,4 @@
 .pf-bill-sum::-webkit-details-marker { display: none; }
 .pf-bill-sum .g-h2::before { content: '▸'; display: inline-block; width: 1.2em; color: var(--ink-3); }
 .pf-bill[open] > .pf-bill-sum .g-h2::before { content: '▾'; }
+.pf-bill:not([open]) { padding-top: var(--s2); padding-bottom: var(--s2); }

@@ -40,7 +40,10 @@ export default {
     },
     sub: 'Our bill engine against the printed bill',
     // the page's one line, counted from the served verdicts
-    summary: '{bills} public MSEDCL bills: {match} of {lines} printed lines match our bill engine.',
+    summary: '{bills} public MSEDCL bills, {lines} printed lines: {parts}.',
+    // a bill's header when not every line matches; {parts} from the same verdict counts as the page's line
+    linesParts: '{n} lines: {parts}.',
+    count: { match: '{n} rebuilt and matched to the paisa', asPrinted: '{n} taken as printed', differs: '{n} differ from the printed bill', notPrinted: '{n} not on the printed bill' },
     how: "Each bill is a sample MSEDCL publishes on its website. The engine reads the bill's own units, demand and rates, rebuilds every charge from the tariff order, and compares it with the printed line.",
     more: 'More public bills appear here as they are added to the tests.',
     kind: {
@@ -51,7 +54,6 @@ export default {
     source: 'the bill (MSEDCL PDF)',
     tariff: 'tariff {tariff}',
     allMatch: 'All {n} lines match the printed bill.',
-    someDiffer: 'Some lines differ from the printed bill; see the table.',
     caption: 'Every line of {bill}: printed, ours, verdict',
     printedRs: 'Printed, Rs',
     oursRs: 'Our engine, Rs',

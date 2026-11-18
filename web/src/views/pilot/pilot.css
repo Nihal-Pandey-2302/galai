@@ -5,7 +5,7 @@
 .pl-muted { font-size: var(--k-13); color: var(--ink-3); margin: var(--s3) 0 0; }
 .pl-plot { font-size: var(--k-16); }
 .pl-units { display: grid; gap: var(--s3); }
-.pl-unit > summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); min-height: var(--touch); }
+.pl-unit > summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s1) var(--s3); min-height: var(--touch); }
 .pl-unit-name { font-size: var(--k-16); font-weight: 700; }
 .pl-unit-head { font-size: var(--k-13); }
 .pl-unit-head b { font-size: var(--k-16); }
@@ -17,3 +17,6 @@
 .pl-unit > summary::-webkit-details-marker { display: none; }
 .pl-unit-name::before { content: '▸'; display: inline-block; width: 1.2em; color: var(--ink-3); }
 .pl-unit[open] .pl-unit-name::before { content: '▾'; }
+/* closed, a unit is one row: no card padding left under its summary, so five folds read as a list */
+.pl-unit:not([open]) { padding-top: var(--s2); padding-bottom: var(--s2); }
+.pl-units { gap: var(--s2); }

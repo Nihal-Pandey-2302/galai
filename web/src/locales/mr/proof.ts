@@ -36,7 +36,10 @@ export default {
     },
     sub: 'आमचे बिल इंजिन विरुद्ध छापलेले बिल',
     // the page's one line, counted from the served verdicts
-    summary: '{bills} सार्वजनिक MSEDCL बिले: {lines} पैकी {match} छापील ओळी आमच्या बिल इंजिनशी जुळतात.',
+    summary: '{bills} सार्वजनिक MSEDCL बिले, {lines} छापील ओळी: {parts}.',
+    // a bill's header when not every line matches; {parts} from the same verdict counts as the page's line
+    linesParts: '{n} ओळी: {parts}.',
+    count: { match: '{n} पुन्हा तयार करून पैशापर्यंत जुळल्या', asPrinted: '{n} छापल्याप्रमाणे घेतल्या', differs: '{n} छापील बिलापेक्षा वेगळ्या', notPrinted: '{n} छापील बिलावर नाहीत' },
     how: 'प्रत्येक बिल MSEDCL ने वेबसाइटवर प्रसिद्ध केलेला नमुना आहे. इंजिन बिलावरील युनिट, डिमांड आणि दर वाचते, टॅरिफ आदेशावरून प्रत्येक शुल्क पुन्हा तयार करते आणि छापलेल्या ओळीशी जुळवते.',
     more: 'चाचण्यांमध्ये आणखी सार्वजनिक बिले जोडल्यावर ती इथे दिसतील.',
     kind: {
@@ -47,7 +50,6 @@ export default {
     source: 'बिल (MSEDCL PDF)',
     tariff: 'टॅरिफ {tariff}',
     allMatch: 'सर्व {n} ओळी छापलेल्या बिलाशी जुळतात.',
-    someDiffer: 'काही ओळी छापलेल्या बिलापेक्षा वेगळ्या आहेत; तक्ता पाहा.',
     caption: '{bill} ची प्रत्येक ओळ: छापलेले, आमचे, निकाल',
     printedRs: 'छापलेले, Rs',
     oursRs: 'आमचे इंजिन, Rs',

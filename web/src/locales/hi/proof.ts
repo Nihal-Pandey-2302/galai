@@ -36,7 +36,10 @@ export default {
     },
     sub: 'हमारा बिल इंजन बनाम छपा हुआ बिल',
     // the page's one line, counted from the served verdicts
-    summary: '{bills} सार्वजनिक MSEDCL बिल: {lines} में से {match} छपी पंक्तियां हमारे बिल इंजन से मेल खाती हैं।',
+    summary: '{bills} सार्वजनिक MSEDCL बिल, {lines} छपी पंक्तियां: {parts}।',
+    // a bill's header when not every line matches; {parts} from the same verdict counts as the page's line
+    linesParts: '{n} पंक्तियां: {parts}।',
+    count: { match: '{n} दोबारा बनाई गईं और पैसे तक मिलती हैं', asPrinted: '{n} जैसी छपी वैसी ली गईं', differs: '{n} छपे बिल से अलग', notPrinted: '{n} छपे बिल पर नहीं' },
     how: 'हर बिल MSEDCL की वेबसाइट पर छपा नमूना है। इंजन बिल की अपनी यूनिट, डिमांड और दरें पढ़ता है, टैरिफ आदेश से हर चार्ज फिर से बनाता है, और छपी पंक्ति से मिलाता है।',
     more: 'टेस्ट में और सार्वजनिक बिल जुड़ने पर वे यहां दिखेंगे।',
     kind: {
@@ -47,7 +50,6 @@ export default {
     source: 'बिल (MSEDCL PDF)',
     tariff: 'टैरिफ {tariff}',
     allMatch: 'सभी {n} पंक्तियां छपे बिल से मिलती हैं।',
-    someDiffer: 'कुछ पंक्तियां छपे बिल से अलग हैं; तालिका देखें।',
     caption: '{bill} की हर पंक्ति: छपा, हमारा, नतीजा',
     printedRs: 'छपा, Rs',
     oursRs: 'हमारा इंजन, Rs',
