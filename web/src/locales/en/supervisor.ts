@@ -130,6 +130,7 @@ export default {
   },
 
   numbers: {
+    same: 'Same as the usual day',
     vsUsual: 'Against the usual day',
     less: '{v} less',
     more: '{v} more',

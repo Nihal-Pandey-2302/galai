@@ -180,7 +180,8 @@ export function DayTiles({ day }: { day: DayPlan }) {
       <Tiles>
         {s != null && (
           <StatTile label={t('supervisor.numbers.vsUsual')} tone="galai" chip={<ProvChip kind="model" />}
-            value={s >= 0 ? t('supervisor.numbers.less', { v: fmt.rs(s) }) : t('supervisor.numbers.more', { v: fmt.rs(-s) })}
+            // whole-rupee rounding as fmt.rs: a plan that matches the usual day says so, not "Rs 0 less"
+            value={Math.round(s) === 0 ? t('supervisor.numbers.same') : s > 0 ? t('supervisor.numbers.less', { v: fmt.rs(s) }) : t('supervisor.numbers.more', { v: fmt.rs(-s) })}
             note={t('supervisor.numbers.sameRules')} />
         )}
         <StatTile label={t('supervisor.numbers.cost')} value={fmt.rs(n.total_rs)} note={t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })} />

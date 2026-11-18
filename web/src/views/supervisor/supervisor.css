@@ -369,3 +369,6 @@
 .sv-taps li.due { grid-template-columns: minmax(0, 1fr); }
 .sv-taps li.due .sv-tap-edit { justify-self: start; }
 .sv-taps .sv-tap-main b { white-space: nowrap; }
+/* a long solver state ("Quick plan, not yet checked against the best") wraps inside its tile */
+.sv-tiles .k-tile { min-width: 0; }
+.sv-tiles .k-tile-note .pill { white-space: normal; display: inline-block; max-width: 100%; line-height: 1.3; }

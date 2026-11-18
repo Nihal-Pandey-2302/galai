@@ -129,6 +129,7 @@ export default {
   },
 
   numbers: {
+    same: 'नेहमीच्या दिवसाइतकेच',
     vsUsual: 'नेहमीच्या दिवसाच्या तुलनेत',
     less: '{v} कमी',
     more: '{v} जास्त',

@@ -129,6 +129,7 @@ export default {
   },
 
   numbers: {
+    same: 'आम दिन जितना',
     vsUsual: 'आम दिन के मुकाबले',
     less: '{v} कम',
     more: '{v} ज्यादा',
