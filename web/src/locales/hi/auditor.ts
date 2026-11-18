@@ -7,6 +7,15 @@ export default {
   quickLead: 'इस सर्वर पर पूरा ऑडिट नहीं है। यूनिट के सामान्य दिन के आंकड़े:',
   quickRsT: 'प्रति टन, सामान्य दिन, दिन के डिमांड चार्ज के हिस्से सहित',
   title: 'ऑडिटर कार्यक्षेत्र',
+  found: {
+    title: 'इस इकाई में क्या मिला',
+    index: 'क्या मिला',
+    solar: 'छत पर सोलर, {kwp} kWp',
+    solarNote: 'मॉडल फाउंड्री, इसी टैरिफ पर',
+    apfc: 'APFC में और कैपेसिटर, {kvar} kVAr',
+    alone: 'हर उपाय अकेले गिना गया है; इन्हें जोड़ा नहीं जा सकता।',
+    package: '{name}: हर साल {saving}, वापसी की अवधि {payback}।',
+  },
   noUnit: '{unit} नाम की कोई इकाई नहीं',
   toWhatif: 'क्या हो अगर',
   toDpr: 'ऑडिटर के लिए प्री-DPR',
@@ -24,6 +33,7 @@ export default {
   utilDef: 'रोज पिघलाने के kWh, शिफ्ट में फर्नेस जितना पिघला सकती थीं उसके मुकाबले। बाकी वह जगह है जिसमें प्लान हीट खिसका सकता है।',
 
   flagsTitle: 'बिलों में छिपी बचत',
+  flagsLine: '{on} पर काम करें, {off} ठीक हैं',
   applies: 'इस पर काम करें',
   clear: 'ठीक है',
   flag: {
@@ -278,6 +288,7 @@ export default {
     heatLine: '{id} · फर्नेस {f} · {range}',
     heatKwh: '{v} kWh/t (होना चाहिए {e})',
     abnormal: 'चिह्नित',
+    flaggedChip: '{n} में से {flagged} चिह्नित',
     likely: 'संभावित: {cause}',
     minutes: 'मिनट: लाइनिंग दोबारा गर्म {cold}, पिघलाना {melt}, होल्डिंग {hold}',
     conf: {

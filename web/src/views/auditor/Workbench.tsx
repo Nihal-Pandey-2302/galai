@@ -1,5 +1,5 @@
 import { Fragment, type MouseEvent } from 'react'
-import { Card, Drawer, ErrorBox, Loading, Marker, Page, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
+import { Drawer, ErrorBox, Loading, Marker, Page, PageHeader, ProvChip, SectionIndex, StateChip, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from './charts'
 import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
@@ -9,6 +9,8 @@ import { QuickAudit } from './Quick'
 import { SolarCard } from './Solar'
 import { ContractDemandCard } from './ContractDemand'
 import { ApfcCard } from './Apfc'
+import { Box, type FoldAt } from './Fold'
+import { Found } from './Found'
 import './row9.css'
 
 export function WorkbenchView({ params, navigate }: ViewProps) {
@@ -22,41 +24,62 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
   if (a.status === 'computing' || a.status === 'quick') {     // views.json audits carry no status: they are full
     return <Page title={t('auditor.title')} sub={<>{u?.name} {a.synthetic && <Marker kind="synthetic" />}</>}><QuickAudit a={a} t={t} fmt={fmt} /></Page>
   }
+  // Cards fold to the conclusion each one already writes; "What we found" is the summary, and the benchmark and
+  // the bill flags start open.
+  const items = [
+    { id: 'found', label: t('auditor.found.index') },
+    ...(d.f?.benefit ? [{ id: 'benefit', label: t('auditor.benefit.title') }] : []),
+    { id: 'bench', label: t('auditor.benchTitle') },
+    { id: 'flags', label: t('auditor.flagsTitle'), note: fmt.num(a.flags.filter((x) => x.applies).length) },
+    ...(a.contract_demand ? [{ id: 'cd', label: t('auditor.cdCard.title') }] : []),
+    { id: 'heats', label: t('auditor.heats.title') },
+    { id: 'ecm', label: t('auditor.ecmTitle') },
+    ...(a.apfc ? [{ id: 'apfc', label: t('auditor.apfcCard.title') }] : []),
+    { id: 'solar', label: t('auditor.solar.title') },
+    ...(d.f ? [{ id: 'dist', label: t('auditor.distTitle') }, { id: 'cal', label: t('auditor.calTitle') }] : []),
+    { id: 'sources', label: t('auditor.sourcesTitle') },
+  ]
   return (
-    <Page title={t('auditor.title')}
-      sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</>}>
-      <div className="r9">
-        <nav className="r9-links">
+    <section className="g-page r9 r9-wide">
+      <PageHeader title={t('auditor.title')}
+        sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id}</>}
+        chips={a.synthetic && <ProvChip kind="synthetic" />}
+        actions={<nav className="r9-links">
           <a href={`#/u/${params.unit}/whatif`} onClick={go(`/u/${params.unit}/whatif`)}>{t('auditor.toWhatif')}</a>
           <a href={`#/u/${params.unit}/dpr`} onClick={go(`/u/${params.unit}/dpr`)}>{t('auditor.toDpr')}</a>
           <a href={`#/u/${params.unit}/card`} onClick={go(`/u/${params.unit}/card`)}>{t('auditor.toCard')}</a>
           <a href={`#/u/${params.unit}/mv`} onClick={go(`/u/${params.unit}/mv`)}>{t('app.nav.mv')}</a>
-        </nav>
-        {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
-        <Benchmark a={a} t={t} fmt={fmt} />
-        <Flags a={a} t={t} fmt={fmt} />
-        {a.contract_demand && <ContractDemandCard cd={a.contract_demand} synthetic={a.synthetic} t={t} fmt={fmt} />}
-        <MeasuredHeats unit={params.unit} lids={lidsOf(u?.profile)} />
-        <Retrofits a={a} t={t} fmt={fmt} />
-        {a.apfc && <ApfcCard p={a.apfc} synthetic={a.synthetic} adeetiePct={a.package.adeetie_energy_pct} t={t} fmt={fmt} />}
-        <SolarCard tariffId={a.tariff_id} />
-        {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
-        {d.f && <Calibration f={d.f} t={t} fmt={fmt} />}
-        <Drawer title={t('auditor.sourcesTitle')}>
-          <dl className="r9-kv">{Object.entries(a.sources).map(([k, s]) => <Fragment key={k}><dt title={k}>{tOr(t, `auditor.srcName.${k}`, k)}</dt><dd className="r9-src">{s}</dd></Fragment>)}</dl>
-        </Drawer>
-      </div>
-    </Page>
+        </nav>} />
+      <SectionIndex items={items}>
+        <Found a={a} t={t} fmt={fmt} id="found" />
+        {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} fold={{ id: 'benefit' }} />}
+        <Benchmark a={a} t={t} fmt={fmt} fold={{ id: 'bench', open: true }} />
+        <Flags a={a} t={t} fmt={fmt} fold={{ id: 'flags', open: true }} />
+        {a.contract_demand && <ContractDemandCard cd={a.contract_demand} synthetic={a.synthetic} t={t} fmt={fmt} fold={{ id: 'cd' }} />}
+        <MeasuredHeats unit={params.unit} lids={lidsOf(u?.profile)} fold={{ id: 'heats' }} />
+        <Retrofits a={a} t={t} fmt={fmt} fold={{ id: 'ecm' }} />
+        {a.apfc && <ApfcCard p={a.apfc} synthetic={a.synthetic} adeetiePct={a.package.adeetie_energy_pct} t={t} fmt={fmt} fold={{ id: 'apfc' }} />}
+        <SolarCard tariffId={a.tariff_id} fold={{ id: 'solar' }} />
+        {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} fold={{ id: 'dist' }} />}
+        {d.f && <Calibration f={d.f} t={t} fmt={fmt} fold={{ id: 'cal' }} />}
+        <div id="sources" className="r9-sources">
+          <Drawer title={t('auditor.sourcesTitle')}>
+            <dl className="r9-kv">{Object.entries(a.sources).map(([k, s]) => <Fragment key={k}><dt title={k}>{tOr(t, `auditor.srcName.${k}`, k)}</dt><dd className="r9-src">{s}</dd></Fragment>)}</dl>
+          </Drawer>
+        </div>
+      </SectionIndex>
+    </section>
   )
 }
 
-type P = { a: Audit; t: T; fmt: Fmt }
+type P = { a: Audit; t: T; fmt: Fmt; fold?: FoldAt }
 
-export function Benchmark({ a, t, fmt }: P) {
+export function Benchmark({ a, t, fmt, fold }: P) {
   const b = a.benchmark
   const m = b.melt_kwh_per_t_liquid
   return (
-    <Card title={<>{t('auditor.benchTitle')} <Marker kind={a.synthetic ? 'synthetic' : 'measured'} /></>}>
+    <Box fold={fold} title={t('auditor.benchTitle')} prov={a.synthetic ? 'synthetic' : 'measured'}
+      line={<>{t('auditor.kwhT')} <b>{fmt.num(b.kwh_per_good_t.unit)}</b>, {t('auditor.norm', { lo: fmt.num(b.kwh_per_good_t.low), hi: fmt.num(b.kwh_per_good_t.high) })}</>}>
       <div className="r9-tiles">
         <div className="r9-tile"><div className="k">{t('auditor.kwhT')}</div><div className="v">{fmt.num(b.kwh_per_good_t.unit)}</div>
           <div className="s">{t('auditor.norm', { lo: fmt.num(b.kwh_per_good_t.low), hi: fmt.num(b.kwh_per_good_t.high) })}</div></div>
@@ -69,13 +92,16 @@ export function Benchmark({ a, t, fmt }: P) {
           <div className="s">{t('auditor.utilDef')}</div></div>
       </div>
       <p className="r9-src">{b.kwh_per_good_t.source}; {m.source}</p>
-    </Card>
+    </Box>
   )
 }
 
-export function Flags({ a, t, fmt }: P) {
+export function Flags({ a, t, fmt, fold }: P) {
+  const on = a.flags.filter((x) => x.applies).length
   return (
-    <Card title={t('auditor.flagsTitle')}>
+    <Box fold={fold} title={t('auditor.flagsTitle')}
+      line={t('auditor.flagsLine', { on: fmt.num(on), off: fmt.num(a.flags.length - on) })}
+      state={on > 0 && <StateChip tone="warn">{t('auditor.applies')}</StateChip>}>
       {a.flags.map((fl) => {
         const ev: Record<string, string | number> = Object.fromEntries(Object.entries(fl.evidence).map(([k, v]) =>
           [k, typeof v === 'number' ? (k.startsWith('rs_') ? fmt.rs(v) : fmt.num(v, k.startsWith('pf') || k === 'target' ? 3 : k === 'headroom_pct' || k === 'payback_yr' ? 1 : 0)) : Array.isArray(v) ? v.join(', ') : String(v ?? '')]))
@@ -87,6 +113,14 @@ export function Flags({ a, t, fmt }: P) {
         // lowest, no_gain)
         const variant = typeof fl.evidence.variant === 'string' ? `_${fl.evidence.variant}` : ''
         const which = fl.applies ? `on${variant}` : none ? 'none' : `off${variant}`
+        // on the workbench a flag is a plain row: its state, its title, its one line
+        if (fold) return (
+          <div key={fl.code} className="r9-frow">
+            <StateChip tone={fl.applies ? 'warn' : 'ok'}>{t(fl.applies ? 'auditor.applies' : 'auditor.clear')}</StateChip>
+            <b>{t(`auditor.flag.${fl.code}.title`)}</b>
+            <span>{t(`auditor.flag.${fl.code}.${which}`, ev)}</span>
+          </div>
+        )
         return (
           <div key={fl.code} className={`r9-flag ${fl.applies ? 'on' : 'off'}`}>
             <span className="ic" aria-hidden>{fl.applies ? '!' : '✓'}</span>
@@ -98,15 +132,16 @@ export function Flags({ a, t, fmt }: P) {
           </div>
         )
       })}
-    </Card>
+    </Box>
   )
 }
 
-export function Retrofits({ a, t, fmt, print }: P & { print?: boolean }) {
+export function Retrofits({ a, t, fmt, print, fold }: P & { print?: boolean }) {
   const r = (x: [number, number] | null | undefined, d = 1) => (x ? fmt.range(x[0], x[1], (v) => fmt.num(v, d)) : '·')
   const p = a.package
   return (
-    <Card title={<>{t('auditor.ecmTitle')} <Marker kind="model" /></>}>
+    <Box fold={fold} title={t('auditor.ecmTitle')} prov="model"
+      line={t(p.passes_adeetie_energy_test ? 'auditor.adeetiePass' : 'auditor.adeetieFail', { cut: fmt.pct(p.kwh_t_cut_pct), need: fmt.num(p.adeetie_energy_pct) })}>
       <p className="r9-sub">{t('auditor.ecmSub')}</p>
       {a.ecm_basis && (
         <p className="r9-sub">{t(`auditor.ecmBasis.${a.ecm_basis.code}`, {
@@ -148,26 +183,27 @@ export function Retrofits({ a, t, fmt, print }: P & { print?: boolean }) {
           </tbody>
         </table>
       </div>
-      <p className="r9-sub">
+      {!fold && <p className="r9-sub">
         {t(p.passes_adeetie_energy_test ? 'auditor.adeetiePass' : 'auditor.adeetieFail', { cut: fmt.pct(p.kwh_t_cut_pct), need: fmt.num(p.adeetie_energy_pct) })}
-      </p>
+      </p>}
       {!print && (
         <Drawer title={t('auditor.ecmSources')}>
           {a.ecm.map((e) => <p key={e.name} className="r9-src"><b>{t(`auditor.ecm.${ecmKey(e.name)}`)}</b>: {e.sources.capex}. {e.sources.effect}.</p>)}
         </Drawer>
       )}
-    </Card>
+    </Box>
   )
 }
 
-type F = { f: FleetUnit; t: T; fmt: Fmt }
+type F = { f: FleetUnit; t: T; fmt: Fmt; fold?: FoldAt }
 
-export function Disturbed({ f, t, fmt, nodeLimit }: F & { nodeLimit?: number | null }) {
+export function Disturbed({ f, t, fmt, nodeLimit, fold }: F & { nodeLimit?: number | null }) {
   const d = f.disturbed_days[f.headline_guard]
   const pol = d.policies
   const keys = ['plan', 'replan'] as const
   return (
-    <Card title={<>{t('auditor.distTitle')} <Marker kind="synthetic" /></>}>
+    <Box fold={fold} title={t('auditor.distTitle')} prov="synthetic"
+      line={t('auditor.billLine', { mean: signed(pol.replan.bill_rs_t_saving_pct.mean, fmt.pct), months: fmt.num(d.months) })}>
       <p className="r9-sub">{t('auditor.distSub', { days: fmt.num(d.days), guard: t(`auditor.guard.${f.headline_guard}`) })}</p>
       <RangeRows rows={keys.map((k) => ({ label: t(`auditor.policy.${k}`), dist: pol[k].energy_rs_t_saving_pct }))} fmt={(v) => signed(v, fmt.pct)} zeroLabel={t('auditor.zero')} />
       <TableView label={t('auditor.table')}
@@ -175,18 +211,19 @@ export function Disturbed({ f, t, fmt, nodeLimit }: F & { nodeLimit?: number | n
         rows={keys.map((k) => [t(`auditor.policy.${k}`), signed(pol[k].energy_rs_t_saving_pct.p5, fmt.pct),
           signed(pol[k].energy_rs_t_saving_pct.p50, fmt.pct), signed(pol[k].energy_rs_t_saving_pct.p95, fmt.pct), signed(pol[k].kwh_t_saving_pct.mean, (x) => fmt.pct(x, 2)),
           fmt.pct(pol[k].days_short_pct), fmt.num(pol[k].replans_per_day, 2)])} />
-      <p className="r9-muted">{t('auditor.billLine', { mean: signed(pol.replan.bill_rs_t_saving_pct.mean, fmt.pct), months: fmt.num(d.months) })}</p>
+      {!fold && <p className="r9-muted">{t('auditor.billLine', { mean: signed(pol.replan.bill_rs_t_saving_pct.mean, fmt.pct), months: fmt.num(d.months) })}</p>}
       {nodeLimit ? <p className="r9-muted">{t('auditor.workLimit', { n: fmt.num(nodeLimit) })}</p> : null}
-    </Card>
+    </Box>
   )
 }
 
-export function Calibration({ f, t, fmt }: F) {
+export function Calibration({ f, t, fmt, fold }: F) {
   const c = f.calibration
   const keys = ['melt_kwh_per_good_t', 'base_kw', 'furnace_kwh_per_good_t', 'casting_yield'].filter((k) => c.fitted[k])
   return (
-    <Card title={t('auditor.calTitle')}>
-      <p className="r9-sub">{t('auditor.calSub', { conf: t(`owner.conf.${c.confidence}`), res: fmt.num(c.residual_pct, 2) })}</p>
+    <Box fold={fold} title={t('auditor.calTitle')}
+      line={t('auditor.calSub', { conf: t(`owner.conf.${c.confidence}`), res: fmt.num(c.residual_pct, 2) })}>
+      {!fold && <p className="r9-sub">{t('auditor.calSub', { conf: t(`owner.conf.${c.confidence}`), res: fmt.num(c.residual_pct, 2) })}</p>}
       <table>
         <thead><tr><th>{t('auditor.colParam')}</th><th className="r">{t('auditor.colFitted')}</th><th className="r">{t('auditor.colRange')}</th></tr></thead>
         <tbody>{keys.map((k) => {
@@ -197,6 +234,6 @@ export function Calibration({ f, t, fmt }: F) {
         })}</tbody>
       </table>
       <Drawer title={t('auditor.calWhy')}><ul>{c.reasons.map((r) => <li key={r} className="r9-src">{r}</li>)}</ul></Drawer>
-    </Card>
+    </Box>
   )
 }

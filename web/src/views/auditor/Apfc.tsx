@@ -2,22 +2,22 @@
 // month re-billed with the bill engine at its own PF and at the target (apfc.row). A cost lever, not an
 // energy saving: kWh does not change, so it sits outside the retrofit package and ADEETIE's energy test.
 // Nothing is computed here: every number is a field of audit.apfc; the view picks and formats.
-import { Card, Marker, type Fmt, type T } from '../../shell'
+import { Marker, type Fmt, type T } from '../../shell'
+import { Box, type FoldAt } from './Fold'
 import { signed, type Apfc } from './lib'
 
-export function ApfcCard({ p, synthetic, adeetiePct, t, fmt }: { p: Apfc; synthetic: boolean; adeetiePct: number; t: T; fmt: Fmt }) {
+export function ApfcCard({ p, synthetic, adeetiePct, t, fmt, fold }: { p: Apfc; synthetic: boolean; adeetiePct: number; t: T; fmt: Fmt; fold?: FoldAt }) {
   const pf = (v: number) => fmt.num(v, 3)
   const lakh = (v: number) => fmt.lakh(v, 2)
   const yr = (v: number) => fmt.num(v, 1)
   const sweep = [...p.sweep].sort((a, b) => a.target_pf - b.target_pf)
   const unit = p.billing_unit === 'kVAh' ? 'kvah' : 'kwh'
+  const lead = p.payback_yr != null
+    ? t('auditor.apfcCard.lead', { kvar: fmt.num(p.added_kvar), target: fmt.num(p.target_pf, 2), saving: lakh(p.saving_lakh_yr), capex: lakh(p.capex_lakh), payback: yr(p.payback_yr) })
+    : t('auditor.apfcCard.leadNoSaving', { kvar: fmt.num(p.added_kvar), target: fmt.num(p.target_pf, 2) })
   return (
-    <Card title={<>{t('auditor.apfcCard.title')} <Marker kind={synthetic ? 'synthetic' : 'measured'} /></>}>
-      <p className="r9-action">
-        {p.payback_yr != null
-          ? t('auditor.apfcCard.lead', { kvar: fmt.num(p.added_kvar), target: fmt.num(p.target_pf, 2), saving: lakh(p.saving_lakh_yr), capex: lakh(p.capex_lakh), payback: yr(p.payback_yr) })
-          : t('auditor.apfcCard.leadNoSaving', { kvar: fmt.num(p.added_kvar), target: fmt.num(p.target_pf, 2) })}
-      </p>
+    <Box fold={fold} title={t('auditor.apfcCard.title')} prov={synthetic ? 'synthetic' : 'measured'} line={lead}>
+      {!fold && <p className="r9-action">{lead}</p>}
       <p className="r9-muted">{t('auditor.apfcCard.ranges', {
         saving: fmt.span(lakh(p.saving_lakh_yr_range[0]), lakh(p.saving_lakh_yr_range[1])),
         capex: fmt.span(lakh(p.capex_lakh_range[0]), lakh(p.capex_lakh_range[1])),
@@ -76,6 +76,6 @@ export function ApfcCard({ p, synthetic, adeetiePct, t, fmt }: { p: Apfc; synthe
         <p className="r9-src">{p.sources.price}</p>
         <p className="r9-src">{p.sources.sizing}</p>
       </details>
-    </Card>
+    </Box>
   )
 }

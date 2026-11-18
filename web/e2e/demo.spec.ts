@@ -148,6 +148,7 @@ test('the auditor workbench', async () => {
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   // P10: the demo unit's measured heats (the API stores them on the first request, about 5 s)
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible({ timeout: 30_000 })
+  await page.locator('main #heats > summary').click()   // the card folds to its one line; open it
   await expect(page.getByText(t('auditor.heats.kwhT')).first()).toBeVisible({ timeout: 30_000 })
   await screenOk('workbench')
 })

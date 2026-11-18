@@ -3,7 +3,8 @@
 // should use, where the extra kWh go by cause, and the day's heats with the abnormal
 // ones flagged. Nothing is computed here; causes, flags and confidences are codes the
 // locale files name.
-import { Card, Marker, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
+import { Drawer, Marker, StateChip, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
+import { Box, type FoldAt } from './Fold'
 
 export type Cause = 'cold_start' | 'holding' | 'part_power' | 'slow_charge' | 'overshoot' | 'lid_open'
 type Conf = 'high' | 'medium' | 'low'
@@ -75,17 +76,45 @@ export function useHeats(unit: string) {
   return useLoad(() => api.units.heats(unit) as Promise<unknown> as Promise<HeatsRecord>, [api, unit])
 }
 
-export function MeasuredHeats({ unit, lids }: { unit: string; lids: LidMap }) {
+export function MeasuredHeats({ unit, lids, fold }: { unit: string; lids: LidMap; fold?: FoldAt }) {
   const { t, fmt } = useI18n()
   const h = useHeats(unit)
   if (h.loading) return null
   if (h.error || !h.data || h.data.status === 'no_heat_data') {
-    return <Card title={t('auditor.heats.title')}><p className="r9-muted">{t('auditor.heats.noData')}</p></Card>
+    return <Box fold={fold} title={t('auditor.heats.title')} line={t('auditor.heats.noData')}><p className="r9-muted">{t('auditor.heats.noData')}</p></Box>
   }
   const r = h.data
   const m = r.month_summary
+  const [top] = m ? causesByWeight(m) : []
+  const list = r.date && r.heats_day && (
+    <ul className="r9-heats">
+      {r.heats.map((x) => (
+        <li key={x.heat_id} className={x.flags.includes('abnormal') ? 'r9-heat-flagged' : undefined}>
+          <details>
+            <summary>
+              <span className="r9-heat-id">{t('auditor.heats.heatLine', { id: x.heat_id, f: x.furnace, range: fmt.span(fmt.time(x.times.start), fmt.time(x.times.tap)) })}</span>
+              <span>{t('auditor.heats.heatKwh', { v: fmt.num(x.kwh_per_t), e: fmt.num(x.expected_kwh_per_t) })}</span>
+              {x.flags.includes('abnormal') && <span className="r9-flag">{t('auditor.heats.abnormal')}</span>}
+              {x.likely_cause && <span className="r9-muted">{t('auditor.heats.likely', { cause: causeName(t, x.likely_cause, lidOf(lids, x.furnace)) })}</span>}
+            </summary>
+            <p className="r9-muted">{t('auditor.heats.minutes', { cold: fmt.num(x.minutes.cold_reheat), melt: fmt.num(x.minutes.melt), hold: fmt.num(x.minutes.holding) })}</p>
+            {x.causes.length > 0 && (
+              <ul className="r9-causes">
+                {x.causes.map((c) => (
+                  <li key={c.cause}><span>{causeName(t, c.cause, lidOf(lids, x.furnace))} <span className="r9-muted">({t(`auditor.heats.conf.${c.confidence}`)})</span></span><b>{fmt.kwh(c.kwh)}</b></li>
+                ))}
+              </ul>
+            )}
+          </details>
+        </li>
+      ))}
+    </ul>
+  )
   return (
-    <Card title={<>{t('auditor.heats.title')} {r.synthetic ? <Marker kind="synthetic" /> : <Marker kind="measured" />}</>}>
+    <Box fold={fold} title={t('auditor.heats.title')} prov={r.synthetic ? 'synthetic' : 'measured'}
+      line={m && <>{t('owner.heats.line', { v: fmt.num(m.kwh_per_t), e: fmt.num(m.expected_kwh_per_t) })}
+        {top && <> {t('owner.heats.top', { cause: causeName(t, top[0], lidOf(lids)), v: fmt.num(top[1], 1) })}</>}</>}
+      state={r.heats_day && r.heats_day.abnormal > 0 && <StateChip tone="warn">{t('auditor.heats.flaggedChip', { flagged: fmt.num(r.heats_day.abnormal), n: fmt.num(r.heats_day.heats) })}</StateChip>}>
       <p className="r9-muted">{t('auditor.heats.lead', {
         meter: t(`auditor.heats.meter.${r.meter ?? 'site'}`), min: fmt.num(r.meter_min ?? 0),
         fields: r.log_fields.length ? r.log_fields.map((f) => t(`auditor.heats.field.${f}`)).join(', ') : t('auditor.heats.field.none'),
@@ -119,28 +148,7 @@ export function MeasuredHeats({ unit, lids }: { unit: string; lids: LidMap }) {
       {r.date && r.heats_day && (
         <>
           <h3 className="g-h3 r9-subhead">{t('auditor.heats.dayTitle', { date: r.date, n: fmt.num(r.heats_day.heats), flagged: fmt.num(r.heats_day.abnormal) })}</h3>
-          <ul className="r9-heats">
-            {r.heats.map((x) => (
-              <li key={x.heat_id} className={x.flags.includes('abnormal') ? 'r9-heat-flagged' : undefined}>
-                <details>
-                  <summary>
-                    <span className="r9-heat-id">{t('auditor.heats.heatLine', { id: x.heat_id, f: x.furnace, range: fmt.span(fmt.time(x.times.start), fmt.time(x.times.tap)) })}</span>
-                    <span>{t('auditor.heats.heatKwh', { v: fmt.num(x.kwh_per_t), e: fmt.num(x.expected_kwh_per_t) })}</span>
-                    {x.flags.includes('abnormal') && <span className="r9-flag">{t('auditor.heats.abnormal')}</span>}
-                    {x.likely_cause && <span className="r9-muted">{t('auditor.heats.likely', { cause: causeName(t, x.likely_cause, lidOf(lids, x.furnace)) })}</span>}
-                  </summary>
-                  <p className="r9-muted">{t('auditor.heats.minutes', { cold: fmt.num(x.minutes.cold_reheat), melt: fmt.num(x.minutes.melt), hold: fmt.num(x.minutes.holding) })}</p>
-                  {x.causes.length > 0 && (
-                    <ul className="r9-causes">
-                      {x.causes.map((c) => (
-                        <li key={c.cause}><span>{causeName(t, c.cause, lidOf(lids, x.furnace))} <span className="r9-muted">({t(`auditor.heats.conf.${c.confidence}`)})</span></span><b>{fmt.kwh(c.kwh)}</b></li>
-                      ))}
-                    </ul>
-                  )}
-                </details>
-              </li>
-            ))}
-          </ul>
+          {fold ? <><HeatBars heats={r.heats} t={t} fmt={fmt} /><Drawer title={t('auditor.table')}>{list}</Drawer></> : list}
         </>
       )}
       <details className="g-details">
@@ -149,7 +157,32 @@ export function MeasuredHeats({ unit, lids }: { unit: string; lids: LidMap }) {
         {Object.entries(r.sources.expected_kwh_per_t ?? {}).map(([g, s]) => <p key={g} className="r9-src">{t('auditor.heats.expectedSrc', { grade: g, src: s })}</p>)}
         {r.fitted_on && <p className="r9-src">{t('auditor.heats.fitted', { n: fmt.num(r.fitted_on.heats), range: fmt.span(r.fitted_on.from, r.fitted_on.to) })}</p>}
       </details>
-    </Card>
+    </Box>
+  )
+}
+
+/** A bar per heat: kWh per tonne melted, with a tick where the heat should have come in. The scale is the
+ *  day's largest value; the bars only place the data's own figures. Flagged heats are drawn in the warning colour. */
+function HeatBars({ heats, t, fmt }: { heats: MeasuredHeat[]; t: T; fmt: Fmt }) {
+  const top = Math.max(...heats.flatMap((x) => [x.kwh_per_t, x.expected_kwh_per_t]), 0)
+  const at = (v: number) => `${top > 0 ? (v / top) * 100 : 0}%`
+  return (
+    <ul className="r9-hbars">
+      {heats.map((x) => {
+        const flagged = x.flags.includes('abnormal')
+        return (
+          <li key={x.heat_id} className={flagged ? 'r9-hbar-flagged' : undefined}>
+            <span className="r9-hbar-id">{x.heat_id}</span>
+            <span className="r9-hbar-track" aria-hidden="true">
+              <i style={{ width: at(x.kwh_per_t) }} />
+              <s style={{ left: at(x.expected_kwh_per_t) }} />
+            </span>
+            <span className="r9-hbar-val">{t('auditor.heats.heatKwh', { v: fmt.num(x.kwh_per_t), e: fmt.num(x.expected_kwh_per_t) })}
+              {flagged && <> <StateChip tone="warn">{t('auditor.heats.abnormal')}</StateChip></>}</span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

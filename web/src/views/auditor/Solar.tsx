@@ -4,7 +4,8 @@
 // the top level, the other tariffs under other_tariffs. The view picks rows and
 // formats them; it adds nothing up.
 import { Fragment } from 'react'
-import { Card, Marker, tOr, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
+import { Marker, tOr, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
+import { Box, type FoldAt } from './Fold'
 import { tariffKey } from './lib'
 
 type Arrangement = 'btm_zero_export' | 'net_metering'
@@ -60,23 +61,22 @@ const samePlan = (r: SolarRow) => Math.abs(r.pv_aware.annual_rs - r.pv_blind.ann
 const lakh = (fmt: Fmt, v: number) => (v < 0 ? `−${fmt.lakh(-v)}` : fmt.lakh(v))
 const opt = (v: number | undefined, f: (x: number) => string) => (v == null ? '-' : f(v))
 
-export function SolarCard({ tariffId }: { tariffId: string }) {
+export function SolarCard({ tariffId, fold }: { tariffId: string; fold?: FoldAt }) {
   const { t, fmt } = useI18n()
   const { block: b, site, solar } = useSolar(tariffId)
   if (!b || !solar) return null
   const arrs = [...new Set(b.rows.map((r) => r.arrangement))]
   const rec = recommended(b, 'btm_zero_export')
+  const recText = rec && t(samePlan(rec) ? 'auditor.solar.recSame' : 'auditor.solar.rec', {
+    kwp: fmt.num(rec.kwp), pv: lakh(fmt, rec.attribution_lakh.rooftop_pv), galai: lakh(fmt, rec.attribution_lakh.galai_increment), sun: lakh(fmt, rec.attribution_lakh.galai_melts_into_sun),
+    payback: rec.invest.payback_yr == null ? t('auditor.solar.noPayback') : t('auditor.solar.years', { v: fmt.num(rec.invest.payback_yr, 1) }),
+  })
   return (
-    <Card title={<>{t('auditor.solar.title')} <Marker kind="model" /></>}>
+    <Box fold={fold} title={t('auditor.solar.title')} prov="model" line={recText}>
       <p className="r9-sub">{t('auditor.archetypeNote')}</p>
       {site && <p>{t('auditor.solar.site', { site: b.site.charAt(0).toUpperCase() + b.site.slice(1), y: fmt.num(site.kwh_per_kwp_year), share: fmt.pct(site.share_09_17_pct, 0) })}</p>}
       <p>{t('auditor.solar.roof', { kwp: fmt.num(b.roof.kwp), m2: fmt.num(b.roof.m2) })}</p>
-      {rec && (
-        <p className="r9-action">{t(samePlan(rec) ? 'auditor.solar.recSame' : 'auditor.solar.rec', {
-          kwp: fmt.num(rec.kwp), pv: lakh(fmt, rec.attribution_lakh.rooftop_pv), galai: lakh(fmt, rec.attribution_lakh.galai_increment), sun: lakh(fmt, rec.attribution_lakh.galai_melts_into_sun),
-          payback: rec.invest.payback_yr == null ? t('auditor.solar.noPayback') : t('auditor.solar.years', { v: fmt.num(rec.invest.payback_yr, 1) }),
-        })}</p>
-      )}
+      {recText && !fold && <p className="r9-action">{recText}</p>}
       {arrs.map((arr) => (
         <Fragment key={arr}>
           <h3 className="g-h3 r9-subhead">{t(`auditor.solar.arr.${arr}`)}</h3>
@@ -130,7 +130,7 @@ export function SolarCard({ tariffId }: { tariffId: string }) {
         </dl>
         <p className="r9-src">{solar.scope}</p>
       </details>
-    </Card>
+    </Box>
   )
 }
 

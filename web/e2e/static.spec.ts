@@ -127,10 +127,13 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.apfcCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P12
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible()   // P10
+  // the cards fold to their one-line conclusion: open the one being checked, as a reader would
+  await page.locator('main #heats > summary').click()
   await expect(heats
     ? page.getByText(pattern(t('auditor.heats.dayTitle', { date: HOLE, n: HOLE, flagged: HOLE })))
     : page.getByText(t('auditor.heats.noData'))).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.cdCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P11
+  await page.locator('main #cd > summary').click()
   await expect(page.getByText(t('auditor.cdCard.curveTitle'))).toBeVisible()
   // the contract demand's rule and sources (long labels, a long URL) open inside the window on a phone too
   await page.locator('main details > summary', { hasText: t('auditor.cdCard.sources') }).click()

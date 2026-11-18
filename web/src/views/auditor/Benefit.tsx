@@ -1,15 +1,32 @@
-import { Card, Marker, type Fmt, type T } from '../../shell'
+import { Card, Marker, StateChip, type Fmt, type T } from '../../shell'
+import { Box, type FoldAt } from './Fold'
 import type { Benefit, BenefitReason } from './lib'
 import './row9.css'
 
 /** How much Galai helps this unit (fleet.json benefit, row 3c): the level and every
  *  reason, worded from its code and numbers so it reads in en/hi/mr. */
-export function BenefitCard({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: Fmt; nodeLimit?: number | null }) {
+export function BenefitCard({ b, t, fmt, nodeLimit, fold }: { b: Benefit; t: T; fmt: Fmt; nodeLimit?: number | null; fold?: FoldAt }) {
+  // On the workbench the card folds: the level and the headline figure move into its one line.
+  if (fold) return (
+    <Box fold={fold} title={t('auditor.benefit.title')} prov="synthetic"
+      line={<>{t('auditor.benefit.headline')} <b className="r9-fold-fig">{spct(b.bill_saving_pct, fmt)}</b></>}
+      state={<StateChip tone={b.level === 'good' ? 'ok' : b.level === 'low' ? 'warn' : 'neutral'}>{t(`auditor.benefit.level.${b.level}`)}</StateChip>}>
+      <BenefitBody b={b} t={t} fmt={fmt} nodeLimit={nodeLimit} />
+    </Box>
+  )
   return (
     <Card tone="galai" title={<>{t('auditor.benefit.title')} <Marker kind="synthetic" /></>}>
       <p><span className={`r9-level ${b.level}`}>{t(`auditor.benefit.level.${b.level}`)}</span></p>
       <div className="r9-muted">{t('auditor.benefit.headline')}</div>
       <div className="r9-hero">{spct(b.bill_saving_pct, fmt)}</div>
+      <BenefitBody b={b} t={t} fmt={fmt} nodeLimit={nodeLimit} />
+    </Card>
+  )
+}
+
+function BenefitBody({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: Fmt; nodeLimit?: number | null }) {
+  return (
+    <>
       <p className="r9-sub">{t('auditor.benefit.energyLine', { v: spct(b.energy_saving_pct, fmt) })}{' '}
         <span className="r9-muted">{t('auditor.benefit.source')}</span></p>
       <ul className="r9-reasons">{b.reasons.map((r, i) => <li key={i}>{reasonText(r, t, fmt)}</li>)}</ul>
@@ -17,7 +34,7 @@ export function BenefitCard({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: F
         {t('auditor.benefit.basis')}{' '}
         {nodeLimit ? t('auditor.workLimit', { n: fmt.num(nodeLimit) }) : null}
       </p>
-    </Card>
+    </>
   )
 }
 

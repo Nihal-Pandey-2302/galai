@@ -4,7 +4,8 @@
 // is already triggered, and what asking for the change involves, with sources. Nothing is computed here:
 // every number is a field of audit.contract_demand; the view only picks and formats them.
 import { Fragment } from 'react'
-import { Card, Marker, type Fmt, type T } from '../../shell'
+import { Marker, type Fmt, type T } from '../../shell'
+import { Box, type FoldAt } from './Fold'
 import { CostCurve, TableView } from './charts'
 import { signed, type ContractDemand as CD } from './lib'
 
@@ -36,7 +37,7 @@ function vars(params: Record<string, number | number[]> | undefined, fmt: Fmt): 
     Array.isArray(v) ? v.map((x, i) => [`${k}_${i}`, one(x)]) : [[k, one(v)]]))
 }
 
-export function ContractDemandCard({ cd, synthetic, t, fmt }: { cd: CD; synthetic: boolean; t: T; fmt: Fmt }) {
+export function ContractDemandCard({ cd, synthetic, t, fmt, fold }: { cd: CD; synthetic: boolean; t: T; fmt: Fmt; fold?: FoldAt }) {
   const kva = (v: number) => fmt.num(v)
   const lakh = (v: number) => fmt.lakh(v / 1e5, 2)
   const rev = cd.current.revision
@@ -47,8 +48,9 @@ export function ContractDemandCard({ cd, synthetic, t, fmt }: { cd: CD; syntheti
   const pct = rev?.min_over_pct ? fmt.num(rev.min_over_pct) : ''
   const hb = cd.headroom_basis
   return (
-    <Card title={<>{t('auditor.cdCard.title')} <Marker kind={synthetic ? 'synthetic' : 'measured'} /></>}>
-      <p className="r9-action">{t(`auditor.cdCard.lead.${cd.direction}`, { cur: kva(cd.current_kva), rec: kva(cd.recommended_kva) })}</p>
+    <Box fold={fold} title={t('auditor.cdCard.title')} prov={synthetic ? 'synthetic' : 'measured'}
+      line={t(`auditor.cdCard.lead.${cd.direction}`, { cur: kva(cd.current_kva), rec: kva(cd.recommended_kva) })}>
+      {!fold && <p className="r9-action">{t(`auditor.cdCard.lead.${cd.direction}`, { cur: kva(cd.current_kva), rec: kva(cd.recommended_kva) })}</p>}
       <p>
         {t('auditor.cdCard.year', {
           n: fmt.num(cd.months), from: cd.first_month, to: cd.last_month,
@@ -153,7 +155,7 @@ export function ContractDemandCard({ cd, synthetic, t, fmt }: { cd: CD; syntheti
           return code && NOT_MODELLED_CODES.has(code) ? t(`auditor.cdCard.notModelledItem.${code}`) : text
         }).join('; ') })}</p>}
       </details>
-    </Card>
+    </Box>
   )
 }
 

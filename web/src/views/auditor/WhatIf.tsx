@@ -39,22 +39,28 @@ export function WhatIfView({ params, navigate }: ViewProps) {
         {by.R1 && by.I1 && (
           <Card title={t('auditor.naiveTitle')}>
             <p className="r9-sub">{t('auditor.naiveSub', { tariff: r.tariffs[key!].name })}</p>
-            <div className="r9-two">
-              <div className="r9-tile">
-                <div className="k">{t('auditor.naiveRule')}</div>
-                <div className="v">{fmt.lakh(by.R1.net_saving_lakh_vs_B2)}<span className="r9-muted"> {t('auditor.perYear')}</span></div>
-                <div className="s">{t('auditor.energyCut', { pct: fmt.pct(by.R1.cost_t_vs_B2_pct) })}</div>
-                <div className="s">{t('auditor.billedDemand', { kva: fmt.num(by.R1.billing_demand_kva), base: fmt.num(by.B2.billing_demand_kva) })}</div>
-                {by.R1.breaks_rules.length > 0 && <div className="s"><span className="r9-tag warn">{t('auditor.breaksMoulds')}</span></div>}
-              </div>
-              <div className="r9-tile">
-                <div className="k">{t('auditor.galaiPlan')}</div>
-                <div className="v">{fmt.lakh(by.I1.net_saving_lakh_vs_B2)}<span className="r9-muted"> {t('auditor.perYear')}</span></div>
-                <div className="s">{t('auditor.energyCut', { pct: fmt.pct(by.I1.cost_t_vs_B2_pct) })}</div>
-                <div className="s">{t('auditor.billedDemand', { kva: fmt.num(by.I1.billing_demand_kva), base: fmt.num(by.B2.billing_demand_kva) })}</div>
-                <div className="s">{t('auditor.keepsRules')}</div>
-              </div>
-            </div>
+            {/* the obvious rule and Galai's plan as two bars on one scale; the words under each are the tiles' own */}
+            <ul className="r9-vs">
+              {([['R1', 'auditor.naiveRule'], ['I1', 'auditor.galaiPlan']] as const).map(([code, label]) => {
+                const x = by[code]
+                const top = Math.max(Math.abs(by.R1.net_saving_lakh_vs_B2), Math.abs(by.I1.net_saving_lakh_vs_B2), 0)
+                return (
+                  <li key={code} className={code === 'I1' ? 'r9-vs-galai' : undefined}>
+                    <div className="k">{t(label)}</div>
+                    <div className="r9-vs-row">
+                      <span className="r9-vs-track" aria-hidden="true"><i className={x.net_saving_lakh_vs_B2 < 0 ? 'r9-neg' : undefined}
+                        style={{ width: `${top > 0 ? (Math.abs(x.net_saving_lakh_vs_B2) / top) * 100 : 0}%` }} /></span>
+                      <span className="v">{fmt.lakh(x.net_saving_lakh_vs_B2)}<span className="r9-muted"> {t('auditor.perYear')}</span></span>
+                    </div>
+                    <div className="s">{t('auditor.energyCut', { pct: fmt.pct(x.cost_t_vs_B2_pct) })}</div>
+                    <div className="s">{t('auditor.billedDemand', { kva: fmt.num(x.billing_demand_kva), base: fmt.num(by.B2.billing_demand_kva) })}</div>
+                    {code === 'R1'
+                      ? x.breaks_rules.length > 0 && <div className="s"><span className="r9-tag warn">{t('auditor.breaksMoulds')}</span></div>
+                      : <div className="s">{t('auditor.keepsRules')}</div>}
+                  </li>
+                )
+              })}
+            </ul>
           </Card>
         )}
 
@@ -74,7 +80,7 @@ export function WhatIfView({ params, navigate }: ViewProps) {
 
         <Card title={t('auditor.sensTitle')}>
           <p className="r9-sub">{t('auditor.sensSub')}</p>
-          <div className="r9-scroll" tabIndex={0}>
+          <div className="r9-scroll r9-sens" tabIndex={0}>
             <table>
               <thead><tr><th>{t('auditor.colCase')}</th><th className="r">{t('auditor.colI1')}</th><th className="r">{t('auditor.colI2')}</th>
                 <th className="r">{t('auditor.colI3')}</th><th className="r">{t('auditor.colI3kwh')}</th><th className="r">{t('auditor.colPayback')}</th></tr></thead>

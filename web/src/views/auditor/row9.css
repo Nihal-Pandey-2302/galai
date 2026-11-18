@@ -103,3 +103,59 @@
 /* P11 contract demand */
 .r9 tr.r9-total td { font-weight: 700; border-top: 2px solid var(--line); }
 .r9-warnline { border-left: 4px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
+
+/* Redesign W4: the workbench uses the width (an index rail beside the cards from 960 px) */
+.g-page.r9-wide { max-width: 1200px; }
+.r9-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* a card folded to its one-line conclusion */
+.r9-fold { padding: 0; }
+.r9-fold > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto 1.5em; grid-template-areas: 'title chips mark' 'line line line'; gap: 4px 12px; align-items: center; padding: 10px var(--s4); min-height: var(--touch); }
+.r9-fold > summary::-webkit-details-marker { display: none; }
+.r9-fold > summary::after { content: '▸'; grid-area: mark; color: var(--ink-3); text-align: center; }
+.r9-fold[open] > summary::after { content: '▾'; }
+.r9-fold > summary:focus-visible { outline: 3px solid var(--galai); outline-offset: 2px; border-radius: var(--radius); }
+.r9-fold-title { grid-area: title; margin: 0; }
+.r9-fold-line { grid-area: line; color: var(--ink-2); font-size: var(--k-13, 13px); }
+.r9-fold-line b { color: var(--ink); }
+.r9-fold-chips { grid-area: chips; display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.r9-fold-body { padding: 0 var(--s4) var(--s4); display: grid; gap: 8px; min-width: 0; }
+.r9-fold-body > p { margin: 0; }
+@media (min-width: 720px) {
+  .r9-fold > summary { grid-template-columns: minmax(10em, 14em) minmax(0, 1fr) auto 1.5em; grid-template-areas: 'title line chips mark'; }
+}
+/* bill flags on the workbench: state, title, one line */
+.r9-frow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.r9-frow:last-child { border-bottom: 0; }
+.r9-frow > span:last-child { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+@media (min-width: 720px) { .r9-frow > span:last-child { grid-column: 2; } }
+/* "What we found": the contract demand note under the ranked rows */
+.r9-found-note { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+.r9-fold-fig { font-variant-numeric: tabular-nums; }
+/* measured heats: one bar per heat, a tick where it should have come in */
+.r9-hbars { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 6px; }
+.r9-hbars li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 2px 10px; align-items: center; font-size: 13px; }
+.r9-hbar-id { font-weight: 600; font-variant-numeric: tabular-nums; }
+.r9-hbar-track { position: relative; height: 12px; background: var(--surface-2); border-radius: 0 3px 3px 0; }
+.r9-hbar-track i { position: absolute; inset: 0 auto 0 0; background: var(--ink-3); border-radius: 0 3px 3px 0; }
+.r9-hbar-flagged .r9-hbar-track i { background: var(--warn); }
+.r9-hbar-track s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
+.r9-hbar-val { grid-column: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (min-width: 720px) {
+  .r9-hbars li { grid-template-columns: 4.5em minmax(0, 1fr) minmax(12em, auto); }
+  .r9-hbar-val { grid-column: 3; }
+}
+@media print {
+  .r9-fold > summary::after, .k-index { display: none; }
+}
+/* what if: the obvious rule against Galai's plan as two bars; the sensitivity table's case column keeps a width */
+.r9-vs { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.r9-vs .k { font-size: 13px; color: var(--ink-2); }
+.r9-vs .s { font-size: 12px; color: var(--ink-2); }
+.r9-vs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 2px 0; }
+.r9-vs-track { height: 14px; display: block; }
+.r9-vs-track i { display: block; height: 100%; background: var(--ink-3); border-radius: 0 4px 4px 0; }
+.r9-vs-galai .r9-vs-track i { background: var(--galai); }
+.r9-vs-track i.r9-neg { background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 6px); border: 1px solid var(--warn); }
+.r9-vs .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r9-sens table { min-width: 640px; }
+.r9-sens th:first-child, .r9-sens td:first-child { width: 16em; min-width: 12em; }

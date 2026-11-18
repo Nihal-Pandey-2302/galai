@@ -7,6 +7,15 @@ export default {
   quickLead: 'This server has no full audit. The figures for the unit’s usual day:',
   quickRsT: 'Per tonne, usual day, with the day’s share of demand charge',
   title: 'Auditor workbench',
+  found: {
+    title: 'What we found on this unit',
+    index: 'What we found',
+    solar: 'Rooftop solar, {kwp} kWp',
+    solarNote: 'model foundry, this tariff',
+    apfc: 'More APFC capacitors, {kvar} kVAr',
+    alone: 'Each measure is counted on its own; they do not add up.',
+    package: '{name}: {saving} a year, payback {payback}.',
+  },
   noUnit: 'No unit called {unit}',
   toWhatif: 'What if',
   toDpr: 'Pre-DPR for the auditor',
@@ -24,6 +33,7 @@ export default {
   utilDef: 'Daily melt kWh over what the furnaces could melt in the shift. The rest is the room a plan has to move heats.',
 
   flagsTitle: 'Free money on the bills',
+  flagsLine: '{on} to act on, {off} clear',
   applies: 'act on this',
   clear: 'clear',
   flag: {
@@ -280,6 +290,7 @@ export default {
     heatLine: '{id} · furnace {f} · {range}',
     heatKwh: '{v} kWh/t (should be {e})',
     abnormal: 'flagged',
+    flaggedChip: '{flagged} of {n} flagged',
     likely: 'likely: {cause}',
     minutes: 'Minutes: lining re-heat {cold}, melting {melt}, holding {hold}',
     conf: {
