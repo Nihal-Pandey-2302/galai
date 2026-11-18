@@ -39,12 +39,11 @@ function Report({ r }: { r: MvReport }) {
   const conf = fmt.pct(100 * T.confidence, 0)
   const rs = (v: number) => fmt.rs(v)
   const kwh = (v: number) => fmt.kwh(v)
-  // the bar's scale: the interval and the truth, padded on both sides so the truth's mark sits near the middle and
-  // its label stays inside the card (the kit clamps a label only within 15% of an end; the truth sits near 80% on a
-  // scale from zero). Positions only: every printed figure is the data's own.
+  // the bar's scale: from zero (or the interval's low end, when it is below zero) to the highest of the interval and
+  // the truth. The kit keeps a mark's label inside the bar wherever it sits. Positions only: every printed figure is
+  // the data's own.
   const ends = [T.avoided_rs_low, T.avoided_rs_high, ...(r.truth ? [r.truth.avoided_rs] : [])]
-  const lo = Math.min(...ends), hi = Math.max(...ends), pad = 0.6 * (hi - lo || Math.abs(hi) || 1)
-  const scale = { min: lo - pad, max: hi + pad }
+  const scale = { min: Math.min(0, ...ends), max: Math.max(...ends) }
   return (
     <>
       {(r.label || r.sample) && (
