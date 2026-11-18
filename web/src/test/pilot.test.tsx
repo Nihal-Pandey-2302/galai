@@ -29,8 +29,8 @@ describe('simulated pilot', () => {
   it('leads with the headline chosen before the run, with its interval and whether it clears zero', async () => {
     await show(<PilotView {...props} />)
     expect(await screen.findByRole('heading', { name: 'Rs per tonne, Plus prompts, 60% followed: change with its 95% interval' })).toBeTruthy()
-    const head = screen.getAllByRole('list')[0]
-    const li = within(head).getByText('Kolhapur medium unit').closest('li')!
+    // each unit's fold is headed by its headline row
+    const li = screen.getByText('Kolhapur medium unit', { selector: '.pl-unit-name' }).closest('summary')!
     expect(li.textContent).toContain('−4.0%')
     expect(li.textContent).toContain('95% interval −5.5% to −2.5%')
     expect(li.textContent).toContain('clear of zero')

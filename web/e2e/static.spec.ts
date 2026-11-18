@@ -154,7 +154,7 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await screenOk('cluster')
   await go('/pilot')
   await expect(page.getByRole('heading', { level: 1, name: t('pilot.title') })).toBeVisible()
-  await expect(page.getByText(t('pilot.notComputed')).or(page.getByRole('heading', { level: 2, name: t('pilot.howTitle') }))).toBeVisible()
+  await expect(page.getByText(t('pilot.notComputed')).or(page.locator('summary', { hasText: t('pilot.howTitle') }))).toBeVisible()
   await screenOk('pilot')
 })
 

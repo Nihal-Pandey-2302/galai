@@ -3,10 +3,12 @@
 // Numbers: GET /pilot (pilot_api.summary of data/pilot.json; the static demo's
 // pilot.json). Nothing is computed here; the headline is the one the API names by its
 // fixed rule, never the largest number.
-import { Card, ErrorBox, Loading, Marker, Page, shortName, unitName, useApi, useI18n, useLoad, type Fmt, type T, type ViewProps } from '../../shell'
+import { ErrorBox, HowWeKnow, KCard, Loading, Marker, PageHeader, ProvChip, StateChip, shortName, unitName, useApi, useI18n, useLoad, type Fmt, type T, type ViewProps } from '../../shell'
 import { IntervalRows } from '../auditor/charts'
 import { signed } from '../auditor/lib'
 import '../auditor/row9.css'
+import './pilot.css'
+import { usePrintOpen } from './printOpen'
 
 export type Level = '0' | '0.4' | '0.6' | '0.8'
 export type Metric = 'rs_t' | 'kwh_t' | 'tco2_t'
@@ -69,63 +71,69 @@ export function PilotView(_: ViewProps) {
   const name = (k: string) => shortName(unitName(t, k, fleet.data?.units?.[k]?.name ?? k))
   if (r.status !== 'ok' || !r.design) {
     return (
-      <Page title={t('pilot.title')} sub={<Marker kind="synthetic" />}>
-        <div className="r9"><Card><p className="r9-muted">{t('pilot.notComputed')}</p></Card></div>
-      </Page>
+      <section className="pl-page">
+        <PageHeader title={t('pilot.title')} chips={<ProvChip kind="synthetic" />} />
+        <KCard><p className="pl-muted">{t('pilot.notComputed')}</p></KCard>
+      </section>
     )
   }
   const d = r.design
   const units = Object.entries(r.units)
   const head = units.filter(([, u]) => u.headline.change_pct != null && u.headline.ci95_low_pct != null && u.headline.ci95_high_pct != null)
   const hl = units[0]?.[1].headline
+  const headTitle = hl ? t('pilot.headTitle', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) }) : ''
   return (
-    <Page title={t('pilot.title')}
-      sub={<>{t('pilot.sub', { obs: fmt.num(d.observe_days ?? 0), galai: fmt.num(d.galai_days ?? 0), n: fmt.num(units.length) })} <Marker kind="model" /> <Marker kind="synthetic" /></>}>
-      <div className="r9">
-        {hl && (
-          <Card tone="galai" title={t('pilot.headTitle', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}>
-            <p className="r9-sub">{t('pilot.headSub')}</p>
-            <IntervalRows zeroLabel={t('pilot.zero')} fmt={(v) => pctOf(fmt, v)}
-              label={t('pilot.headTitle', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}
+    <section className="pl-page">
+      <PageHeader title={t('pilot.title')}
+        sub={t('pilot.sub', { obs: fmt.num(d.observe_days ?? 0), galai: fmt.num(d.galai_days ?? 0), n: fmt.num(units.length) })}
+        chips={<><ProvChip kind="model" /> <ProvChip kind="synthetic" /></>} />
+
+      {hl && (
+        <KCard title={headTitle}>
+          <p className="pl-sub">{t('pilot.headSub')}</p>
+          <div className="pl-plot">
+            <IntervalRows zeroLabel={t('pilot.zero')} fmt={(v) => pctOf(fmt, v)} label={headTitle}
               rows={head.map(([k, u]) => ({
                 label: name(k), mid: u.headline.change_pct!, lo: u.headline.ci95_low_pct!, hi: u.headline.ci95_high_pct!,
                 title: `${name(k)}: ${pctOf(fmt, u.headline.change_pct)} (${t('pilot.ci', { range: ciOf(fmt, u.headline.ci95_low_pct, u.headline.ci95_high_pct) })})`,
               }))} />
-            <ul className="r9-causes r9-pilot-head">
-              {units.map(([k, u]) => (
-                <li key={k}>
-                  <span>{name(k)}</span>
-                  <b><span className="r9-nw">{pctOf(fmt, u.headline.change_pct)}</span>{' '}
-                    <span className="r9-muted r9-nw">({t('pilot.ci', { range: ciOf(fmt, u.headline.ci95_low_pct, u.headline.ci95_high_pct) })})</span>{' '}
-                    <span className={`r9-tag${u.headline.excludes_zero ? '' : ' warn'}`}>{t(u.headline.excludes_zero ? 'pilot.clear' : 'pilot.notClear')}</span></b>
-                </li>
-              ))}
-            </ul>
-            <p className="r9-src">{t('pilot.rule', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}</p>
-          </Card>
-        )}
+          </div>
+          <p className="pl-muted">{t('pilot.rule', { metric: t(`pilot.metric.${hl.metric}`), level: levelName(t, fmt, hl.level) })}</p>
+          <p className="pl-muted">{t('pilot.sign')}</p>
+          <HowWeKnow summary={t('pilot.howTitle')}>
+            <p>{t('pilot.how', { obs: fmt.num(d.observe_days ?? 0), galai: fmt.num(d.galai_days ?? 0), seeds: fmt.num(d.seeds?.length ?? 0) })}</p>
+            <p>{t('pilot.levels')}</p>
+            <p>{t('pilot.stats')}</p>
+            <p>{t('pilot.guard', { min: fmt.num(d.guard_wait_min ?? 0) })}</p>
+          </HowWeKnow>
+        </KCard>
+      )}
 
-        <Card title={t('pilot.howTitle')}>
-          <p>{t('pilot.how', { obs: fmt.num(d.observe_days ?? 0), galai: fmt.num(d.galai_days ?? 0), seeds: fmt.num(d.seeds?.length ?? 0) })}</p>
-          <p>{t('pilot.levels')}</p>
-          <p>{t('pilot.stats')}</p>
-          <p className="r9-muted">{t('pilot.guard', { min: fmt.num(d.guard_wait_min ?? 0) })}</p>
-          <p className="r9-muted">{t('pilot.sign')}</p>
-        </Card>
-
+      <div className="pl-units">
         {units.map(([k, u]) => <UnitPilot key={k} name={name(k)} u={u} levels={d.levels} t={t} fmt={fmt} />)}
       </div>
-    </Page>
+    </section>
   )
 }
 
+/** One unit, folded: the summary is its headline row (change, interval, clear of zero or not); the table of every
+ *  level, the before and after, the prompts and the day plan open under it. */
 function UnitPilot({ name, u, levels, t, fmt }: { name: string; u: PilotUnit; levels: Level[]; t: T; fmt: Fmt }) {
   const causes = [...new Set(Object.values(u.prompted ?? {}).flat())]
   const h = u.results[u.headline.level]
+  const ref = usePrintOpen()
   return (
-    <Card title={name}>
+    <details className="k-card pl-unit" ref={ref}>
+      <summary>
+        <span className="pl-unit-name">{name}</span>
+        <span className="pl-unit-head">
+          <b className="pl-nw">{pctOf(fmt, u.headline.change_pct)}</b>{' '}
+          <span className="pl-nw pl-ci">({t('pilot.ci', { range: ciOf(fmt, u.headline.ci95_low_pct, u.headline.ci95_high_pct) })})</span>{' '}
+          <StateChip tone={u.headline.excludes_zero ? 'ok' : 'warn'}>{t(u.headline.excludes_zero ? 'pilot.clear' : 'pilot.notClear')}</StateChip>
+        </span>
+      </summary>
       {h && (
-        <p className="r9-sub">{t('pilot.beforeAfter', {
+        <p className="pl-sub">{t('pilot.beforeAfter', {
           level: levelName(t, fmt, u.headline.level),
           before: h.rs_t.before == null ? '-' : fmt.rsT(h.rs_t.before), after: h.rs_t.after == null ? '-' : fmt.rsT(h.rs_t.after),
         })}</p>
@@ -157,12 +165,12 @@ function UnitPilot({ name, u, levels, t, fmt }: { name: string; u: PilotUnit; le
           </tbody>
         </table>
       </div>
-      <p className="r9-muted">{t('pilot.tableNote')}</p>
-      {causes.length > 0 && <p className="r9-muted">{t('pilot.prompted', { causes: causes.map((c) => t(`auditor.heats.cause.${c}`)).join(', ') })}</p>}
+      <p className="pl-muted">{t('pilot.tableNote')}</p>
+      {causes.length > 0 && <p className="pl-muted">{t('pilot.prompted', { causes: causes.map((c) => t(`auditor.heats.cause.${c}`)).join(', ') })}</p>}
       {u.standing_plan?.heats != null && (
         <p className="r9-src">{t(u.standing_plan.proven ? 'pilot.planProven' : 'pilot.planUnproven', { n: fmt.num(u.standing_plan.heats) })}</p>
       )}
-    </Card>
+    </details>
   )
 }
 

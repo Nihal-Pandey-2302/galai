@@ -41,16 +41,18 @@ describe('value to the grid', () => {
   it('leads with the conservative price set, shows exchange prices beside it, never one merged range', async () => {
     await show()
     expect(await screen.findByText('Value to the grid')).toBeTruthy()
-    const keys = [...document.querySelectorAll('.r9-tile .k')].map((e) => e.textContent)
+    // each tile is a range bar: its label, both ends printed under it, and the two read aloud as its name
+    const keys = [...document.querySelectorAll('.cl-tile .k-tile-label')].map((e) => e.textContent)
     expect(keys[0]).toBe('Worth at the margin per year, at the rates MERC allowed')
     expect(keys[1]).toBe('At exchange prices, per year')
-    const vals = [...document.querySelectorAll('.r9-tile .v')].map((e) => e.textContent)
-    expect(vals.slice(0, 2)).toEqual(['Rs 1.2 cr to Rs 7.5 cr', 'Rs 6.2 cr to Rs 30.5 cr'])
+    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span')].map((s) => s.textContent))
+    expect(ends.slice(0, 2)).toEqual([['Rs 1.2 cr', 'Rs 7.5 cr'], ['Rs 6.2 cr', 'Rs 30.5 cr']])
+    expect(screen.getByRole('img', { name: 'Worth at the margin per year, at the rates MERC allowed: Rs 1.2 cr to Rs 7.5 cr' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'At exchange prices, per year: Rs 6.2 cr to Rs 30.5 cr' })).toBeTruthy()
     expect(screen.queryByText('Rs 1.2 cr to Rs 30.5 cr')).toBeNull()
-    expect(screen.getByText('18,000 MWh to 70,000 MWh')).toBeTruthy()
-    expect(screen.getByText('Energy moved out of 17:00 to 24:00 per year')).toBeTruthy()
-    expect(screen.getByText('Load moved out of 18:30 to 20:15')).toBeTruthy()
-    expect(screen.getByText('15.5 MW to 133.5 MW')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: /Rs 1\.2 cr to Rs 30\.5 cr/ })).toBeNull()
+    expect(screen.getByRole('img', { name: 'Energy moved out of 17:00 to 24:00 per year: 18,000 MWh to 70,000 MWh' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Load moved out of 18:30 to 20:15: 15.5 MW to 133.5 MW' })).toBeTruthy()
     expect(screen.getByText(/^That is 44% to 81% of what the usual day draws in those hours \(35\.5 MW to 165\.5 MW/).textContent)
       .toContain('No sourced figure for the cluster\'s connected load caps it')
     expect(screen.getByText(/^A typical working day/).textContent).toContain('Kolhapur medium 88%, Kolhapur small 68%')
@@ -68,13 +70,16 @@ describe('value to the grid', () => {
   it('prints a negative end with the shared sign rule: a true minus before Rs', async () => {
     // an unpriced hour swept to its set's highest price can turn the low end negative
     await show('en', { ...G, rs_cr_yr_by_price_set: { ...G.rs_cr_yr_by_price_set, mcp: { low: -0.54, high: 30.5 } } })
-    const vals = [...document.querySelectorAll('.r9-tile .v')].map((e) => e.textContent)
-    expect(vals[1]).toBe('−Rs 0.5 cr to Rs 30.5 cr')
+    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span')].map((s) => s.textContent))
+    expect(ends[1]).toEqual(['−Rs 0.5 cr', 'Rs 30.5 cr'])
+    expect(screen.getByRole('img', { name: 'At exchange prices, per year: −Rs 0.5 cr to Rs 30.5 cr' })).toBeTruthy()
   })
 
   it('says what it is not, with the state peak from the data and each source, in Hindi too', async () => {
     await show()
-    const items = (await screen.findAllByRole('listitem')).map((li) => li.textContent!)
+    // the list folds under its own title
+    const not = (await screen.findByText('What this is not')).closest('details')!
+    const items = within(not).getAllByRole('listitem').map((li) => li.textContent!)
     expect(items).toHaveLength(4)
     expect(items[0]).toContain('30,307 MW at 15:45 on 2025-04-24')
     expect(items[0]).toContain('src-state_peak')
@@ -82,7 +87,7 @@ describe('value to the grid', () => {
     document.body.innerHTML = ''
     await show('hi')
     expect(await screen.findByText('ग्रिड के लिए मूल्य')).toBeTruthy()
-    expect((await screen.findAllByRole('listitem'))[0].textContent).toContain('30,307 MW')
+    expect(within((await screen.findByText(translate('hi', 'cluster.grid.notTitle'))).closest('details')!).getAllByRole('listitem')[0].textContent).toContain('30,307 MW')
   })
 
   for (const lang of ['en', 'hi', 'mr'] as Lang[]) {

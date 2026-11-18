@@ -39,6 +39,8 @@ export default {
       rates_wheeling: 'Wheeling rate',
     },
     sub: 'Our bill engine against the printed bill',
+    // the page's one line, counted from the served verdicts
+    summary: '{bills} public MSEDCL bills: {match} of {lines} printed lines match our bill engine.',
     how: "Each bill is a sample MSEDCL publishes on its website. The engine reads the bill's own units, demand and rates, rebuilds every charge from the tariff order, and compares it with the printed line.",
     more: 'More public bills appear here as they are added to the tests.',
     kind: {
@@ -75,6 +77,8 @@ export default {
   },
   mv: {
     title: 'Savings verification report',
+    // the lead's one sentence: what the figure compares (the reading)
+    reading: 'The bills from {rfrom} to {rto} against what the bills from before Galai ({from} to {to}) say they would have cost: the plan and the demand alert together.',
     simulated: 'Simulated: synthetic bills priced by the tariff engine. Model output, not a measured result.',
     lead: 'Baseline: the bills from {from} to {to}, before Galai. Reporting period: {rfrom} to {rto}. Each month is compared with what the baseline says it would have cost at its own tonnage, working days and tariff.',
     basis: 'This report’s baseline is a regression on those bills (working days, tonnes and calendar days). The owner’s card prices the same months against Galai’s model of the unit’s furnaces and shifts, fitted to the same bills, so its figure differs.',
@@ -96,6 +100,9 @@ export default {
     swipe: 'Swipe the table sideways for every column.',
     months: 'Month by month',
     col: {
+      check: 'Check',
+      value: 'Value',
+      result: 'Result',
       month: 'Month',
       baseline: 'Baseline',
       actual: 'Billed',

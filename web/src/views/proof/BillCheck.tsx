@@ -5,7 +5,8 @@ import { useLoad } from '../../shell/data'
 import { demoBillCheck } from '../../shell/demo'
 import { DICTS, useArea, useI18n, type T } from '../../shell/i18n'
 import { tOr } from '../../shell/names'
-import { ErrorBox, Loading, Page } from '../../shell/ui'
+import { ErrorBox, HowWeKnow, Loading, PageHeader } from '../../shell/ui'
+import { usePrintOpen } from '../pilot/printOpen'
 import { ReconcileCheck, type Reconcile } from '../shell/bills/Reconcile'
 import type { BillCheck as BillCheckData, PublicBill, Verdict } from './types'
 import './proof.css'
@@ -37,25 +38,31 @@ export function BillCheckView() {
 }
 
 function BillCheckPage() {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const data = useLoad(load, [])
+  const bills = data.data?.bills ?? []
+  // the page's one line, counted from the served verdicts: bills, lines, and lines that match
+  const lines = bills.flatMap((b) => b.lines)
+  const matching = lines.filter((l) => l.verdict === 'match').length
   return (
-    <Page title={t('proof.bill.title')} sub={t('proof.bill.sub')}>
+    <section className="pf-page">
+      <PageHeader title={t('proof.bill.title')} sub={t('proof.bill.sub')} />
       {data.loading && <Loading />}
       {data.error && <ErrorBox error={data.error} onRetry={data.reload} />}
       {data.data && (
         <>
-          <p className="g-help">{t('proof.bill.how')}</p>
+          <p className="pf-lead" role="status">{t('proof.bill.summary', { bills: fmt.num(bills.length), match: fmt.num(matching), lines: fmt.num(lines.length) })}</p>
+          <HowWeKnow><p>{t('proof.bill.how')}</p></HowWeKnow>
           {data.data.sample && <p className="g-help pf-sample">{t('proof.sample')}</p>}
-          {data.data.bills.map((b) => <OneBill key={b.id} bill={b} />)}
-          {data.data.bills.length < 3 && <p className="g-help">{t('proof.bill.more')}</p>}
+          {bills.map((b, i) => <OneBill key={b.id} bill={b} open={i === 0} />)}
+          {bills.length < 3 && <p className="g-help">{t('proof.bill.more')}</p>}
         </>
       )}
-    </Page>
+    </section>
   )
 }
 
-function OneBill({ bill: b }: { bill: PublicBill }) {
+function OneBill({ bill: b, open }: { bill: PublicBill; open: boolean }) {
   const { t, fmt, lang } = useI18n()
   const rs = (v: number | null) => (v === null ? '-' : fmt.rs(Math.abs(v) < 0.005 ? 0 : v, 2))
   const month = new Date(`${b.month}-01T00:00`).toLocaleDateString({ en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { month: 'short', year: 'numeric', numberingSystem: 'latn' })
@@ -63,16 +70,20 @@ function OneBill({ bill: b }: { bill: PublicBill }) {
   // table cells: rupees without the 'Rs' (the column says it), so the two columns fit side by side on a phone
   const n2 = (v: number | null) => (v === null ? '-' : fmt.num(Math.abs(v) < 0.005 ? 0 : v, 2))
   const headId = `pf-bill-${b.id}`
+  const ref = usePrintOpen()
+  // one bill per fold: the first open, the others closed (and every one open on paper)
   return (
-    <section className={`g-card pf-bill ${b.ok ? 'g-rec-ok-box' : 'g-rec-bad-box'}`} aria-labelledby={headId}>
-      <h2 className="g-h2" id={headId}>{t(`proof.bill.kind.${b.kind}`)}</h2>
+    <details className={`k-card pf-bill ${b.ok ? 'g-rec-ok-box' : 'g-rec-bad-box'}`} open={open} ref={ref}>
+      <summary className="pf-bill-sum">
+        <h2 className="g-h2" id={headId}>{t(`proof.bill.kind.${b.kind}`)}</h2>
+        <span className="pf-verdict">
+          <ReconcileCheck reconcile={asReconcile(b)} compact />{' '}
+          {b.ok ? t('proof.bill.allMatch', { n: b.lines.length }) : t('proof.bill.someDiffer')}
+        </span>
+      </summary>
       <p className="g-tiny">
         {title} · <a href={b.source_url} target="_blank" rel="noopener noreferrer">{t('proof.bill.source')}</a>
         {' · '}{t('proof.bill.tariff', { tariff: b.tariff_id })}
-      </p>
-      <p className="pf-verdict" role="status">
-        <ReconcileCheck reconcile={asReconcile(b)} compact />{' '}
-        {b.ok ? t('proof.bill.allMatch', { n: b.lines.length }) : t('proof.bill.someDiffer')}
       </p>
       <div className="pf-scroll" tabIndex={0}>
         <table className="g-table pf-table">
@@ -113,7 +124,7 @@ function OneBill({ bill: b }: { bill: PublicBill }) {
           </>
         )}
       </details>
-    </section>
+    </details>
   )
 }
 
@@ -121,6 +132,8 @@ function VerdictTag({ v, diff }: { v: Verdict; diff: string | null }) {
   const { t } = useI18n()
   const cls = v === 'match' ? 'ok' : v === 'differs' ? 'bad' : 'note'
   const key = v === 'match' ? 'match' : v === 'differs' ? 'differs' : v === 'as printed' ? 'asPrinted' : 'notPrinted'
+  // a match is a tick with its name for screen readers (31 chips said the same word); anything else keeps its words
+  if (v === 'match') return <span className="pf-tick" title={t('proof.bill.v.match')}><span aria-hidden="true">✓</span><span className="g-sr">{t('proof.bill.v.match')}</span></span>
   return <span className={`pf-v pf-v-${cls}`}>{t(`proof.bill.v.${key}`, { diff: diff ?? '-' })}</span>
 }
 

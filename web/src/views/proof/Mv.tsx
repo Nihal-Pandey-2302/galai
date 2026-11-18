@@ -5,7 +5,7 @@ import { useLoad } from '../../shell/data'
 import { useArea, useI18n } from '../../shell/i18n'
 import { unitName } from '../../shell/names'
 import { useApi } from '../../shell/session'
-import { ErrorBox, Loading, Marker, Page } from '../../shell/ui'
+import { ErrorBox, KCard, LeadCard, Loading, PageHeader, ProvChip, RangeBar } from '../../shell/ui'
 import type { ViewProps } from '../../shell/router'
 import type { MvReport } from './types'
 import './proof.css'
@@ -20,11 +20,13 @@ function MvPage({ params }: ViewProps) {
   const r = useLoad(() => api.units.mv(params.unit) as Promise<unknown> as Promise<MvReport>, [api, params.unit])
   const d = r.data
   return (
-    <Page title={t('proof.mv.title')} sub={d?.unit_name ? unitName(t, d.unit_id, d.unit_name) : undefined}>
+    <section className="pf-page">
+      <PageHeader title={t('proof.mv.title')} sub={d?.unit_name ? unitName(t, d.unit_id, d.unit_name) : undefined}
+        chips={d?.synthetic ? <ProvChip kind="synthetic" /> : undefined} />
       {r.loading && <Loading />}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} />}
       {d && <Report r={d} />}
-    </Page>
+    </section>
   )
 }
 
@@ -39,25 +41,33 @@ function Report({ r }: { r: MvReport }) {
   const kwh = (v: number) => fmt.kwh(v)
   return (
     <>
-      <p className="pf-label">
-        {r.synthetic && <Marker kind="synthetic" />} {r.label && <span>{t('proof.mv.simulated')}</span>}
-        {r.sample && <span className="pf-sample"> {t('proof.sample')}</span>}
-      </p>
-      <p className="g-help">{t('proof.mv.lead', { from: r.method.baseline_period[0], to: r.method.baseline_period[1],
-        rfrom: r.method.reporting_period[0], rto: r.method.reporting_period[1] })}</p>
-      <p className="g-help">{t('proof.mv.basis')}</p>
-      <p className="g-help">{t('proof.mv.basisAlert')}</p>
-
-      <section className="g-card pf-headline" aria-labelledby="pf-mv-total">
-        <h2 className="g-h2" id="pf-mv-total">{t('proof.mv.total', { n: T.months })}</h2>
-        <p className="pf-big">{rs(T.avoided_rs)}</p>
-        <p>{t('proof.mv.interval', { conf, lo: rs(T.avoided_rs_low), hi: rs(T.avoided_rs_high) })}
-          {T.avoided_pct != null && <> {t('proof.mv.pct', { pct: fmt.pct(T.avoided_pct) })}</>}</p>
-        {r.truth && <p className="g-help">{t('proof.mv.truth', { rs: rs(r.truth.avoided_rs) })} (<span lang="en">{r.truth.how}</span>)</p>}
-        <p>{t('proof.mv.tod', { rs: rs(T.tod_shift_rs), lo: rs(T.tod_shift_rs_low), hi: rs(T.tod_shift_rs_high) })}</p>
-        <p>{t('proof.mv.kwh', { kwh: kwh(T.avoided_kwh), lo: kwh(T.avoided_kwh_low), hi: kwh(T.avoided_kwh_high), conf })}</p>
-        {T.avoided_kwh < 0 && <p className="g-help">{t('proof.mv.kwhNote')}</p>}
-      </section>
+      {(r.label || r.sample) && (
+        <p className="pf-label">{r.label && <span>{t('proof.mv.simulated')}</span>}{r.sample && <span className="pf-sample"> {t('proof.sample')}</span>}</p>
+      )}
+      {/* the answer first: avoided rupees with its interval (and the simulated truth marked), in one sentence that names the
+          comparison; the three paragraphs that explained it move, unchanged, into "How we know" */}
+      <LeadCard eyebrow={t('proof.mv.total', { n: T.months })} figure={rs(T.avoided_rs)}
+        sentence={t('proof.mv.reading', { from: r.method.baseline_period[0], to: r.method.baseline_period[1],
+          rfrom: r.method.reporting_period[0], rto: r.method.reporting_period[1] })}
+        how={<>
+          <p>{t('proof.mv.lead', { from: r.method.baseline_period[0], to: r.method.baseline_period[1],
+            rfrom: r.method.reporting_period[0], rto: r.method.reporting_period[1] })}</p>
+          <p>{t('proof.mv.basis')}</p>
+          <p>{t('proof.mv.basisAlert')}</p>
+          {r.truth && <p>{t('proof.mv.truth', { rs: rs(r.truth.avoided_rs) })} (<span lang="en">{r.truth.how}</span>)</p>}
+        </>}>
+        <div className="pf-range">
+          <RangeBar low={T.avoided_rs_low} high={T.avoided_rs_high} value={T.avoided_rs}
+            mark={r.truth ? { at: r.truth.avoided_rs, label: t('proof.mv.truth', { rs: rs(r.truth.avoided_rs) }) } : undefined}
+            min={Math.min(0, T.avoided_rs_low, r.truth?.avoided_rs ?? 0)} max={Math.max(T.avoided_rs_high, r.truth?.avoided_rs ?? 0)}
+            fmt={rs} label={t('proof.mv.interval', { conf, lo: rs(T.avoided_rs_low), hi: rs(T.avoided_rs_high) })} />
+          <p>{t('proof.mv.interval', { conf, lo: rs(T.avoided_rs_low), hi: rs(T.avoided_rs_high) })}
+            {T.avoided_pct != null && <> {t('proof.mv.pct', { pct: fmt.pct(T.avoided_pct) })}</>}</p>
+          <p>{t('proof.mv.tod', { rs: rs(T.tod_shift_rs), lo: rs(T.tod_shift_rs_low), hi: rs(T.tod_shift_rs_high) })}</p>
+          <p>{t('proof.mv.kwh', { kwh: kwh(T.avoided_kwh), lo: kwh(T.avoided_kwh_low), hi: kwh(T.avoided_kwh_high), conf })}</p>
+          {T.avoided_kwh < 0 && <p className="pf-muted">{t('proof.mv.kwhNote')}</p>}
+        </div>
+      </LeadCard>
 
       <section className="g-card" aria-labelledby="pf-mv-inv">
         <h2 className="g-h2" id="pf-mv-inv">{t('proof.mv.invoice.title')}</h2>
@@ -104,19 +114,29 @@ function Report({ r }: { r: MvReport }) {
         <p className="g-help">{t('proof.mv.monthsNote')}</p>
       </section>
 
-      <section className="g-card" aria-labelledby="pf-mv-checks">
-        <h2 className="g-h2" id="pf-mv-checks">{t('proof.mv.checks')}</h2>
-        <ul className="pf-checks">
-          {r.compliance.map((c) => (
-            <li key={c.code} className={c.ok ? 'ok' : 'no'}>
-              <span className={`pf-v pf-v-${c.ok ? 'ok' : 'bad'}`}>{t(c.ok ? 'proof.mv.pass' : 'proof.mv.fail')}</span>{' '}
-              <b>{t(`proof.mv.check.${c.code}`)}</b>
-              {c.value != null && <> ({PCT.has(c.code) ? fmt.pct(c.value, 2) : fmt.num(c.value, 0)})</>}
-              <div className="g-tiny" lang="en">{c.rule}</div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <KCard title={t('proof.mv.checks')}>
+        <div className="pf-scroll" tabIndex={0}>
+          <table className="g-table pf-table pf-checks-table">
+            <caption className="g-sr">{t('proof.mv.checks')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('proof.mv.col.check')}</th>
+                <th scope="col" className="r">{t('proof.mv.col.value')}</th>
+                <th scope="col">{t('proof.mv.col.result')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.compliance.map((c) => (
+                <tr key={c.code} className={c.ok ? 'ok' : 'no'}>
+                  <th scope="row">{t(`proof.mv.check.${c.code}`)}<div className="g-tiny" lang="en">{c.rule}</div></th>
+                  <td className="r">{c.value != null ? (PCT.has(c.code) ? fmt.pct(c.value, 2) : fmt.num(c.value, 0)) : '-'}</td>
+                  <td><span className={`pf-v pf-v-${c.ok ? 'ok' : 'bad'}`}>{t(c.ok ? 'proof.mv.pass' : 'proof.mv.fail')}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </KCard>
 
       <section className="g-card" aria-labelledby="pf-mv-fit">
         <h2 className="g-h2" id="pf-mv-fit">{t('proof.mv.fit')}</h2>

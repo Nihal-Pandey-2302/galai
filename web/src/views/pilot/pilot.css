@@ -1,0 +1,14 @@
+/* The simulated pilot (W5): the interval plot across the page, one fold per unit headed by its headline row. */
+.pl-page { display: grid; gap: var(--s4); min-width: 0; }
+.pl-page > * { min-width: 0; }
+.pl-sub { font-size: var(--k-13); color: var(--ink-2); margin: 0 0 var(--s3); }
+.pl-muted { font-size: var(--k-13); color: var(--ink-3); margin: var(--s3) 0 0; }
+.pl-plot { font-size: var(--k-16); }
+.pl-units { display: grid; gap: var(--s3); }
+.pl-unit > summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); min-height: var(--touch); }
+.pl-unit-name { font-size: var(--k-16); font-weight: 700; }
+.pl-unit-head { font-size: var(--k-13); }
+.pl-unit-head b { font-size: var(--k-16); }
+.pl-ci { color: var(--ink-2); }
+.pl-nw { white-space: nowrap; }
+.pl-unit[open] > summary { margin-bottom: var(--s3); border-bottom: 1px solid var(--line); padding-bottom: var(--s2); }

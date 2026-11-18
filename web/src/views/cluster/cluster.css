@@ -1,0 +1,10 @@
+/* Cluster and grid view (W5): a wide page of range tiles, the explanations under them. Kit tokens only. */
+.cl-page { display: grid; gap: var(--s4); min-width: 0; }
+.cl-page > * { min-width: 0; }
+.cl-sub { font-size: var(--k-13); color: var(--ink-2); margin: 0 0 var(--s3); }
+.cl-muted { font-size: var(--k-13); color: var(--ink-3); margin: var(--s3) 0 0; }
+.cl-notes { margin: var(--s3) 0 0; padding-left: 1.1em; display: grid; gap: var(--s1); font-size: var(--k-13); color: var(--ink-2); }
+.cl-notes b { color: var(--ink); font-weight: 600; }
+/* a range tile: the label, then the bar with both ends printed under it */
+.cl-tile .k-range { padding-top: var(--s3); }
+.cl-tile .k-range-ends { font-size: var(--k-13); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; gap: var(--s2); }

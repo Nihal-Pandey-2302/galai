@@ -86,14 +86,15 @@ describe('cluster CO2', () => {
   it('words each end by its sign and says plainly when the low case adds CO2', async () => {
     const flat = c.tco2_yr_flat.low < 0 ? c.tco2_yr_flat : { low: -c.tco2_yr_flat.low - 1, high: c.tco2_yr_flat.high }
     await show(<ClusterView params={{}} {...nav} />, withCluster(flat))
-    expect(await screen.findByText(fmt.range(flat.low, flat.high, side))).toBeTruthy()
+    // the range is drawn as a bar whose accessible name is the tile's label and both ends, worded as before
+    expect(await screen.findByRole('img', { name: `${t('cluster.co2Flat')}: ${fmt.range(flat.low, flat.high, side)}` })).toBeTruthy()
     expect(screen.getByText(`${t('cluster.co2FlatNote')} ${t('cluster.co2LowMore')}`)).toBeTruthy()
   })
 
   it('has no increase note when both ends save CO2', async () => {
     const flat = { low: Math.abs(c.tco2_yr_flat.low) + 1, high: c.tco2_yr_flat.high }
     await show(<ClusterView params={{}} {...nav} />, withCluster(flat))
-    expect(await screen.findByText(fmt.range(flat.low, flat.high, side))).toBeTruthy()
+    expect(await screen.findByRole('img', { name: `${t('cluster.co2Flat')}: ${fmt.range(flat.low, flat.high, side)}` })).toBeTruthy()
     expect(screen.getByText(t('cluster.co2FlatNote'))).toBeTruthy()
     expect(screen.queryByText(new RegExp(t('cluster.co2LowMore').slice(0, 30)))).toBeNull()
   })

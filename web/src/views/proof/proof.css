@@ -25,3 +25,18 @@
 .pf-fit dt { font-weight: 600; }
 .pf-fit dd { margin: 0; }
 @media (min-width: 720px) { .pf-narrow { display: none; } }
+
+/* W5: the bill check and savings check pages; one line on top, one bill per fold, a tick for a match */
+.pf-page { display: grid; gap: var(--s4); min-width: 0; }
+.pf-page > * { min-width: 0; }
+.pf-lead { font-size: var(--k-16); font-weight: 600; margin: 0; }
+.pf-bill { margin-bottom: 0; }
+.pf-bill-sum { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); min-height: var(--touch); }
+.pf-bill-sum .g-h2 { margin: 0; display: inline; }
+.pf-bill[open] > .pf-bill-sum { margin-bottom: var(--s2); }
+.pf-tick { color: var(--ok); font-weight: 700; font-size: var(--k-16); }
+.pf-range { display: grid; gap: var(--s2); width: 100%; font-size: var(--k-13); color: var(--ink-2); }
+.pf-range p { margin: 0; }
+.pf-muted { color: var(--ink-3); }
+.pf-checks-table th[scope='row'] { font-weight: 600; }
+.pf-checks-table .g-tiny { font-weight: 400; color: var(--ink-3); }
