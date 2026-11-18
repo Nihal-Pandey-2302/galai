@@ -6,7 +6,7 @@ import { FaultCard } from './faults'
 import { MdAlertCard, MdHistory } from './parts'
 import { useToken, useShare } from './store'
 import type { RigState, ViewProps } from './types'
-import { Button, Marker, useI18n } from '../../shell'
+import { Button, Marker, useI18n, zoneName } from '../../shell'
 import { RUN_LOCALLY } from '../../shell/demo'
 
 const POLL_MS = 2000
@@ -64,7 +64,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
             <div><span>{t('supervisor.live.kva')}</span><b>{fmt.num(m.kva)}</b></div>
             <div><span>{t('supervisor.live.pf')}</span><b>{fmt.num(m.pf, 2)}</b></div>
             <div><span>{t('supervisor.live.kvah')}</span><b>{fmt.num(m.kvah_del_f)}</b></div>
-            <div><span>{t('supervisor.live.zone')}</span><b>{s!.zone}</b></div>
+            <div><span>{t('supervisor.live.zone')}</span><b title={s!.zone}>{zoneName(t, s!.zone)}</b></div>
           </div>
         )}
         {s && (

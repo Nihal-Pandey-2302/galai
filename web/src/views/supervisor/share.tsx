@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Share } from './api'
 import { shareUrl, waLink } from './paths'
-import { useI18n } from '../../shell'
+import { unitName, useI18n } from '../../shell'
 
 export function ShareButtons({ share, day }: { share: Share; day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()
@@ -10,7 +10,7 @@ export function ShareButtons({ share, day }: { share: Share; day: 'today' | 'tom
   if (!d) return null
   const first = [...d.plan.heats].sort((a, b) => a.first_slot - b.first_slot)[0]
   const url = shareUrl(share.token, day)
-  const text = t('supervisor.share.text', { unit: share.unit.name, day: d.plan.date ?? t(`supervisor.day.${day}`), first: first ? first.first : '-', url })
+  const text = t('supervisor.share.text', { unit: unitName(t, share.unit.key, share.unit.name), day: d.plan.date ?? t(`supervisor.day.${day}`), first: first ? first.first : '-', url })
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* no clipboard: the WhatsApp link still works */ }
   }

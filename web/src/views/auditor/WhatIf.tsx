@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useUnit, type ViewProps } from '../../shell'
+import { Card, ErrorBox, Loading, Marker, Page, unitName, useApi, useI18n, useLoad, useUnit, type ViewProps } from '../../shell'
 import { SweepLine, TableView } from './charts'
 import { signed, tariffKey, yrs } from './lib'
 import './row9.css'
@@ -34,7 +34,7 @@ export function WhatIfView({ params, navigate }: ViewProps) {
   return (
     <Page title={t('auditor.whatifTitle')} sub={<>{t('auditor.archetypeNote')} <Marker kind="model" /></>}>
       <div className="r9">
-        {u && <nav className="r9-links"><a href={`#/u/${params.unit}/workbench`} onClick={go(`/u/${params.unit}/workbench`)}>{t('auditor.backWorkbench', { unit: u.name })}</a></nav>}
+        {u && <nav className="r9-links"><a href={`#/u/${params.unit}/workbench`} onClick={go(`/u/${params.unit}/workbench`)}>{t('auditor.backWorkbench', { unit: unitName(t, u.fleet_key, u.name) })}</a></nav>}
 
         {by.R1 && by.I1 && (
           <Card title={t('auditor.naiveTitle')}>

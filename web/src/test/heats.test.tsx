@@ -53,7 +53,7 @@ describe('measured heats', () => {
       .toContain('The biggest avoidable part: Furnace top open while melting (no lid fitted), 49.6 kWh per tonne.')
     document.body.innerHTML = ''
     await show(<OwnerHeatsLine unit="1" lids={noLids} />, 'hi')
-    expect((await screen.findByText(/इस महीने आपके फर्नेस ने प्रति टन पिघली धातु 675 kWh लिए/)).textContent).toContain('49.6')
+    expect((await screen.findByText(/इस महीने आपकी फर्नेसों ने प्रति टन पिघली धातु 675 kWh लिए/)).textContent).toContain('49.6')
   })
 })
 

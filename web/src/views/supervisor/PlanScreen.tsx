@@ -8,7 +8,7 @@ import { ShareButtons } from './share'
 import { api } from './api'
 import { nowSlot, setDay, useSolarWhatIf, useToken, useShare } from './store'
 import type { DayPlan, Heat, ViewProps } from './types'
-import { Button, Marker, useI18n } from '../../shell'
+import { Button, Marker, unitName, useI18n } from '../../shell'
 
 
 const dayOf = (share: ReturnType<typeof useShare>['share'], day: 'today' | 'tomorrow'): DayPlan | null =>
@@ -122,7 +122,7 @@ export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' |
       <header className="sv-print-head">
         <div>
           <h1>{t('supervisor.title')} · {t(`supervisor.day.${day}`)} {d.plan.date ?? ''}</h1>
-          <div>{d.unit.name}{d.unit.synthetic && <> · <Marker kind="synthetic" /></>}</div>
+          <div>{unitName(t, d.unit.key, d.unit.name)}{d.unit.synthetic && <> · <Marker kind="synthetic" /></>}</div>
           {whatIf && <div><b>{t('supervisor.whatIf.badge')}</b>: {t('supervisor.whatIf.note', { kwp: d.plan.numbers.pv?.kwp ?? '' })}</div>}
         </div>
         <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>

@@ -3,7 +3,7 @@
 // Numbers: GET /pilot (pilot_api.summary of data/pilot.json; the static demo's
 // pilot.json). Nothing is computed here; the headline is the one the API names by its
 // fixed rule, never the largest number.
-import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, type Fmt, type T, type ViewProps } from '../../shell'
+import { Card, ErrorBox, Loading, Marker, Page, shortName, unitName, useApi, useI18n, useLoad, type Fmt, type T, type ViewProps } from '../../shell'
 import { IntervalRows } from '../auditor/charts'
 import { signed } from '../auditor/lib'
 import '../auditor/row9.css'
@@ -66,7 +66,7 @@ export function PilotView(_: ViewProps) {
   if (p.error) return <ErrorBox error={p.error} onRetry={p.reload} />
   if (p.loading || fleet.loading) return <Loading />
   const r = p.data!
-  const name = (k: string) => (fleet.data?.units?.[k]?.name ?? k).split(',')[0].replace(/ \(synthetic\)$/, '')
+  const name = (k: string) => shortName(unitName(t, k, fleet.data?.units?.[k]?.name ?? k))
   if (r.status !== 'ok' || !r.design) {
     return (
       <Page title={t('pilot.title')} sub={<Marker kind="synthetic" />}>

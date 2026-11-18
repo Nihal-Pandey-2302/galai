@@ -1,5 +1,5 @@
 import { Fragment, type MouseEvent } from 'react'
-import { Card, Drawer, ErrorBox, Loading, Marker, Page, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
+import { Card, Drawer, ErrorBox, Loading, Marker, Page, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from './charts'
 import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
@@ -24,7 +24,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
   }
   return (
     <Page title={t('auditor.title')}
-      sub={<>{u?.name ?? a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</>}>
+      sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</>}>
       <div className="r9">
         <nav className="r9-links">
           <a href={`#/u/${params.unit}/whatif`} onClick={go(`/u/${params.unit}/whatif`)}>{t('auditor.toWhatif')}</a>
@@ -43,7 +43,7 @@ export function WorkbenchView({ params, navigate }: ViewProps) {
         {d.f && <Disturbed f={d.f} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} />}
         {d.f && <Calibration f={d.f} t={t} fmt={fmt} />}
         <Drawer title={t('auditor.sourcesTitle')}>
-          <dl className="r9-kv">{Object.entries(a.sources).map(([k, s]) => <Fragment key={k}><dt>{k}</dt><dd className="r9-src">{s}</dd></Fragment>)}</dl>
+          <dl className="r9-kv">{Object.entries(a.sources).map(([k, s]) => <Fragment key={k}><dt title={k}>{tOr(t, `auditor.srcName.${k}`, k)}</dt><dd className="r9-src">{s}</dd></Fragment>)}</dl>
         </Drawer>
       </div>
     </Page>

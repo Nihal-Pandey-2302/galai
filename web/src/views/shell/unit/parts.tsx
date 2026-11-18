@@ -68,9 +68,9 @@ export function ProvenanceList({ provenance, synthetic = false }: { provenance: 
         <ul className="g-prov">
           {rows.map((r) => (
             <li key={r.key}>
-              <span className="g-prov-label">{r.label}</span>
+              <span className="g-prov-label" title={r.key}>{r.label}</span>
               <span className={`g-prov-kind g-prov-${r.kind}`}>{t(`unit.prov.kind.${r.kind}`)}</span>
-              {role === 'auditor' && <span className="g-prov-raw">{r.key}: {r.value}</span>}
+              {role === 'auditor' && <span className="g-prov-raw" title={r.key}>{r.value}</span>}
             </li>
           ))}
         </ul>

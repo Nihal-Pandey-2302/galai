@@ -27,6 +27,16 @@ export default {
     crash: 'This screen hit a problem. The rest of Galai still works; try again or open another screen.',
     other: 'Something went wrong.',
   },
+  // Fleet units' display names (data/fleet.json name without "(synthetic)"; the badge carries it).
+  // A test checks each en name against the data, and that hi and mr carry the same figures.
+  unitName: {
+    kolhapur_medium: 'Kolhapur medium unit, 2 x 1 t on a shared supply',
+    kolhapur_small: 'Kolhapur small unit, one 500 kg furnace',
+    rajkot_shared3: 'Rajkot unit, 3 x 500 kg on one shared supply',
+    belagavi_changeover: 'Belagavi unit, 2 x 500 kg on a changeover supply',
+    agra_night: 'Agra unit, 2 x 1 t on a shared supply, night and morning shifts',
+  },
+  grade: { grey_iron: 'Grey iron', sg_iron: 'SG iron' },
   zone: {
     normal: 'Normal', peak: 'Peak', solar: 'Solar hours', night: 'Night', offpeak: 'Off-peak',
     morning: 'Morning', day: 'Day', peak1: 'Morning peak', peak2: 'Evening peak',

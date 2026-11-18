@@ -17,7 +17,7 @@ describe('what if, opened from a unit', () => {
     render(<I18nProvider lang="en"><SessionProvider api={api}>
       <WhatIfView params={{ unit: String(small.id) }} query={new URLSearchParams()} navigate={() => {}} />
     </SessionProvider></I18nProvider>)
-    expect(await screen.findByText(`Back to ${small.name}`)).toBeTruthy()
+    expect(await screen.findByText(`Back to ${small.name.replace(/ \(synthetic\)$/, "")}`)).toBeTruthy()   // the synthetic badge carries it
     expect(screen.getByText(/^Not this unit’s own figures: these runs are on the model foundry/)).toBeTruthy()
     expect(screen.getByText('Model foundry: Galai plan, existing shifts')).toBeTruthy()
     expect(screen.getByText(/^Model foundry: naive rule/)).toBeTruthy()

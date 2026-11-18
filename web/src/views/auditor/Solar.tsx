@@ -4,7 +4,7 @@
 // the top level, the other tariffs under other_tariffs. The view picks rows and
 // formats them; it adds nothing up.
 import { Fragment } from 'react'
-import { Card, Marker, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
+import { Card, Marker, tOr, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
 import { tariffKey } from './lib'
 
 type Arrangement = 'btm_zero_export' | 'net_metering'
@@ -125,7 +125,7 @@ export function SolarCard({ tariffId }: { tariffId: string }) {
         {b.open_access && <p className="r9-src">{t('auditor.solar.openAccess', { text: b.open_access })}</p>}
         <dl className="r9-kv">
           {Object.entries(solar.assumptions).map(([k, v]) => (
-            <Fragment key={k}><dt>{k}</dt><dd className="r9-src">{Array.isArray(v) ? `${fmt.num(v[0], v[0] < 1 ? 2 : 0)}: ${v[1]}` : v}</dd></Fragment>
+            <Fragment key={k}><dt title={k}>{tOr(t, `auditor.solar.assume.${k}`, k)}</dt><dd className="r9-src">{Array.isArray(v) ? `${fmt.num(v[0], v[0] < 1 ? 2 : 0)}: ${v[1]}` : v}</dd></Fragment>
           ))}
         </dl>
         <p className="r9-src">{solar.scope}</p>

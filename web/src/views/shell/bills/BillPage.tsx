@@ -4,10 +4,11 @@ import { useId, useState } from 'react'
 import type { BillIn, BillOut, MeterOut } from '../../../shell/api/types'
 import { useUnit } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
+import { unitName, zoneName } from '../../../shell/names'
 import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Card, ErrorBox, LinkButton, Loading, Page } from '../../../shell/ui'
-import { BillForm, zoneName } from './BillForm'
+import { BillForm } from './BillForm'
 import { asReconcile, ReconcileCheck } from './Reconcile'
 
 export function BillPage({ params }: ViewProps) {
@@ -41,7 +42,7 @@ export function BillPage({ params }: ViewProps) {
   if (meter) {
     const months = meter.months as Array<{ month: string; md_counted_kva?: number | null }>
     return (
-      <Page title={t('bill.meterSavedTitle')} sub={u.name}>
+      <Page title={t('bill.meterSavedTitle')} sub={unitName(t, u.fleet_key, u.name)}>
         <Card>
           <p>{t('bill.meterSaved', { slots: fmt.num(meter.slots), months: months.length, bills: meter.bills.length })}</p>
           {months.length > 0 && (
@@ -62,7 +63,7 @@ export function BillPage({ params }: ViewProps) {
     const r = saved.record
     const rec = asReconcile(saved.reconcile)
     return (
-      <Page title={t('bill.savedTitle', { month: saved.month })} sub={u.name}>
+      <Page title={t('bill.savedTitle', { month: saved.month })} sub={unitName(t, u.fleet_key, u.name)}>
         {rec && <ReconcileCheck reconcile={rec} />}
         <Card>
           <dl className="g-dl">
@@ -84,7 +85,7 @@ export function BillPage({ params }: ViewProps) {
   }
 
   return (
-    <Page title={t('bill.title')} sub={u.name}>
+    <Page title={t('bill.title')} sub={unitName(t, u.fleet_key, u.name)}>
       <div className="g-seg" role="tablist" aria-label={t('bill.title')}>
         <button role="tab" aria-selected={mode === 'pdf'} onClick={() => setMode('pdf')}>{t('bill.tabPdf')}</button>
         <button role="tab" aria-selected={mode === 'manual'} onClick={() => setMode('manual')}>{t('bill.tabManual')}</button>

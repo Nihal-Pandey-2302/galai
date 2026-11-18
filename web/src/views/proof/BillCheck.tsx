@@ -4,6 +4,7 @@
 import { useLoad } from '../../shell/data'
 import { demoBillCheck } from '../../shell/demo'
 import { DICTS, useArea, useI18n, type T } from '../../shell/i18n'
+import { tOr } from '../../shell/names'
 import { ErrorBox, Loading, Page } from '../../shell/ui'
 import { ReconcileCheck, type Reconcile } from '../shell/bills/Reconcile'
 import type { BillCheck as BillCheckData, PublicBill, Verdict } from './types'
@@ -55,8 +56,10 @@ function BillCheckPage() {
 }
 
 function OneBill({ bill: b }: { bill: PublicBill }) {
-  const { t, fmt } = useI18n()
+  const { t, fmt, lang } = useI18n()
   const rs = (v: number | null) => (v === null ? '-' : fmt.rs(Math.abs(v) < 0.005 ? 0 : v, 2))
+  const month = new Date(`${b.month}-01T00:00`).toLocaleDateString({ en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { month: 'short', year: 'numeric', numberingSystem: 'latn' })
+  const title = tOr(t, `proof.bill.billTitle.${b.id}`, b.title).replace('{month}', month)
   // table cells: rupees without the 'Rs' (the column says it), so the two columns fit side by side on a phone
   const n2 = (v: number | null) => (v === null ? '-' : fmt.num(Math.abs(v) < 0.005 ? 0 : v, 2))
   const headId = `pf-bill-${b.id}`
@@ -64,7 +67,7 @@ function OneBill({ bill: b }: { bill: PublicBill }) {
     <section className={`g-card pf-bill ${b.ok ? 'g-rec-ok-box' : 'g-rec-bad-box'}`} aria-labelledby={headId}>
       <h2 className="g-h2" id={headId}>{t(`proof.bill.kind.${b.kind}`)}</h2>
       <p className="g-tiny">
-        {b.title} · <a href={b.source_url} target="_blank" rel="noopener noreferrer">{t('proof.bill.source')}</a>
+        {title} · <a href={b.source_url} target="_blank" rel="noopener noreferrer">{t('proof.bill.source')}</a>
         {' · '}{t('proof.bill.tariff', { tariff: b.tariff_id })}
       </p>
       <p className="pf-verdict" role="status">
@@ -73,7 +76,7 @@ function OneBill({ bill: b }: { bill: PublicBill }) {
       </p>
       <div className="pf-scroll" tabIndex={0}>
         <table className="g-table pf-table">
-          <caption className="g-sr">{t('proof.bill.caption', { bill: b.title })}</caption>
+          <caption className="g-sr">{t('proof.bill.caption', { bill: title })}</caption>
           <thead>
             <tr>
               <th scope="col">{t('bill.rec.line')}</th>
@@ -101,7 +104,7 @@ function OneBill({ bill: b }: { bill: PublicBill }) {
           <p className="g-help">{t('proof.bill.billedDemand', { kva: fmt.num(b.billing_demand.billed_kva) })}</p>
         )}
         <ul className="pf-list">
-          {b.inferred.map((x) => <li key={x.field}><code>{x.field}</code>: <span lang="en">{x.label}</span></li>)}
+          {b.inferred.map((x) => <li key={x.field}><b title={x.field}>{tOr(t, `proof.bill.field.${x.field.replace(/\./g, '_')}`, x.field)}</b>: <span lang="en">{x.label}</span></li>)}
         </ul>
         {b.warnings.length > 0 && (
           <>

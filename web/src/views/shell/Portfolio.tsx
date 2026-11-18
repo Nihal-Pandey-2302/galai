@@ -3,6 +3,7 @@
 import type { UnitSummary } from '../../shell/api/types'
 import { useLoad } from '../../shell/data'
 import { useI18n } from '../../shell/i18n'
+import { unitName } from '../../shell/names'
 import { ROUTES, type ViewProps } from '../../shell/router'
 import { useApi, useSession } from '../../shell/session'
 import { Empty, ErrorBox, LinkButton, Loading, Marker, Page } from '../../shell/ui'
@@ -33,7 +34,7 @@ export function Portfolio(_p: ViewProps) {
           <li key={u.id}>
             <a className="g-unit-card" href={`#${unitHref(u.id, role)}`}>
               <div className="g-unit-head">
-                <b>{u.name}</b>
+                <b>{unitName(t, u.fleet_key, u.name)}</b>
                 {u.synthetic && <Marker kind="synthetic" />}
               </div>
               <div className="g-tiny">{u.cluster} · {u.furnaces} · {fmt.num(u.good_t_month)} {t('wizard.output.tPerMonth')}</div>

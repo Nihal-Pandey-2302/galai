@@ -1,6 +1,7 @@
 // Manual bill entry, laid out like the printed HT bill: month, consumption,
 // then the ToD zones with their letters and hours, then demand. The zone units
 // must add up to the billed total, the same check as galai.bill.bill_record.
+import { zoneName } from '../../../shell/names'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { staticResults } from '../../../shell/api/client'
 import type { BillIn } from '../../../shell/api/types'
@@ -120,7 +121,3 @@ export function BillForm({ tariffId, onChange }: { tariffId: string; onChange: (
   )
 }
 
-/** Zone letters stay as printed (A to D); other tariffs' band names are translated. */
-export function zoneName(t: (k: string) => string, zone: string): string {
-  return /^[A-Z]$/.test(zone) ? zone : t(`common.zone.${zone}`)
-}

@@ -3,6 +3,7 @@
 // synthetic bills, labelled simulated. Every figure is served; the page picks and formats.
 import { useLoad } from '../../shell/data'
 import { useArea, useI18n } from '../../shell/i18n'
+import { unitName } from '../../shell/names'
 import { useApi } from '../../shell/session'
 import { ErrorBox, Loading, Marker, Page } from '../../shell/ui'
 import type { ViewProps } from '../../shell/router'
@@ -19,7 +20,7 @@ function MvPage({ params }: ViewProps) {
   const r = useLoad(() => api.units.mv(params.unit) as Promise<unknown> as Promise<MvReport>, [api, params.unit])
   const d = r.data
   return (
-    <Page title={t('proof.mv.title')} sub={d?.unit_name}>
+    <Page title={t('proof.mv.title')} sub={d?.unit_name ? unitName(t, d.unit_id, d.unit_name) : undefined}>
       {r.loading && <Loading />}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} />}
       {d && <Report r={d} />}

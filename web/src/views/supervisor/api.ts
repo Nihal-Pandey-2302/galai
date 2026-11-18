@@ -259,7 +259,7 @@ export function rigUrl(): string {
 
 // ---------------------------------------------------------------- live (row 6 API)
 type PlanOut = { id: number; date: string | null; synthetic: boolean; wall_s: number; tod?: Tod; md_alert?: MdAlert | null; plan: Plan & { tod?: Tod } }
-type UnitSummary = { key?: string; name: string; cluster?: string; tariff_id: string; synthetic: boolean }
+type UnitSummary = { key?: string; fleet_key?: string | null; name: string; cluster?: string; tariff_id: string; synthetic: boolean }
 
 const call = async <T,>(path: string, body?: unknown): Promise<T> => {
   const r = await fetch(`${API}${path}`, body === undefined ? undefined : {
@@ -274,7 +274,7 @@ const furnacesOf = (plan: Plan | undefined): string[] => {
   return prof?.furnaces?.map((f) => f.id) ?? [...new Set(plan?.heats.map((h) => h.furnace) ?? [])].sort()
 }
 const toUnit = (u: UnitSummary, plan: Plan | undefined): Unit => ({
-  key: u.key ?? '', name: u.name, cluster: u.cluster ?? '', tariff_id: u.tariff_id, synthetic: u.synthetic,
+  key: u.key ?? u.fleet_key ?? '', name: u.name, cluster: u.cluster ?? '', tariff_id: u.tariff_id, synthetic: u.synthetic,
   furnaces: furnacesOf(plan),
 })
 const isoDate = (offset: number) => {

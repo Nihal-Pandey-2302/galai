@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { BillOut, Calibration } from '../../../shell/api/types'
 import { useLoad, useUnit } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
+import { unitName } from '../../../shell/names'
 import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Card, Empty, ErrorBox, LinkButton, Loading, Marker, Page, Stat } from '../../../shell/ui'
@@ -33,7 +34,7 @@ export function UnitHome({ params }: ViewProps) {
 
   return (
     <Page
-      title={<>{u.name} {u.synthetic && <Marker kind="synthetic" />}</>}
+      title={<>{unitName(t, u.fleet_key, u.name)} {u.synthetic && <Marker kind="synthetic" />}</>}
       sub={`${u.cluster} · ${u.furnaces} · ${u.tariff_id}`}
       actions={<LinkButton href={`/u/${u.id}/bills/new`} variant="quiet">{t('unit.addBill')}</LinkButton>}
     >
@@ -95,7 +96,7 @@ export function UnitHome({ params }: ViewProps) {
           <p className="g-help">{t('unit.shareHelp')}</p>
           <p className="g-share"><a href={share}>{share}</a></p>
           <LinkButton href={`/s/${u.share_token}`} variant="quiet">{t('unit.shareOpen')}</LinkButton>{' '}
-          <a className="g-btn g-btn-quiet" href={`https://wa.me/?text=${encodeURIComponent(`${t('unit.shareText', { name: u.name })} ${share}`)}`} target="_blank" rel="noreferrer">
+          <a className="g-btn g-btn-quiet" href={`https://wa.me/?text=${encodeURIComponent(`${t('unit.shareText', { name: unitName(t, u.fleet_key, u.name) })} ${share}`)}`} target="_blank" rel="noreferrer">
             {t('unit.shareWhatsapp')}
           </a>
         </Card>

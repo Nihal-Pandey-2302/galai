@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Card, Drawer, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useSession, type ViewProps } from '../../shell'
+import { Card, Drawer, ErrorBox, Loading, Marker, Page, shortName, unitName, useApi, useI18n, useLoad, useSession, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from '../auditor/charts'
 import { signed, type ClusterView as CV } from '../auditor/lib'
 import '../auditor/row9.css'
@@ -66,12 +66,12 @@ export function ClusterView({ navigate }: ViewProps) {
         <Card title={t('cluster.unitsTitle')}>
           <p className="r9-sub">{t('cluster.unitsSub')}</p>
           {c.replan_node_limit ? <p className="r9-muted">{t('auditor.workLimit', { n: fmt.num(c.replan_node_limit) })}</p> : null}
-          <RangeRows rows={Object.values(c.units).map((u) => ({ label: u.name.split(',')[0], dist: u.rs_t_saving_pct }))}
+          <RangeRows rows={Object.entries(c.units).map(([k, u]) => ({ label: shortName(unitName(t, k, u.name)), dist: u.rs_t_saving_pct }))}
             fmt={(v) => signed(v, fmt.pct)} zeroLabel={t('cluster.zero')} />
           <TableView label={t('cluster.table')}
             head={[t('cluster.colUnit'), t('cluster.colRsT'), t('cluster.colKwhT'), t('cluster.colMw', { zone: c.evening_peak_mw.zone }), t('cluster.colMwMt')]}
             rows={Object.entries(c.units).map(([k, u]) => [
-              <a key={k} href={`#/u/${k}/workbench${asAuditor}`} onClick={(e) => { e.preventDefault(); navigate(`/u/${k}/workbench${asAuditor}`) }}>{u.name}</a>,
+              <a key={k} href={`#/u/${k}/workbench${asAuditor}`} onClick={(e) => { e.preventDefault(); navigate(`/u/${k}/workbench${asAuditor}`) }}>{unitName(t, k, u.name)}</a>,
               fmt.rs(u.rs_t_saving), fmt.num(u.kwh_t_saving, 2), fmt.num(u.shift.shifted_mw, 3), fmt.num(u.mw_per_mt_yr, 1)])} />
         </Card>
 

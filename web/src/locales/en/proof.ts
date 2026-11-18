@@ -14,6 +14,30 @@ export default {
   },
   bill: {
     title: 'Public MSEDCL bills, line by line',
+    // titles keyed by the bill's id in bill_check.json; {month} is the bill's month
+    billTitle: {
+      'msedcl_ht-ia_2025-12': 'MSEDCL sample HT-IA bill, tariff 155, {month}',
+      'msedcl_ht-ia_2025-12_solar': 'MSEDCL sample HT-IA bill with rooftop solar (net metering), {month}',
+      'msedcl_ht-ia_2024-11_open-access': 'MSEDCL HT-IA bill with wind power under medium-term open access, {month}',
+    },
+    // what the bill reader read, by field (dots in the field become _); the field is the tooltip
+    field: {
+      billing_demand_kva: 'Billing demand, kVA',
+      md_kva: 'Maximum demand, kVA',
+      kwh: 'kWh',
+      kvah: 'kVAh',
+      rkvah_lag: 'Reactive kVAh, lagging',
+      rkvah_lead: 'Reactive kVAh, leading',
+      pf: 'Power factor',
+      days: 'Days billed',
+      zone_units: 'Units by ToD zone',
+      zone_units_A: 'Zone A units',
+      zone_units_B: 'Zone B units',
+      zone_units_C: 'Zone C units',
+      zone_units_D: 'Zone D units',
+      charges_duty: 'Electricity duty',
+      rates_wheeling: 'Wheeling rate',
+    },
     sub: 'Our bill engine against the printed bill',
     how: "Each bill is a sample MSEDCL publishes on its website. The engine reads the bill's own units, demand and rates, rebuilds every charge from the tariff order, and compares it with the printed line.",
     more: 'More public bills appear here as they are added to the tests.',

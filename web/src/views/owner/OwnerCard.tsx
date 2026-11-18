@@ -1,4 +1,4 @@
-import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useSession, useUnit, type Fmt, type T, type ViewProps } from '../../shell'
+import { Card, ErrorBox, Loading, Marker, Page, unitName, useApi, useI18n, useLoad, useSession, useUnit, type Fmt, type T, type ViewProps } from '../../shell'
 import { PairBars, TableView } from '../auditor/charts'
 import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
@@ -24,7 +24,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
   const zones = Object.keys(s.zones)
   const month = new Date(`${s.month}-01T00:00`).toLocaleDateString({ en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { month: 'long', year: 'numeric', numberingSystem: 'latn' })
   const lakh = (v: number) => signed(v / 1e5, (x) => fmt.lakh(x, 2))
-  const name = unit.data?.name ?? c.unit
+  const name = unitName(t, unit.data?.fleet_key, unit.data?.name ?? c.unit)
   return (
     <Page title={c.benefit ? t('owner.titleBenefit') : t('owner.title', { month })}
       sub={<>{name} <Marker kind={c.marker} /></>}>

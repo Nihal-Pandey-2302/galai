@@ -3,7 +3,7 @@ import type { Share } from './api'
 import { useOffline } from './offline'
 import { TABS, pathOf, type Tab } from './paths'
 import './supervisor.css'
-import { Marker, useI18n } from '../../shell'
+import { Marker, unitName, useI18n } from '../../shell'
 
 export function Frame({ share, tab, base, navigate, actions, children }: {
   share: Share | null; tab: Tab; base: string; navigate: (p: string) => void; actions?: ReactNode; children: ReactNode
@@ -18,7 +18,7 @@ export function Frame({ share, tab, base, navigate, actions, children }: {
       <OfflineBanner />
       <header className="sv-head no-print">
         <div>
-          <div className="sv-unit">{share?.unit.name ?? ''}</div>
+          <div className="sv-unit">{share ? unitName(t, share.unit.key, share.unit.name) : ''}</div>
           <div className="sv-sub">
             {t(`supervisor.nav.${tab}`)}
             {share?.unit.synthetic && <> · <Marker kind="synthetic" /></>}

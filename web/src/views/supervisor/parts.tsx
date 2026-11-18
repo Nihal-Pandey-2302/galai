@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Pv, Tod } from './types'
-import { Button, Marker, useI18n } from '../../shell'
+import { Button, gradeName, Marker, useI18n, zoneName } from '../../shell'
 
 /** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
 export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
@@ -20,7 +20,7 @@ export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
           </div>
           <div className="sv-next-sub">
             {next.cold && <>{t('supervisor.next.switchOn', { f: next.furnace })} {t('supervisor.next.at', { time: next.start })} · </>}
-            {t('supervisor.heat', { id: next.id })} · {t('supervisor.tonnes', { t: next.tonnes })} {next.grade}
+            {t('supervisor.heat', { id: next.id })} · {t('supervisor.tonnes', { t: next.tonnes })} {gradeName(t, next.grade)}
             {mins != null && mins >= 0 && <> · {t('supervisor.next.in', { min: mins })}</>}
           </div>
         </>
@@ -161,7 +161,10 @@ function SolarLine({ pv, day }: { pv: Pv; day: 'today' | 'tomorrow' }) {
 export function ZoneTag({ zone, tod }: { zone: string; tod: Tod }) {
   const { t } = useI18n()
   const kind = tod.bands.find((b) => b.zone === zone)?.kind ?? 'normal'
-  return <span className={`sv-zt ${kind}`}>{t(`supervisor.lanes.${kind}`)} ({zone})</span>
+  // the band says cheap / normal / dear; the zone's own name follows only where it adds to it (A to D, night, solar hours)
+  const band = t(`supervisor.lanes.${kind}`)
+  const name = zoneName(t, zone)
+  return <span className={`sv-zt ${kind}`} title={zone}>{band}{name !== band ? ` (${name})` : ''}</span>
 }
 
 export function HeatList({ plan, tod, onPick }: { plan: Plan; tod: Tod; onPick?: (h: Heat) => void }) {
@@ -246,7 +249,7 @@ export function WhySheet({ heat, tod, pv, onClose }: { heat: Heat | null; tod: T
         <div>
           <h2>{t('supervisor.why.title', { time: heat.start })}</h2>
           <p className="sv-s">
-            {t('supervisor.heat', { id: heat.id })} · {t('supervisor.furnace', { f: heat.furnace })} · {heat.grade} · {t('supervisor.tonnes', { t: heat.tonnes })}
+            {t('supervisor.heat', { id: heat.id })} · {t('supervisor.furnace', { f: heat.furnace })} · {gradeName(t, heat.grade)} · {t('supervisor.tonnes', { t: heat.tonnes })}
           </p>
           <div className="sv-times">
             {heat.cold && <div><span>{t('supervisor.lanes.legendReheat')}</span><b>{heat.first}</b></div>}
