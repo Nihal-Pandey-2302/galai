@@ -4,6 +4,7 @@ import { Suspense, useEffect, type ReactNode } from 'react'
 import { useI18n } from './shell/i18n'
 import { legacyRedirect, match, navigate, useHash } from './shell/router'
 import { useSession } from './shell/session'
+import { TourBar } from './views/tour/TourBar'
 import { DemoStrip, Loading, ScreenBoundary } from './shell/ui'
 import { TopBar, UnitBar, UnitPhoneNav } from './shell/chrome'
 import { allowed } from './shell/nav'
@@ -45,6 +46,7 @@ function Chrome({ children, params = {}, bare = false }: { children: ReactNode; 
     <>
       <TopBar bare={bare} />
       {api.mode === 'mock' && <DemoStrip />}
+      {api.mode === 'mock' && <TourBar />}
       {inUnit && <UnitBar params={params} />}
       <main className={`g-main${inUnit ? ' g-in-unit' : ''}`}>
         {inUnit && <UnitPhoneNav params={params} />}

@@ -193,3 +193,28 @@ test('onboarding works in the browser; reading a bill PDF says it runs locally',
   await expect(alert.getByRole('link', { name: t('common.runLocally') })).toBeVisible()
   await screenOk('onboarded in the browser')
 })
+
+test('the guided tour: Take the tour starts a bar that walks the eight steps, one screen each', async () => {
+  await go('/')
+  await page.getByRole('link', { name: t('home.takeTour') }).click()
+  const bar = page.getByRole('complementary', { name: t('tour.bar.label') })
+  // each step's screen; the documents step is on GitHub, so the bar stays where it is and shows the link
+  const steps: Array<[string, RegExp]> = [
+    ['bill', /#\/demo\/bill$/], ['plan', /#\/s\/demo-kolhapur_medium\/tomorrow$/], ['alert', /#\/s\/demo-kolhapur_medium\/live$/],
+    ['heats', /#\/u\/kolhapur_medium\/workbench\?as=auditor$/], ['solar', /#\/s\/demo-kolhapur_medium$/], ['pilot', /#\/pilot$/],
+    ['mv', /#\/u\/kolhapur_small\/mv\?as=auditor$/], ['docs', /#\/u\/kolhapur_small\/mv\?as=auditor$/],
+  ]
+  for (const [k, [key, url]] of steps.entries()) {
+    const count = bar.getByText(t('tour.bar.count', { n: k + 1, total: steps.length }))
+    await expect(count).toBeVisible()
+    await expect(bar.getByText(t(`tour.step.${key}.title`)).first()).toBeVisible()
+    await expect(page).toHaveURL(url)
+    if (key === 'plan') { await page.reload(); await expect(count).toBeVisible() }   // the tour survives a reload
+    if (key === 'heats') await expect(page.locator('main details#heats')).toHaveAttribute('open', '')   // the card the step is about, opened
+    if (key === 'docs') await expect(bar.getByRole('link', { name: t('tour.step.docs.title') }).first()).toHaveAttribute('href', /docs\/METHODOLOGY\.md$/)
+    await screenOk(`tour step ${k + 1}`)
+    await bar.getByRole('button', { name: k === steps.length - 1 ? t('tour.bar.finish') : t('tour.bar.next') }).click()
+  }
+  await expect(page).toHaveURL(/#\/$/)   // Finish returns to Home and ends the tour
+  await expect(bar).toHaveCount(0)
+})

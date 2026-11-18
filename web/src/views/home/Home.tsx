@@ -10,6 +10,7 @@ import {
 } from '../../shell'
 import { levelName, usePilot } from '../pilot/Pilot'
 import { StartHere } from '../tour/StartHere'
+import { startTour } from '../tour/state'
 import './home.css'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,7 +50,7 @@ export function Home({ navigate }: ViewProps) {
           <PageHeader title={t('home.title')} sub={t('home.lead')} chips={<><ProvChip kind="synthetic" /><ProvChip kind="model" /></>} />
           <p className="hm-cta">
             <LinkButton href={seat(`/s/demo-${UNIT}`)}>{t('home.openToday')}</LinkButton>
-            {!live && <a className="g-btn g-btn-quiet" href="#/" onClick={(e) => { e.preventDefault(); document.getElementById('hm-tour')?.scrollIntoView({ behavior: 'smooth' }) }}>{t('home.takeTour')}</a>}
+            {!live && <a className="g-btn g-btn-quiet" href="#/" onClick={(e) => { e.preventDefault(); startTour() }}>{t('home.takeTour')}</a>}
           </p>
         </div>
         <div>

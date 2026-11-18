@@ -4,6 +4,8 @@ export default {
   lead: 'Everything below runs in this browser from precomputed files. The five units are synthetic, built from published cluster studies; step 1 uses real public MSEDCL bills.',
   hide: 'Hide the tour',
   show: 'Show the guided tour',
+  start: 'Start the tour',
+  bar: { label: 'Guided tour', count: 'Tour {n} of {total}', back: 'Back', next: 'Next', finish: 'Finish', end: 'End' },
   step: {
     bill: {
       title: 'The public bill, to the paisa',
