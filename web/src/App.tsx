@@ -7,7 +7,7 @@ import { useSession } from './shell/session'
 import { TourBar } from './views/tour/TourBar'
 import { DemoStrip, Loading, ScreenBoundary } from './shell/ui'
 import { useOpenAllForPrint } from './shell/print'
-import { TopBar, UnitBar, UnitPhoneNav } from './shell/chrome'
+import { TopBar, UnitBar, UnitPhoneNav, UnitTabBar } from './shell/chrome'
 import { allowed } from './shell/nav'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './shell/api/mock'
 
@@ -53,6 +53,7 @@ function Chrome({ children, params = {}, bare = false }: { children: ReactNode; 
       <main className={`g-main${inUnit ? ' g-in-unit' : ''}`}>
         {inUnit && <UnitPhoneNav params={params} />}
         {children}
+        {inUnit && <UnitTabBar params={params} />}
       </main>
     </>
   )

@@ -127,10 +127,10 @@ export function UnitBar({ params }: { params: Record<string, string> }) {
   )
 }
 
-/** Phone: the unit's name and the four-part switch open the page; the chosen group's tabs stay at the bottom. */
+/** Phone: the unit's name and the four-part switch open the page (UnitPhoneNav); the chosen group's tabs stay
+ *  at the bottom of the screen (UnitTabBar), rendered after the page so the keyboard reaches the page first. */
 export function UnitPhoneNav({ params }: { params: Record<string, string> }) {
   const { t } = useI18n()
-  const { path } = useHash()
   const { groups, active } = useGroups(params)
   if (!groups.length) return null
   return (
@@ -143,6 +143,16 @@ export function UnitPhoneNav({ params }: { params: Record<string, string> }) {
           ))}
         </nav>
       </div>
+    </>
+  )
+}
+
+export function UnitTabBar({ params }: { params: Record<string, string> }) {
+  const { t } = useI18n()
+  const { path } = useHash()
+  const { active } = useGroups(params)
+  return (
+    <>
       {active && (
         <nav className="g-tabbar" aria-label={t(`app.group.${active.key}`)} style={{ gridTemplateColumns: `repeat(${active.tabs.length}, minmax(0, 1fr))` }}>
           {active.tabs.map((tab) => (
