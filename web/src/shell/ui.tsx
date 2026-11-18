@@ -1,8 +1,10 @@
 // Small shared pieces every screen uses. Styles in index.css (classes g-*).
-import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { ApiError } from './api/types'
 import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
+import { labelLeft } from './geometry'
+import { useOpenForPrint } from './print'
 import { useSession } from './session'
 
 /** A screen: heading, line under it, actions, then the content. A reading page stays 760 px and centred;
@@ -154,17 +156,7 @@ export function StateChip({ tone = 'neutral', children }: { tone?: 'ok' | 'warn'
 /** Method, ranges and sources behind a figure: closed on screen, open on paper. */
 export function HowWeKnow({ children, summary, open }: { children: ReactNode; summary?: ReactNode; open?: boolean }) {
   const { t } = useI18n()
-  const ref = useRef<HTMLDetailsElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let was = el.open
-    const before = () => { was = el.open; el.open = true }
-    const after = () => { el.open = was }
-    window.addEventListener('beforeprint', before)
-    window.addEventListener('afterprint', after)
-    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
-  }, [])
+  const ref = useOpenForPrint()
   return (
     <details className="k-how" ref={ref} open={open}>
       <summary>{summary ?? t('common.howWeKnow')}</summary>
@@ -231,8 +223,38 @@ export function Tiles({ children }: { children: ReactNode }) {
 }
 
 const pos = (v: number, min: number, max: number) => (max > min ? Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)) : 0)
-/** A mark's label stays inside the bar's box: from the mark rightwards near the start, leftwards near the end. */
+/** A mark's label stays inside the bar's box at any position and in any language: once laid out, it is measured
+ *  and placed centred on the mark but clamped to the track (shell/geometry.ts), and wraps if it is wider than the
+ *  track. Before that first measure (and without layout) the near-end rule below keeps it inwards. */
 const edge = (p: number) => (p < 15 ? ' k-at-start' : p > 85 ? ' k-at-end' : '')
+
+function MarkLabel({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const em = ref.current
+    const mark = em?.parentElement
+    const track = mark?.parentElement
+    if (!em || !mark || !track) return
+    const place = () => {
+      const tw = track.clientWidth
+      if (!tw) return
+      em.style.whiteSpace = 'nowrap'
+      em.style.width = ''
+      let w = em.offsetWidth
+      if (w > tw) { em.style.whiteSpace = 'normal'; em.style.width = `${tw}px`; w = tw }
+      const markX = mark.offsetLeft
+      em.style.transform = 'none'
+      em.style.right = 'auto'
+      em.style.left = `${labelLeft(markX, w, tw) - markX}px`
+    }
+    place()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(place)
+    ro.observe(track)
+    return () => ro.disconnect()
+  }, [children])
+  return <em ref={ref}>{children}</em>
+}
 
 /** A range (low to high) on a scale, with an optional point (the estimate) and an optional mark (for example
  *  the simulated truth, or zero). `label` is the whole bar read aloud. */
@@ -246,7 +268,7 @@ export function RangeBar({ low, high, value, mark, min, max, fmt, label }: {
       <div className="k-range-track" aria-hidden="true">
         <i className="k-range-span" style={{ left: `${a}%`, width: `${Math.max(b - a, 0.5)}%` }} />
         {value !== undefined && <b className="k-range-point" style={{ left: `${pos(value, min, max)}%` }} />}
-        {mark && <s className={`k-range-mark${edge(pos(mark.at, min, max))}`} style={{ left: `${pos(mark.at, min, max)}%` }}><em>{mark.label}</em></s>}
+        {mark && <s className={`k-range-mark${edge(pos(mark.at, min, max))}`} style={{ left: `${pos(mark.at, min, max)}%` }}><MarkLabel>{mark.label}</MarkLabel></s>}
       </div>
       <figcaption className="k-range-ends" aria-hidden="true">
         <span>{fmt(low)}</span>{value !== undefined && <strong>{fmt(value)}</strong>}<span>{fmt(high)}</span>
@@ -267,7 +289,7 @@ export function MeterBar({ value, max, min = 0, marks = [], valueLabel, label }:
         <i className="k-meter-fill" style={{ width: `${pos(value, min, max)}%` }} />
         {marks.slice(0, 2).map((m, i) => (
           <s key={i} className={`k-meter-mark k-mark-${m.tone ?? 'ink'}${i === 1 ? ' k-below' : ''}${edge(pos(m.at, min, max))}`} style={{ left: `${pos(m.at, min, max)}%` }}>
-            <em>{m.label}</em>
+            <MarkLabel>{m.label}</MarkLabel>
           </s>
         ))}
       </div>

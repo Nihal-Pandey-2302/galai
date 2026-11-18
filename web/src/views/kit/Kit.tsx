@@ -56,6 +56,11 @@ export function Kit() {
             fmt={(v) => n(v)} label="Placeholder range: 1,234 to 5,678, point 3,456, mark 2,345" />
           <MeterBar value={56} max={100} marks={[{ at: 62, label: 'Label' }, { at: 90, label: 'Label', tone: 'warn' }]}
             valueLabel="56%" label="Placeholder meter: 56 of 100, marks at 62 and 90" />
+          {/* long labels near the ends and in the middle: each stays inside the bar's box at any width */}
+          {[5, 50, 81, 97].map((at) => (
+            <RangeBar key={at} low={0} high={at} mark={{ at, label: 'Label label label label label: 1,234' }} min={0} max={100}
+              fmt={(v) => n(v)} label={`Placeholder range with a long mark label at ${at}%`} />
+          ))}
         </KCard>
         <KCard id="k-ranked" title="Ranked bars">
           <RankedBars head={['Label', 'Label', 'Label', 'Label']} caption="Placeholder rows ranked by value" rows={[
