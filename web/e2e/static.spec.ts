@@ -53,6 +53,11 @@ test('the demo opens as the auditor: five synthetic units', async () => {
   await screenOk('portfolio')
 })
 
+test('the published build has no design kit preview', async () => {
+  await go('/kit')                                 // a dev-only page with placeholder values (views/kit)
+  await expect(page.getByRole('heading', { level: 1, name: t('app.notFound') })).toBeVisible()
+})
+
 test('a unit: calibration from its synthetic bills', async () => {
   await go('/u/1')
   await expect(page.getByRole('heading', { level: 2, name: t('unit.calibration') })).toBeVisible()
