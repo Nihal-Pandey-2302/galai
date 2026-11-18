@@ -220,6 +220,67 @@ test('on paper: no demo strip, menus or tour bar, and every folded box opens', a
   }
 })
 
+// The day's lanes and kVA charts (A1-A5 of the floor polish): every heat's number, labels apart, "now" under the
+// labels, the solver's chip on one line, and the print sheet's chips together. Each static project: en/hi, 360/1280.
+test('the day\'s pictures: every heat numbered, no label on another or cut by a line', async () => {
+  /** Labels in the kVA charts (drawn ones, not the hidden copies that are measured) that overlap. */
+  const clashes = () => page.evaluate(() => {
+    const out: string[] = []
+    for (const svg of document.querySelectorAll('svg.sv-load')) {
+      const boxes = [...svg.querySelectorAll('.sv-limit text, .sv-mark text, .sv-load-point text')]
+        .filter((e) => !e.closest('[visibility="hidden"]')).map((e) => ({ s: e.textContent, r: e.getBoundingClientRect() }))
+      boxes.forEach((p, i) => boxes.slice(i + 1).forEach((q) => {
+        if (p.r.left < q.r.right && q.r.left < p.r.right && p.r.top < q.r.bottom && q.r.top < p.r.bottom) out.push(`${p.s} / ${q.s}`)
+      }))
+    }
+    return out
+  })
+  for (const day of ['tomorrow', 'today']) {
+    await go(`/u/1/${day}?as=auditor`)
+    await expect(page.locator('.sv-day g.sv-heat').first()).toBeAttached()
+    // the number of every heat is drawn, on its bar or above it, at any width
+    const heats = await page.locator('.sv-day g.sv-heat').count()
+    const ids = (await page.locator('.sv-day .sv-heat-id').allTextContents()).map((s) => s.replace(/^H/, ''))
+    expect(new Set(ids).size, `${day}: ${heats} heats, numbers drawn: ${ids.join(' ')}`).toBe(heats)
+    expect(await clashes(), `${day}: chart labels on each other`).toEqual([])
+  }
+  // today's "now" runs under the heats and never through a time, an hour or a band's label
+  const cut = await page.evaluate(() => {
+    const svg = document.querySelector('.sv-day svg:has(.sv-now)')!
+    const lines = [...svg.querySelectorAll('.sv-now line')].map((l) => l.getBoundingClientRect())
+    const labels = [...svg.querySelectorAll('.sv-time, .sv-zone, .sv-axis')].map((e) => ({ s: e.textContent, r: e.getBoundingClientRect() }))
+    return labels.filter(({ r }) => lines.some((l) => l.left < r.right && r.left < l.right && l.top < r.bottom && r.top < l.bottom)).map((x) => x.s)
+  })
+  expect(cut, 'labels the now line runs through').toEqual([])
+  // the solver's chip in the Heats tile is one line
+  const chipLines = await page.evaluate(() => {
+    const pill = document.querySelector('.sv-tiles .k-tile-note .pill')!
+    const r = document.createRange(); r.selectNodeContents(pill)
+    return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size
+  })
+  expect(chipLines, `"${t('supervisor.solver.proven')}" wraps`).toBe(1)
+  // the meter's alert and trip labels, at the alert and at the trip
+  await go('/u/1/live?as=auditor')
+  for (const key of ['supervisor.live.toAlert', 'supervisor.live.toTrip']) {
+    await page.getByRole('button', { name: t(key) }).click()
+    await expect(page.locator('svg.sv-load .sv-mark').first()).toBeAttached()
+    await page.waitForTimeout(300)          // the labels are placed again once their widths are measured
+    expect(await clashes(), `meter after "${t(key)}": chart labels on each other`).toEqual([])
+  }
+  // on paper the day's state chips sit together
+  await go('/u/1/tomorrow/print?as=auditor')
+  await expect(page.locator('.sv-nums .sv-flags .pill').first()).toBeVisible()
+  await page.emulateMedia({ media: 'print' })
+  const gap = await page.evaluate(() => {
+    const [p, q] = [...document.querySelectorAll('.sv-nums .sv-flags .pill')].map((e) => e.getBoundingClientRect())
+    return q ? Math.max(0, q.top - p.bottom) : 0
+  })
+  await page.emulateMedia({ media: 'screen' })
+  expect(gap, 'space between the print sheet\'s chips').toBeLessThanOrEqual(10)
+  await go('/u/1/today?as=auditor')
+  await screenOk('the day\'s pictures')
+})
+
 // A small phone (360x640): above the tab bar, the owner card shows its figure, its sentence and the heading and first
 // line of the next thing to do; the workbench shows its first two findings. One project runs it, in en, hi and mr.
 test('a small phone shows the answer first: the owner card and the workbench', async ({ browser }) => {
