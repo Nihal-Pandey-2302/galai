@@ -347,10 +347,13 @@
   .sv-dayline { margin: 0 0 6px; }
 }
 .sv-play { margin: 2px 0 8px; }
-.sv-play .btn { min-height: 40px; }
 .sv .k-tiles { margin: 10px 0; }
 /* heat log: one large button, on the heat that is due */
 .sv-taps li.due { background: var(--galai-soft); border-radius: 10px; padding: 10px 8px; border-bottom: 0; margin: 4px 0; }
-.sv-tap-edit .sv-tap-big { padding: 14px 18px; font-size: 17px; }
-.sv-tap-edit .sv-tap-small, .sv-tap-edit .btn.quiet { padding: 6px 10px; font-size: 13px; min-height: 36px; }
+.sv-tap-edit .g-btn.sv-tap-big { padding: 14px 18px; font-size: 17px; }
+.sv-tap-edit .g-btn:not(.sv-tap-big) { padding: 6px 10px; font-size: 13px; min-height: 36px; }
 @media (min-width: 1000px) { .sv-taps { max-width: 760px; } }
+.sv .sv-limit text, .sv .sv-load-point text, .sv .sv-mark text { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.sv-alert .k-meter { padding-bottom: 22px; }
+.sv-alert .k-meter-value { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-top: 26px !important; }
+.sv-play .g-btn { min-height: 36px; padding: 6px 10px; font-size: 13px; }

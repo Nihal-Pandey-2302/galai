@@ -32,11 +32,11 @@ export function useWidth<T extends HTMLElement>() {
 }
 
 /** The scale for slots a..b in `width` px: the whole span fits unless zoomed (then 13 px per slot). */
-export function fitGeom(a: number, b: number, width: number, zoom: boolean): Geom {
+export function fitGeom(a: number, b: number, width: number, zoom: boolean, maxPx = PX): Geom {
   if (zoom || width <= 0) return { a, b, px: PX, label: LABEL, compact: false }
   const narrow = width < 560
   const label = narrow ? 26 : LABEL
-  const px = Math.min(PX, Math.max(3, (width - label - 8) / (b - a)))
+  const px = Math.min(maxPx, Math.max(3, (width - label - 8) / (b - a)))
   return { a, b, px, label, compact: px < 9 }
 }
 

@@ -102,7 +102,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
         {st && !st.live && !st.precomputed && <p className="sv-s">{t('supervisor.live.offline')}</p>}
         {m && (
           <Tiles>
-            <StatTile label={t('supervisor.live.kw')} value={fmt.num(m.kw)} tone="galai" />
+            <StatTile label={t('supervisor.live.kw')} value={fmt.num(m.kw)} />
             <StatTile label={t('supervisor.live.kva')} value={fmt.num(m.kva)} />
             <StatTile label={t('supervisor.live.pf')} value={fmt.num(m.pf, 2)} />
             <StatTile label={t('supervisor.live.kvah')} value={fmt.num(m.kvah_del_f)} note={<span title={s!.zone}>{t('supervisor.live.zone')}: {zoneName(t, s!.zone)}</span>} />

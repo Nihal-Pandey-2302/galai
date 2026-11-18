@@ -55,6 +55,10 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
   const px = point ? gx(geom, point.slot) + geom.px / 2 : 0
   // the point's label beside it, or in the top margin when a limit's label is on the same height
   const pY = point ? (labelY.some((v) => Math.abs(v - (y(point.kva) + 4)) < 14) ? 14 : y(point.kva) + 4) : 0
+  // keep the point's label inside the chart: beside the point, or ending at the right edge
+  const pW = point ? point.label.length * 6.4 : 0
+  const pRight = point ? px + 8 + pW <= W - 8 : true
+  const pX = pRight ? px + 8 : Math.max(pW + 4, Math.min(px - 8, W - 8))
   const rows = values.map((v, i) => [geom.a + i, v] as const).filter(([, v]) => v != null)
 
   return (
@@ -90,7 +94,7 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
           <g className="sv-load-point">
             <line x1={px} x2={px} y1={y(point.kva)} y2={H - AXIS} />
             <circle cx={px} cy={y(point.kva)} r={5}><title>{point.label}</title></circle>
-            <text x={px > W * 0.6 ? px - 8 : px + 8} y={pY} textAnchor={px > W * 0.6 ? 'end' : 'start'}>{point.label}</text>
+            <text x={pX} y={pY} textAnchor={pRight ? 'start' : 'end'}>{point.label}</text>
           </g>
         )}
       </svg>
@@ -111,7 +115,7 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
  *  billed demand, with the alert's "if it starts now" point. Nothing shown when the plan has no load_kva. */
 function PlanLoad({ plan, alert, geom, now }: { plan: Plan; alert?: MdAlert | null; geom: Geom; now: number | null }) {
   const { t, fmt } = useI18n()
-  const kva = (plan.numbers as { load_kva?: number[] }).load_kva
+  const kva = plan.numbers.load_kva
   if (!kva || kva.length !== 96) return null
   const values = Array.from({ length: geom.b - geom.a }, (_, i) => kva[(((geom.a + i) % 96) + 96) % 96])
   const lines: Line[] = []
@@ -184,7 +188,7 @@ export function MeterDay({ plan, bySlot, marks, now, children }: {
   const { t, fmt } = useI18n()
   const [box, width] = useWidth<HTMLDivElement>()
   const [a, b] = span(plan)
-  const geom = fitGeom(a, b, width, false)
+  const geom = fitGeom(a, b, width, false, 40)      // no lanes above it: the curve fills the card
   const values = Array.from({ length: b - a }, (_, i) => (a + i <= now ? bySlot[a + i] ?? null : null))
   const lines: Line[] = []
   if (plan.cd) lines.push({ kva: plan.cd.cap_kva, label: t('supervisor.load.cap', { kva: fmt.kva(plan.cd.cap_kva) }), tone: 'cap' })

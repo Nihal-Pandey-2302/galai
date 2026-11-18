@@ -181,8 +181,7 @@ export function DayTiles({ day }: { day: DayPlan }) {
         {s != null && (
           <StatTile label={t('supervisor.numbers.vsUsual')} tone="galai" chip={<ProvChip kind="model" />}
             value={s >= 0 ? t('supervisor.numbers.less', { v: fmt.rs(s) }) : t('supervisor.numbers.more', { v: fmt.rs(-s) })}
-            direction={s >= 0.5 ? 'down' : s <= -0.5 ? 'up' : 'flat'} good={s >= 0.5 ? true : s <= -0.5 ? false : undefined}
-            vs={t('supervisor.numbers.sameRules')} />
+            note={t('supervisor.numbers.sameRules')} />
         )}
         <StatTile label={t('supervisor.numbers.cost')} value={fmt.rs(n.total_rs)}
           note={<>{t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })}
