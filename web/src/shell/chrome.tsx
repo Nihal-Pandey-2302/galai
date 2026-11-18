@@ -109,10 +109,10 @@ export function UnitBar({ params }: { params: Record<string, string> }) {
   const { groups } = useGroups(params)
   if (!groups.length) return null
   return (
-    <div className="g-unitbar">
+    <nav className="g-unitbar" aria-label={t('app.unitMenu')}>
       <div className="g-unitbar-in">
         <UnitSwitch params={params} id="bar" />
-        <nav className="g-groups" aria-label={t('app.unitMenu')}>
+        <div className="g-groups">
           {groups.map((g) => (
             <div className="g-group" key={g.key}>
               <span className="g-group-name">{t(`app.group.${g.key}`)}</span>
@@ -121,9 +121,9 @@ export function UnitBar({ params }: { params: Record<string, string> }) {
               </div>
             </div>
           ))}
-        </nav>
+        </div>
       </div>
-    </div>
+    </nav>
   )
 }
 
