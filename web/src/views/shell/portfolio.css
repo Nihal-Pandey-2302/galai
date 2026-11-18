@@ -8,9 +8,13 @@
 .pf-table tbody th a { font-size: var(--k-16); font-weight: 700; color: var(--ink); }
 .pf-table tbody tr:hover { background: var(--surface-2); }
 .pf-table tbody tr:last-child > * { border-bottom: 0; }
-.pf-saved { color: var(--galai); font-weight: 700; }
-/* calibration confidence reads as plain text: the note above the list says what "low" means, once */
-.pf-conf-low, .pf-conf-medium, .pf-conf-high { color: inherit; }
+/* the saved figure: plain ink, bold; on the table, a short orange bar beside it, scaled to the list's largest */
+.pf-saved { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.pf-bar { display: none; }
+.pf-table .pf-bar { display: inline-block; vertical-align: middle; width: 56px; height: 8px; margin-right: var(--s2); background: var(--line); border-radius: 4px; overflow: hidden; }
+.pf-table .pf-bar > span { display: block; height: 100%; background: var(--galai-fill, var(--galai)); }
+/* calibration confidence as plain text: the note above the list says once what "low" means */
+.pf-conf-low, .pf-conf-medium, .pf-conf-high { color: var(--ink-2); font-weight: 400; }
 
 @media (min-width: 720px) {
   .pf-table-wrap { display: block; }

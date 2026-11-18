@@ -47,7 +47,8 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
 
       <KCard title={t('owner.actionTitle')}>
         <p className="ow-action">{actionText(s, t, fmt)}</p>
-        <OwnerHeatsLine unit={params.unit} lids={lidsOf(unit.data?.profile)} />
+        {/* the page header already says synthetic; a real unit's line keeps its "measured" chip */}
+        <OwnerHeatsLine unit={params.unit} lids={lidsOf(unit.data?.profile)} marker={c.marker !== 'synthetic'} />
       </KCard>
 
       <KCard title={t('owner.compareTitle')} chips={<ProvChip kind={c.marker} />}>
@@ -120,7 +121,7 @@ function VsTile({ label, now, usual, show, note, t }: {
   const a = show(now), u = show(usual)
   const direction = a === u ? 'flat' : now < usual ? 'down' : 'up'
   return <StatTile label={label} value={a} direction={direction} good={direction === 'down' ? true : undefined}
-    vs={t('owner.baselineWas', { v: u })} note={note} />
+    vs={t('owner.baselineWas', { v: u.replace(/ /g, '\u00a0') })} note={note} />   // the figure never splits across lines
 }
 
 function ZonesCard({ s, t, fmt }: { s: Savings; t: T; fmt: Fmt }) {

@@ -14,3 +14,7 @@
 @media print {
   .ow-solar { break-inside: avoid; }
 }
+
+/* the tile's comparison: the figure in plain ink and weight, only the arrow carries the colour */
+.ow-page .k-tile-vs.k-good { color: var(--ink-2); font-weight: 400; }
+.ow-page .k-tile-vs.k-good > span[aria-hidden='true'] { color: var(--ok); font-weight: 700; }

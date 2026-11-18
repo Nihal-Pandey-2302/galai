@@ -49,7 +49,10 @@ const pattern = (s: string) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, '
 test('the demo opens as the auditor: five synthetic units', async () => {
   await go('/units?as=auditor')
   await expect(page.getByRole('heading', { level: 1, name: t('portfolio.title') })).toBeVisible()
-  await expect(page.locator('.g-unit-card').filter({ hasText: t('common.marker.synthetic') })).toHaveCount(5)
+  // all five are synthetic, so the chip stands once beside the count and on no card
+  await expect(page.locator('.g-page-head').getByText(t('common.marker.synthetic'), { exact: true })).toBeVisible()
+  await expect(page.locator('.g-unit-card')).toHaveCount(5)
+  await expect(page.locator('.g-unit-card').filter({ hasText: t('common.marker.synthetic') })).toHaveCount(0)
   await screenOk('portfolio')
 })
 

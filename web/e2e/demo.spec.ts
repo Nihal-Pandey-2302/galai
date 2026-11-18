@@ -51,10 +51,13 @@ test('sign in as the auditor', async () => {
 })
 
 test('the portfolio lists the five synthetic units', async () => {
-  // the five seeded units; units the other projects onboarded share the database
+  // the five seeded units; units the other projects onboarded share the database. The synthetic chip stands
+  // once beside the count when every listed unit is synthetic, else on each synthetic unit's card
   const cards = page.locator('.g-unit-card')
-  await expect(cards.filter({ hasText: t('common.marker.synthetic') })).toHaveCount(5)
-  const kolhapur = cards.filter({ hasText: t('common.unitName.kolhapur_medium') })   // the unit's name as this language shows it
+  await expect(cards.first()).toBeAttached()
+  if (await page.locator('.g-page-head').getByText(t('common.marker.synthetic'), { exact: true }).count()) await expect(cards).toHaveCount(5)
+  else await expect(cards.filter({ hasText: t('common.marker.synthetic') })).toHaveCount(5)
+  const kolhapur = cards.filter({ hasText: t('common.unitName.kolhapur_medium').split(',')[0] })   // the short name, as this language shows it
   const href = await kolhapur.getAttribute('href')
   unitId = href!.match(/#\/u\/(\d+)/)![1]
   await expect(kolhapur).toContainText(t('portfolio.rsT'))

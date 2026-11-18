@@ -158,7 +158,7 @@ function signedNum(fmt: Fmt, v: number): string {
 }
 
 /** One line for the owner's monthly card: this month's kWh per tonne melted, and the largest avoidable cause. */
-export function OwnerHeatsLine({ unit, lids }: { unit: string; lids: LidMap }) {
+export function OwnerHeatsLine({ unit, lids, marker = true }: { unit: string; lids: LidMap; marker?: boolean }) {
   const { t, fmt } = useI18n()
   const h = useHeats(unit)
   const m = h.data && h.data.status !== 'no_heat_data' ? h.data.month_summary : null
@@ -168,7 +168,7 @@ export function OwnerHeatsLine({ unit, lids }: { unit: string; lids: LidMap }) {
     <p className="r9-owner-heats">
       {t('owner.heats.line', { v: fmt.num(m.kwh_per_t), e: fmt.num(m.expected_kwh_per_t) })}
       {top && <> {t('owner.heats.top', { cause: causeName(t, top[0], lidOf(lids)), v: fmt.num(top[1], 1) })}</>}
-      {' '}<Marker kind={h.data?.synthetic ? 'synthetic' : 'measured'} />
+      {marker && <>{' '}<Marker kind={h.data?.synthetic ? 'synthetic' : 'measured'} /></>}
     </p>
   )
 }
