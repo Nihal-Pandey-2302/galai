@@ -3,7 +3,7 @@ import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo
 import { ApiError } from './api/types'
 import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
-import { labelLeft, placeEnds } from './geometry'
+import { activeSection, labelLeft, placeEnds } from './geometry'
 import { useOpenForPrint } from './print'
 import { useSession } from './session'
 
@@ -407,17 +407,46 @@ export interface IndexItem { id: string; label: ReactNode; note?: ReactNode }
 export function SectionIndex({ items, children }: { items: IndexItem[]; children: ReactNode }) {
   const { t } = useI18n()
   const [on, setOn] = useState(items[0]?.id)
+  const body = useRef<HTMLDivElement>(null)
+  const tapped = useRef<string | null>(null)   // a section chosen in the index stays marked until the reader scrolls on
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver((es) => {
-      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-      if (vis[0]) setOn(vis[0].target.id)
-    }, { rootMargin: '-10% 0px -70% 0px' })
-    for (const it of items) { const el = document.getElementById(it.id); if (el) io.observe(el) }
-    return () => io.disconnect()
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const viewH = window.innerHeight
+      const secs = items.flatMap((it) => {
+        const el = document.getElementById(it.id)      // read each time: cards that load later are counted too
+        if (!el) return []
+        const r = el.getBoundingClientRect()
+        return [{ id: it.id, top: r.top, bottom: r.bottom }]
+      })
+      if (tapped.current && secs.some((x) => x.id === tapped.current)) { setOn(tapped.current); return }
+      const doc = document.documentElement
+      const left = doc.scrollHeight > viewH ? doc.scrollHeight - viewH - window.scrollY : Infinity
+      const id = activeSection(secs, viewH, left)
+      if (id) setOn(id)
+    }
+    const soon = () => { if (!frame) frame = requestAnimationFrame(measure) }
+    const reader = () => { tapped.current = null }     // the reader's own scrolling, not the index's smooth scroll
+    for (const ev of ['wheel', 'touchstart', 'keydown'] as const) window.addEventListener(ev, reader, { passive: true })
+    window.addEventListener('scroll', soon, { passive: true })
+    window.addEventListener('resize', soon)
+    document.addEventListener('toggle', soon, true)    // a fold opening or closing moves everything below it
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon)
+    if (body.current) ro?.observe(body.current)        // a card arriving or growing
+    soon()
+    return () => {
+      window.removeEventListener('scroll', soon)
+      window.removeEventListener('resize', soon)
+      document.removeEventListener('toggle', soon, true)
+      for (const ev of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(ev, reader)
+      ro?.disconnect()
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [items])
   const go = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault()   // the hash is the route: scroll instead of navigating
+    tapped.current = id
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     setOn(id)
   }
@@ -430,7 +459,7 @@ export function SectionIndex({ items, children }: { items: IndexItem[]; children
           </a>
         ))}
       </nav>
-      <div className="k-indexed-body">{children}</div>
+      <div className="k-indexed-body" ref={body}>{children}</div>
     </div>
   )
 }

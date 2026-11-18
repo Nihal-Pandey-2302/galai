@@ -31,3 +31,17 @@ export function placeEnds(items: EndItem[], trackW: number, gap = 8): (EndPlace 
     return null
   })
 }
+
+/** Which section a page index marks (kit: SectionIndex): the last section, in page order, whose top has passed a
+ *  reading line; before the first one, the first. The line sits at 15% of the window, just under where the index
+ *  scrolls a section to, and over the last half window of scrolling slides down to 60%, so the last sections,
+ *  which cannot scroll up that far, are reached in turn. `left` is how far the page can still scroll (px). Sections not laid out (no height) are skipped. `secs`
+ *  come in page order, as measured now (folds open or closed). */
+export function activeSection(secs: { id: string; top: number; bottom: number }[], viewH: number, left = Infinity): string | undefined {
+  const shown = secs.filter((s) => s.bottom > s.top)
+  if (!shown.length) return undefined
+  const near = Math.min(1, Math.max(0, 1 - left / (viewH * 0.5)))
+  const line = viewH * (0.15 + 0.45 * near)
+  const passed = shown.filter((s) => s.top <= line)
+  return (passed.length ? passed[passed.length - 1] : shown[0]).id
+}
