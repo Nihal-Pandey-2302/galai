@@ -3,7 +3,7 @@ import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo
 import { ApiError } from './api/types'
 import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
-import { labelLeft } from './geometry'
+import { labelLeft, placeEnds } from './geometry'
 import { useOpenForPrint } from './print'
 import { useSession } from './session'
 
@@ -284,6 +284,8 @@ export function RangeBar({ low, high, value, mark, min, max, fmt, label }: {
   min: number; max: number; fmt: (v: number) => ReactNode; label: string
 }) {
   const a = pos(low, min, max), b = pos(high, min, max)
+  // the scale's zero is named at the track's left end when the range itself starts further right
+  const zero = min === 0 && low > 0
   return (
     <figure className="k-range" role="img" aria-label={label}>
       <div className="k-range-track" aria-hidden="true">
@@ -291,11 +293,55 @@ export function RangeBar({ low, high, value, mark, min, max, fmt, label }: {
         {value !== undefined && <b className="k-range-point" style={{ left: `${pos(value, min, max)}%` }} />}
         {mark && <s className={`k-range-mark${edge(pos(mark.at, min, max))}`} style={{ left: `${pos(mark.at, min, max)}%` }}><MarkLabel>{mark.label}</MarkLabel></s>}
       </div>
-      <figcaption className="k-range-ends" aria-hidden="true">
-        <span>{fmt(low)}</span>{value !== undefined && <strong>{fmt(value)}</strong>}<span>{fmt(high)}</span>
-      </figcaption>
+      <RangeEnds>
+        <span data-at={a} data-order={0}>{fmt(low)}</span>
+        {value !== undefined && <strong data-at={pos(value, min, max)} data-order={1}>{fmt(value)}</strong>}
+        <span data-at={b} data-order={2}>{fmt(high)}</span>
+        {zero && <span className="k-range-zero" data-at={0} data-order={3} data-optional="">0</span>}
+      </RangeEnds>
     </figure>
   )
+}
+
+/** The labels under a range bar: once laid out, each sits under its own mark (low end, high end, the central
+ *  value, and the scale's zero when shown), clamped to the track and moved to a further row where two would
+ *  touch (shell/geometry.ts placeEnds). Before that first measure (and without layout) they sit in one row,
+ *  low end left and high end right. */
+function RangeEnds({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const cap = ref.current
+    const track = cap?.previousElementSibling as HTMLElement | null
+    if (!cap || !track) return
+    const place = () => {
+      const tw = track.clientWidth
+      const els = [...cap.children] as HTMLElement[]
+      els.forEach((e) => { e.hidden = false })
+      if (!tw || !els.length || !els[0].offsetWidth) return
+      const order = els.map((_, i) => i).sort((i, j) => Number(els[i].dataset.order) - Number(els[j].dataset.order))
+      const spots = placeEnds(order.map((i) => ({ x: (Number(els[i].dataset.at) / 100) * tw, w: els[i].offsetWidth,
+        optional: els[i].dataset.optional !== undefined })), tw)
+      const lh = Math.max(...els.map((e) => e.offsetHeight))
+      let rows = 1
+      order.forEach((i, k) => {
+        const s = spots[k]
+        els[i].hidden = !s
+        if (!s) return
+        els[i].style.left = `${s.left}px`
+        els[i].style.top = `${s.row * lh}px`
+        rows = Math.max(rows, s.row + 1)
+      })
+      cap.style.height = `${rows * lh}px`
+      cap.dataset.placed = ''
+    }
+    place()
+    document.fonts?.ready.then(place)     // widths change once the web font is in
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(place)
+    ro.observe(track)
+    return () => ro.disconnect()
+  }, [children])
+  return <figcaption ref={ref} className="k-range-ends" aria-hidden="true">{children}</figcaption>
 }
 
 /** A value filling a bar, with up to two marks (for example "billed so far" and "contract demand less margin"). */

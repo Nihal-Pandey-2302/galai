@@ -419,6 +419,11 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-meter-mark.k-mark-base { background: var(--base); }
 .k-range-ends { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--k-13); color: var(--ink-2); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
 .k-range-ends strong { color: var(--ink); }   /* values wear text colour; the orange tick carries the identity */
+.k-range-ends > * { white-space: nowrap; }   /* a value and its unit stay on one line */
+.k-range-ends[data-placed] { display: block; position: relative; }   /* each label under its own mark (RangeEnds) */
+.k-range-ends[data-placed] > * { position: absolute; }
+.k-range-zero { color: var(--ink-3); font-weight: 400; }
+.k-range-ends:not([data-placed]) > .k-range-zero { position: absolute; visibility: hidden; }
 .k-meter { padding-bottom: 26px; }
 .k-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--galai); }
 .k-meter-value { font-size: var(--k-16); font-weight: 700; font-variant-numeric: tabular-nums; margin-top: var(--s2); }

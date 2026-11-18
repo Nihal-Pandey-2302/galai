@@ -45,8 +45,10 @@ describe('value to the grid', () => {
     const keys = [...document.querySelectorAll('.cl-tile .k-tile-label')].map((e) => e.textContent)
     expect(keys[0]).toBe('Worth at the margin per year, at the rates MERC allowed')
     expect(keys[1]).toBe('At exchange prices, per year')
-    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span')].map((s) => s.textContent))
+    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span:not(.k-range-zero)')].map((s) => s.textContent))
     expect(ends.slice(0, 2)).toEqual([['Rs 1.2 cr', 'Rs 7.5 cr'], ['Rs 6.2 cr', 'Rs 30.5 cr']])
+    // the scale starts at zero and the ranges start further right: the track says so at its left end
+    expect(document.querySelector('.cl-tile .k-range-zero')?.textContent).toBe('0')
     expect(screen.getByRole('img', { name: 'Worth at the margin per year, at the rates MERC allowed: Rs 1.2 cr to Rs 7.5 cr' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'At exchange prices, per year: Rs 6.2 cr to Rs 30.5 cr' })).toBeTruthy()
     expect(screen.queryByText('Rs 1.2 cr to Rs 30.5 cr')).toBeNull()
@@ -70,8 +72,9 @@ describe('value to the grid', () => {
   it('prints a negative end with the shared sign rule: a true minus before Rs', async () => {
     // an unpriced hour swept to its set's highest price can turn the low end negative
     await show('en', { ...G, rs_cr_yr_by_price_set: { ...G.rs_cr_yr_by_price_set, mcp: { low: -0.54, high: 30.5 } } })
-    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span')].map((s) => s.textContent))
+    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span:not(.k-range-zero)')].map((s) => s.textContent))
     expect(ends[1]).toEqual(['−Rs 0.5 cr', 'Rs 30.5 cr'])
+    expect(document.querySelectorAll('.cl-tile')[1].querySelector('.k-range-zero')).toBeNull()   // its scale starts at its low end
     expect(screen.getByRole('img', { name: 'At exchange prices, per year: −Rs 0.5 cr to Rs 30.5 cr' })).toBeTruthy()
   })
 
