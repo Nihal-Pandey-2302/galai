@@ -142,7 +142,7 @@ export type RigState = {
   faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
   md_alert?: MdAlert | null
   md_events?: MdEvent[] | null     // row 5d: what each demand alert led to, oldest first
-  scenario?: { label: string; note?: string } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen
+  scenario?: { label: string; note?: string; overrun?: { time_factor: number } | null } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen
   replans: { clock: string; proven: boolean; gap: number | null; seconds: number | null; heats: number; shortfall: number; cause: string }[]
   gateway: null | {
     label: string

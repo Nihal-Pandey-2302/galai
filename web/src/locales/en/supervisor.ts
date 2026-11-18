@@ -258,6 +258,7 @@ export default {
     sample: 'Recorded sample',
     online: 'Live',
     scenario: 'Scripted demo scenario',
+    scenarioNote: 'scripted on purpose for the demo: one slow charge (wet or heavy scrap) draws full power for {pct}% longer',
     raw: 'Raw registers',
     hideRaw: 'Hide raw registers',
     colAddress: 'Address',

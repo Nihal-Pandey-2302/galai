@@ -39,7 +39,11 @@ export function LiveScreen({ params, navigate }: ViewProps) {
   const s = st?.state
   const g = s?.gateway
   const m = s?.meter
-  const label = g?.label ?? s?.label ?? t('supervisor.live.label')
+  // the simulated meter's label in the screen's language; a real meter's (product and protocol names) as sent
+  const sent = g?.label ?? s?.label
+  const label = !sent || /^simulated meter/i.test(sent) ? t(/\bRTU\b/.test(sent ?? '') ? 'supervisor.live.labelRtu' : 'supervisor.live.label') : sent
+  const factor = s?.scenario?.overrun?.time_factor
+  const scenarioNote = factor ? t('supervisor.live.scenarioNote', { pct: fmt.num(Math.round((factor - 1) * 100)) }) : s?.scenario?.note
   return (
     <Frame share={share} tab="live" base={base} navigate={navigate}>
       <div className="sv-dayline"><h1>{t('supervisor.nav.live')}</h1></div>
@@ -49,7 +53,7 @@ export function LiveScreen({ params, navigate }: ViewProps) {
           <div className="sv-flags">
             <span className={`pill ${st.live ? 'ok' : 'warn'}`}>{st.live ? t('supervisor.live.online') : st.precomputed ? t('supervisor.live.precomputed') : t('supervisor.live.sample')}</span>
             {s?.synthetic && <Marker kind="synthetic" />}
-            {s?.scenario && <span className="pill warn" title={s.scenario.note}>{t('supervisor.live.scenario')}</span>}
+            {s?.scenario && <span className="pill warn" title={scenarioNote}>{t('supervisor.live.scenario')}</span>}
             {s && <span className="sv-s">{t('supervisor.live.clock', { time: s.clock })}{!st.precomputed && <> · {t('supervisor.live.speed', { x: fmt.num(s.speed) })}</>}</span>}
           </div>
         )}
