@@ -319,7 +319,7 @@ export default {
   },
   load: {
     capShort: 'Contract demand less margin {kva}',
-    billedShort: 'Billed if to plan {kva}',
+    billedShort: 'Billed if the plan holds {kva}',
     title: 'Planned load, kVA',
     aria: 'Planned load in kVA per 15 minutes, highest {peak}',
     cap: 'Contract demand less margin: {kva}',
