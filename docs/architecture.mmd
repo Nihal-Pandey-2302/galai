@@ -32,13 +32,14 @@ flowchart LR
     end
 
     subgraph BACK["Backend"]
-        API["FastAPI + SQLModel<br/>SQLite locally, Postgres in production<br/>units, bills, calibrate, plans, re-plan,<br/>taps, savings, audit, pre-DPR, what-if"]:::api
+        API["FastAPI + SQLModel<br/>SQLite locally, Postgres in production<br/>units, bills, calibrate, plans, re-plan,<br/>taps, savings, audit, pre-DPR, what-if;<br/>each plan carries its kVA per 15 minutes (load_kva)"]:::api
     end
 
-    subgraph WEB["Web (React, Vite, TypeScript; English, Hindi, Marathi)"]
-        SUP["Supervisor<br/>today and tomorrow, something changed,<br/>demand alert, tap log, print,<br/>live meter panel (fault buttons on the demo rig)"]:::web
+    subgraph WEB["Web (React, Vite, TypeScript; English, Hindi, Marathi;<br/>one design kit in shell/ui.tsx)"]
+        SUP["Supervisor<br/>today and tomorrow, something changed,<br/>demand alert, planned load against the limits,<br/>heat log, print,<br/>live meter panel (fault buttons on the demo rig)"]:::web
         OWN["Owner<br/>monthly card from the bill"]:::web
-        AUD["Auditor<br/>portfolio, onboarding, workbench,<br/>pre-DPR, what-if, cluster view"]:::web
+        AUD["Auditor<br/>units, onboarding, workbench (what we found first),<br/>pre-DPR, what-if, cluster view"]:::web
+        HOME["Home and the public pages<br/>what the model finds, bill check,<br/>pilot, cluster, guided tour"]:::web
     end
 
     SHARE["Share link per unit<br/>(no login; sent with a wa.me link)"]:::web
@@ -68,6 +69,7 @@ flowchart LR
     API --> SUP
     API --> OWN
     API --> AUD
+    API --> HOME
     API --> SHARE
     SHARE --> SUP
     SUP -. "demo faults" .-> SIM

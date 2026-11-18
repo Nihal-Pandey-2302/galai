@@ -28,10 +28,12 @@ In April 2025 Maharashtra moved the cheap electricity hours from night to day. I
 
 | Who | Screen | What Galai gives them |
 |---|---|---|
-| Supervisor (phone link, no login) | Today, Tomorrow, Something changed, Tapped, Meter | When to switch on each furnace, with the day's solar behind the plan; a re-plan in seconds after a trip, power cut or line stop; a warning before a heat lifts the month's billed demand, and the month's warnings so far |
+| Supervisor (phone link, no login) | Today, Tomorrow, Meter, Something changed, Heat log | When to switch on each furnace, with the day's solar behind the plan and the planned load against the demand limits; a re-plan in seconds after a trip, power cut or line stop; a warning before a heat lifts the month's billed demand, and the month's warnings so far |
 | Owner | Monthly card, savings check | What the plan saved this month, measured from the bill, and one action; kWh per tonne from the measured heats; what rooftop solar would add; the saving checked against the unit's own bills from before Galai (IPMVP Option C) |
-| Energy auditor | Portfolio, workbench, pre-DPR, what if, cluster, pilot | Benchmark against cluster norms, free money on the bill, the contract demand that would have cost least, more APFC capacitance, retrofits and rooftop solar ranked by payback, measured heats split by cause, a printable pre-DPR, the cluster's shiftable evening-peak load and its value to the grid, the simulated pilot with 95% intervals |
+| Energy auditor | Units, workbench ("What we found" first), what if, pre-DPR, cluster, pilot | What the unit could save, measure by measure; benchmark against cluster norms, free money on the bill, the contract demand that would have cost least, more APFC capacitance, retrofits and rooftop solar ranked by payback, measured heats split by cause, a printable pre-DPR, the cluster's shiftable evening-peak load and its value to the grid, the simulated pilot with 95% intervals |
 | Anyone onboarding a unit | Add a unit, Add a bill | Five questions with a default and "I don't know" for each; the bill PDF, typed in, or a meter CSV; calibration with its confidence |
+
+The demo opens on Home: one sentence, what the model finds, a seat for each of the three people and the ways to check the working (Bill check, Pilot, Savings check, Cluster). Inside a unit the screens are grouped by who they are for: Shop floor, Owner, Auditor and Setup. A guided tour walks eight steps across the screens, one at a time.
 
 English, Hindi and Marathi throughout.
 

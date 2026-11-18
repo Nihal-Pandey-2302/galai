@@ -28,7 +28,7 @@ web/public/demo/
                         /registers frame every simulated 15 minutes
 ```
 
-Each plan has the API's `PlanOut` shape (`web/src/api/openapi.json`); each rig frame is `GET /rig/state`, with the two plan views moved into `plans[]` and the register words into a table, so the files stay near 600 KB per unit. Every record carries `"precomputed": true` and `"synthetic": true`. Wall-clock fields (`seconds`, `wall_s`, `replan_wall_s`) are null, so a rerun writes byte-identical files: commit them.
+Each plan has the API's `PlanOut` shape (`web/src/api/openapi.json`), whose `numbers` (`PlanNumbers`) carry `load_kva`, the planned kVA in each 15-minute slot that the supervisor's load chart draws; each rig frame is `GET /rig/state`, with the two plan views moved into `plans[]` and the register words into a table, so the files stay near 600 KB per unit. Every record carries `"precomputed": true` and `"synthetic": true`. Wall-clock fields (`seconds`, `wall_s`, `replan_wall_s`) are null, so a rerun writes byte-identical files: commit them.
 
 ### Publish
 

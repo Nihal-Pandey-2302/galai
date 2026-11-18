@@ -30,7 +30,7 @@ Every number and claim carries a source a reader can check (document and page) o
 |---|---|---|---|
 | Owner | yes | one unit (self-serve) | monthly card, plans, bill history, retrofit list |
 | Auditor | yes | many units (portfolio) | everything for their units, advanced settings, DPR export |
-| Supervisor | no, per-unit share link | nothing | today's and tomorrow's plan, "something changed", tap log |
+| Supervisor | no, per-unit share link | nothing | today's and tomorrow's plan, the meter, "something changed", heat log |
 
 Both owner and auditor can onboard a unit. Nihal drives the demo and will switch between roles.
 
@@ -559,12 +559,13 @@ GET  /fleet  GET /fleet/{key}  GET /cluster  GET /rig/state|registers  POST /rig
 
 ## 9. UX
 
-Simple by default; detail opens on request.
+Simple by default; detail opens on request. Each screen leads with one sentence and one figure or picture; the method, ranges and sources behind it sit under "How we know", closed on screen and open on paper.
 
+- **Front door and navigation**: Home (`/`) says in one sentence what Galai does, shows four figures from the data files, each naming its reading, gives each of the three people a seat on the demo unit, and lists the ways to check the working (Bill check, Pilot, Savings check, Cluster). The top menu is Home, Units, Cluster, Pilot, Bill check and How it works. Inside a unit the screens are grouped by who they are for: Shop floor, Owner, Auditor and Setup. A supervisor's share link keeps its own short menu. The static demo carries one line saying what it is, with the full note under "About this demo", and a guided tour of eight steps.
 - **One action per screen** for the owner and supervisor. Advanced settings (mould buffer, cap factor, cold start, furnace balancing, cost vs CO2) live in an "Advanced" drawer, auditor only.
-- **Supervisor**: large times, one lane per furnace, tariff bands as background colour, very little text, works printed. Buttons: "Plan tomorrow", "Something changed", "Tapped".
-- **Owner**: the existing phone card, fed by measured savings. Bill entry looks like the bill (same field order and zone letters).
-- **Auditor**: unit list with Rs/t and status, then the workbench, what-if and DPR.
+- **Supervisor**: the next action first, large times, one lane per furnace with the tariff bands behind it, and under it the planned load per 15 minutes against the billed demand and the contract demand less its margin; very little text, works printed. Screens: Today, Tomorrow, Meter, Something changed and Heat log (where the supervisor logs when each heat starts).
+- **Owner**: the monthly card on a phone, led by the whole bill saved in an average month with the comparison it makes, then one thing to do next, then the month against the usual pattern; fed by measured savings. Bill entry looks like the bill (same field order and zone letters).
+- **Auditor**: the unit list (a table on a desktop) with the whole bill saved, Rs/t and status, then the workbench, which opens with "What we found" (each measure's rupees a year, cost and payback) and an index to its folded cards; what-if and the pre-DPR, a printable A4 page.
 - Languages: UI in English, Hindi, Marathi (strings only in locale files). Demo video in Hindi or English.
 - Every modelled number carries a "model" marker until it is measured from a bill.
 - **Meter panel (row 5b, shown in rows 8 and 9)**: large live readings (kW, kVA, PF, kVAh, current ToD zone) labelled on screen "Simulated meter · EM6400NG register map · Modbus TCP"; a "Raw registers" toggle lists address, raw value and decoded value. No Schneider logo and no copy of the device faceplate.
@@ -624,6 +625,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | P16 | Screens for the upgrades | **done** (`s16-*`): English, Hindi and Marathi, every number from the data |
 | P17 | Simulated pilot | **done** (`sP10-heats`, `s-pilot-floor`, `s-pilot-fastheat`, `s-pilot-spec`): 7.10; the re-run on seeds 211-220 with the fast-heat fix, 300 observed and 300 Galai days per unit: at the headline Rs/t falls on every unit with every interval clear of zero; the fix takes a logged heat that ran fast to have finished by the next logged start, and no re-plan is refused; the first run and the registered pre-fix run kept in `data/pilot.json` |
 | P18 | Guided tour, accessibility, dry-run | **done** (`s18-tour`, `s18-a11y`, `s18-dry`): a guided tour of the demo, the public bill line by line, no axe violations on the tour's screens |
+| R | Front-end redesign (18 Nov) | **done** (`s-rd-kit`, `s-rd-shell`, `s-rd-supervisor`, `s-rd-owner`, `s-rd-auditor`, `s-rd-evidence`, `s-rd-tour`, `s-rd-setup`, `s-load-kva`): layout, navigation and emphasis only, with no figure changed: a front door at `/`, the menu grouped by who each screen is for, every screen leading with its finding and the method one tap away, the supervisor's planned load against the demand limits, and planned kVA per 15-minute slot in every plan (`load_kva`), from the evaluator; checked against a baseline of every figure the static demo shows, in three languages and two widths |
 | 11 | Submission: demo script, numbers synced into deck and form, video support | in progress: README and this file refilled from the data files (`docs/readme_numbers.py`); pytest 513, vitest 90 (5 more run only against the live API), end-to-end 76 on the final code; submitted by 5 Dec |
 
 
