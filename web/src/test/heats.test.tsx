@@ -9,6 +9,7 @@ import { mockApi } from '../shell/api/mock'
 import { I18nProvider, loadLang, type Lang } from '../shell/i18n'
 import { SessionProvider } from '../shell/session'
 import { MeasuredHeats, OwnerHeatsLine } from '../views/auditor/Heats'
+import { heatScale } from '../views/auditor/lib'
 
 const noLids = { A: false, B: false }
 function api(): Api {
@@ -54,6 +55,42 @@ describe('measured heats', () => {
     document.body.innerHTML = ''
     await show(<OwnerHeatsLine unit="1" lids={noLids} />, 'hi')
     expect((await screen.findByText(/इस महीने आपकी फर्नेसों ने प्रति टन पिघली धातु 675 kWh लिए/)).textContent).toContain('49.6')
+  })
+})
+
+describe('the day\'s heat bars share one scale', () => {
+  it('places the same value at the same x and draws a larger value longer', () => {
+    const pct = heatScale([{ kwh_per_t: 601, expected_kwh_per_t: 600 }, { kwh_per_t: 862, expected_kwh_per_t: 600 }])
+    expect(pct(862)).toBe(100)
+    expect(pct(662)).toBeGreaterThan(pct(601))
+    expect(pct(600)).toBe(pct(600))
+  })
+
+  it('gives every row the same cells, chip or not, and one scale for bars and ticks', async () => {
+    await show(<MeasuredHeats unit="1" lids={noLids} fold={{ id: 'heats' }} />)
+    await screen.findByText(/^2026-11-12: 15 heats/)
+    const rows = [...document.querySelectorAll('.r9-hbars > li')]
+    expect(rows.length).toBe(15)
+    for (const li of rows) {
+      expect([...li.children].map((c) => c.className)).toEqual(['r9-hbar-id', 'r9-hbar-track', 'r9-hbar-note'])
+      expect(li.querySelector('.r9-hbar-note')!.children.length).toBe(2)       // value, then the chip's own column
+    }
+    const raw = (fixture as unknown as { heats: { heat_id: string; kwh_per_t: number; expected_kwh_per_t: number }[] }).heats
+    const pairs = rows.map((li) => {
+      const h = raw.find((x) => x.heat_id === li.querySelector('.r9-hbar-id')!.textContent)!
+      const bar = parseFloat((li.querySelector('.r9-hbar-track i') as HTMLElement).style.width)
+      const tick = parseFloat((li.querySelector('.r9-hbar-track s') as HTMLElement).style.left)
+      return { v: h.kwh_per_t, e: h.expected_kwh_per_t, bar, tick }
+    })
+    const flaggedRows = rows.filter((li) => li.classList.contains('r9-hbar-flagged'))
+    expect(flaggedRows.length).toBeGreaterThan(0)
+    expect(flaggedRows.length).toBeLessThan(rows.length)                         // both kinds of row are present
+    for (const a of pairs) for (const b of pairs) {
+      if (a.v === b.v) expect(a.bar).toBeCloseTo(b.bar, 6)
+      if (a.v > b.v) expect(a.bar).toBeGreaterThan(b.bar)
+      if (a.e === b.e) expect(a.tick).toBeCloseTo(b.tick, 6)
+      if (a.v === b.e) expect(a.bar).toBeCloseTo(b.tick, 6)                     // a bar and a tick of one value meet
+    }
   })
 })
 

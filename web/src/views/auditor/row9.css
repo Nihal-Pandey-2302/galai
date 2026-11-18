@@ -132,16 +132,22 @@
 .r9-fold-fig { font-variant-numeric: tabular-nums; }
 /* measured heats: one bar per heat, a tick where it should have come in */
 .r9-hbars { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 6px; }
-.r9-hbars li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 2px 10px; align-items: center; font-size: 13px; }
+/* one grid for all rows (rows are subgrids), so every track has the same width and the same scale */
+.r9-hbars { grid-template-columns: 4.5em minmax(0, 1fr); }
+.r9-hbars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 2px 10px; align-items: center; font-size: 13px; }
 .r9-hbar-id { font-weight: 600; font-variant-numeric: tabular-nums; }
 .r9-hbar-track { position: relative; height: 12px; background: var(--surface-2); border-radius: 0 3px 3px 0; }
 .r9-hbar-track i { position: absolute; inset: 0 auto 0 0; background: var(--ink-3); border-radius: 0 3px 3px 0; }
 .r9-hbar-flagged .r9-hbar-track i { background: var(--warn); }
 .r9-hbar-track s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); }
-.r9-hbar-val { grid-column: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.r9-hbar-note { grid-column: 2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.r9-hbar-chip:not(:empty) { margin-left: 6px; }
 @media (min-width: 720px) {
-  .r9-hbars li { grid-template-columns: 4.5em minmax(0, 1fr) minmax(12em, auto); }
+  .r9-hbars { grid-template-columns: 4.5em minmax(0, 1fr) max-content max-content; }
+  .r9-hbar-note { display: contents; }
   .r9-hbar-val { grid-column: 3; }
+  .r9-hbar-chip { grid-column: 4; }
+  .r9-hbar-chip:not(:empty) { margin-left: 0; }
 }
 @media print {
   .r9-fold > summary::after, .k-index { display: none; }

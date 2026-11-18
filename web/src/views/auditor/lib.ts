@@ -295,3 +295,9 @@ export const yrs = (num: (v: number, d?: number) => string, v: number | null | u
 export function tariffKey(results: { tariffs: Record<string, { id: string }> }, tariffId: string): string | undefined {
   return Object.entries(results.tariffs).find(([, v]) => v.id === tariffId)?.[0]
 }
+
+/** One scale for every heat's bar: the day's largest value (used or expected) is the full track. Geometry only. */
+export function heatScale(heats: { kwh_per_t: number; expected_kwh_per_t: number }[]): (v: number) => number {
+  const top = Math.max(...heats.flatMap((x) => [x.kwh_per_t, x.expected_kwh_per_t]), 0)
+  return (v: number) => (top > 0 ? (Math.max(v, 0) / top) * 100 : 0)
+}

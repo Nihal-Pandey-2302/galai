@@ -5,6 +5,7 @@
 // locale files name.
 import { Drawer, Marker, StateChip, useApi, useI18n, useLoad, type Fmt, type T } from '../../shell'
 import { Box, type FoldAt } from './Fold'
+import { heatScale } from './lib'
 
 export type Cause = 'cold_start' | 'holding' | 'part_power' | 'slow_charge' | 'overshoot' | 'lid_open'
 type Conf = 'high' | 'medium' | 'low'
@@ -161,11 +162,12 @@ export function MeasuredHeats({ unit, lids, fold }: { unit: string; lids: LidMap
   )
 }
 
-/** A bar per heat: kWh per tonne melted, with a tick where the heat should have come in. The scale is the
- *  day's largest value; the bars only place the data's own figures. Flagged heats are drawn in the warning colour. */
+/** A bar per heat: kWh per tonne melted, with a tick where the heat should have come in. The bars only place the
+ *  data's own figures. Every row shares one grid (heat, track, value, chip), so the tracks have one width and one
+ *  scale whether or not a row carries the "flagged" chip. Flagged heats are drawn in the warning colour. */
 function HeatBars({ heats, t, fmt }: { heats: MeasuredHeat[]; t: T; fmt: Fmt }) {
-  const top = Math.max(...heats.flatMap((x) => [x.kwh_per_t, x.expected_kwh_per_t]), 0)
-  const at = (v: number) => `${top > 0 ? (v / top) * 100 : 0}%`
+  const pct = heatScale(heats)
+  const at = (v: number) => `${pct(v)}%`
   return (
     <ul className="r9-hbars">
       {heats.map((x) => {
@@ -177,8 +179,10 @@ function HeatBars({ heats, t, fmt }: { heats: MeasuredHeat[]; t: T; fmt: Fmt }) 
               <i style={{ width: at(x.kwh_per_t) }} />
               <s style={{ left: at(x.expected_kwh_per_t) }} />
             </span>
-            <span className="r9-hbar-val">{t('auditor.heats.heatKwh', { v: fmt.num(x.kwh_per_t), e: fmt.num(x.expected_kwh_per_t) })}
-              {flagged && <> <StateChip tone="warn">{t('auditor.heats.abnormal')}</StateChip></>}</span>
+            <span className="r9-hbar-note">
+              <span className="r9-hbar-val">{t('auditor.heats.heatKwh', { v: fmt.num(x.kwh_per_t), e: fmt.num(x.expected_kwh_per_t) })}</span>
+              <span className="r9-hbar-chip">{flagged && <StateChip tone="warn">{t('auditor.heats.abnormal')}</StateChip>}</span>
+            </span>
           </li>
         )
       })}
