@@ -3,7 +3,7 @@
 // next to a furnace, and printed.
 export default {
   title: 'Heat plan',
-  nav: { today: 'Today', tomorrow: 'Tomorrow', changed: 'Something changed', taps: 'Tapped', live: 'Meter' },
+  nav: { today: 'Today', tomorrow: 'Tomorrow', changed: 'Something changed', taps: 'Heat log', live: 'Meter' },
   offline: {
     from: 'Offline: plan from {time}',
     now: 'Offline: this is the last plan this phone loaded',

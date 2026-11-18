@@ -31,7 +31,8 @@ async function screenOk(name: string) {
   await page.waitForLoadState('networkidle')
   const note = page.getByRole('complementary', { name: t('app.demoLabel') })
   await expect(note, `${name}: precomputed label`).toContainText(t('app.demoMode').slice(0, 20))
-  await expect(note.getByRole('link', { name: t('common.runLocally') })).toHaveAttribute('href', /deploy\/README\.md/)
+  await expect(note).toContainText(t('app.demoLine'))                      // one line; the full note opens under "About this demo"
+  await expect(note.locator('a', { hasText: t('common.runLocally') })).toHaveAttribute('href', /deploy\/README\.md/)
   // the window as set, not window.innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it
   const w = { scroll: await page.evaluate(() => document.documentElement.scrollWidth), view: page.viewportSize()!.width }
   expect(w.scroll, `${name}: page is ${w.scroll} px wide in a ${w.view} px window`).toBeLessThanOrEqual(w.view)

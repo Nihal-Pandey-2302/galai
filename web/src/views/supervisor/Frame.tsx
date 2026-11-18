@@ -27,7 +27,8 @@ export function Frame({ share, tab, base, navigate, actions, children }: {
         <div className="sv-actions">{actions}</div>
       </header>
       <div className="sv-body">{children}</div>
-      <nav className="sv-nav no-print" aria-label={t('supervisor.title')}>
+      {/* the strip is the only menu on a share link; inside a unit the shell's tabs carry the same screens */}
+      {base.startsWith('/s/') && <nav className="sv-nav no-print" aria-label={t('supervisor.title')}>
         {TABS.map((k) => (
           <a key={k} href={`#${pathOf(base, k)}`} aria-current={k === tab ? 'page' : undefined}
             onClick={(e) => { e.preventDefault(); navigate(pathOf(base, k)) }}>
@@ -35,7 +36,7 @@ export function Frame({ share, tab, base, navigate, actions, children }: {
             {t(`supervisor.nav.${k}`)}
           </a>
         ))}
-      </nav>
+      </nav>}
     </div>
   )
 }
