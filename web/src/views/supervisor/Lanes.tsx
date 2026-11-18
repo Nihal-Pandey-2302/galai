@@ -48,7 +48,7 @@ export function span(plan: Plan): [number, number] {
 }
 
 /** Band pieces on the plan's timeline (slots past 96 are the next morning). */
-function bandPieces(bands: Band[], a: number, b: number) {
+export function bandPieces(bands: Band[], a: number, b: number) {
   const out: { band: Band; s: number; e: number }[] = []
   for (let day = Math.floor(a / 96); day * 96 < b; day++) {
     for (const band of bands) {
@@ -101,10 +101,19 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
   const px = geom?.px ?? PX
   const labelW = geom?.label ?? LABEL
   const compact = geom?.compact ?? false
-  const laneH = compact ? 34 : geom ? 58 : LANE_H
-  const barY = compact ? 6 : BAR_Y + (geom ? 4 : 0)
-  const barH = compact ? 22 : geom ? 26 : BAR_H
   const x = (s: number) => labelW + (s - a) * px
+  // every heat shows its number: on its melt bar, in smaller digits when the bar is short, or (a phone, a very
+  // short bar) above it, for which compact lanes keep a row
+  const idOf = (h: Heat) => (compact ? h.id.replace(/^H/, '') : h.id)
+  const idFit = (h: Heat): 'on' | 'small' | 'above' => {
+    const w = x(meltEnd(h)) - x(h.start_slot)
+    const n = idOf(h).length
+    return w > n * 7 + 4 ? 'on' : w > n * 5.6 + 2 ? 'small' : 'above'
+  }
+  const above = compact && plan.heats.some((h) => idFit(h) === 'above')
+  const laneH = compact ? (above ? 44 : 34) : geom ? 58 : LANE_H
+  const barY = compact ? (above ? 16 : 6) : BAR_Y + (geom ? 4 : 0)
+  const barH = compact ? 22 : geom ? 26 : BAR_H
   const W = labelW + (b - a) * px + 8
   const laneY = (i: number) => ZONE_H + 6 + i * laneH
   const axisH = compact ? 30 : AXIS_H
@@ -118,6 +127,27 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
     if (el && now != null && !fit) el.scrollLeft = Math.max(0, x(now) - el.clientWidth / 3)
   }, [now, fit]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "now" from under the band strip (its labels stay whole) to above its own word, broken where a heat's
+  // time label sits on it
+  const nowIn = now != null && now >= a && now <= b
+  const nowSegments = (): [number, number][] => {
+    const nx = x(now!)
+    const gaps = compact ? [] : furnaces.flatMap((f, i) => plan.heats.filter((h) => h.furnace === f).flatMap((h) => {
+      const lx = x(h.cold ? h.first_slot : h.start_slot)
+      const lw = (h.cold ? h.first : h.start).length * 7.4
+      const top = laneY(i) + barY - 19
+      return nx >= lx - 3 && nx <= lx + lw + 3 ? [[top, top + 20] as [number, number]] : []      // to the bar's top
+    }))
+    // and around an hour's number on the axis
+    const hourGap = hours.some((s) => Math.abs(x(s) - nx) <= 9) ? [[H - axisH + 3, H - axisH + 19] as [number, number]] : []
+    gaps.push(...hourGap)
+    gaps.sort((p, q) => p[0] - q[0])
+    const out: [number, number][] = []
+    let from = ZONE_H + 2
+    for (const [p, q] of gaps) { if (p > from) out.push([from, p]); from = Math.max(from, q) }
+    out.push([from, H - 14])
+    return out.filter(([p, q]) => q - p >= 8)      // no stub between the band strip and a label
+  }
   const lost = (f: string): Lost[] => plan.lost.filter((l) => l.furnace === f)
   const hours = Array.from({ length: Math.floor((b - a) / 4) + 1 }, (_, i) => a + i * 4).filter((s) => ((s - a) / 4) % hourStep === 0)
 
@@ -172,6 +202,12 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
           </g>
         ))}
 
+        {nowIn && (
+          <g className="sv-now">
+            {nowSegments().map(([p, q]) => <line key={p} x1={x(now!)} x2={x(now!)} y1={p} y2={q} />)}
+          </g>
+        )}
+
         {furnaces.map((f, i) => {
           const y = laneY(i)
           return (
@@ -191,7 +227,8 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
                 const cls = `sv-heat ${h.status}`
                 const label = h.cold ? h.first : h.start
                 const meltW = x(me) - x(h.start_slot)
-                const id = compact ? h.id.replace(/^H/, '') : h.id
+                const id = idOf(h)
+                const fitId = idFit(h)
                 // The bar is the button and carries the heat's name; its time and id are drawn beside it,
                 // hidden from assistive tech, so the name is not checked against two separate SVG texts
                 // (axe label-content-name-mismatch). A tap on a label still opens the heat.
@@ -208,8 +245,11 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
                   </g>
                   <g className={`sv-heat-labels ${h.status}`} aria-hidden="true" onClick={onPick && (() => onPick(h))}>
                     {!compact && <text x={x(h.cold ? h.first_slot : h.start_slot)} y={y + barY - 5} className="sv-time">{label}</text>}
-                    {meltW > id.length * 7 + 4 && (
-                      <text x={(x(h.start_slot) + x(me)) / 2} y={y + barY + barH / 2 + 4} textAnchor="middle" className="sv-heat-id">{id}</text>
+                    {fitId === 'above' && compact ? (
+                      <text x={(x(h.start_slot) + x(me)) / 2} y={y + barY - 3} textAnchor="middle" className="sv-heat-id above">{id}</text>
+                    ) : (
+                      <text x={(x(h.start_slot) + x(me)) / 2} y={y + barY + barH / 2 + (fitId === 'on' ? 4 : 3)} textAnchor="middle"
+                        className={`sv-heat-id${fitId === 'on' ? '' : ' small'}`}>{id}</text>
                     )}
                   </g>
                   </Fragment>
@@ -219,10 +259,9 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
           )
         })}
 
-        {now != null && now >= a && now <= b && (
+        {nowIn && (
           <g className="sv-now">
-            <line x1={x(now)} x2={x(now)} y1={2} y2={H - 14} />
-            <text x={x(now)} y={H - 3} textAnchor="middle">{t('supervisor.lanes.now')}</text>
+            <text x={x(now!)} y={H - 3} textAnchor="middle">{t('supervisor.lanes.now')}</text>
           </g>
         )}
       </svg>
@@ -242,7 +281,10 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
   )
 }
 
-export function LanesLegend({ solar = false }: { solar?: boolean }) {
+/** Does the day's span have a normal-rate band? (The legend names it: on a phone its strip has no room for a word.) */
+export const hasNormal = (tod: Tod, a: number, b: number) => bandPieces(tod.bands, a, b).some((p) => p.band.kind === 'normal')
+
+export function LanesLegend({ solar = false, normal = false }: { solar?: boolean; normal?: boolean }) {
   const { t } = useI18n()
   return (
     <div className="sv-legend">
@@ -250,6 +292,7 @@ export function LanesLegend({ solar = false }: { solar?: boolean }) {
       <span><i className="sw melt" />{t('supervisor.lanes.legendMelt')}</span>
       <span><i className="sw hold" />{t('supervisor.lanes.legendHold')}</span>
       <span><i className="sw recharge" />{t('supervisor.lanes.legendTap')}</span>
+      {normal && <span><i className="sw normal" />{t('supervisor.lanes.normal')}</span>}
       <span><i className="sw cheap" />{t('supervisor.lanes.cheap')}</span>
       <span><i className="sw dear" />{t('supervisor.lanes.dear')}</span>
       {solar && <span><i className="sw sun" />{t('supervisor.lanes.legendSun')}</span>}

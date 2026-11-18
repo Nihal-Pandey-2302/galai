@@ -388,3 +388,7 @@
 }
 :root[data-theme='dark'] .sv { --sv-band-cheap: #2d4a2b; --sv-band-dear: #514d42; }
 :root[data-theme='dark'] .sv-band { opacity: .85; }
+/* every heat's number on a phone: smaller digits on a short bar, above a very short one */
+.sv-heat-id.small { font-size: 9px; }
+.sv-heat-id.above { font-size: 10px; fill: var(--ink); }
+.sw.normal { background: var(--band-normal); border: 1px solid var(--line); }

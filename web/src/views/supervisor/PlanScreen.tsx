@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
-import { Lanes, LanesLegend } from './Lanes'
+import { hasNormal, Lanes, LanesLegend, span } from './Lanes'
 import { DayNumbers, DayTiles, HeatFold, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
 import { DayChart } from './DayChart'
 import { MeasuredHeats } from './heats'
@@ -142,7 +142,7 @@ export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' |
         <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>
       </header>
       <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} print />
-      <LanesLegend solar={!!d.plan.numbers.pv} />
+      <LanesLegend solar={!!d.plan.numbers.pv} normal={hasNormal(d.tod, ...span(d.plan))} />
       <table className="sv-print-table">
         <thead>
           <tr>

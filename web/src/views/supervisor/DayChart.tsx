@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { placeLimit, placeMarks } from './chartLabels'
-import { fitGeom, gw, gx, Lanes, LanesLegend, span, useWidth, type Geom } from './Lanes'
+import { fitGeom, gw, gx, hasNormal, Lanes, LanesLegend, span, useWidth, type Geom } from './Lanes'
 import { slotClock } from './store'
 import type { Heat, MdAlert, Plan, Tod } from './types'
 import { ProvChip, useI18n } from '../../shell'
@@ -253,7 +253,7 @@ export function DayChart({ plan, tod, furnaces, now, onPick, alert, extra }: {
         {width > 0 && (
           <div ref={scroller} className={`sv-day-scroll${zoom ? ' zoomed' : ''}`}>
             <Lanes plan={plan} tod={tod} furnaces={furnaces} now={now} onPick={onPick} geom={geom} />
-            <div className="sv-pin" style={{ width }}><LanesLegend solar={!!plan.numbers.pv} /></div>
+            <div className="sv-pin" style={{ width }}><LanesLegend solar={!!plan.numbers.pv} normal={hasNormal(tod, a, b)} /></div>
             <PlanLoad plan={plan} alert={alert} geom={geom} now={now} />
           </div>
         )}
