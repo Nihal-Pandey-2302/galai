@@ -81,6 +81,26 @@ test('today: the demand alert of the scripted day', async () => {
   await screenOk('today with the demand alert')
 })
 
+test('today: the demo clock\'s note opens inside the page on a phone, in a unit and on the supervisor link', async () => {
+  const size = page.viewportSize()!
+  try {
+    for (const path of ['/u/1/today', '/s/demo-kolhapur_medium']) {
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 780 })
+        await go(path)
+        const about = page.locator('details.sv-about')
+        // the same route again is no new page: the note can still be open from the last pass
+        if (!(await about.evaluate((d) => (d as HTMLDetailsElement).open))) await about.locator('summary').click()
+        await expect(about.locator('p')).toBeVisible()
+        const scroll = await page.evaluate(() => document.documentElement.scrollWidth)
+        expect(scroll, `${path}: the opened note makes the page ${scroll} px wide in a ${width} px window`).toBeLessThanOrEqual(width)
+      }
+    }
+  } finally {
+    await page.setViewportSize(size)
+  }
+})
+
 test('something changed: a furnace trip gets its precomputed re-plan; extra heats run locally', async () => {
   await go('/u/1/changed')
   await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()

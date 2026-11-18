@@ -197,7 +197,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
                 // (axe label-content-name-mismatch). A tap on a label still opens the heat.
                 return (
                   <Fragment key={h.id}>
-                  <g className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : undefined}
+                  <g className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : 'img'}   // on paper a picture with its name
                     tabIndex={onPick ? 0 : undefined} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(h) } })}   // no default: Enter would also press the sheet's Close
                     aria-label={`${label} ${h.id}, ${t('supervisor.furnace', { f: h.furnace })}`}>
                     {h.cold && <rect className="reheat" x={x(h.first_slot)} y={y + barY} width={x(h.start_slot) - x(h.first_slot)} height={barH} rx={3} />}
