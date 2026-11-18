@@ -183,9 +183,7 @@ export function DayTiles({ day }: { day: DayPlan }) {
             value={s >= 0 ? t('supervisor.numbers.less', { v: fmt.rs(s) }) : t('supervisor.numbers.more', { v: fmt.rs(-s) })}
             note={t('supervisor.numbers.sameRules')} />
         )}
-        <StatTile label={t('supervisor.numbers.cost')} value={fmt.rs(n.total_rs)}
-          note={<>{t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })}
-            {n.energy_rs_t != null && <><br />{t('supervisor.numbers.perTonneEnergy', { v: fmt.rs(n.energy_rs_t) })}</>}</>} />
+        <StatTile label={t('supervisor.numbers.cost')} value={fmt.rs(n.total_rs)} note={t('supervisor.numbers.perTonne', { v: fmt.rs(n.rs_t) })} />
         <StatTile label={t('supervisor.numbers.peak')} value={fmt.kva(n.peak_kva)}
           note={n.billing_demand_kva != null ? t('supervisor.numbers.billedOn', { kva: fmt.kva(n.billing_demand_kva) }) : undefined} />
         <StatTile label={t('supervisor.list.title')} value={fmt.num(p.heats.length)} note={<SolverPill plan={p} />} />
@@ -195,6 +193,9 @@ export function DayTiles({ day }: { day: DayPlan }) {
           {p.shortfall > 0 && <span className="pill warn">{t('supervisor.numbers.short', { n: p.shortfall })}</span>}
           {p.lost.length > 0 && <span className="pill warn">{t('supervisor.numbers.lost', { n: p.lost.length })}</span>}
         </div>
+      )}
+      {n.energy_rs_t != null && (
+        <HowWeKnow><p>{t('supervisor.numbers.perTonneEnergy', { v: fmt.rs(n.energy_rs_t) })} <ProvChip kind="model" /></p></HowWeKnow>
       )}
       {n.pv && <SolarLine pv={n.pv} day={day.day} />}
     </div>

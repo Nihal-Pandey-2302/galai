@@ -4,7 +4,7 @@ import { slotClock } from './store'
 import type { Heat, MdAlert, Plan, Tod } from './types'
 import { ProvChip, useI18n } from '../../shell'
 
-type Line = { kva: number; label: string; tone: 'cap' | 'billed' }
+type Line = { kva: number; label: string; short: string; tone: 'cap' | 'billed' }
 type Mark = { slot: number; label: string; tone?: 'alert' | 'trip' }
 
 const TOP = 40          // room for the limit lines' labels and the alert's point label
@@ -49,10 +49,21 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
   const area = kind === 'plan' && runs.length === 1 && values.length
     ? `${runs[0]}L${gx(geom, geom.a + values.length)},${y(0)}L${gx(geom, geom.a)},${y(0)}Z` : null
 
-  // limit labels: the higher line's label above it; a second label that would touch it goes under its own line
-  const sorted = [...lines].sort((p, q) => q.kva - p.kva)
-  const labelY = sorted.map((l, i) => (i > 0 && y(l.kva) - y(sorted[i - 1].kva) < 14 ? y(l.kva) + 13 : y(l.kva) - 4))
+  // limit labels, right-aligned: the short wording where the full one would take most of the plot's width;
+  // above the line, or under it when the alert's point or the label above would touch it
   const px = point ? gx(geom, point.slot) + geom.px / 2 : 0
+  const textW = (x: string) => x.length * 6.3
+  const plotW = W - 8 - geom.label
+  const sorted = [...lines].sort((p, q) => q.kva - p.kva)
+  const texts = sorted.map((l) => (textW(l.label) > plotW * 0.6 ? l.short : l.label))
+  const labelY: number[] = []
+  sorted.forEach((l, i) => {
+    const x0 = W - 10 - textW(texts[i])
+    const nearPoint = (v: number) => !!point && px >= x0 - 30 && Math.abs(v - 4 - y(point.kva)) < 16
+    let v = y(l.kva) - 4
+    if (nearPoint(v) || (i > 0 && Math.abs(v - labelY[i - 1]) < 13)) v = y(l.kva) + 13
+    labelY.push(v)
+  })
   // the point's label beside it, or in the top margin when a limit's label is on the same height
   const pY = point ? (labelY.some((v) => Math.abs(v - (y(point.kva) + 4)) < 14) ? 14 : y(point.kva) + 4) : 0
   // keep the point's label inside the chart: beside the point, or ending at the right edge
@@ -67,7 +78,7 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
         {ticks.map((v) => (
           <g key={v} className="sv-load-grid">
             <line x1={geom.label} x2={W - 8} y1={y(v)} y2={y(v)} />
-            {v > 0 && <text x={geom.label + 2} y={y(v) - 3}>{fmt.num(v)}</text>}
+            {v > 0 && <text x={geom.label - 4} y={y(v) + 4} textAnchor="end" className="sv-tick">{fmt.num(v)}</text>}
           </g>
         ))}
         {hours.map((s) => (
@@ -78,7 +89,7 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
         {sorted.map((l, i) => (
           <g key={l.tone} className={`sv-limit ${l.tone}`}>
             <line x1={geom.label} x2={W - 8} y1={y(l.kva)} y2={y(l.kva)}><title>{l.label}</title></line>
-            <text x={W - 10} y={labelY[i]} textAnchor="end">{l.label}</text>
+            <text x={W - 10} y={labelY[i]} textAnchor="end">{texts[i]}</text>
           </g>
         ))}
         {marks.map((m) => (
@@ -111,6 +122,20 @@ export function LoadChart({ geom, values, lines, point, marks = [], now, aria, k
   )
 }
 
+/** The two limits drawn on both kVA charts: the contract demand less margin and the plan's billed demand. */
+function limits(plan: Plan, t: ReturnType<typeof useI18n>['t'], fmt: ReturnType<typeof useI18n>['fmt']): Line[] {
+  const out: Line[] = []
+  if (plan.cd) {
+    const kva = fmt.kva(plan.cd.cap_kva)
+    out.push({ kva: plan.cd.cap_kva, label: t('supervisor.load.cap', { kva }), short: t('supervisor.load.capShort', { kva }), tone: 'cap' })
+  }
+  const b = plan.numbers.billing_demand_kva
+  if (b != null) {
+    out.push({ kva: b, label: t('supervisor.load.billed', { kva: fmt.kva(b) }), short: t('supervisor.load.billedShort', { kva: fmt.kva(b) }), tone: 'billed' })
+  }
+  return out
+}
+
 /** The plan's load, slot by slot on the lanes' scale, against the contract demand less margin and the
  *  billed demand, with the alert's "if it starts now" point. Nothing shown when the plan has no load_kva. */
 function PlanLoad({ plan, alert, geom, now }: { plan: Plan; alert?: MdAlert | null; geom: Geom; now: number | null }) {
@@ -119,10 +144,7 @@ function PlanLoad({ plan, alert, geom, now }: { plan: Plan; alert?: MdAlert | nu
   if (!kva || kva.length !== 96) return null
   const values = Array.from({ length: geom.b - geom.a }, (_, i) => kva[(((geom.a + i) % 96) + 96) % 96])
   const lines: Line[] = []
-  if (plan.cd) lines.push({ kva: plan.cd.cap_kva, label: t('supervisor.load.cap', { kva: fmt.kva(plan.cd.cap_kva) }), tone: 'cap' })
-  if (plan.numbers.billing_demand_kva != null) {
-    lines.push({ kva: plan.numbers.billing_demand_kva, label: t('supervisor.load.billed', { kva: fmt.kva(plan.numbers.billing_demand_kva) }), tone: 'billed' })
-  }
+  lines.push(...limits(plan, t, fmt))
   const due: Heat | undefined = alert ? plan.heats.find((h) => h.id === alert.heat_id) : undefined
   const point = alert && due ? {
     slot: due.start_slot, kva: alert.start_now_kva,
@@ -169,12 +191,12 @@ export function DayChart({ plan, tod, furnaces, now, onPick, alert, extra }: {
         {width > 0 && (
           <div ref={scroller} className={`sv-day-scroll${zoom ? ' zoomed' : ''}`}>
             <Lanes plan={plan} tod={tod} furnaces={furnaces} now={now} onPick={onPick} geom={geom} />
+            <div className="sv-pin" style={{ width }}><LanesLegend solar={!!plan.numbers.pv} /></div>
             <PlanLoad plan={plan} alert={alert} geom={geom} now={now} />
           </div>
         )}
       </div>
       {zoom && <p className="sv-hint only-touch">{t('supervisor.lanes.scroll')}</p>}
-      <LanesLegend solar={!!plan.numbers.pv} />
       {extra}
     </section>
   )
@@ -191,10 +213,7 @@ export function MeterDay({ plan, bySlot, marks, now, children }: {
   const geom = fitGeom(a, b, width, false, 40)      // no lanes above it: the curve fills the card
   const values = Array.from({ length: b - a }, (_, i) => (a + i <= now ? bySlot[a + i] ?? null : null))
   const lines: Line[] = []
-  if (plan.cd) lines.push({ kva: plan.cd.cap_kva, label: t('supervisor.load.cap', { kva: fmt.kva(plan.cd.cap_kva) }), tone: 'cap' })
-  if (plan.numbers.billing_demand_kva != null) {
-    lines.push({ kva: plan.numbers.billing_demand_kva, label: t('supervisor.load.billed', { kva: fmt.kva(plan.numbers.billing_demand_kva) }), tone: 'billed' })
-  }
+  lines.push(...limits(plan, t, fmt))
   return (
     <section className="card sv-card sv-day">
       <div className="sv-day-head"><h2 className="sv-h2">{t('supervisor.live.dayTitle')} <ProvChip kind="synthetic" /></h2></div>

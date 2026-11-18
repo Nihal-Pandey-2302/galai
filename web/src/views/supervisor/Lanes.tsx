@@ -35,7 +35,7 @@ export function useWidth<T extends HTMLElement>() {
 export function fitGeom(a: number, b: number, width: number, zoom: boolean, maxPx = PX): Geom {
   if (zoom || width <= 0) return { a, b, px: PX, label: LABEL, compact: false }
   const narrow = width < 560
-  const label = narrow ? 26 : LABEL
+  const label = narrow ? 36 : LABEL      // room for the load chart's kVA ticks left of its plot
   const px = Math.min(maxPx, Math.max(3, (width - label - 8) / (b - a)))
   return { a, b, px, label, compact: px < 9 }
 }

@@ -355,3 +355,17 @@
 .sv-alert .k-meter { padding-bottom: 22px; }
 .sv-alert .k-meter-value { font-size: 13px; font-weight: 600; color: var(--ink-2); margin-top: 26px !important; }
 .sv-play .g-btn { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+/* review fixes: tick gutter, legend under the lanes, a closed alert, one heat-log row shape */
+.sv .sv-load text.sv-tick { font-size: 10px; fill: var(--ink-2); }
+.sv-pin { position: sticky; left: 0; max-width: 100%; }
+.sv-pin .sv-legend { margin: 4px 0 8px; }
+.sv-alert .k-meter { margin: 16px 0 0; padding-bottom: 0; }
+.sv-alert .k-meter-value { margin-top: 24px !important; margin-bottom: 0; }
+.sv-alert .k-how { margin-top: 4px; }
+.sv-tiles .k-how { margin-top: 6px; font-size: 13px; }
+.sv-taps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.sv-taps .sv-tap-main { min-width: 0; }
+.sv-taps .sv-tap-edit { justify-self: end; flex-wrap: wrap; justify-content: flex-end; }
+.sv-taps li.due { grid-template-columns: minmax(0, 1fr); }
+.sv-taps li.due .sv-tap-edit { justify-self: start; }
+.sv-taps .sv-tap-main b { white-space: nowrap; }
