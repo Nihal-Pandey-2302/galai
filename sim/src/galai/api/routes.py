@@ -618,13 +618,28 @@ def counted_md(series: dict, t: dict, month: str, before: str | None = None, pf:
     return best
 
 
+def with_load_kva(numbers: dict, pf: float) -> dict:
+    """A plan's numbers with load_kva: kVA per 15-min slot, load_kw / pf, the division the evaluator makes
+    for peak_kva (evaluate.score) and counted_md_kva (evaluate.counted_md_kva), so the web never divides."""
+    return {**numbers, "load_kva": [v / pf for v in numbers["load_kw"]]}
+
+
+def plan_body(body: dict) -> dict:
+    """A day plan (planning.plan_day / replan output) as served: numbers with load_kva on the power factor of
+    the shop the plan was scored on (planning._context, as planning.md_alert rebuilds it). The stored body
+    is not changed."""
+    _p, shop, _w = planning._context(ShopProfile.from_dict(body["profile"]),        # noqa: SLF001
+                                     dict(body.get("inputs") or {}))
+    return {**body, "numbers": with_load_kva(body["numbers"], shop.pf)}
+
+
 def _plan_out(p: Plan, t: dict | None = None) -> dict:
     body = p.body
     t = t or tariff(body.get("tariff_id"))
     month = body.get("month") or (int(p.date[5:7]) if p.date else 1)
     return {"id": p.id, "unit_id": p.unit_id, "date": p.date, "parent_id": p.parent_id, "kind": p.kind,
             "synthetic": p.synthetic, "wall_s": p.wall_s, "tod": tod_block(t, month), "md_alert": _md_alert(p),
-            "plan": body}
+            "plan": plan_body(body)}
 
 
 def _md_alert(p: Plan, now: str | None = None, meter_kva: float | None = None) -> dict | None:
@@ -777,8 +792,11 @@ def list_taps(plan_id: int, user: CurrentUser, s: S):
 
 # ---------------------------------------------------------------- standing plans (offline)
 def _job_out(j: Job) -> dict:
+    r = j.result
+    if j.kind == "standing" and isinstance(r, dict) and isinstance(r.get("patterns"), dict):   # plan_week output
+        r = {**r, "patterns": {k: plan_body(v) for k, v in r["patterns"].items()}}
     return {"id": j.id, "unit_id": j.unit_id, "kind": j.kind, "status": j.status, "error": j.error,
-            "result": j.result}
+            "result": r}
 
 
 def start_standing(unit_id: int, body: StandingIn, user: CurrentUser, s: S):
@@ -1038,6 +1056,7 @@ def whatif(body: WhatIfIn, user: CurrentUser, s: S):
     except RuntimeError as e:
         raise HTTPException(409, f"no plan: {e}") from None
     n = plan["numbers"]
+    usual, n = with_load_kva(usual, shop.pf), with_load_kva(n, shop.pf)
     return {"usual": usual, "plan": n, "saving_rs_day": usual["total_rs"] - n["total_rs"],
             "saving_pct": 100 * (usual["total_rs"] - n["total_rs"]) / usual["total_rs"],
             "melt_utilisation_pct": 100 * shop.melt_utilisation(), "solver": plan["solver"],

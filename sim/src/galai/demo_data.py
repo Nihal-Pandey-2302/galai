@@ -85,10 +85,10 @@ def _write(path: Path, obj) -> None:
 
 
 def _plan_out(plan: dict, key: str, pid: str, parent: str | None, wall: float, t: dict) -> dict:
-    from .api.routes import tod_block
+    from .api.routes import plan_body, tod_block
     return {"id": pid, "unit_id": key, "date": plan.get("date"), "parent_id": parent, "kind": "live",
             "synthetic": True, "precomputed": True, "wall_s": round(wall, 3), "tod": tod_block(t, plan["month"]),
-            "md_alert": None, "plan": plan}
+            "md_alert": None, "plan": plan_body(plan)}
 
 
 def _hhmm(minutes: int) -> str:

@@ -50,6 +50,7 @@ export type Numbers = {
   cold_starts: number
   hold_min: number
   load_kw: number[]                // what the grid meter sees (with PV: the site's load less the solar used)
+  load_kva: number[]               // load_kw / the shop's power factor, from the API (max = peak_kva)
   pv?: Pv                          // P7: only when the unit has on-site solar
 }
 

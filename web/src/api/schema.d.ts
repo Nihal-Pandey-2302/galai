@@ -1164,7 +1164,8 @@ export interface components {
         };
         /**
          * ClusterOut
-         * @description Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only.
+         * @description Cluster and grid view (P5): bottom-up ranges, evening-peak shiftable MW, hourly CO2 as upside only;
+         *     `grid`: value to the grid of the load moved (P13, galai.grid), null where no price set is sourced.
          */
         ClusterOut: {
             /** Synthetic */
@@ -1912,6 +1913,11 @@ export interface components {
              * @description 96 values: average kW per 15-min slot, from midnight
              */
             load_kw: number[];
+            /**
+             * Load Kva
+             * @description 96 values: load_kw / the shop's power factor, the evaluator's kVA (its max is peak_kva; its max over the slots the bill counts is counted_md_kva)
+             */
+            load_kva: number[];
         } & {
             [key: string]: unknown;
         };

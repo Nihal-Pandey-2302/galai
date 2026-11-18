@@ -264,6 +264,9 @@ class PlanNumbers(Open):
     hold_min: float
     kwh_by_cause: dict[str, float] = Field(description="melt, cold_start, holding, base, off_shift, lost")
     load_kw: list[float] = Field(description="96 values: average kW per 15-min slot, from midnight")
+    load_kva: list[float] = Field(description="96 values: load_kw / the shop's power factor, the evaluator's kVA "
+                                              "(its max is peak_kva; its max over the slots the bill counts is "
+                                              "counted_md_kva)")
 
 
 class Solver(Open):
