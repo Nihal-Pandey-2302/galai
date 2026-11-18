@@ -319,11 +319,11 @@ export default {
   },
   load: {
     capShort: 'Contract demand less margin {kva}',
-    billedShort: 'Billed {kva}',
+    billedShort: 'Billed if to plan {kva}',
     title: 'Planned load, kVA',
     aria: 'Planned load in kVA per 15 minutes, highest {peak}',
     cap: 'Contract demand less margin: {kva}',
-    billed: 'Billed demand on this plan: {kva}',
+    billed: 'Billed if the day runs to plan: {kva}',
     alert: '{time} if {f} starts now: {kva}',
     note: 'The bill counts demand in 15-minute blocks; each step is one block.',
     table: 'Show as a table',
