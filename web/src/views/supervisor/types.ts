@@ -143,7 +143,7 @@ export type RigState = {
   meter: { kw: number; kva: number; kvar: number; pf: number; v_ll: number; i_avg: number; hz: number; kwh_del_f: number; kvah_del_f: number }
   furnaces: { id: string; down: boolean; busy: boolean }[]
   power_cut: boolean
-  faults: { kind: string; furnace?: string | null; minutes: number; clock: string; replanned: boolean; replan_wall_s: number; error: string | null }[]
+  faults: { kind: string; furnace?: string | null; minutes: number; clock: string; slot?: number; replanned: boolean; replan_wall_s: number; error: string | null }[]
   md_alert?: MdAlert | null
   md_events?: MdEvent[] | null     // row 5d: what each demand alert led to, oldest first
   scenario?: { label: string; note?: string; overrun?: { time_factor: number } | null } | null   // galai rig --scenario demo (row 5c): a scripted run, labelled on screen

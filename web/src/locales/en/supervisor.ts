@@ -227,7 +227,7 @@ export default {
   },
 
   taps: {
-    title: 'Tapped',
+    title: 'Heat log',
     lead: 'One tap when a heat starts melting. It shows how close the day runs to the plan.',
     planned: 'Plan {time}',
     started: 'Started {time}',

@@ -41,7 +41,10 @@ function SolarWhatIfBar({ solar, whatIf }: { solar: ReturnType<typeof useSolarWh
 
 /** Today's or tomorrow's plan: the next action, the lanes, the heat list, "why this time". */
 export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today' | 'tomorrow' }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  // the plan's date as the screen's language writes a short day ("12 Nov"), Latin digits as elsewhere
+  const shortDate = (iso: string) => new Date(`${iso}T00:00`).toLocaleDateString(
+    { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' }[lang], { day: 'numeric', month: 'short', numberingSystem: 'latn' })
   const { token, error: tokenError } = useToken(params)
   const base = baseOf(params)
   const { share, error: shareError } = useShare(token)
@@ -75,7 +78,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
         <>
           <div className="sv-dayline">
             <h1>
-              {t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}
+              {t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · <time dateTime={d.plan.date}>{shortDate(d.plan.date)}</time></span>}
               {d.plan.now && day === 'today' && !d.demo_clock && <span className="sv-date"> · {t('supervisor.changed.now')} {d.plan.now}</span>}
             </h1>
             {d.plan.now && day === 'today' && d.demo_clock && (

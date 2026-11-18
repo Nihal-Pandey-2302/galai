@@ -175,3 +175,35 @@ export function DayChart({ plan, tod, furnaces, now, onPick, alert, extra }: {
     </section>
   )
 }
+
+/** The Meter's day so far: metered kVA by slot (the rig's frames or readings, as served) on the plan's hours,
+ *  with the same two limits as the plan's load and marks at the alert and the trip. */
+export function MeterDay({ plan, bySlot, marks, now, children }: {
+  plan: Plan; bySlot: Record<number, number>; marks: Mark[]; now: number; children?: ReactNode
+}) {
+  const { t, fmt } = useI18n()
+  const [box, width] = useWidth<HTMLDivElement>()
+  const [a, b] = span(plan)
+  const geom = fitGeom(a, b, width, false)
+  const values = Array.from({ length: b - a }, (_, i) => (a + i <= now ? bySlot[a + i] ?? null : null))
+  const lines: Line[] = []
+  if (plan.cd) lines.push({ kva: plan.cd.cap_kva, label: t('supervisor.load.cap', { kva: fmt.kva(plan.cd.cap_kva) }), tone: 'cap' })
+  if (plan.numbers.billing_demand_kva != null) {
+    lines.push({ kva: plan.numbers.billing_demand_kva, label: t('supervisor.load.billed', { kva: fmt.kva(plan.numbers.billing_demand_kva) }), tone: 'billed' })
+  }
+  return (
+    <section className="card sv-card sv-day">
+      <div className="sv-day-head"><h2 className="sv-h2">{t('supervisor.live.dayTitle')} <ProvChip kind="synthetic" /></h2></div>
+      {children}
+      <div ref={box} className="sv-day-box">
+        {width > 0 && (
+          <div className="sv-day-scroll">
+            <LoadChart geom={geom} values={values} lines={lines} marks={marks} now={now} kind="meter"
+              aria={t('supervisor.live.curveAria', { time: slotClock(now) })}
+              table={{ summary: t('supervisor.load.table'), head: [t('supervisor.live.colTime'), t('supervisor.load.colKva')] }} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

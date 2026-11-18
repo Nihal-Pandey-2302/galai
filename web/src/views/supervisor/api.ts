@@ -6,7 +6,7 @@
 //    falling back to the fixtures in web/src/fixtures/supervisor (make.py there).
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
 import type { Change, DayPlan, Heats, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
-import { demoIndex, demoRig, demoUnit, demoWhatIf, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoUnit } from '../../shell/demo'
+import { demoIndex, demoRig, demoUnit, demoWhatIf, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoRig, type DemoUnit } from '../../shell/demo'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
@@ -26,6 +26,8 @@ export interface SupervisorApi {
   tap(token: string, plan: DayPlan, heatId: string, start: string): Promise<Tap>
   taps(token: string, plan: DayPlan): Promise<Tap[]>
   rigState(): Promise<{ state: RigState; live: boolean; precomputed?: boolean }>
+  /** the static demo only: the scripted rig day's frames, for the Meter's own playback; null when a rig is read */
+  rigDay(): Promise<DemoRig | null>
   /** P10 heat analytics for a plan's day; null where there are none (the static demo, a unit without a meter) */
   heats(token: string, plan: DayPlan): Promise<Heats | null>
   rigRegisters(): Promise<RawRegister[]>
@@ -196,6 +198,10 @@ const mock: SupervisorApi = {
     const f = await import('../../fixtures/supervisor/heats-day.json')
     return { ...(f.default as unknown as Heats), sample: true }
   },
+  async rigDay() {
+    if (rigChosen() || await mdEventSample()) return null
+    return demoRig(await rigUnit()).catch(() => null)
+  },
   async rigState() {
     if (rigChosen()) {               // only a rig the user pointed at: the hosted demo does not probe localhost
       try {
@@ -305,6 +311,7 @@ const live: SupervisorApi = {
   },
   async taps() { return [] },        // row 6 has no GET for taps yet; the view keeps the ones it logged
   async rigState() { return { state: await call<RigState>('/rig/state'), live: true } },
+  async rigDay() { return null },
   async heats(token, plan) {
     try {
       return await call<Heats>(`/share/${token}/heats${plan.plan.date ? `?date=${plan.plan.date}` : ''}`)

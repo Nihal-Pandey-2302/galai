@@ -28,6 +28,8 @@ export function TapsScreen({ params, navigate }: ViewProps) {
   }
   const heats = [...today.plan.heats].sort((a, b) => a.start_slot - b.start_slot)
   const byId = new Map(taps.map((x) => [x.heat_id, x]))
+  // the heat that is due: the first, by switch-on, that has neither started nor been logged
+  const due = heats.find((h) => !byId.has(h.id) && h.status !== 'tapped')?.id ?? null
   const log = async (h: Heat, start: string) => {
     if (!token) return
     const tap = await api.tap(token, today, h.id, start)
@@ -61,7 +63,7 @@ export function TapsScreen({ params, navigate }: ViewProps) {
           {heats.map((h) => {
             const x = byId.get(h.id)
             return (
-              <li key={h.id} className={x ? 'done' : h.status}>
+              <li key={h.id} className={`${x ? 'done' : h.status}${h.id === due ? ' due' : ''}`}>
                 <div className="sv-tap-main">
                   <span className="sv-l-f">{h.furnace}</span>
                   <div>
@@ -77,7 +79,9 @@ export function TapsScreen({ params, navigate }: ViewProps) {
                   </div>
                 ) : (
                   <div className="sv-tap-edit">
-                    {!x && h.status !== 'tapped' && <Button variant="primary" onClick={() => log(h, nowClock(today))}>{t('supervisor.taps.tapNow')}</Button>}
+                    {!x && h.status !== 'tapped' && (h.id === due
+                      ? <Button variant="primary" className="sv-tap-big" onClick={() => log(h, nowClock(today))}>{t('supervisor.taps.tapNow')}</Button>
+                      : <Button variant="quiet" className="sv-tap-small" onClick={() => log(h, nowClock(today))}>{t('supervisor.taps.tapNow')}</Button>)}
                     <Button variant="quiet" onClick={() => { setEditing(h.id); setTime(x?.start ?? h.start) }}>{t('supervisor.taps.edit')}</Button>
                   </div>
                 )}
