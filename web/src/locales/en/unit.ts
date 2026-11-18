@@ -26,6 +26,8 @@ export default {
     off_shift_kw: 'Load outside the shift',
   },
   why: 'Why this confidence',
+  // the calibration's first reason, which the model writes in English with "bill(s)": said again here with plural forms
+  reasonMelt: { one: 'Melting per good tonne is known to ±{pct}% from {n} bill', other: 'Melting per good tonne is known to ±{pct}% from {n} bills' },
   calibrate: 'Calibrate from the bills',
   calibrating: 'Calibrating',
   calibrateReady1: '1 bill in. Calibrate to fit the model to it.',

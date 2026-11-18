@@ -69,6 +69,10 @@ describe('saying what each figure is compared with', () => {
     a.units.mv = async () => mvSample as never
     await show(<MvView params={{ unit: KEY }} {...nav} />, a)
     expect(await screen.findByText(translate('en', 'proof.mv.basis'))).toBeTruthy()
+    // the share's basis is written by the model as a phrase; on screen it starts as a sentence, the data unchanged
+    const basis = (mvSample as unknown as { invoice: { share_basis: string } }).invoice.share_basis
+    expect(basis[0]).toBe(basis[0].toLowerCase())
+    expect(screen.getByText(basis[0].toUpperCase() + basis.slice(1))).toBeTruthy()
   })
 })
 

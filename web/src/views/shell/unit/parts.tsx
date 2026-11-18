@@ -1,7 +1,8 @@
 // Pieces of a unit's page that the wizard's result screen also shows.
 import type { ReactNode } from 'react'
 import type { Calibration, Provenance } from '../../../shell/api/types'
-import { useI18n } from '../../../shell/i18n'
+import { useI18n, type T } from '../../../shell/i18n'
+import type { Fmt } from '../../../shell/fmt'
 import { useSession } from '../../../shell/session'
 import { Card, Marker } from '../../../shell/ui'
 import { useOpenForPrint } from '../../../shell/print'
@@ -13,6 +14,17 @@ const FITTED: Array<{ key: string; unit: 'kwhT' | 'kw' }> = [
   { key: 'base_kw', unit: 'kw' },
   { key: 'off_shift_kw', unit: 'kw' },
 ]
+
+/** The calibration's reasons come from the model as English sentences. The first one, how well the bills pin
+ *  down melting per good tonne, is said again from its two figures with the plural form of the screen's language;
+ *  any other reason is shown as written. Nothing is worked out here. */
+const MELT_REASON = /^melt kWh per good tonne known to \+\/-(\d+)% from (\d+) bill\(s\)$/
+function reasonText(r: string, t: T, fmt: Fmt, lang: string): string {
+  const m = MELT_REASON.exec(r)
+  if (!m) return r
+  const n = Number(m[2])
+  return t(`unit.reasonMelt.${new Intl.PluralRules(lang).select(n) === 'one' ? 'one' : 'other'}`, { pct: m[1], n: fmt.num(n) })
+}
 
 /** How well the bills pin the unit down. `folded` (the unit's page): one line, the confidence and what it
  *  means, with the fitted values, the ranges and the reasons one tap away; open on paper. `actions` sit inside. */
@@ -39,7 +51,7 @@ export function CalibrationCard({ cal, folded = false, actions }: { cal: Calibra
 }
 
 function CalibrationBody({ cal }: { cal: Calibration }) {
-  const { t, fmt } = useI18n()
+  const { t, fmt, lang } = useI18n()
   const conf = cal.confidence as 'high' | 'medium' | 'low'
   const fitted = cal.fitted as Record<string, { value: number; low: number; high: number }>
   return (
@@ -63,7 +75,7 @@ function CalibrationBody({ cal }: { cal: Calibration }) {
       {cal.reasons?.length > 0 && (
         <div className="g-reasons">
           <h3 className="g-h3">{t('unit.why')}</h3>
-          <ul>{cal.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul>{cal.reasons.map((r) => <li key={r}>{reasonText(r, t, fmt, lang)}</li>)}</ul>
         </div>
       )}
     </>

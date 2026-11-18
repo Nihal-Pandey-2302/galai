@@ -83,7 +83,7 @@ function Report({ r }: { r: MvReport }) {
           <p>{t('proof.mv.invoice.belowZero', { conf: fmt.pct(100 * r.invoice.lower_bound_confidence, 0), low: rs(r.invoice.avoided_rs_lower_bound) })}</p>
         )}
         <p className="g-help">{t('proof.mv.invoice.alongside', { point: rs(r.invoice.on_point_estimate_rs), low: rs(r.invoice.on_lower_bound_rs) })}</p>
-        <p className="g-help" lang="en">{r.invoice.share_basis}</p>
+        <p className="g-help" lang="en">{sentence(r.invoice.share_basis)}</p>
       </section>
 
       <section className="g-card" aria-labelledby="pf-mv-months">
@@ -172,4 +172,10 @@ function Report({ r }: { r: MvReport }) {
       </section>
     </>
   )
+}
+
+/** A line the model writes as a phrase ("team business model ..."), shown as a sentence: first letter capitalised
+ *  on screen only; the data file is left as it is. */
+function sentence(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
 }
