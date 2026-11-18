@@ -237,8 +237,8 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 
 | | |
 |---|---|
-| Claim | The screens have no violation an automated checker finds. |
-| Tests | No accessibility test of its own is in the suite. The end-to-end tests find controls by their accessible role and name (Playwright's `getByRole`), so a heading, button, radio or status with no accessible name fails them (for example `something changed: a furnace trip gets its precomputed re-plan; extra heats run locally` in `web/e2e/static.spec.ts`), and every end-to-end page fails on a page wider than the window. |
+| Claim | On the 28 screens listed below, at cd3d2ad, axe-core found no violation. |
+| Tests | No accessibility test of its own is in the suite. The end-to-end tests find controls by their accessible role and name (Playwright's `getByRole`), so each control a test uses must carry an accessible role and name, or that test fails (for example `something changed: a furnace trip gets its precomputed re-plan; extra heats run locally` in `web/e2e/static.spec.ts`), and every end-to-end page fails on a page wider than the window. |
 | One-off check | axe-core 4.10.2 (`axe.run`, violations only), run once on cd3d2ad, the redesign's final screens before 53591b6 put the lead card's chips and "How we know" on one row: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs. |
 | Result | 0 violations on all 112 runs. The check is a one-off and is not part of the test suite; it is not repeated by `scripts/reproduce.sh`. |
 
