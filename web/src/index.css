@@ -278,6 +278,11 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 /* tables, portfolio, calibration */
 .g-table { font-size: var(--text-s); }
 .g-scroll { overflow-x: auto; position: relative; }   /* holds its absolutely placed .g-sr labels */
+.g-scroll {   /* too wide for a phone: scrolls inside its card, first column in view, a shade where there is more */
+  background: linear-gradient(to left, var(--surface) 40%, transparent) right / 28px 100% no-repeat local,
+    linear-gradient(to left, rgba(0, 0, 0, .14), transparent) right / 12px 100% no-repeat scroll;
+}
+.g-scroll > table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background-color: var(--surface); }
 .g-units { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); }
 .g-unit-card { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); color: var(--ink); text-decoration: none; }
 .g-unit-card:hover { border-color: var(--galai); }

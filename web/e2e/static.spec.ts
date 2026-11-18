@@ -179,6 +179,37 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await screenOk('pilot')
 })
 
+test('every table fits its card on a desktop; on a phone a wider one scrolls inside its card, first column in view', async () => {
+  const wide = page.viewportSize()!.width >= 1000
+  for (const path of ['/u/1/workbench', '/u/1/whatif']) {
+    await go(path)
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('main table').first()).toBeAttached()
+    for (let k = 0; k < 4; k++) await page.evaluate(() => document.querySelectorAll('main details:not([open])').forEach((d) => { (d as HTMLDetailsElement).open = true }))
+    const tables = await page.evaluate(() => [...document.querySelectorAll('main table')].flatMap((tb) => {
+      const card = tb.closest('.k-card, .g-card')   // the workbench's folds and KCards, What if's Cards
+      const r = tb.getBoundingClientRect()
+      if (!card || r.width === 0) return []
+      const c = card.getBoundingClientRect()
+      let sc = tb.parentElement
+      while (sc && sc !== card && !['auto', 'scroll'].includes(getComputedStyle(sc).overflowX)) sc = sc.parentElement
+      const scroller = sc && sc !== card ? sc : null
+      const first = tb.querySelector('tbody tr > :first-child')
+      return [{ head: (tb.querySelector('th')?.textContent ?? '').trim(), over: Math.round(r.right - c.right),
+        scrollerInside: scroller ? scroller.getBoundingClientRect().right <= c.right + 1 : false,
+        sticky: first ? getComputedStyle(first).position === 'sticky' : false }]
+    }))
+    expect(tables.length, `${path}: tables found`).toBeGreaterThan(0)
+    for (const x of tables) {
+      if (wide) expect(x.over, `${path}: table "${x.head}" runs ${x.over} px past its card`).toBeLessThanOrEqual(1)
+      else if (x.over > 1) {
+        expect(x.scrollerInside, `${path}: table "${x.head}" is wider than its card and does not scroll inside it`).toBe(true)
+        expect(x.sticky, `${path}: table "${x.head}" scrolls without keeping its first column in view`).toBe(true)
+      }
+    }
+  }
+})
+
 test('the owner: no workbench link; the cluster opens a unit as the demo auditor', async () => {
   await go('/u/1/card?as=owner')                  // '?as' switches the demo session from the auditor to the owner
   await expect(page.locator('main nav.r9-links a[href="#/u/1/mv"]')).toHaveText(t('app.nav.mv'))

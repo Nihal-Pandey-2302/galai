@@ -7,6 +7,16 @@
 .r9 tr.r9-srcrow td { padding-top: 0; }
 .r9 tr:has(+ tr.r9-srcrow) td { border-bottom: 0; }
 .r9-scroll { overflow-x: auto; position: relative; }
+/* a table fits its card: headers wrap, figures stay on one line. Where a phone is still too narrow, the table
+   scrolls inside its card with the first column kept in view, and a shade at the right edge says there is more */
+.r9 th.r, .r9-table th.r { white-space: normal; }
+.r9-scroll {
+  background: linear-gradient(to left, var(--surface) 40%, transparent) right / 28px 100% no-repeat local,
+    linear-gradient(to left, rgba(0, 0, 0, .14), transparent) right / 12px 100% no-repeat scroll;
+}
+.r9-scroll > table :is(th, td):first-child {
+  position: sticky; left: 0; z-index: 1; background-color: var(--surface);
+}
 
 .r9-sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 8px; }
 .r9-muted { color: var(--ink-3); font-size: 12px; }
