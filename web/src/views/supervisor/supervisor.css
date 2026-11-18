@@ -329,8 +329,6 @@
 .sv-about p { position: absolute; left: 0; top: 100%; z-index: 20; width: min(320px, 80vw); padding: 10px 12px; margin: 0;
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .15); }
 .sv-dayline-act { margin-left: auto; display: inline-flex; gap: 6px; }
-/* the kit centres a mark's label; at the bar's end it would leave the screen, so the last one ends at its mark */
-.sv-alert .k-meter-mark.k-below em { left: auto; right: -1px; transform: none; }
 /* a phone: the next action and the alert's two choices on the first screen (360 x 640) */
 @media (max-width: 719px) {
   .sv .card, .sv-next, .sv-alert { margin-bottom: 8px; }
