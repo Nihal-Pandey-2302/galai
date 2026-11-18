@@ -5,9 +5,11 @@ import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
 import { useSession } from './session'
 
-export function Page({ title, sub, actions, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+/** A screen: heading, line under it, actions, then the content. A reading page stays 760 px and centred;
+ *  `wide` uses the whole 1200 px frame (lists and tables, such as Units). */
+export function Page({ title, sub, actions, wide, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
-    <section className="g-page">
+    <section className={`g-page${wide ? ' g-page-wide' : ''}`}>
       <header className="g-page-head">
         <div>
           <h1 className="g-h1">{title}</h1>

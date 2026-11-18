@@ -46,7 +46,7 @@ export function Portfolio(_p: ViewProps) {
   }
 
   return (
-    <Page title={t('portfolio.title')} sub={<>{t('portfolio.sub', { n: mine.length })}{allSynthetic && <> <Marker kind="synthetic" /></>}</>}
+    <Page wide title={t('portfolio.title')} sub={<>{t('portfolio.sub', { n: mine.length })}{allSynthetic && <> <Marker kind="synthetic" /></>}</>}
       actions={<LinkButton href="/units/new">{t('portfolio.onboard')}</LinkButton>}>
       {units.loading && <Loading />}
       {units.error && <ErrorBox error={units.error} onRetry={units.reload} />}

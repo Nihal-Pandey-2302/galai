@@ -187,6 +187,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .g-print { max-width: 800px; margin: 0 auto; padding: var(--s4); }
 .g-page { display: grid; gap: var(--s4); max-width: 760px; margin-inline: auto; }   /* a reading page: narrow and centred */
+.g-page-wide { max-width: none; }   /* a list or table page: the whole 1200 px frame */
 .g-page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s3); }
 .g-h1 { font-size: var(--text-xl); }
 .g-h2 { font-size: var(--text-l); margin-bottom: var(--s3); }
