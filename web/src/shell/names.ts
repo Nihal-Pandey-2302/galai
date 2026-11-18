@@ -13,6 +13,11 @@ export const tOr = (t: T, key: string, fallback: string): string => (has(key) ? 
 export const unitName = (t: T, fleetKey: string | null | undefined, name: string): string =>
   fleetKey ? tOr(t, `common.unitName.${fleetKey}`, stripSynthetic(name)) : stripSynthetic(name)
 
+/** A cluster's name through `wizard.cluster.<place>`, each place of a joined name ("Kolhapur-Sangli") on its
+ *  own, else as the data names it. */
+export const clusterName = (t: T, cluster: string | null | undefined): string =>
+  (cluster ?? '').split('-').map((p) => tOr(t, `wizard.cluster.${p}`, p)).join('-')
+
 /** The name before its first comma ("Kolhapur medium unit"), for charts and short lists. */
 export const shortName = (name: string): string => name.split(',')[0]
 

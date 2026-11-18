@@ -6,7 +6,7 @@
 .hm-hero .k-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four figures as two by two beside the sentence */
 .hm-cta { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; }
 .hm-sec { margin: var(--s4) 0 0; }
-.hm-sec-sub { font-size: var(--k-13); font-weight: 400; color: var(--ink-3); }
+.hm-sec-sub { font-size: var(--k-13); font-weight: 400; color: var(--ink-3); margin: 2px 0 0; }
 .hm-seats { display: grid; gap: var(--s3); }
 .hm-text { font-size: var(--k-16); color: var(--ink-2); margin: 0 0 var(--s3); }
 .hm-proof { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

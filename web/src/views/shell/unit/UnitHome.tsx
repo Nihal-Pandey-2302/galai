@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { BillOut, Calibration } from '../../../shell/api/types'
 import { useLoad, useUnit } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
-import { shortName, unitName } from '../../../shell/names'
+import { clusterName, shortName, unitName } from '../../../shell/names'
 import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Empty, ErrorBox, KCard, LinkButton, Loading, Page, ProvChip, StatTile, Tiles } from '../../../shell/ui'
@@ -45,7 +45,7 @@ export function UnitHome({ params }: ViewProps) {
   return (
     <Page
       title={shortName(unitName(t, u.fleet_key, u.name))}
-      sub={<>{`${u.cluster} · ${u.furnaces} · ${u.tariff_id} · ${fmt.num(u.good_t_month)} ${t('wizard.output.tPerMonth')}`} {u.synthetic && <ProvChip kind="synthetic" />}</>}
+      sub={<>{`${clusterName(t, u.cluster)} · ${u.furnaces} · ${u.tariff_id} · ${fmt.num(u.good_t_month)} ${t('wizard.output.tPerMonth')}`} {u.synthetic && <ProvChip kind="synthetic" />}</>}
       actions={<LinkButton href={`/u/${u.id}/bills/new`} variant="quiet">{t('unit.addBill')}</LinkButton>}
     >
       <Tiles>

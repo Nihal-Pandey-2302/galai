@@ -55,7 +55,7 @@ describe('value to the grid', () => {
     expect(screen.getByRole('img', { name: 'Load moved out of 18:30 to 20:15: 15.5 MW to 133.5 MW' })).toBeTruthy()
     expect(screen.getByText(/^That is 44% to 81% of what the usual day draws in those hours \(35\.5 MW to 165\.5 MW/).textContent)
       .toContain('No sourced figure for the cluster\'s connected load caps it')
-    expect(screen.getByText(/^A typical working day/).textContent).toContain('Kolhapur medium 88%, Kolhapur small 68%')
+    expect(screen.getByText(/^A typical working day/).textContent).toContain('Kolhapur medium unit 88%, Kolhapur small unit 68%')   // the unit names through the locales, as on every screen
   })
 
   it('prices each band per set and says which hours a set does not price', async () => {

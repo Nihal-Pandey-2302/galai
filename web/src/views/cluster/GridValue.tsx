@@ -1,4 +1,4 @@
-import { HowWeKnow, KCard, ProvChip, Tiles, useI18n } from '../../shell'
+import { HowWeKnow, KCard, ProvChip, shortName, Tiles, unitName, useI18n } from '../../shell'
 import type { GridValue, PriceSet } from '../auditor/lib'
 import { RangeTile } from './RangeTile'
 
@@ -20,7 +20,7 @@ export function GridValueCard({ g }: { g: GridValue }) {
   const peak = { mw: fmt.num(g.state_peak.mw), time: g.state_peak.time, date: g.state_peak.date }
   const order = [g.headline_set, ...sets.map(([k]) => k).filter((k) => k !== g.headline_set)]
   const rw = g.reserve_window_mw
-  const checks = Object.values(g.basis_check ?? {}).filter((c) => c.ratio !== null)
+  const checks = Object.entries(g.basis_check ?? {}).filter(([, c]) => c.ratio !== null)
   const aria = (label: string, lo: string, hi: string) => `${label}: ${t('common.range', { lo, hi })}`
   // a price set's label from its code: Rs per kWh figures (params *_rs_kwh) print as money; the English label otherwise
   const setLabel = (s: PriceSet) => (s.code && SET_CODES.has(s.code)
@@ -61,7 +61,7 @@ export function GridValueCard({ g }: { g: GridValue }) {
         </table>
       </div>
       {checks.length ? <p className="cl-muted">{t('cluster.grid.basisCheck', {
-        list: checks.map((c) => `${c.name.split(',')[0]} ${fmt.pct(100 * c.ratio!, 0)}`).join(', ') })}</p> : null}
+        list: checks.map(([key, c]) => `${shortName(unitName(t, key, c.name))} ${fmt.pct(100 * c.ratio!, 0)}`).join(', ') })}</p> : null}
       <HowWeKnow summary={t('cluster.grid.notTitle')}>
         <ul>{g.not_claimed.map((n) => <li key={n.code}>{t(`cluster.grid.not.${n.code}`, peak)} <span className="r9-src">({n.source})</span></li>)}</ul>
       </HowWeKnow>

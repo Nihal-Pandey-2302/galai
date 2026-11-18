@@ -326,8 +326,8 @@
 .sv-dayline h1 { flex: 0 1 auto; }
 .sv-about { position: relative; flex: 1 1 auto; }
 .sv-about summary { font-weight: 600; text-decoration: underline dotted; min-height: 32px; }
-.sv-about p { position: absolute; left: 0; top: 100%; z-index: 20; width: min(320px, 80vw); padding: 10px 12px; margin: 0;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .15); }
+.sv-about[open] { flex-basis: 100%; order: 3; }
+.sv-about p { margin: 4px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; }
 .sv-dayline-act { margin-left: auto; display: inline-flex; gap: 6px; }
 /* a phone: the next action and the alert's two choices on the first screen (360 x 640) */
 @media (max-width: 719px) {

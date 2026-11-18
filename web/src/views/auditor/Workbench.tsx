@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Drawer, ErrorBox, LinkButton, Loading, Marker, Page, PageHeader, ProvChip, SectionIndex, StateChip, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
+import { clusterName, Drawer, ErrorBox, LinkButton, Loading, Marker, Page, PageHeader, ProvChip, SectionIndex, StateChip, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from './charts'
 import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
@@ -41,7 +41,7 @@ export function WorkbenchView({ params }: ViewProps) {
   return (
     <section className="g-page g-page-wide r9">
       <PageHeader title={t('auditor.title')}
-        sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id}</>}
+        sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {clusterName(t, u?.cluster ?? d.f?.cluster)} · {a.tariff_id}</>}
         chips={a.synthetic && <ProvChip kind="synthetic" />} unitLine unitChip actionsAlsoTab
         actions={<LinkButton href={`/u/${params.unit}/dpr`} variant="quiet">{t('auditor.printDpr')}</LinkButton>} />
       <SectionIndex items={items}>

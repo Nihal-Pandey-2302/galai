@@ -8,7 +8,7 @@ export { Page, Card, Stat, Marker, Button, LinkButton, Loading, Empty, ErrorBox,
 export { PageHeader, LeadCard, KCard, StatTile, Tiles, ProvChip, StateChip, HowWeKnow, RangeBar, MeterBar, RankedBars, SectionIndex, DemoStrip } from './ui'
 export { useOpenForPrint } from './print'
 export type { Provenance, RankedRow, IndexItem } from './ui'
-export { tOr, unitName, shortName, gradeName, zoneName } from './names'
+export { tOr, unitName, shortName, gradeName, zoneName, clusterName } from './names'
 export { ApiError } from './api/types'
 export type * from './api/types'
 export type { Api } from './api/client'

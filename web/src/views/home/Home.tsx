@@ -5,7 +5,7 @@
 // marks as falling with an interval that clears zero.
 import { useEffect } from 'react'
 import {
-  ErrorBox, KCard, LinkButton, Loading, PageHeader, ProvChip, shortName, StatTile, Tiles, unitName, useApi, useI18n, useLoad, useSession,
+  clusterName, ErrorBox, KCard, LinkButton, Loading, PageHeader, ProvChip, shortName, StatTile, Tiles, unitName, useApi, useI18n, useLoad, useSession,
   type ViewProps,
 } from '../../shell'
 import { levelName, usePilot } from '../pilot/Pilot'
@@ -58,7 +58,7 @@ export function Home({ navigate }: ViewProps) {
           <Tiles>
             {i1 && <StatTile tone="galai" label={t('home.costLabel')} value={t('home.costValue', { pct: fmt.pct(i1.cost_t_vs_B2_pct) })} note={t('home.costNote')} />}
             {i1 && <StatTile tone="galai" label={t('home.yearLabel')} value={fmt.lakh(i1.net_saving_lakh_vs_B2)} note={t('home.yearNote')} />}
-            {c && <StatTile label={t('home.clusterLabel', { cluster: c.cluster })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
+            {c && <StatTile label={t('home.clusterLabel', { cluster: clusterName(t, c.cluster) })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
             {p && pUnits.length > 0 && (
               <StatTile label={t('home.pilotLabel')} value={t('home.pilotValue', { n: fmt.num(falls), total: fmt.num(pUnits.length) })}
                 note={levelName(t, fmt, pUnits[0].headline.level)} />
@@ -67,7 +67,8 @@ export function Home({ navigate }: ViewProps) {
         </div>
       </div>
 
-      <h2 className="k-h2 hm-sec">{t('home.seatsTitle')} <span className="hm-sec-sub">{t('home.seatsSub', { unit })}</span></h2>
+      <h2 className="k-h2 hm-sec">{t('home.seatsTitle')}</h2>
+      <p className="hm-sec-sub">{t('home.seatsSub', { unit })}</p>
       <div className="hm-seats">
         <KCard title={t('home.supervisor')}><p className="hm-text">{t('home.supervisorText')}</p><LinkButton href={seat(`/s/demo-${UNIT}`)} variant="quiet">{t('home.supervisorOpen')}</LinkButton></KCard>
         <KCard title={t('home.owner')}><p className="hm-text">{t('home.ownerText')}</p><LinkButton href={seat(`/u/${UNIT}/card?as=owner`)} variant="quiet">{t('home.ownerOpen')}</LinkButton></KCard>

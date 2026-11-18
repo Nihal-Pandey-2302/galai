@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Card, ErrorBox, Loading, Marker, tOr, unitName, useApi, useI18n, useLoad, type ViewProps } from '../../shell'
+import { Card, clusterName, ErrorBox, Loading, Marker, tOr, unitName, useApi, useI18n, useLoad, type ViewProps } from '../../shell'
 import { useAuditData } from './data'
 import { Benchmark, Calibration, Flags, Retrofits } from './Workbench'
 import { ownerCardOf } from './lib'
@@ -33,7 +33,7 @@ export function DprView({ params }: ViewProps) {
     <div className="r9 r9-dpr">
       <header>
         <h1 className="g-h1">{t('auditor.dprTitle')}</h1>
-        <p className="r9-sub">{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? f?.cluster} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</p>
+        <p className="r9-sub">{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {clusterName(t, u?.cluster ?? f?.cluster)} · {a.tariff_id} {a.synthetic && <Marker kind="synthetic" />}</p>
         <p className="r9-muted">{t('auditor.dprWho')}</p>
         <p className="r9-noprint"><button className="g-btn g-btn-primary" onClick={() => window.print()}>{t('auditor.print')}</button></p>
       </header>

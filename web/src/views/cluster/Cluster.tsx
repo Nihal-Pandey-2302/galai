@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Drawer, ErrorBox, HowWeKnow, KCard, Loading, PageHeader, ProvChip, StateChip, Tiles, shortName, unitName, useApi, useI18n, useLoad, useSession, type ViewProps } from '../../shell'
+import { clusterName, Drawer, ErrorBox, HowWeKnow, KCard, Loading, PageHeader, ProvChip, StateChip, Tiles, shortName, unitName, useApi, useI18n, useLoad, useSession, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from '../auditor/charts'
 import { signed, type ClusterView as CV } from '../auditor/lib'
 import '../auditor/row9.css'
@@ -31,7 +31,7 @@ export function ClusterView({ navigate }: ViewProps) {
   const flatLabel = t('cluster.co2Flat'), hourlyLabel = t('cluster.co2Hourly')
   return (
     <section className="cl-page">
-      <PageHeader title={t('cluster.title', { cluster: c.cluster })} sub={t('cluster.sub', { n: c.synthetic_units.length })}
+      <PageHeader title={t('cluster.title', { cluster: clusterName(t, c.cluster) })} sub={t('cluster.sub', { n: c.synthetic_units.length })}
         chips={<><ProvChip kind="model" /> <ProvChip kind="synthetic" /></>} />
 
       <KCard>
