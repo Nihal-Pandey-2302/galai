@@ -167,7 +167,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .g-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--touch); padding: 0 var(--s4);
   border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600;
   text-decoration: none; cursor: pointer; }
-.g-btn-primary { background: var(--galai); border-color: var(--galai); color: #fff; }
+.g-btn-primary { background: var(--galai-fill); border-color: var(--galai-fill); color: #fff; }
 .g-btn-danger { color: var(--warn); border-color: currentColor; }
 .g-btn-small { min-height: 36px; padding: 0 var(--s3); font-size: var(--text-s); }
 .g-btn:disabled { opacity: .55; cursor: default; }
@@ -299,7 +299,8 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 /* ---------------------------------------------------------------- design kit (k-*)
    Type: 13, 16 and 20 px, and one large figure a screen (--k-fig). Same palette and fonts.
    One card style, a dashed chip for where a figure comes from, a solid chip for a state. */
-:root { --k-13: 13px; --k-16: 16px; --k-20: 20px; --k-fig: 56px; --k-fig-s: 44px; }
+:root { --k-13: 13px; --k-16: 16px; --k-20: 20px; --k-fig: 56px; --k-fig-s: 44px;
+  --galai-fill: #c2410c; }   /* filled orange under white text: the light shade in both modes (4.5:1) */
 .k-eyebrow { font-size: var(--k-13); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 var(--s1); }
 .k-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s3) var(--s4); }
 .k-head-text { min-width: 0; }
@@ -318,7 +319,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-chip-state { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
 .k-state-ok { border-color: var(--ok); color: var(--ok); background: transparent; }
 .k-state-warn { border-color: var(--warn); color: var(--warn); background: transparent; }
-.k-state-galai { border-color: var(--galai); background: var(--galai); color: #fff; }
+.k-state-galai { border-color: var(--galai-fill); background: var(--galai-fill); color: #fff; }
 
 .k-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); min-width: 0; scroll-margin-top: 72px; }
 .k-lead { border-left: 4px solid var(--galai); }
@@ -375,6 +376,14 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-ranked-track i { display: block; height: 100%; background: var(--galai); border-radius: 0 4px 4px 0; }
 .k-ranked-track i.k-neg { background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 6px); border: 1px solid var(--warn); }
 .k-ranked-val { display: block; font-size: var(--k-13); color: var(--ink-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {   /* a phone: the label on its own line, then the bar and the two columns */
+  .k-ranked table, .k-ranked thead, .k-ranked tbody { display: block; }
+  .k-ranked tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: var(--s3); align-items: center; border-bottom: 1px solid var(--line); padding: var(--s2) 0; }
+  .k-ranked th, .k-ranked td { border-bottom: 0; padding: 2px 0; }
+  .k-ranked thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .k-ranked tbody th[scope='row'] { grid-column: 1 / -1; min-width: 0; }
+  .k-ranked-bar { width: auto; min-width: 0; }
+}
 
 .k-indexed { display: grid; gap: var(--s4); }
 .k-indexed-body { display: grid; gap: var(--s4); min-width: 0; }

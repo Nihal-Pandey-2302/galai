@@ -275,23 +275,27 @@ export interface RankedRow { key: string; label: ReactNode; value: number; displ
  *  A table underneath, so it reads as one. Rows arrive in the order to show. */
 export function RankedBars({ head, rows, caption }: { head: [ReactNode, ReactNode, ReactNode, ReactNode]; rows: RankedRow[]; caption: ReactNode }) {
   const top = Math.max(...rows.map((r) => Math.abs(r.value)), 0)
+  // explicit roles: on a phone the rows are laid out as a grid, which can drop a table's own semantics
   return (
-    <div className="k-ranked g-scroll">
-      <table>
+    <div className="k-ranked">
+      <table role="table">
         <caption className="g-sr">{caption}</caption>
-        <thead><tr><th scope="col">{head[0]}</th><th scope="col">{head[1]}</th><th scope="col" className="r">{head[2]}</th><th scope="col" className="r">{head[3]}</th></tr></thead>
-        <tbody>
+        <thead role="rowgroup"><tr role="row">
+          <th role="columnheader" scope="col">{head[0]}</th><th role="columnheader" scope="col">{head[1]}</th>
+          <th role="columnheader" scope="col" className="r">{head[2]}</th><th role="columnheader" scope="col" className="r">{head[3]}</th>
+        </tr></thead>
+        <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr key={r.key}>
-              <th scope="row">{r.label}{r.note && <span className="k-ranked-note">{r.note}</span>}</th>
-              <td className="k-ranked-bar">
+            <tr role="row" key={r.key}>
+              <th role="rowheader" scope="row">{r.label}{r.note && <span className="k-ranked-note">{r.note}</span>}</th>
+              <td role="cell" className="k-ranked-bar">
                 <span className="k-ranked-track" aria-hidden="true">
                   <i className={r.value < 0 ? 'k-neg' : undefined} style={{ width: `${top > 0 ? (Math.abs(r.value) / top) * 100 : 0}%` }} />
                 </span>
                 <span className="k-ranked-val">{r.display}</span>
               </td>
-              <td className="r">{r.cols[0]}</td>
-              <td className="r">{r.cols[1]}</td>
+              <td role="cell" className="r">{r.cols[0]}</td>
+              <td role="cell" className="r">{r.cols[1]}</td>
             </tr>
           ))}
         </tbody>
