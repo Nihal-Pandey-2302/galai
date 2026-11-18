@@ -1,4 +1,4 @@
-import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useUnit, type Fmt, type T, type ViewProps } from '../../shell'
+import { Card, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useSession, useUnit, type Fmt, type T, type ViewProps } from '../../shell'
 import { PairBars, TableView } from '../auditor/charts'
 import { BenefitCard } from '../auditor/Benefit'
 import { ownerCardOf, signed, type Savings } from '../auditor/lib'
@@ -13,6 +13,7 @@ import '../auditor/row9.css'
 export function OwnerCardView({ params, navigate }: ViewProps) {
   const { t, fmt, lang } = useI18n()
   const api = useApi()
+  const { role } = useSession()
   const unit = useUnit(params.unit)
   const sav = useLoad(() => api.units.savings(params.unit), [api, params.unit])
   if (sav.error) return <ErrorBox error={sav.error} onRetry={sav.reload} />
@@ -83,7 +84,10 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
         </details>
 
         <nav className="r9-links">
-          <a href={`#/u/${params.unit}/workbench`} onClick={(e) => { e.preventDefault(); navigate(`/u/${params.unit}/workbench`) }}>{t('owner.toWorkbench')}</a>
+          {/* the workbench is the auditor's; an owner gets the savings check beside it only */}
+          {role === 'auditor' && (
+            <a href={`#/u/${params.unit}/workbench`} onClick={(e) => { e.preventDefault(); navigate(`/u/${params.unit}/workbench`) }}>{t('owner.toWorkbench')}</a>
+          )}
           <a href={`#/u/${params.unit}/mv`} onClick={(e) => { e.preventDefault(); navigate(`/u/${params.unit}/mv`) }}>{t('app.nav.mv')}</a>
         </nav>
       </div>
