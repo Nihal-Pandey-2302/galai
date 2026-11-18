@@ -98,7 +98,7 @@ def block() -> str:
         "- Benefit: `data/fleet.json` `units.<unit>.benefit.level`; the rule is `benefit_rule` there: "
         f"good = {rule['good']}; moderate = {rule['moderate']}; low = {rule['low']} (thresholds ASSUMPTION).",
         "- Whole bill and energy lines: `units.<unit>.benefit.bill_saving_pct` and `.energy_saving_pct` "
-        "(the less favourable of the two supervisor readings, `headline_guard`).",
+        "(the guard reading, `headline_guard`; the no-guard reading is in `disturbed_days.no_guard`).",
         "- kWh per tonne: `data/fleet.json` `units.<unit>.disturbed_days.<headline_guard>.policies.replan.kwh_t_saving_pct.mean`.",
         "- Retrofit package (IGBT furnace, lid, VFD compressed air): `data/views.json` "
         "`units.<unit>.audit.package.kwh_t_cut_pct`, `.payback_yr` and `.passes_adeetie_energy_test`.",

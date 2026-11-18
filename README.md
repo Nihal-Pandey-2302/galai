@@ -17,7 +17,7 @@ In April 2025 Maharashtra moved the cheap electricity hours from night to day. I
 - **Energy lines, whole bill**: the energy lines are every per-kWh line on the bill plus duty; the whole bill adds the demand charge.
 - **Usual day**: how the shop melts today, as moulds come in, under the same shop-floor rules the plan obeys. Every saving is against it.
 - **Disturbed days**: simulated days with slow heats, power cuts, furnace trips and moulding-line stops.
-- **Supervisor readings** (`headline_guard`): whether a supervisor lets a late heat start beside the other crucible, lifting the month's billed demand, or waits. Both are run; the headline takes the less favourable.
+- **Supervisor readings** (`headline_guard`): whether a supervisor lets a late heat start beside the other crucible, lifting the month's billed demand, or waits. Both are run; the headline is the guard reading (the late heat waits, as Galai's demand alert advises), and the other is reported beside it ([docs/METHODOLOGY.md](docs/METHODOLOGY.md) 7).
 - **Model foundry**: the synthetic archetype unit in `data/results.json` (Kolhapur medium).
 - **ADEETIE, pre-DPR**: ADEETIE is the Ministry of Power's 2025 scheme for energy-efficient technology in small and medium units, run by BEE; a project needs at least 10% energy saving. The unit applies with a detailed project report (DPR); the pre-DPR is Galai's draft of it for the unit's energy auditor.
 - **IPMVP Option C**: the international measurement protocol's method for measuring a saving from the whole site's utility bills.
@@ -104,7 +104,7 @@ The pilot measures something different from the fleet table. It compares a month
 Where each number comes from:
 
 - Benefit: `data/fleet.json` `units.<unit>.benefit.level`; the rule is `benefit_rule` there: good = whole bill >= 2% a month and energy lines >= 2% a day; moderate = whole bill >= 0.5% a month, or energy lines >= 1.5% a day with the whole bill not worse; low = otherwise (thresholds ASSUMPTION).
-- Whole bill and energy lines: `units.<unit>.benefit.bill_saving_pct` and `.energy_saving_pct` (the less favourable of the two supervisor readings, `headline_guard`).
+- Whole bill and energy lines: `units.<unit>.benefit.bill_saving_pct` and `.energy_saving_pct` (the guard reading, `headline_guard`; the no-guard reading is in `disturbed_days.no_guard`).
 - kWh per tonne: `data/fleet.json` `units.<unit>.disturbed_days.<headline_guard>.policies.replan.kwh_t_saving_pct.mean`.
 - Retrofit package (IGBT furnace, lid, VFD compressed air): `data/views.json` `units.<unit>.audit.package.kwh_t_cut_pct`, `.payback_yr` and `.passes_adeetie_energy_test`.
 - Cluster: `data/views.json` `cluster.rs_cr_yr` and `cluster.evening_peak_mw` (low and high), `cluster.scale` for the unit count and its sources.
