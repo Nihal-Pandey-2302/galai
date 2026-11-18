@@ -1,0 +1,16 @@
+/* The owner's monthly card (W3): a reading page, narrow and centred; kit pieces (k-*) inside. */
+.ow-page { display: grid; gap: var(--s4); max-width: 680px; margin-inline: auto; min-width: 0; }
+.ow-page > * { min-width: 0; }
+.ow-sub { font-size: var(--k-13); color: var(--ink-2); margin: 0 0 var(--s2); }
+.ow-muted { font-size: var(--k-13); color: var(--ink-3); margin: var(--s2) 0 0; }
+.ow-action { font-size: var(--k-16); font-weight: 600; margin: 0; padding: var(--s3); border-left: 4px solid var(--galai); background: var(--surface-2, var(--surface)); }
+.ow-month { margin: var(--s2) 0 0; }
+.ow-month b { font-size: var(--k-20); font-variant-numeric: tabular-nums; }
+
+/* the solar row: one line, its note, the present sentence under "How we know" */
+.ow-solar-head { font-size: var(--k-16); font-weight: 700; margin: 0; }
+.ow-solar-sub { font-size: var(--k-13); color: var(--ink-2); margin: var(--s1) 0 0; }
+
+@media print {
+  .ow-solar { break-inside: avoid; }
+}

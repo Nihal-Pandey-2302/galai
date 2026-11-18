@@ -5,6 +5,8 @@ export default {
   noCard: 'No monthly check for this unit yet: add a bill first.',
   title: 'Your bill for {month}',
   titleBenefit: 'What Galai saves this unit',
+  // the lead's one sentence: the figure's reading (rule 7), {when} from auditor.benefit.when.<reading>
+  lead: { reading: 'Galai’s daily plan and re-plans, against how the shop melts today, {when}.' },
   exampleTitle: 'One simulated month (example): {month}',
   exampleNote: 'One month from one run of the shop simulator: a single month can land well above or below the average. The figure above, the average over many simulated days with disturbances, is the one to expect.',
   exampleBasis: 'Compared with your usual pattern: Galai’s model of your furnaces and shifts, fitted to your {months} bills before Galai and repriced at this month’s tonnage, working days and tariff. The savings report compares the same bills with a regression on working days and tonnes, so its figure differs.',
@@ -29,7 +31,6 @@ export default {
   table: 'Show as a table',
   zone: 'Zone',
   change: 'Change',
-  points: 'points',
   pointsChange: '{v} points',
   howTitle: 'How this is measured',
   how: 'Galai learned your usual pattern from {months} bills before you started. Each month it prices that pattern at this month’s tonnage, working days and tariff, and compares it with the bill you paid. Nothing is metered on site.',
@@ -46,6 +47,8 @@ export default {
     keep: 'Keep to the plan. This bill shows the shift is holding.',
   },
   solar: {
+    row: 'Rooftop solar would add {pv} a year',
+    rowSub: '{kwp} kWp fits the roof · payback {payback}',
     line: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels; with them, Galai\'s plan saves {galai} a year ({sun} of it from melting while the sun is up). Payback {payback}.',
     lineSame: 'Solar: a model foundry on your tariff with {kwp} kWp on the roof saves {pv} a year from the panels; with them, Galai\'s plan saves {galai} a year ({sun} of it from melting while the sun is up: Galai already melts in this tariff\'s cheapest hours, which are the sunny ones, so the panels do not change its plan). Payback {payback}.',
     grid: 'Grid power per tonne on Galai\'s plan: {before} kWh without panels, {after} kWh with them.',

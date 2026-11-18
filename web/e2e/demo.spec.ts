@@ -131,7 +131,11 @@ test('live meter, scripted demo: the demand alert, then a furnace trip re-planne
 test('the owner card', async () => {
   await page.goto(`/#/u/${unitId}/card`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`${t('owner.titleBenefit')}|${t('owner.title', { month: '.+' })}`))
-  await expect(page.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()      // P7: solar on the roof
+  // P7: solar on the roof, as one row; its sentence opens under "How we know" in that row
+  const solar = page.locator('section.ow-solar')
+  await expect(solar.getByText(t('owner.solar.row', { pv: 'X' }).split('X')[0].trim())).toBeVisible()
+  await solar.locator('summary', { hasText: t('common.howWeKnow') }).click()
+  await expect(solar.getByText(t('owner.solar.line', { kwp: 'X' }).split('X')[0].trim())).toBeVisible()
   await screenOk('owner card')
 })
 

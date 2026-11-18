@@ -24,7 +24,7 @@ export function BenefitCard({ b, t, fmt, nodeLimit }: { b: Benefit; t: T; fmt: F
 /** A saving that can be negative: "−0.7%", never "-0.7%". */
 const spct = (v: number, fmt: Fmt) => (v < 0 ? `−${fmt.pct(-v)}` : fmt.pct(v))
 
-function reasonText(r: BenefitReason, t: T, fmt: Fmt): string {
+export function reasonText(r: BenefitReason, t: T, fmt: Fmt): string {
   switch (r.code) {
     case 'savings':
       // Both readings compare like with like: the usual day runs under the same floor rule, so the

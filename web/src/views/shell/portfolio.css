@@ -1,0 +1,21 @@
+/* Units (W3): a table from 720 px, the cards below it. Kit tokens only. */
+.pf-table-wrap { display: none; overflow-x: auto; }
+.pf-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.pf-table th, .pf-table td { padding: var(--s3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: var(--k-13); }
+.pf-table thead th { color: var(--ink-2); font-weight: 600; }
+.pf-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-table tbody th { font-weight: 400; }
+.pf-table tbody th a { font-size: var(--k-16); font-weight: 700; color: var(--ink); }
+.pf-table tbody tr:hover { background: var(--surface-2); }
+.pf-table tbody tr:last-child > * { border-bottom: 0; }
+.pf-saved { color: var(--galai); font-weight: 700; }
+/* calibration confidence reads as plain text: the note above the list says what "low" means, once */
+.pf-conf-low, .pf-conf-medium, .pf-conf-high { color: inherit; }
+
+@media (min-width: 720px) {
+  .pf-table-wrap { display: block; }
+  .pf-cards { display: none; }
+}
+
+/* the row header is the unit's name, not a column label: no capitals or tracking from the table's head style */
+.pf-table tbody th, .pf-table tbody th * { text-transform: none; letter-spacing: normal; }
