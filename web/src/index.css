@@ -347,7 +347,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-prov-model { border-color: var(--base); color: var(--base); }
 .k-prov-measured { border-color: var(--ok); color: var(--ok); }
 .k-prov-assumption { border-color: var(--warn); color: var(--warn); }
-.k-chip-state { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.k-chip-state { border: 1px solid var(--ink-3); background: var(--surface-2); color: var(--ink-2); }
 .k-state-ok { border-color: var(--ok); color: var(--ok); background: transparent; }
 .k-state-warn { border-color: var(--warn); color: var(--warn); background: transparent; }
 .k-state-galai { border-color: var(--galai-fill); background: var(--galai-fill); color: #fff; }
