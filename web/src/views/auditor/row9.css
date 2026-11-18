@@ -173,4 +173,5 @@
 .r9-vs-track i.r9-neg { background: repeating-linear-gradient(135deg, var(--warn) 0 3px, transparent 3px 6px); border: 1px solid var(--warn); }
 .r9-vs .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r9-sens table { min-width: 640px; }
+.r9-sens td.r9-infeasible { text-align: left; color: var(--ink-2); }   /* the words sit next to the case name */
 .r9-sens th:first-child, .r9-sens td:first-child { width: 16em; min-width: 12em; }

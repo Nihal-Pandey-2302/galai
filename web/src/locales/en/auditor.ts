@@ -175,7 +175,7 @@ export default {
   colCase: 'Case',
   colI3: 'With retrofits',
   colI3kwh: 'kWh per tonne cut, retrofits',
-  infeasible: 'no plan keeps every rule',
+  infeasible: 'no comparison: the model could not build a day that keeps every rule',
 
   dprTitle: 'Pre-DPR for the auditor',
   dprWho: 'Built from the unit’s own profile and bills. A BEE-empanelled auditor writes the DPR.',

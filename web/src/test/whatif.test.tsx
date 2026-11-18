@@ -23,3 +23,19 @@ describe('what if, opened from a unit', () => {
     expect(screen.getByText(/^Model foundry: naive rule/)).toBeTruthy()
   })
 })
+
+describe('what moves the answer', () => {
+  it('says plainly when the model got no day that keeps every rule, next to the case name', async () => {
+    const api = mockApi()
+    const unit = (await api.units.list()).find((u) => u.fleet_key === 'kolhapur_medium')!
+    await loadLang('en')
+    render(<I18nProvider lang="en"><SessionProvider api={api}>
+      <WhatIfView params={{ unit: String(unit.id) }} query={new URLSearchParams()} navigate={() => {}} />
+    </SessionProvider></I18nProvider>)
+    const cell = await screen.findByText('no comparison: the model could not build a day that keeps every rule')
+    expect(cell.tagName).toBe('TD')
+    expect(cell.getAttribute('colspan')).toBe('5')
+    expect(cell.className).toBe('r9-infeasible')                                  // not the right-aligned figure column
+    expect(cell.previousElementSibling?.textContent).toBe('Mould wait 15 min')
+  })
+})

@@ -90,7 +90,7 @@ export function WhatIfView({ params, navigate }: ViewProps) {
                   {x.feasible ? <>
                     <td className="r">{signed(x.I1_cost_pct, fmt.pct)}</td><td className="r">{signed(x.I2_cost_pct, fmt.pct)}</td><td className="r">{signed(x.I3_cost_pct, fmt.pct)}</td>
                     <td className="r">{fmt.pct(x.I3_kwh_pct)}</td><td className="r">{t('auditor.yrs', { v: yrs(fmt.num, x.I3_payback_yr) })}</td>
-                  </> : <td className="r" colSpan={5}>{t('auditor.infeasible')}</td>}
+                  </> : <td className="r9-infeasible" colSpan={5}>{t('auditor.infeasible')}</td>}
                 </tr>
               ))}</tbody>
             </table>
