@@ -244,3 +244,105 @@
 
 /* card headings: h2 under the screen's h1, styled like the old h3 (axe heading-order, s18) */
 .sv .sv-h { font-size: 14px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ---- redesign (W2): the day on one screen; two columns from 1000 px ---- */
+.sv-dayline h1 { margin: 0; }
+.sv-dayline .sv-date { font-size: 15px; font-weight: 600; }
+.sv-about { font-size: 13px; }
+.sv-about summary { color: var(--ink-2); cursor: pointer; text-decoration: underline; min-height: 32px; display: flex; align-items: center; }
+.sv-about p { margin: 4px 0 0; }
+.sv-cols { display: flex; flex-direction: column; }
+.sv-col { display: contents; }
+.sv-o-next { order: 1; } .sv-o-alert { order: 2; } .sv-o-solar { order: 3; } .sv-o-tiles { order: 4; }
+.sv-o-day { order: 5; } .sv-o-heats { order: 6; } .sv-o-measured { order: 7; }
+.sv-o-solar:empty { display: none; }
+@media (min-width: 1000px) {
+  .sv { max-width: 1200px; }
+  .sv-cols { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+  .sv-col { display: flex; flex-direction: column; min-width: 0; }
+}
+
+/* the demand alert: two choices and a bar */
+.sv-alert { border-color: var(--warn); }
+.sv-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.sv-choice { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.sv-choice b { font-size: 15px; }
+.sv-choice span { font-size: 13px; color: var(--ink-2); }
+.sv-choice.wait { border: 2px solid var(--ok); }
+.sv-alert .k-meter { margin: 18px 0 6px; }
+.sv-alert .k-how { margin-top: 2px; font-size: 13px; }
+
+/* tiles */
+.sv-tiles { margin-bottom: 12px; }
+.sv-tiles .k-tile-note .pill { font-size: 12px; }
+
+/* the day: lanes and the load chart on one scale */
+.sv-day-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sv .sv-h2 { font-size: 16px; font-weight: 700; margin: 0; }
+.sv-day-box { width: 100%; }
+.sv-day-scroll { overflow: hidden; }
+.sv-day-scroll.zoomed { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sv-day-scroll svg { display: block; }
+.sv-day-scroll text { font-family: var(--font); }
+.sv-lane-label.compact { font-size: 15px; }
+.sv-load-wrap { margin-top: 6px; }
+.sv-load-title { position: sticky; left: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin: 4px 0 0; width: max-content; }
+.sv-load text { font-size: 11px; fill: var(--ink-2); }
+.sv-load-grid line { stroke: var(--line); }
+.sv-load-area { fill: var(--galai-soft); }
+.sv-load-line { fill: none; stroke: var(--galai); stroke-width: 2; }
+.sv-load.meter .sv-load-line { stroke: var(--ink); }
+.sv-limit line { stroke-width: 1.5; }
+.sv-limit.cap line { stroke: var(--ink-3); stroke-dasharray: 2 3; }
+.sv-limit.billed line { stroke: var(--ink); stroke-dasharray: 6 3; }
+.sv .sv-limit text { fill: var(--ink); font-weight: 600; }
+.sv-load-point circle { fill: var(--surface); stroke: var(--warn); stroke-width: 2.5; }
+.sv-load-point line { stroke: var(--warn); stroke-dasharray: 2 2; }
+.sv .sv-load-point text { fill: var(--warn); font-weight: 700; }
+.sv-load-now { stroke: var(--base); stroke-width: 2; }
+.sv-mark line { stroke: var(--ink-2); stroke-dasharray: 3 2; }
+.sv-mark.alert line { stroke: var(--warn); }
+.sv .sv-mark text { fill: var(--ink); font-weight: 600; }
+.sv-table-alt { position: sticky; left: 0; font-size: 13px; margin: 2px 0 4px; }
+.sv-table-alt summary { color: var(--ink-2); text-decoration: underline; cursor: pointer; min-height: 32px; display: flex; align-items: center; width: max-content; }
+.sv-table-alt table { font-size: 13px; }
+
+/* the heat list with the past folded */
+.sv-fold > details > summary { padding: 10px 2px; border-bottom: 1px solid var(--line); cursor: pointer; color: var(--ink-2); font-size: 14px; min-height: 44px; display: flex; align-items: center; }
+.sv-fold .sv-list { margin: 0; }
+
+/* share: one control on a phone, a row on a wide screen */
+.sv-share-row { display: none; }
+.sv-share-menu { position: relative; }
+.sv-share-menu > summary { list-style: none; font-size: 13px; padding: 7px 12px; cursor: pointer; }
+.sv-share-menu > summary::-webkit-details-marker { display: none; }
+.sv-share-pop { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 180px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .15); }
+@media (min-width: 720px) {
+  .sv-share-row { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .sv-share-menu { display: none; }
+}
+.sv-dayline { align-items: center; flex-wrap: wrap; row-gap: 2px; }
+.sv-dayline h1 { flex: 0 1 auto; }
+.sv-about { position: relative; flex: 1 1 auto; }
+.sv-about summary { font-weight: 600; text-decoration: underline dotted; min-height: 32px; }
+.sv-about p { position: absolute; left: 0; top: 100%; z-index: 20; width: min(320px, 80vw); padding: 10px 12px; margin: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .15); }
+.sv-dayline-act { margin-left: auto; display: inline-flex; gap: 6px; }
+/* the kit centres a mark's label; at the bar's end it would leave the screen, so the last one ends at its mark */
+.sv-alert .k-meter-mark.k-below em { left: auto; right: -1px; transform: none; }
+/* a phone: the next action and the alert's two choices on the first screen (360 x 640) */
+@media (max-width: 719px) {
+  .sv .card, .sv-next, .sv-alert { margin-bottom: 8px; }
+  .sv-next { padding: 10px 12px; }
+  .sv-next-big { margin: 2px 0; gap: 8px; font-size: 16px; }
+  .sv-big-time { font-size: 34px; }
+  .sv-next-sub { font-size: 13px; }
+  .sv-next-run { margin-top: 4px; font-size: 14px; }
+  .sv-alert { padding: 10px 12px; }
+  .sv-alert-big { font-size: 15px; margin: 2px 0; }
+  .sv-choices { margin: 8px 0 2px; gap: 6px; }
+  .sv-choice { padding: 6px 8px; }
+  .sv-choice b { font-size: 14px; }
+  .sv-dayline { margin: 0 0 6px; }
+}

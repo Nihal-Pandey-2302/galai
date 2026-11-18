@@ -32,6 +32,11 @@ export default {
   status: { tapped: 'Tapped', running: 'Melting', planned: 'Planned', lost: 'Stopped' },
 
   lanes: {
+    title: 'The day',
+    bandLess: '{band} · {rs} less per {unit}',
+    bandMore: '{band} · {rs} more per {unit}',
+    zoom: 'Zoom in',
+    fit: 'Whole day',
     aria: 'Heat plan, one lane per furnace, {n} heats',
     zones: 'Tariff',
     now: 'Now',
@@ -48,6 +53,8 @@ export default {
   },
 
   list: {
+    tappedFold: '{n} tapped: {first} to {last}',
+    moreFold: '{n} more today, last tap {time}',
     title: 'Heats',
     colHeat: 'Heat',
     colFurnace: 'Furnace',
@@ -61,6 +68,10 @@ export default {
   },
 
   md: {
+    headline: 'Starting furnace {f} now would lift this month\'s billed demand.',
+    wait: { title: 'Wait {min} min', free: 'Start {at}. No extra cost today.', cost: 'Start {at}. {wait} more today.', cd: 'Start {at}. The load stays under {cap}.' },
+    now: { title: 'Start now', rs: '{rs} more this month.', cd: 'The load reaches {now}, above {cap}.' },
+    bar: { aria: 'Load now {now}. The month is billed on {md}. Starting now would reach {start}.', now: 'now {kva}', reach: 'would reach {kva}', cap: 'margin starts {kva}' },
     title: 'Demand alert',
     asOf: 'at {time}',
     choice: 'Wait {min} min (start {at}, {wait} more today) or start furnace {f} now ({rs} more this month)',
@@ -119,6 +130,11 @@ export default {
   },
 
   numbers: {
+    vsUsual: 'Against the usual day',
+    less: '{v} less',
+    more: '{v} more',
+    sameRules: 'same heats, same rules',
+    billedOn: 'billed on {kva}',
     cost: 'Electricity cost of the day',
     perTonne: '{v} per tonne, incl. demand charge share',
     perTonneEnergy: '{v} per tonne, energy charges',
@@ -138,6 +154,7 @@ export default {
 
 
   demoClock: {
+    about: 'About this day',
     label: 'Demo clock {time}',
     note: 'A simulated day, held at {time} so what the demo shows is still ahead. Heats before it are shown as tapped.',
   },
@@ -235,6 +252,7 @@ export default {
   },
 
   share: {
+    menu: 'Share',
     button: 'Share on WhatsApp',
     text: '{unit}: heat plan for {day}. First switch-on {first}. Open: {url}',
     copied: 'Link copied',
@@ -242,6 +260,15 @@ export default {
   },
 
   live: {
+    dayTitle: 'The day so far, kVA',
+    curveAria: 'Metered kVA every 15 minutes up to {time}',
+    play: 'Play',
+    pause: 'Pause',
+    toAlert: 'Go to the alert',
+    toTrip: 'Go to the trip',
+    markAlert: 'Alert {time}',
+    markTrip: 'Trip {time}',
+    colTime: 'Meter time',
     precomputed: 'Precomputed: the scripted demo day, played back',
     replannedPre: '{clock}: {cause}, re-planned (precomputed)',
     faultsLocal: 'Trying a fault of your own runs in the live system, locally. Here the scripted day plays back with its furnace trip and the re-plan it caused.',
@@ -288,5 +315,16 @@ export default {
       notReplanned: 'Not re-planned',
       change: 'The day now costs {v} {dir} than the plan before',
     },
+  },
+  load: {
+    title: 'Planned load, kVA',
+    aria: 'Planned load in kVA per 15 minutes, highest {peak}',
+    cap: 'Contract demand less margin: {kva}',
+    billed: 'Billed demand on this plan: {kva}',
+    alert: '{time} if {f} starts now: {kva}',
+    note: 'The bill counts demand in 15-minute blocks; each step is one block.',
+    table: 'Show as a table',
+    colTime: 'From',
+    colKva: 'kVA',
   },
 }

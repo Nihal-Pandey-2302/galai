@@ -1,7 +1,22 @@
 import { useState } from 'react'
 import type { Share } from './api'
 import { shareUrl, waLink } from './paths'
-import { unitName, useI18n } from '../../shell'
+import { Button, unitName, useI18n } from '../../shell'
+
+/** Print, WhatsApp and copy link: in a row on a wide screen, behind one "Share" on a phone. */
+export function ShareActions({ share, day, onPrint }: { share: Share; day: 'today' | 'tomorrow'; onPrint: () => void }) {
+  const { t } = useI18n()
+  const items = <><Button variant="quiet" onClick={onPrint}>{t('supervisor.print.button')}</Button><ShareButtons share={share} day={day} /></>
+  return (
+    <>
+      <span className="sv-share-row">{items}</span>
+      <details className="sv-share-menu">
+        <summary className="btn">{t('supervisor.share.menu')}</summary>
+        <div className="sv-share-pop">{items}</div>
+      </details>
+    </>
+  )
+}
 
 export function ShareButtons({ share, day }: { share: Share; day: 'today' | 'tomorrow' }) {
   const { t } = useI18n()

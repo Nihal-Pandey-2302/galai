@@ -47,6 +47,7 @@ export type Numbers = {
   tco2: number
   tco2_t: number
   peak_kva: number
+  billing_demand_kva?: number      // the plan's billed demand for the month (evaluator; the 75% floor applies)
   cold_starts: number
   hold_min: number
   load_kw: number[]                // what the grid meter sees (with PV: the site's load less the solar used)
@@ -94,6 +95,8 @@ export type Plan = {
   lost: Lost[]
   targets: { grade: string; min: number; target: number; planned: number }[]
   shortfall: number
+  /** the contract demand and the cap the plan keeps below (planning: CD less its headroom) */
+  cd?: { contract_demand_kva: number; headroom_pct: number; cap_kva: number; over_cap_kva: number; reason: string | null } | null
   numbers: Numbers
   solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number | null; time_limit_s: number }
   vs_usual?: { usual_total_rs: number; saving_rs: number; usual_peak_kva: number }

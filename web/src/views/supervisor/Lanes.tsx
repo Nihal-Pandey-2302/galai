@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useRef, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Band, Heat, Lost, Plan, Tod } from './types'
 import { useI18n } from '../../shell'
 
-const PX = 13          // px per 15-min slot on screen; the whole day scrolls sideways on a phone
+const PX = 13          // px per 15-min slot when zoomed in (and in print); the whole day scrolls sideways on a phone
 const LABEL = 56
 const ZONE_H = 22
 const LANE_H = 50
@@ -10,8 +10,38 @@ const BAR_Y = 20       // bar top inside a lane (time label above it)
 const BAR_H = 22
 const AXIS_H = 36
 
+/** The day's horizontal scale, shared by the lanes and the load chart under them: slots a..b, px per slot,
+ *  the label column on the left. `compact`: the whole shift squeezed into a phone's width (no times on bars). */
+export type Geom = { a: number; b: number; px: number; label: number; compact: boolean }
+export const gx = (g: Geom, s: number) => g.label + (s - g.a) * g.px
+export const gw = (g: Geom) => g.label + (g.b - g.a) * g.px + 8
+
+/** The width of an element, followed as it changes (0 before the first layout). */
+export function useWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setW(el.clientWidth)
+    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w] as const
+}
+
+/** The scale for slots a..b in `width` px: the whole span fits unless zoomed (then 13 px per slot). */
+export function fitGeom(a: number, b: number, width: number, zoom: boolean): Geom {
+  if (zoom || width <= 0) return { a, b, px: PX, label: LABEL, compact: false }
+  const narrow = width < 560
+  const label = narrow ? 26 : LABEL
+  const px = Math.min(PX, Math.max(3, (width - label - 8) / (b - a)))
+  return { a, b, px, label, compact: px < 9 }
+}
+
 /** Window of the timeline: whole hours around the shift and every heat's busy span. */
-function span(plan: Plan): [number, number] {
+export function span(plan: Plan): [number, number] {
   const a = Math.min(...plan.window.map((w) => w[0]), ...plan.heats.map((h) => h.first_slot))
   const b = Math.max(...plan.window.map((w) => w[1]), ...plan.heats.map((h) => h.free_slot))
   return [Math.floor(a / 4) * 4, Math.ceil(b / 4) * 4]
@@ -49,18 +79,38 @@ const useWide = () => useSyncExternalStore(
   (f) => { const m = matchMedia(WIDE); m.addEventListener('change', f); return () => m.removeEventListener('change', f) },
   () => matchMedia(WIDE).matches, () => false)
 
-export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
+/** A band's label: its kind and what it adds to each billed unit, as the tariff says (tod.bands[].adder_rs). */
+export function bandText(t: (k: string, v?: Record<string, string | number>) => string, fmt: { rs: (v: number, d?: number) => string },
+                         band: Band, unit: string): string {
+  const kind = t(`supervisor.lanes.${band.kind}`)
+  if (!band.adder_rs) return kind
+  return t(band.adder_rs < 0 ? 'supervisor.lanes.bandLess' : 'supervisor.lanes.bandMore',
+           { band: kind, rs: fmt.rs(Math.abs(band.adder_rs), 2), unit })
+}
+
+export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }: {
   plan: Plan; tod: Tod; furnaces: string[]; now?: number | null; onPick?: (h: Heat) => void; print?: boolean
+  /** a shared scale (DayChart): drawn at its own pixel size, the parent scrolls when zoomed */
+  geom?: Geom
 }) {
-  const { t } = useI18n()
+  const { t, fmt } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
-  const fit = useWide() || print
-  const [a, b] = span(plan)
-  const x = (s: number) => LABEL + (s - a) * PX
-  const W = LABEL + (b - a) * PX + 8
-  const laneY = (i: number) => ZONE_H + 6 + i * LANE_H
-  const H = laneY(furnaces.length) + AXIS_H
+  const wide = useWide()
+  const fit = geom ? true : wide || print
+  const [a, b] = geom ? [geom.a, geom.b] : span(plan)
+  const px = geom?.px ?? PX
+  const labelW = geom?.label ?? LABEL
+  const compact = geom?.compact ?? false
+  const laneH = compact ? 34 : geom ? 58 : LANE_H
+  const barY = compact ? 6 : BAR_Y + (geom ? 4 : 0)
+  const barH = compact ? 22 : geom ? 26 : BAR_H
+  const x = (s: number) => labelW + (s - a) * px
+  const W = labelW + (b - a) * px + 8
+  const laneY = (i: number) => ZONE_H + 6 + i * laneH
+  const axisH = compact ? 30 : AXIS_H
+  const H = laneY(furnaces.length) + axisH
   const inShift = (s: number) => plan.window.some(([p, q]) => s >= p && s < q)
+  const hourStep = px * 4 < 18 ? 4 : px * 4 < 40 ? 2 : 1
 
   // open the day at "now" on a phone
   useEffect(() => {
@@ -69,12 +119,10 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
   }, [now, fit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const lost = (f: string): Lost[] => plan.lost.filter((l) => l.furnace === f)
-  const hours = Array.from({ length: (b - a) / 4 + 1 }, (_, i) => a + i * 4)
+  const hours = Array.from({ length: Math.floor((b - a) / 4) + 1 }, (_, i) => a + i * 4).filter((s) => ((s - a) / 4) % hourStep === 0)
 
-  return (
-    <div className="sv-lanes-wrap">
-    <div className={`sv-lanes ${fit ? 'fit' : ''}`} ref={scroller}>
-      <svg width={fit ? '100%' : W} height={fit ? undefined : H} viewBox={`0 0 ${W} ${H}`}
+  const svg = (
+      <svg width={geom ? W : fit ? '100%' : W} height={geom ? H : fit ? undefined : H} viewBox={`0 0 ${W} ${H}`}
         role="group" aria-label={t('supervisor.lanes.aria', { n: plan.heats.length })}>
         <defs>
           <pattern id="sv-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -87,18 +135,19 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
           </pattern>
         </defs>
 
-        {/* ToD bands: a labelled strip on top and the background of every lane */}
+        {/* ToD bands: a labelled strip on top (the band and its rupees per billed unit) and the background of every lane */}
         {bandPieces(tod.bands, a, b).map(({ band, s, e }) => {
           const fill = band.kind === 'dear' ? 'url(#sv-dear)' : band.kind === 'cheap' ? 'var(--band-rebate)' : 'var(--band-normal)'
           const w = x(e) - x(s)
+          const full = bandText(t, fmt, band, tod.billing_unit)
+          const short = t(`supervisor.lanes.${band.kind}`)
+          const label = full.length * 6.2 + 10 < w ? full : short.length * 6.6 + 8 < w ? short : ''
           return (
             <g key={`${s}-${band.zone}`}>
-              <rect x={x(s)} y={ZONE_H + 2} width={w} height={H - ZONE_H - AXIS_H} fill={fill} opacity={0.55} />
-              <rect x={x(s)} y={2} width={w} height={ZONE_H - 4} fill={fill} stroke="var(--line)" rx={3} />
-              {w > 54 && (
-                <text x={x(s) + w / 2} y={ZONE_H - 7} textAnchor="middle" className="sv-zone">
-                  {band.zone.length <= 2 ? `${band.zone} · ` : ''}{t(`supervisor.lanes.${band.kind}`)}
-                </text>
+              <rect x={x(s)} y={ZONE_H + 2} width={w} height={H - ZONE_H - axisH} fill={fill} opacity={0.55} />
+              <rect x={x(s)} y={2} width={w} height={ZONE_H - 4} fill={fill} stroke="var(--line)" rx={3}><title>{full}</title></rect>
+              {label && (
+                <text x={x(s) + w / 2} y={ZONE_H - 7} textAnchor="middle" className="sv-zone">{label}</text>
               )}
             </g>
           )
@@ -106,20 +155,20 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
 
         {/* outside the shift: greyed */}
         {Array.from({ length: b - a }, (_, i) => a + i).filter((s) => !inShift(s)).map((s) => (
-          <rect key={`o${s}`} x={x(s)} y={ZONE_H + 2} width={PX} height={H - ZONE_H - AXIS_H} fill="var(--surface-2)" opacity={0.75} />
+          <rect key={`o${s}`} x={x(s)} y={ZONE_H + 2} width={px} height={H - ZONE_H - axisH} fill="var(--surface-2)" opacity={0.75} />
         ))}
 
         {/* own solar (P7): when the sun is up, behind the heats */}
         {plan.numbers.pv && (() => {
-          const d = sunPath(plan.numbers.pv.pv_kw, a, b, x, ZONE_H + 10, H - AXIS_H)
+          const d = sunPath(plan.numbers.pv.pv_kw, a, b, x, ZONE_H + 10, H - axisH)
           return d && <path className="sv-sun" d={d} />
         })()}
 
         {/* hour grid and times */}
         {hours.map((s) => (
           <g key={`h${s}`}>
-            <line x1={x(s)} x2={x(s)} y1={ZONE_H + 2} y2={H - AXIS_H} stroke="var(--line)" />
-            <text x={x(s)} y={H - 21} textAnchor="middle" className="sv-axis">{String(Math.floor(s / 4) % 24).padStart(2, '0')}</text>
+            <line x1={x(s)} x2={x(s)} y1={ZONE_H + 2} y2={H - axisH} stroke="var(--line)" />
+            <text x={x(s)} y={H - axisH + 15} textAnchor="middle" className="sv-axis">{String(Math.floor(s / 4) % 24).padStart(2, '0')}</text>
           </g>
         ))}
 
@@ -127,13 +176,13 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
           const y = laneY(i)
           return (
             <g key={f}>
-              <line x1={LABEL} x2={W} y1={y + LANE_H - 2} y2={y + LANE_H - 2} stroke="var(--line)" />
-              {fit && <text x={4} y={y + BAR_Y + BAR_H / 2 + 5} className="sv-lane-label">{f}</text>}
+              <line x1={labelW} x2={W} y1={y + laneH - 2} y2={y + laneH - 2} stroke="var(--line)" />
+              {fit && <text x={compact ? 4 : 4} y={y + barY + barH / 2 + (compact ? 5 : 6)} className={`sv-lane-label${compact ? ' compact' : ''}`}>{f}</text>}
 
               {lost(f).map((l) => (
                 <g key={`l${l.start_slot}`} className="sv-lost">
-                  <rect x={x(l.start_slot)} y={y + BAR_Y} width={Math.max(x(l.stopped_slot) - x(l.start_slot), 4)} height={BAR_H} rx={4} />
-                  <line x1={x(l.stopped_slot)} x2={x(l.stopped_slot)} y1={y + BAR_Y - 4} y2={y + BAR_Y + BAR_H + 4} />
+                  <rect x={x(l.start_slot)} y={y + barY} width={Math.max(x(l.stopped_slot) - x(l.start_slot), 4)} height={barH} rx={4} />
+                  <line x1={x(l.stopped_slot)} x2={x(l.stopped_slot)} y1={y + barY - 4} y2={y + barY + barH + 4} />
                 </g>
               ))}
 
@@ -141,6 +190,8 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
                 const me = meltEnd(h)
                 const cls = `sv-heat ${h.status}`
                 const label = h.cold ? h.first : h.start
+                const meltW = x(me) - x(h.start_slot)
+                const id = compact ? h.id.replace(/^H/, '') : h.id
                 // The bar is the button and carries the heat's name; its time and id are drawn beside it,
                 // hidden from assistive tech, so the name is not checked against two separate SVG texts
                 // (axe label-content-name-mismatch). A tap on a label still opens the heat.
@@ -149,16 +200,16 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
                   <g className={cls} onClick={onPick && (() => onPick(h))} role={onPick ? 'button' : undefined}
                     tabIndex={onPick ? 0 : undefined} onKeyDown={onPick && ((e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(h) } })}   // no default: Enter would also press the sheet's Close
                     aria-label={`${label} ${h.id}, ${t('supervisor.furnace', { f: h.furnace })}`}>
-                    {h.cold && <rect className="reheat" x={x(h.first_slot)} y={y + BAR_Y} width={x(h.start_slot) - x(h.first_slot)} height={BAR_H} rx={3} />}
-                    <rect className="melt" x={x(h.start_slot)} y={y + BAR_Y} width={x(me) - x(h.start_slot)} height={BAR_H} rx={3} />
-                    {h.hold_min > 0 && <rect className="hold" x={x(me)} y={y + BAR_Y + 6} width={x(h.tap_slot) - x(me)} height={BAR_H - 12} />}
-                    <line className="recharge" x1={x(h.tap_slot)} x2={x(h.free_slot)} y1={y + BAR_Y + BAR_H / 2} y2={y + BAR_Y + BAR_H / 2} />
-                    <circle className="tap" cx={x(h.tap_slot)} cy={y + BAR_Y + BAR_H / 2} r={3.5} />
+                    {h.cold && <rect className="reheat" x={x(h.first_slot)} y={y + barY} width={x(h.start_slot) - x(h.first_slot)} height={barH} rx={3} />}
+                    <rect className="melt" x={x(h.start_slot)} y={y + barY} width={meltW} height={barH} rx={3} />
+                    {h.hold_min > 0 && <rect className="hold" x={x(me)} y={y + barY + 6} width={x(h.tap_slot) - x(me)} height={barH - 12} />}
+                    <line className="recharge" x1={x(h.tap_slot)} x2={x(h.free_slot)} y1={y + barY + barH / 2} y2={y + barY + barH / 2} />
+                    {!compact && <circle className="tap" cx={x(h.tap_slot)} cy={y + barY + barH / 2} r={3.5} />}
                   </g>
                   <g className={`sv-heat-labels ${h.status}`} aria-hidden="true" onClick={onPick && (() => onPick(h))}>
-                    <text x={x(h.cold ? h.first_slot : h.start_slot)} y={y + BAR_Y - 5} className="sv-time">{label}</text>
-                    {x(me) - x(h.start_slot) > 26 && (
-                      <text x={(x(h.start_slot) + x(me)) / 2} y={y + BAR_Y + BAR_H / 2 + 4} textAnchor="middle" className="sv-heat-id">{h.id}</text>
+                    {!compact && <text x={x(h.cold ? h.first_slot : h.start_slot)} y={y + barY - 5} className="sv-time">{label}</text>}
+                    {meltW > id.length * 7 + 4 && (
+                      <text x={(x(h.start_slot) + x(me)) / 2} y={y + barY + barH / 2 + 4} textAnchor="middle" className="sv-heat-id">{id}</text>
                     )}
                   </g>
                   </Fragment>
@@ -175,11 +226,15 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false }: {
           </g>
         )}
       </svg>
-    </div>
+  )
+  if (geom) return svg
+  return (
+    <div className="sv-lanes-wrap">
+    <div className={`sv-lanes ${fit ? 'fit' : ''}`} ref={scroller}>{svg}</div>
       {!fit && (
         <div className="sv-lane-pins" aria-hidden="true">
           {furnaces.map((f, i) => (
-            <span key={f} style={{ top: laneY(i) + BAR_Y - 3, height: BAR_H + 6 }}>{f}</span>
+            <span key={f} style={{ top: laneY(i) + barY - 3, height: barH + 6 }}>{f}</span>
           ))}
         </div>
       )}

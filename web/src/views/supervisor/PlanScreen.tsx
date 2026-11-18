@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { Lanes, LanesLegend } from './Lanes'
-import { DayNumbers, HeatList, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
+import { DayNumbers, DayTiles, HeatFold, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
+import { DayChart } from './DayChart'
 import { MeasuredHeats } from './heats'
-import { ShareButtons } from './share'
+import { ShareActions } from './share'
 import { api } from './api'
 import { nowSlot, setDay, useSolarWhatIf, useToken, useShare } from './store'
 import type { DayPlan, Heat, ViewProps } from './types'
@@ -59,11 +60,7 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
   const printPath = `${base}${day === 'today' ? (base.startsWith('/s/') ? '' : '/today') : '/tomorrow'}/print`
 
   return (
-    <Frame share={share} tab={day} base={base} navigate={navigate}
-      actions={d && <>
-        <Button variant="quiet" onClick={() => navigate(printPath)}>{t('supervisor.print.button')}</Button>
-        <ShareButtons share={share!} day={day} />
-      </>}>
+    <Frame share={share} tab={day} base={base} navigate={navigate}>
       <Status loading={!share && !error} error={error} />
       {share && !d && (
         <div className="sv-empty">
@@ -77,26 +74,40 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
       {d && (
         <>
           <div className="sv-dayline">
-            <h1>{t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}</h1>
-            {d.plan.now && day === 'today' && !d.demo_clock && <span className="sv-s">{t('supervisor.changed.now')} {d.plan.now}</span>}
-            {d.plan.now && day === 'today' && d.demo_clock && <span className="pill sv-democlock">{t('supervisor.demoClock.label', { time: d.plan.now })}</span>}
+            <h1>
+              {t(`supervisor.day.${day}`)}{d.plan.date && <span className="sv-date"> · {d.plan.date}</span>}
+              {d.plan.now && day === 'today' && !d.demo_clock && <span className="sv-date"> · {t('supervisor.changed.now')} {d.plan.now}</span>}
+            </h1>
+            {d.plan.now && day === 'today' && d.demo_clock && (
+              <details className="sv-about">
+                <summary title={t('supervisor.demoClock.about')}>{t('supervisor.demoClock.label', { time: d.plan.now })}</summary>
+                <p className="sv-s">{t('supervisor.demoClock.note', { time: d.plan.now })}</p>
+              </details>
+            )}
+            <span className="sv-dayline-act"><ShareActions share={share!} day={day} onPrint={() => navigate(printPath)} /></span>
           </div>
-          {d.plan.now && day === 'today' && d.demo_clock && <p className="sv-s">{t('supervisor.demoClock.note', { time: d.plan.now })}</p>}
-          <SolarWhatIfBar solar={solar} whatIf={whatIf} />
-          {day === 'today' && <NextCard plan={d.plan} now={now} />}
-          {day === 'today' && !whatIf && <MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} />}
-          <section className="card sv-card">
-            <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} now={day === 'today' ? now : null} onPick={setPick} />
-            <p className="sv-hint only-touch">{t('supervisor.lanes.scroll')}</p>
-            <LanesLegend solar={!!d.plan.numbers.pv} />
-          </section>
-          <DayNumbers day={d} />
-          {day === 'today' && !whatIf && <MeasuredHeats token={token} day={d} />}
-          <section className="card sv-card">
-            <h2 className="sv-h">{t('supervisor.list.title')}</h2>
-            <p className="sv-s">{t('supervisor.list.tapHint')}</p>
-            <HeatList plan={d.plan} tod={d.tod} onPick={setPick} />
-          </section>
+          <div className="sv-cols">
+            <div className="sv-col">
+              {day === 'today' && <div className="sv-o-next"><NextCard plan={d.plan} now={now} /></div>}
+              {day === 'today' && !whatIf && d.plan.md_alert && (
+                <div className="sv-o-alert"><MdAlertCard alert={d.plan.md_alert} onReplan={() => navigate(pathOf(base, 'changed'))} /></div>
+              )}
+              <div className="sv-o-solar"><SolarWhatIfBar solar={solar} whatIf={whatIf} /></div>
+              <section className="card sv-card sv-o-heats">
+                <h2 className="sv-h">{t('supervisor.list.title')}</h2>
+                <HeatFold plan={d.plan} tod={d.tod} onPick={setPick} />
+                <p className="sv-s">{t('supervisor.list.tapHint')}</p>
+              </section>
+            </div>
+            <div className="sv-col">
+              <div className="sv-o-tiles"><DayTiles day={d} /></div>
+              <div className="sv-o-day">
+                <DayChart plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} now={day === 'today' ? now : null} onPick={setPick}
+                  alert={day === 'today' && !whatIf ? d.plan.md_alert : null} />
+              </div>
+              {day === 'today' && !whatIf && <div className="sv-o-measured"><MeasuredHeats token={token} day={d} /></div>}
+            </div>
+          </div>
           <WhySheet heat={pick} tod={d.tod} pv={d.plan.numbers.pv} onClose={() => setPick(null)} />
         </>
       )}
