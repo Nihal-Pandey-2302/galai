@@ -372,3 +372,5 @@
 /* a long solver state ("Quick plan, not yet checked against the best") wraps inside its tile */
 .sv-tiles .k-tile { min-width: 0; }
 .sv-tiles .k-tile-note .pill { white-space: normal; display: inline-block; max-width: 100%; line-height: 1.3; }
+/* WhatsApp on the page's own background: the theme's green keeps 4.5:1 in light and dark */
+.sv-share-row .sv-wa, .sv-share-pop .sv-wa { color: var(--ok); border-color: var(--ok); font-size: 13px; padding: 7px 10px; text-decoration: none; display: inline-flex; align-items: center; }
