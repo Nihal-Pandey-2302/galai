@@ -3,7 +3,7 @@
 // Marathi. Shop-floor words (heat, tap, mould, furnace) stay as the floor says them.
 const mr = {
   app: {
-    tagline: 'SME फाउंड्रीसाठी दिवसा मेल्टिंग',
+    tagline: 'SME फाउंड्रीसाठी दिवसा वितळवणे',
     unit: 'मॉडेल फाउंड्री · {city} · 2 × 1 टन इंडक्शन फर्नेस · 2,880 टन/वर्ष',
     msedclCity: 'कोल्हापूर',
     tnercCity: 'कोईम्बतूर',
@@ -15,7 +15,7 @@ const mr = {
     modelNote: 'सर्व आकडे Galai सिम्युलेटरमधून आहेत, जो BEE, SAMEEEKSHA आणि UNIDO ऑडिटवर आधारित मॉडेल फाउंड्री आहे. अजून कोणत्याही प्रत्यक्ष युनिटमध्ये मोजमाप झालेले नाही.',
     source: 'स्रोत',
   },
-  tabs: { plan: 'हीट प्लॅन', owner: 'मालक', auditor: 'ऑडिटर', whatif: 'असं झालं तर' },
+  tabs: { plan: 'हीट प्लॅन', owner: 'मालक', auditor: 'ऑडिटर', whatif: 'काय झाले तर' },
   band: { rebate: 'सवलत', normal: 'सामान्य', peak: 'पीक', cheap: 'स्वस्त', dear: 'महाग' },
   plan: {
     title: 'दैनिक हीट प्लॅन',
@@ -75,9 +75,9 @@ const mr = {
     ok: 'ठीक',
     check: 'तपासा',
     secTotal: 'एकूण विशिष्ट ऊर्जा (kWh/टन)',
-    secMelt: 'मेल्टिंग ऊर्जा (kWh/टन)',
+    secMelt: 'वितळवण्याची ऊर्जा (kWh/टन)',
     furnace: 'फर्नेस (kWh/kg वितळलेला धातू)',
-    demand: 'नोंदवलेली मागणी विरुद्ध कॉन्ट्रॅक्ट (kVA)',
+    demand: 'नोंदवलेली डिमांड विरुद्ध कॉन्ट्रॅक्ट (kVA)',
     pf: 'पॉवर फॅक्टर',
     flagsTitle: 'आधी फुकटची बचत',
     flagDemand: 'बिलिंग डिमांड {b} kVA आहे (कॉन्ट्रॅक्टच्या {p}%). 75% नियमानुसार कॉन्ट्रॅक्ट मोठा नाही; बदल नाही.',
