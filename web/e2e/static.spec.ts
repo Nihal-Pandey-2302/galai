@@ -32,7 +32,8 @@ async function screenOk(name: string) {
   const note = page.getByRole('complementary', { name: t('app.demoLabel') })
   await expect(note, `${name}: precomputed label`).toContainText(t('app.demoMode').slice(0, 20))
   await expect(note.getByRole('link', { name: t('common.runLocally') })).toHaveAttribute('href', /deploy\/README\.md/)
-  const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: window.innerWidth }))
+  // the window as set, not window.innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it
+  const w = { scroll: await page.evaluate(() => document.documentElement.scrollWidth), view: page.viewportSize()!.width }
   expect(w.scroll, `${name}: page is ${w.scroll} px wide in a ${w.view} px window`).toBeLessThanOrEqual(w.view)
   expect(errors, `${name}: errors in the browser: ${errors.join(' | ')}`).toEqual([])
   errors = []
@@ -117,6 +118,14 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
     : page.getByText(t('auditor.heats.noData'))).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.cdCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P11
   await expect(page.getByText(t('auditor.cdCard.curveTitle'))).toBeVisible()
+  // the contract demand's rule and sources (long labels, a long URL) open inside the window on a phone too
+  await page.locator('main details > summary', { hasText: t('auditor.cdCard.sources') }).click()
+  const cdSources = page.locator('main details[open] dl.r9-kv').first()
+  await expect(cdSources).toBeVisible()
+  await page.locator('main details').evaluateAll((ds) => ds.forEach((d) => { (d as HTMLDetailsElement).open = true }))   // and every other box
+  const over = await page.evaluate((vw) => [...document.querySelectorAll('main dl.r9-kv dd')]
+    .filter((d) => d.getBoundingClientRect().right > vw + 1).map((d) => d.textContent?.slice(0, 40)), page.viewportSize()!.width)
+  expect(over, 'source lines past the edge of the window').toEqual([])
   await screenOk('workbench')
   await go('/u/1/dpr')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.dprTitle') })).toBeVisible()

@@ -36,9 +36,13 @@
 .r9-links { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
 .r9-links a { color: var(--galai); }
 .r9-details summary, .r9-table summary { cursor: pointer; font-size: 13px; color: var(--ink-2); margin-top: 6px; }
-.r9 dl.r9-kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; font-size: 13px; }
+.r9 dl.r9-kv { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 16px; margin: 0; font-size: 13px; }
 .r9 dl.r9-kv dt { color: var(--ink-3); }
-.r9 dl.r9-kv dd { margin: 0; }
+.r9 dl.r9-kv dd { margin: 0; overflow-wrap: anywhere; }   /* sources carry long unbroken URLs */
+@media (max-width: 600px) {   /* a phone: each label above its value, so neither squeezes the other off the screen */
+  .r9 dl.r9-kv { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .r9 dl.r9-kv dd { margin-bottom: 6px; }
+}
 
 /* charts */
 .r9-chart { display: block; overflow: visible; max-width: 100%; }

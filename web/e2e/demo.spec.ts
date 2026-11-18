@@ -33,7 +33,8 @@ test.afterAll(async () => { await page?.context().close() })
 /** No error since the last check, no horizontal page scroll, and a screenshot for the report. */
 async function screenOk(name: string) {
   await page.waitForLoadState('networkidle')
-  const w = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: window.innerWidth }))
+  // the window as set, not window.innerWidth: a phone zooms out to fit a page that is too wide, and innerWidth grows with it
+  const w = { scroll: await page.evaluate(() => document.documentElement.scrollWidth), view: page.viewportSize()!.width }
   expect(w.scroll, `${name}: page is ${w.scroll} px wide in a ${w.view} px window`).toBeLessThanOrEqual(w.view)
   expect(errors, `${name}: errors in the browser: ${errors.join(' | ')}`).toEqual([])
   errors = []
