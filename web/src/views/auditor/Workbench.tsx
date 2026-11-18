@@ -1,5 +1,5 @@
-import { Fragment, type MouseEvent } from 'react'
-import { Drawer, ErrorBox, Loading, Marker, Page, PageHeader, ProvChip, SectionIndex, StateChip, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
+import { Fragment } from 'react'
+import { Drawer, ErrorBox, LinkButton, Loading, Marker, Page, PageHeader, ProvChip, SectionIndex, StateChip, tOr, unitName, useI18n, type Fmt, type T, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from './charts'
 import { BenefitCard } from './Benefit'
 import { ecmKey, useAuditData } from './data'
@@ -13,43 +13,37 @@ import { Box, type FoldAt } from './Fold'
 import { Found } from './Found'
 import './row9.css'
 
-export function WorkbenchView({ params, navigate }: ViewProps) {
+export function WorkbenchView({ params }: ViewProps) {
   const { t, fmt } = useI18n()
   const d = useAuditData(params.unit)
   if (d.error) return <ErrorBox error={d.error} onRetry={d.audit.reload} />
   if (d.loading) return <Loading />
   const a = d.audit.data!
   const u = d.unit.data
-  const go = (p: string) => (e: MouseEvent) => { e.preventDefault(); navigate(p) }
   if (a.status === 'computing' || a.status === 'quick') {     // views.json audits carry no status: they are full
     return <Page title={t('auditor.title')} sub={<>{u?.name} {a.synthetic && <Marker kind="synthetic" />}</>}><QuickAudit a={a} t={t} fmt={fmt} /></Page>
   }
   // Cards fold to the conclusion each one already writes; "What we found" is the summary, and the benchmark and
   // the bill flags start open.
   const items = [
-    { id: 'found', label: t('auditor.found.index') },
-    ...(d.f?.benefit ? [{ id: 'benefit', label: t('auditor.benefit.title') }] : []),
-    { id: 'bench', label: t('auditor.benchTitle') },
-    { id: 'flags', label: t('auditor.flagsTitle'), note: fmt.num(a.flags.filter((x) => x.applies).length) },
-    ...(a.contract_demand ? [{ id: 'cd', label: t('auditor.cdCard.title') }] : []),
-    { id: 'heats', label: t('auditor.heats.title') },
-    { id: 'ecm', label: t('auditor.ecmTitle') },
-    ...(a.apfc ? [{ id: 'apfc', label: t('auditor.apfcCard.title') }] : []),
-    { id: 'solar', label: t('auditor.solar.title') },
-    ...(d.f ? [{ id: 'dist', label: t('auditor.distTitle') }, { id: 'cal', label: t('auditor.calTitle') }] : []),
-    { id: 'sources', label: t('auditor.sourcesTitle') },
+    { id: 'found', label: t('auditor.index.found') },
+    ...(d.f?.benefit ? [{ id: 'benefit', label: t('auditor.index.benefit') }] : []),
+    { id: 'bench', label: t('auditor.index.bench') },
+    { id: 'flags', label: t('auditor.index.flags'), note: fmt.num(a.flags.filter((x) => x.applies).length) },
+    ...(a.contract_demand ? [{ id: 'cd', label: t('auditor.index.cd') }] : []),
+    { id: 'heats', label: t('auditor.index.heats') },
+    { id: 'ecm', label: t('auditor.index.ecm') },
+    ...(a.apfc ? [{ id: 'apfc', label: t('auditor.index.apfc') }] : []),
+    { id: 'solar', label: t('auditor.index.solar') },
+    ...(d.f ? [{ id: 'dist', label: t('auditor.index.dist') }, { id: 'cal', label: t('auditor.index.cal') }] : []),
+    { id: 'sources', label: t('auditor.index.sources') },
   ]
   return (
     <section className="g-page r9 r9-wide">
       <PageHeader title={t('auditor.title')}
         sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id}</>}
         chips={a.synthetic && <ProvChip kind="synthetic" />}
-        actions={<nav className="r9-links">
-          <a href={`#/u/${params.unit}/whatif`} onClick={go(`/u/${params.unit}/whatif`)}>{t('auditor.toWhatif')}</a>
-          <a href={`#/u/${params.unit}/dpr`} onClick={go(`/u/${params.unit}/dpr`)}>{t('auditor.toDpr')}</a>
-          <a href={`#/u/${params.unit}/card`} onClick={go(`/u/${params.unit}/card`)}>{t('auditor.toCard')}</a>
-          <a href={`#/u/${params.unit}/mv`} onClick={go(`/u/${params.unit}/mv`)}>{t('app.nav.mv')}</a>
-        </nav>} />
+        actions={<LinkButton href={`/u/${params.unit}/dpr`} variant="quiet">{t('auditor.printDpr')}</LinkButton>} />
       <SectionIndex items={items}>
         <Found a={a} t={t} fmt={fmt} id="found" />
         {d.f?.benefit && <BenefitCard b={d.f.benefit} t={t} fmt={fmt} nodeLimit={d.fleet.data?.replan_node_limit} fold={{ id: 'benefit' }} />}

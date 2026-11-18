@@ -40,9 +40,11 @@ export function Box({ fold, title, prov, line, state, children }: {
   fold?: FoldAt; title: ReactNode; prov?: Provenance; line?: ReactNode; state?: ReactNode; children: ReactNode
 }) {
   if (!fold) return <Card title={prov ? <>{title} <Marker kind={prov} /></> : title}>{children}</Card>
+  // folded on the workbench, whose header already says the unit is synthetic: only the other chips stand
+  const chip = prov && prov !== 'synthetic' ? prov : undefined
   return (
     <Fold id={fold.id} open={fold.open} title={title} line={line}
-      chips={(prov || state) && <>{state}{prov && <ProvChip kind={prov} />}</>}>
+      chips={(chip || state) && <>{state}{chip && <ProvChip kind={chip} />}</>}>
       {children}
     </Fold>
   )

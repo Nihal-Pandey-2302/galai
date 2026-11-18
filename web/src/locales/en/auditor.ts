@@ -7,9 +7,14 @@ export default {
   quickLead: 'This server has no full audit. The figures for the unit’s usual day:',
   quickRsT: 'Per tonne, usual day, with the day’s share of demand charge',
   title: 'Auditor workbench',
+  index: {
+    found: 'What we found', benefit: 'Galai’s saving', bench: 'Benchmark', flags: 'Bill flags', cd: 'Contract demand',
+    heats: 'Measured heats', ecm: 'Retrofits', apfc: 'Power factor', solar: 'Rooftop solar', dist: 'Disturbed days',
+    cal: 'Calibration', sources: 'Sources',
+  },
+  printDpr: 'Print the pre-DPR',
   found: {
     title: 'What we found on this unit',
-    index: 'What we found',
     solar: 'Rooftop solar, {kwp} kWp',
     solarNote: 'model foundry, this tariff',
     apfc: 'More APFC capacitors, {kvar} kVAr',

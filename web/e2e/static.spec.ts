@@ -123,7 +123,8 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await go('/u/1/workbench')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
   await expect(page.getByRole('heading', { name: t('auditor.ecmTitle') })).toBeVisible()
-  await expect(page.locator('main nav.r9-links a[href="#/u/1/mv"]')).toHaveText(t('app.nav.mv'))
+  // the unit's other screens are its tabs; the workbench header keeps one action, the pre-DPR
+  await expect(page.locator('main').getByRole('link', { name: t('auditor.printDpr') })).toHaveAttribute('href', '#/u/1/dpr')
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.apfcCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P12
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible()   // P10

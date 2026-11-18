@@ -31,7 +31,7 @@ export function Found({ a, t, fmt, id }: { a: Audit; t: T; fmt: Fmt; id: string 
   const cd = a.contract_demand
   const pk = a.package
   return (
-    <KCard id={id} title={t('auditor.found.title')} chips={<><ProvChip kind="model" />{a.synthetic && <> <ProvChip kind="synthetic" /></>}</>}>
+    <KCard id={id} title={t('auditor.found.title')} chips={<ProvChip kind="model" />}>
       <RankedBars caption={t('auditor.found.title')} rows={rows}
         head={[t('auditor.colMeasure'), t('auditor.colSaving'), t('auditor.colCapex'), t('auditor.colPayback')]} />
       {cd && (
