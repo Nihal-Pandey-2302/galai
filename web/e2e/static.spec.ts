@@ -221,10 +221,10 @@ test('on paper: no demo strip, menus or tour bar, and every folded box opens', a
 })
 
 // A small phone (360x640): above the tab bar, the owner card shows its figure, its sentence and the heading and first
-// line of the next thing to do; the workbench shows its first two findings. One project runs it, in en and mr.
+// line of the next thing to do; the workbench shows its first two findings. One project runs it, in en, hi and mr.
 test('a small phone shows the answer first: the owner card and the workbench', async ({ browser }) => {
-  test.skip(test.info().project.name !== 'static-en-360', 'checked once, in English and Marathi')
-  for (const lang of ['en', 'mr'] as const) {
+  test.skip(test.info().project.name !== 'static-en-360', 'checked once, in English, Hindi and Marathi')
+  for (const lang of ['en', 'hi', 'mr'] as const) {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true })
     await ctx.addInitScript((l) => { try { localStorage.setItem('galai.lang', l) } catch { /* about:blank */ } }, lang)
     const p = await ctx.newPage()

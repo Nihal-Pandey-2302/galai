@@ -184,9 +184,21 @@ export function LeadCard({ figure, sentence, eyebrow, chips, tone = 'galai', how
       {eyebrow && <p className="k-eyebrow">{eyebrow}</p>}
       <p className="k-fig">{figure}</p>
       <p className="k-lead-text">{sentence}</p>
-      {chips && <p className="k-chips">{chips}</p>}
-      {children && <div className="k-lead-more">{children}</div>}
-      {how && <HowWeKnow>{how}</HowWeKnow>}
+      {children ? (
+        <>
+          {chips && <p className="k-chips">{chips}</p>}
+          <div className="k-lead-more">{children}</div>
+          {how && <HowWeKnow>{how}</HowWeKnow>}
+        </>
+      ) : (
+        // nothing between them: the chips and "How we know" share one row (it opens below, across the card)
+        (chips || how) && (
+          <div className="k-lead-foot">
+            {chips && <p className="k-chips">{chips}</p>}
+            {how && <HowWeKnow>{how}</HowWeKnow>}
+          </div>
+        )
+      )}
     </section>
   )
 }
