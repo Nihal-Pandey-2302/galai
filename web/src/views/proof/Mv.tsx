@@ -22,7 +22,7 @@ function MvPage({ params }: ViewProps) {
   return (
     <section className="pf-page">
       <PageHeader title={t('proof.mv.title')} sub={d?.unit_name ? unitName(t, d.unit_id, d.unit_name) : undefined}
-        chips={d?.synthetic ? <ProvChip kind="synthetic" /> : undefined} />
+        chips={d?.synthetic ? <ProvChip kind="synthetic" /> : undefined} unitLine unitChip />
       {r.loading && <Loading />}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} />}
       {d && <Report r={d} />}

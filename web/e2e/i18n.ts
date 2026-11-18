@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 type Tree = { [k: string]: string | Tree }
-export type Lang = 'en' | 'hi'
+export type Lang = 'en' | 'hi' | 'mr'
 const root = fileURLToPath(new URL('../src/locales/', import.meta.url))
 const dicts: Record<string, Record<string, string>> = {}
 

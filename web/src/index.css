@@ -156,11 +156,14 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .g-group a { color: var(--ink-2); text-decoration: none; padding: var(--s2) 6px 10px; border-bottom: 3px solid transparent; white-space: nowrap; font-size: var(--k-16); min-height: var(--touch); display: inline-flex; align-items: center; }
 .g-group a[aria-current='page'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--galai); }
 .g-unithead, .g-tabbar { display: none; }
+/* inside a unit the unit bar names the unit and marks it synthetic: a page header's line that only repeats them
+   (PageHeader/Page unitLine, unitChip) is left off the screen; on paper, with no unit bar, it prints */
+@media screen { main.g-in-unit .g-unit-line { display: none; } }
 .g-nav a:focus-visible, .g-group a:focus-visible, .g-seg4 a:focus-visible, .g-tabbar a:focus-visible, .g-menu-btn:focus-visible { outline: 3px solid var(--galai); outline-offset: 2px; }
 /* a phone: one header row (the menu behind a button), the unit's name and a four-part switch open
    the page, the chosen group's tabs stay at the bottom of the screen */
 @media (max-width: 719px) {
-  main { padding: var(--s3) var(--s4) 40px; }
+  main { padding: var(--s2) var(--s4) 40px; }
   .g-top-inner { padding: var(--s1) var(--s4); min-height: 52px; gap: var(--s2); }
   .g-nav { display: none; }
   .g-nav[data-open] { display: flex; flex-direction: column; flex-wrap: nowrap; position: absolute; top: 100%; left: 0; right: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--s2) var(--s4) var(--s3); box-shadow: 0 6px 16px rgba(0, 0, 0, .12); }
@@ -169,16 +172,18 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .g-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
   #g-lang { min-height: 40px; max-width: 120px; }
   .g-unitbar { display: none; }
-  .g-unithead { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
-  .g-unithead .g-unitname select { flex: 1 1 auto; min-width: 0; }
+  .g-unithead { display: grid; gap: 6px; margin-bottom: var(--s2); }
+  .g-unithead .g-unitname select { flex: 1 1 auto; min-width: 0; min-height: 36px; }
   .g-seg4 { display: grid; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--surface-2); }
-  .g-seg4 a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: var(--touch); padding: 0 var(--s1); font-size: var(--k-13); color: var(--ink-2); text-decoration: none; line-height: 1.2; }
+  .g-seg4 a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 36px; padding: 0 var(--s1); font-size: var(--k-13); color: var(--ink-2); text-decoration: none; line-height: 1.2; }
   .g-seg4 a[aria-current] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--galai); }
   .g-tabbar { display: grid; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; min-height: 60px; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .g-tabbar a { display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--s1); font-size: var(--k-13); line-height: 1.2; color: var(--ink-2); text-decoration: none; min-height: var(--touch); }
   .g-tabbar a[aria-current='page'] { color: var(--galai-ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--galai); }
   main.g-in-unit { padding-bottom: 84px; }
   main.g-in-unit .sv { padding-bottom: 0; }
+  main.g-in-unit .g-tab-dup { display: none; }   /* a header action that is also a unit tab: the tab bar carries it */
+  .g-page { gap: var(--s3); }
   .k-demo { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 var(--s2); }   /* "About this demo" drops to a second line before anything runs past the window */
   .k-demo-about > summary { white-space: nowrap; }
   .k-demo-about[open] { flex-basis: 100%; }
@@ -367,6 +372,15 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-how > summary::-webkit-details-marker { display: none; }
 .k-how > summary::before { content: '+'; font-weight: 700; width: 1em; text-align: center; }
 .k-how[open] > summary::before { content: '−'; }
+@media (max-width: 379px) {   /* a small phone: the answer, its sentence and the next thing to do on the first screen */
+  .k-lead { padding: var(--s3); }
+  .k-lead .k-eyebrow { text-transform: none; letter-spacing: 0; }
+  .k-fig { font-size: 36px; }
+  .k-lead .k-how { margin-top: var(--s1); }
+  .k-card { padding: var(--s3); }
+  .k-index a { min-height: 40px; }
+  .k-ranked tbody tr, .k-ranked thead tr { padding: 6px 0; }   /* beats the phone rule below by specificity */
+}
 .k-how-body { display: grid; gap: var(--s2); padding: var(--s2) 0 0 var(--s4); border-left: 2px solid var(--line); font-size: var(--k-13); }
 .k-how-body p { margin: 0; }
 

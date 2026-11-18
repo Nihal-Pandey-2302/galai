@@ -125,7 +125,8 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
   await expect(page.getByRole('heading', { name: t('auditor.ecmTitle') })).toBeVisible()
   // the unit's other screens are its tabs; the workbench header keeps one action, the pre-DPR
-  await expect(page.locator('main').getByRole('link', { name: t('auditor.printDpr') })).toHaveAttribute('href', '#/u/1/dpr')
+  // the pre-DPR one tap away: the header's print button on a desktop, the unit's tab bar on a phone (which carries it there)
+  await expect(page.locator('main a[href="#/u/1/dpr"]').filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.apfcCard.title').replace(/[()]/g, '\\$&')) })).toBeVisible()   // P12
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.solar.title')) })).toBeVisible()   // P7
   await expect(page.getByRole('heading', { level: 2, name: new RegExp(t('auditor.heats.title')) })).toBeVisible()   // P10
@@ -181,12 +182,55 @@ test('on paper: no demo strip, menus or tour bar, and every folded box opens', a
     for (const sel of ['.k-demo', '.g-top', '.g-unitbar', '.g-unithead', '.g-tabbar', '.tb']) {
       expect(await page.locator(sel).filter({ visible: true }).count(), `${path}: ${sel} shows on paper`).toBe(0)
     }
+    // the unit bar is off paper, so the page names the unit itself: the sheets always, a unit screen through its
+    // header line (which the unit bar makes redundant on screen only)
+    await expect(page.locator('main'), `${path}: the unit's name on paper`).toContainText(t('common.unitName.kolhapur_medium').split(',')[0])
+    if (path === '/u/1/workbench') {
+      expect(await page.locator('main .g-unit-line').filter({ visible: true }).count(), `${path}: the unit line prints`).toBeGreaterThan(0)
+    }
     const closed = await page.locator('main details:not([open])').count()
     await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))   // a scripted print fires none of its own
     expect(await page.locator('main details:not([open])').count(), `${path}: a folded box stays closed on paper`).toBe(0)
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
     await expect.poll(() => page.locator('main details:not([open])').count(), { message: `${path}: the boxes close again after printing` }).toBe(closed)
     await page.emulateMedia({ media: 'screen' })
+    if (path === '/u/1/workbench') {
+      expect(await page.locator('main .g-unit-line').filter({ visible: true }).count(), `${path}: the unit bar names the unit on screen`).toBe(0)
+    }
+  }
+})
+
+// A small phone (360x640): above the tab bar, the owner card shows its figure, its sentence and the heading and first
+// line of the next thing to do; the workbench shows its first two findings. One project runs it, in en and mr.
+test('a small phone shows the answer first: the owner card and the workbench', async ({ browser }) => {
+  test.skip(test.info().project.name !== 'static-en-360', 'checked once, in English and Marathi')
+  for (const lang of ['en', 'mr'] as const) {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true })
+    await ctx.addInitScript((l) => { try { localStorage.setItem('galai.lang', l) } catch { /* about:blank */ } }, lang)
+    const p = await ctx.newPage()
+    await p.goto(`${E2E.staticWeb}#/u/1/card?as=owner`)
+    await p.waitForLoadState('networkidle')
+    await expect(p.locator('.ow-action')).toBeAttached()
+    const card = await p.evaluate(() => {
+      const bottom = (sel: string) => document.querySelector(sel)?.getBoundingClientRect().bottom ?? Infinity
+      const action = document.querySelector('.ow-action')!
+      const range = document.createRange(); range.selectNodeContents(action)
+      const actionCard = action.closest('section')!.querySelector('.k-h2')!
+      return { bar: document.querySelector('.g-tabbar')!.getBoundingClientRect().top, fig: bottom('.k-fig'), sentence: bottom('.k-lead-text'),
+        heading: actionCard.getBoundingClientRect().bottom, line1: range.getClientRects()[0].bottom }
+    })
+    for (const k of ['fig', 'sentence', 'heading', 'line1'] as const) {
+      expect(card[k], `${lang} owner card: ${k} above the tab bar (${Math.round(card[k])} > ${card.bar})`).toBeLessThanOrEqual(card.bar)
+    }
+    await p.goto(`${E2E.staticWeb}#/u/1/workbench?as=auditor`)
+    await p.waitForLoadState('networkidle')
+    await expect(p.locator('.k-ranked tbody tr').nth(1)).toBeAttached()
+    const wb = await p.evaluate(() => ({ bar: document.querySelector('.g-tabbar')!.getBoundingClientRect().top,
+      rows: [...document.querySelectorAll('.k-ranked tbody tr')].slice(0, 2).map((r) => r.getBoundingClientRect().bottom) }))
+    for (const [i, b] of wb.rows.entries()) {
+      expect(b, `${lang} workbench: finding ${i + 1} above the tab bar (${Math.round(b)} > ${wb.bar})`).toBeLessThanOrEqual(wb.bar)
+    }
+    await ctx.close()
   }
 })
 

@@ -9,13 +9,17 @@ import { useSession } from './session'
 
 /** A screen: heading, line under it, actions, then the content. A reading page stays 760 px and centred;
  *  `wide` uses the whole 1200 px frame (lists and tables, such as Units). */
-export function Page({ title, sub, actions, wide, children }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; wide?: boolean; children: ReactNode }) {
+export function Page({ title, sub, actions, wide, unitLine, children }: {
+  title: ReactNode; sub?: ReactNode; actions?: ReactNode; wide?: boolean
+  /** the line under the title is the unit's name: inside a unit the unit bar shows it, so it prints but is not repeated on screen */
+  unitLine?: boolean; children: ReactNode
+}) {
   return (
     <section className={`g-page${wide ? ' g-page-wide' : ''}`}>
       <header className="g-page-head">
         <div>
           <h1 className="g-h1">{title}</h1>
-          {sub && <p className="g-sub">{sub}</p>}
+          {sub && <p className={`g-sub${unitLine ? ' g-unit-line' : ''}`}>{sub}</p>}
         </div>
         {actions && <div className="g-actions">{actions}</div>}
       </header>
@@ -126,18 +130,23 @@ function ScreenFailed() {
 export type Provenance = 'model' | 'measured' | 'synthetic' | 'assumption'
 
 /** A screen's heading block: eyebrow, title, one line under it, chips, and actions on the right. */
-export function PageHeader({ title, sub, eyebrow, chips, actions }: {
+export function PageHeader({ title, sub, eyebrow, chips, actions, unitLine, unitChip, actionsAlsoTab }: {
   title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode; chips?: ReactNode; actions?: ReactNode
+  /** `sub` is the unit's name (and `unitChip`: the chips only mark it synthetic). Inside a unit the unit bar shows
+   *  both, so on screen they are not repeated; on paper (no unit bar) they print. */
+  unitLine?: boolean; unitChip?: boolean
+  /** the actions open a screen that is also one of the unit's tabs: on a phone, where the tab bar carries it, they are left off */
+  actionsAlsoTab?: boolean
 }) {
   return (
     <header className="k-head">
       <div className="k-head-text">
         {eyebrow && <p className="k-eyebrow">{eyebrow}</p>}
         <h1 className="k-h1">{title}</h1>
-        {sub && <p className="k-sub">{sub}</p>}
-        {chips && <p className="k-chips">{chips}</p>}
+        {sub && <p className={`k-sub${unitLine ? ' g-unit-line' : ''}`}>{sub}</p>}
+        {chips && <p className={`k-chips${unitChip ? ' g-unit-line' : ''}`}>{chips}</p>}
       </div>
-      {actions && <div className="k-actions">{actions}</div>}
+      {actions && <div className={`k-actions${actionsAlsoTab ? ' g-tab-dup' : ''}`}>{actions}</div>}
     </header>
   )
 }

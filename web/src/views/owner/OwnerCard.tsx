@@ -39,7 +39,8 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
 
   return (
     <section className="ow-page">
-      <PageHeader title={b ? t('owner.titleBenefit') : t('owner.title', { month })} sub={name} chips={<ProvChip kind={c.marker} />} />
+      <PageHeader title={b ? t('owner.titleBenefit') : t('owner.title', { month })} sub={name} chips={<ProvChip kind={c.marker} />}
+        unitLine unitChip={c.marker === 'synthetic'} />
 
       {b
         ? <BenefitLead b={b} t={t} fmt={fmt} />

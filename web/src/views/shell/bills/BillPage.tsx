@@ -42,7 +42,7 @@ export function BillPage({ params }: ViewProps) {
   if (meter) {
     const months = meter.months as Array<{ month: string; md_counted_kva?: number | null }>
     return (
-      <Page title={t('bill.meterSavedTitle')} sub={unitName(t, u.fleet_key, u.name)}>
+      <Page title={t('bill.meterSavedTitle')} sub={unitName(t, u.fleet_key, u.name)} unitLine>
         <Card>
           <p>{t('bill.meterSaved', { slots: fmt.num(meter.slots), months: months.length, bills: meter.bills.length })}</p>
           {months.length > 0 && (
@@ -63,7 +63,7 @@ export function BillPage({ params }: ViewProps) {
     const r = saved.record
     const rec = asReconcile(saved.reconcile)
     return (
-      <Page title={t('bill.savedTitle', { month: saved.month })} sub={unitName(t, u.fleet_key, u.name)}>
+      <Page title={t('bill.savedTitle', { month: saved.month })} sub={unitName(t, u.fleet_key, u.name)} unitLine>
         {rec && <ReconcileCheck reconcile={rec} />}
         <Card>
           <dl className="g-dl">
@@ -85,7 +85,7 @@ export function BillPage({ params }: ViewProps) {
   }
 
   return (
-    <Page title={t('bill.title')} sub={unitName(t, u.fleet_key, u.name)}>
+    <Page title={t('bill.title')} sub={unitName(t, u.fleet_key, u.name)} unitLine>
       <div className="g-seg" role="tablist" aria-label={t('bill.title')}>
         <button role="tab" aria-selected={mode === 'pdf'} onClick={() => setMode('pdf')}>{t('bill.tabPdf')}</button>
         <button role="tab" aria-selected={mode === 'manual'} onClick={() => setMode('manual')}>{t('bill.tabManual')}</button>

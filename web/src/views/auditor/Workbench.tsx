@@ -42,7 +42,7 @@ export function WorkbenchView({ params }: ViewProps) {
     <section className="g-page g-page-wide r9">
       <PageHeader title={t('auditor.title')}
         sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id}</>}
-        chips={a.synthetic && <ProvChip kind="synthetic" />}
+        chips={a.synthetic && <ProvChip kind="synthetic" />} unitLine unitChip actionsAlsoTab
         actions={<LinkButton href={`/u/${params.unit}/dpr`} variant="quiet">{t('auditor.printDpr')}</LinkButton>} />
       <SectionIndex items={items}>
         <Found a={a} t={t} fmt={fmt} id="found" />
