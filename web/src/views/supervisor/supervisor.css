@@ -392,3 +392,7 @@
 .sv-heat-id.small { font-size: 9px; }
 .sv-heat-id.above { font-size: 10px; fill: var(--ink); }
 .sw.normal { background: var(--band-normal); border: 1px solid var(--line); }
+/* the day's state chips sit together at the top of their column (on paper too) */
+.sv-nums .sv-flags { align-self: start; align-content: flex-start; }
+/* the solver's chip in the Heats tile stays on one line on a phone (Hindi is the longest at 360 px) */
+@media (max-width: 420px) { .sv-tiles .k-tile-note .pill { font-size: 11px; padding-left: 6px; padding-right: 6px; letter-spacing: 0; } }
