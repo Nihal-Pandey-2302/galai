@@ -231,6 +231,8 @@ export function Tiles({ children }: { children: ReactNode }) {
 }
 
 const pos = (v: number, min: number, max: number) => (max > min ? Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)) : 0)
+/** A mark's label stays inside the bar's box: from the mark rightwards near the start, leftwards near the end. */
+const edge = (p: number) => (p < 15 ? ' k-at-start' : p > 85 ? ' k-at-end' : '')
 
 /** A range (low to high) on a scale, with an optional point (the estimate) and an optional mark (for example
  *  the simulated truth, or zero). `label` is the whole bar read aloud. */
@@ -244,7 +246,7 @@ export function RangeBar({ low, high, value, mark, min, max, fmt, label }: {
       <div className="k-range-track" aria-hidden="true">
         <i className="k-range-span" style={{ left: `${a}%`, width: `${Math.max(b - a, 0.5)}%` }} />
         {value !== undefined && <b className="k-range-point" style={{ left: `${pos(value, min, max)}%` }} />}
-        {mark && <s className="k-range-mark" style={{ left: `${pos(mark.at, min, max)}%` }}><em>{mark.label}</em></s>}
+        {mark && <s className={`k-range-mark${edge(pos(mark.at, min, max))}`} style={{ left: `${pos(mark.at, min, max)}%` }}><em>{mark.label}</em></s>}
       </div>
       <figcaption className="k-range-ends" aria-hidden="true">
         <span>{fmt(low)}</span>{value !== undefined && <strong>{fmt(value)}</strong>}<span>{fmt(high)}</span>
@@ -264,7 +266,7 @@ export function MeterBar({ value, max, min = 0, marks = [], valueLabel, label }:
       <div className="k-meter-track" aria-hidden="true">
         <i className="k-meter-fill" style={{ width: `${pos(value, min, max)}%` }} />
         {marks.slice(0, 2).map((m, i) => (
-          <s key={i} className={`k-meter-mark k-mark-${m.tone ?? 'ink'}${i === 1 ? ' k-below' : ''}`} style={{ left: `${pos(m.at, min, max)}%` }}>
+          <s key={i} className={`k-meter-mark k-mark-${m.tone ?? 'ink'}${i === 1 ? ' k-below' : ''}${edge(pos(m.at, min, max))}`} style={{ left: `${pos(m.at, min, max)}%` }}>
             <em>{m.label}</em>
           </s>
         ))}

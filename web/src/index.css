@@ -393,10 +393,12 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .k-range-mark, .k-meter-mark { position: absolute; top: -6px; width: 2px; height: 22px; margin-left: -1px; background: var(--ink); text-decoration: none; }
 .k-range-mark em, .k-meter-mark em { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); font-size: var(--k-13); font-style: normal; color: var(--ink-2); white-space: nowrap; }
 .k-meter-mark.k-below em { bottom: auto; top: 24px; }
+.k-at-start em { left: 0; transform: none; }   /* near an end the label grows inwards, never past the box */
+.k-at-end em { left: auto; right: 0; transform: none; }
 .k-meter-mark.k-mark-warn { background: var(--warn); }
 .k-meter-mark.k-mark-base { background: var(--base); }
 .k-range-ends { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--k-13); color: var(--ink-2); margin-top: var(--s2); font-variant-numeric: tabular-nums; }
-.k-range-ends strong { color: var(--galai); }
+.k-range-ends strong { color: var(--ink); }   /* values wear text colour; the orange tick carries the identity */
 .k-meter { padding-bottom: 26px; }
 .k-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--galai); }
 .k-meter-value { font-size: var(--k-16); font-weight: 700; font-variant-numeric: tabular-nums; margin-top: var(--s2); }
