@@ -4,7 +4,7 @@
 import type { UnitSummary } from '../../shell/api/types'
 import { useLoad } from '../../shell/data'
 import { useI18n, type T } from '../../shell/i18n'
-import { shortName, unitName } from '../../shell/names'
+import { shortName, tOr, unitName } from '../../shell/names'
 import { ROUTES, type ViewProps } from '../../shell/router'
 import { useApi, useSession } from '../../shell/session'
 import { Empty, ErrorBox, LinkButton, Loading, Marker, Page } from '../../shell/ui'
@@ -73,7 +73,7 @@ export function Portfolio(_p: ViewProps) {
                   <th scope="row">
                     <a href={`#${unitHref(u.id, role)}`}>{shortName(unitName(t, u.fleet_key, u.name))}</a>
                     {chip(u) && <> <Marker kind="synthetic" /></>}
-                    <div className="g-tiny">{u.cluster} · {u.furnaces} · {fmt.num(u.good_t_month)} {t('wizard.output.tPerMonth')}</div>
+                    <div className="g-tiny">{tOr(t, `wizard.cluster.${u.cluster}`, u.cluster ?? '')} · {u.furnaces} · {fmt.num(u.good_t_month)} {t('wizard.output.tPerMonth')}</div>
                   </th>
                   {anySaved && <td className="r pf-saved">{bar(u)}{saved(u)}</td>}
                   <td className="r">{u.rs_t != null ? fmt.rsT(u.rs_t) : '-'}</td>
@@ -94,7 +94,7 @@ export function Portfolio(_p: ViewProps) {
                 <b>{shortName(unitName(t, u.fleet_key, u.name))}</b>
                 {chip(u) && <Marker kind="synthetic" />}
               </div>
-              <div className="g-tiny">{u.cluster} · {u.furnaces} · {fmt.num(u.good_t_month)} {t('wizard.output.tPerMonth')}</div>
+              <div className="g-tiny">{tOr(t, `wizard.cluster.${u.cluster}`, u.cluster ?? '')} · {u.furnaces} · {fmt.num(u.good_t_month)} {t('wizard.output.tPerMonth')}</div>
               <dl className="g-unit-nums">
                 {benefitOf(u) && <div><dt>{t('auditor.benefit.headline')}</dt><dd className="pf-saved">{saved(u)}</dd></div>}
                 <div><dt>{t('portfolio.rsT')}</dt><dd>{u.rs_t != null ? fmt.rsT(u.rs_t) : '-'}</dd></div>
