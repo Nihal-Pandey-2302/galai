@@ -1,5 +1,5 @@
 // Small shared pieces every screen uses. Styles in index.css (classes g-*).
-import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { ApiError } from './api/types'
 import { RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
@@ -111,5 +111,240 @@ function ScreenFailed() {
       <p>{t('common.error.crash')}</p>
       <Button variant="quiet" onClick={() => location.reload()}>{t('common.retry')}</Button>
     </div>
+  )
+}
+
+/* ---------------------------------------------------------------- design kit (classes k-*)
+   Answer first, proof one tap away. Type: 13, 16 and 20 px, and one large figure a screen.
+   Orange (--galai) only for what Galai changes, steel blue (--base) only for the usual day.
+   Nothing here computes a result: every figure arrives formatted, positions are only scaled. */
+
+export type Provenance = 'model' | 'measured' | 'synthetic' | 'assumption'
+
+/** A screen's heading block: eyebrow, title, one line under it, chips, and actions on the right. */
+export function PageHeader({ title, sub, eyebrow, chips, actions }: {
+  title: ReactNode; sub?: ReactNode; eyebrow?: ReactNode; chips?: ReactNode; actions?: ReactNode
+}) {
+  return (
+    <header className="k-head">
+      <div className="k-head-text">
+        {eyebrow && <p className="k-eyebrow">{eyebrow}</p>}
+        <h1 className="k-h1">{title}</h1>
+        {sub && <p className="k-sub">{sub}</p>}
+        {chips && <p className="k-chips">{chips}</p>}
+      </div>
+      {actions && <div className="k-actions">{actions}</div>}
+    </header>
+  )
+}
+
+/** Where a figure comes from: a dashed chip (synthetic, model, measured, assumed), with its tooltip. */
+export function ProvChip({ kind }: { kind: Provenance }) {
+  const { t } = useI18n()
+  return <span className={`k-chip k-chip-prov k-prov-${kind}`} title={t(`common.marker.${kind}Tip`)}>{t(`common.marker.${kind}`)}</span>
+}
+
+/** A state: a solid chip (proven, flagged, matches). The words come from the screen's own keys. */
+export function StateChip({ tone = 'neutral', children }: { tone?: 'ok' | 'warn' | 'galai' | 'neutral'; children: ReactNode }) {
+  return <span className={`k-chip k-chip-state k-state-${tone}`}>{children}</span>
+}
+
+/** Method, ranges and sources behind a figure: closed on screen, open on paper. */
+export function HowWeKnow({ children, summary, open }: { children: ReactNode; summary?: ReactNode; open?: boolean }) {
+  const { t } = useI18n()
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let was = el.open
+    const before = () => { was = el.open; el.open = true }
+    const after = () => { el.open = was }
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
+  }, [])
+  return (
+    <details className="k-how" ref={ref} open={open}>
+      <summary>{summary ?? t('common.howWeKnow')}</summary>
+      <div className="k-how-body">{children}</div>
+    </details>
+  )
+}
+
+/** The answer: one large figure, one sentence that names its reading, chips, then actions and a "How we know". */
+export function LeadCard({ figure, sentence, eyebrow, chips, tone = 'galai', how, children }: {
+  figure: ReactNode; sentence: ReactNode; eyebrow?: ReactNode; chips?: ReactNode
+  tone?: 'galai' | 'base' | 'plain'; how?: ReactNode; children?: ReactNode
+}) {
+  return (
+    <section className={`k-card k-lead k-lead-${tone}`}>
+      {eyebrow && <p className="k-eyebrow">{eyebrow}</p>}
+      <p className="k-fig">{figure}</p>
+      <p className="k-lead-text">{sentence}</p>
+      {chips && <p className="k-chips">{chips}</p>}
+      {children && <div className="k-lead-more">{children}</div>}
+      {how && <HowWeKnow>{how}</HowWeKnow>}
+    </section>
+  )
+}
+
+/** A card: one style for every block. `id` makes it a target for SectionIndex. */
+export function KCard({ title, id, chips, children }: { title?: ReactNode; id?: string; chips?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="k-card" id={id}>
+      {(title || chips) && <h2 className="k-h2">{title}{chips && <> <span className="k-chips">{chips}</span></>}</h2>}
+      {children}
+    </section>
+  )
+}
+
+/** One figure with its label. `direction` and `good` come from the data (the web never subtracts);
+ *  `vs` is the comparison as the screen words it, for example the usual day's value. */
+export function StatTile({ label, value, direction, good, vs, note, chip, tone }: {
+  label: ReactNode; value: ReactNode; direction?: 'down' | 'up' | 'flat'; good?: boolean
+  vs?: ReactNode; note?: ReactNode; chip?: ReactNode; tone?: 'galai' | 'base'
+}) {
+  const { t } = useI18n()
+  const arrow = direction === 'down' ? '▼' : direction === 'up' ? '▲' : direction === 'flat' ? '=' : null
+  return (
+    <div className={`k-tile${tone ? ` k-tile-${tone}` : ''}`}>
+      <div className="k-tile-label">{label}{chip && <> {chip}</>}</div>
+      <div className="k-tile-value">{value}</div>
+      {(arrow || vs) && (
+        <div className={`k-tile-vs${good === true ? ' k-good' : good === false ? ' k-bad' : ''}`}>
+          {arrow && <><span aria-hidden="true">{arrow}</span><span className="g-sr">{t(`common.dir.${direction}`)}</span> </>}{vs}
+        </div>
+      )}
+      {note && <div className="k-tile-note">{note}</div>}
+    </div>
+  )
+}
+
+/** Tiles in a row: four on a desktop, two on a phone. */
+export function Tiles({ children }: { children: ReactNode }) {
+  return <div className="k-tiles">{children}</div>
+}
+
+const pos = (v: number, min: number, max: number) => (max > min ? Math.min(100, Math.max(0, ((v - min) / (max - min)) * 100)) : 0)
+
+/** A range (low to high) on a scale, with an optional point (the estimate) and an optional mark (for example
+ *  the simulated truth, or zero). `label` is the whole bar read aloud. */
+export function RangeBar({ low, high, value, mark, min, max, fmt, label }: {
+  low: number; high: number; value?: number; mark?: { at: number; label: ReactNode }
+  min: number; max: number; fmt: (v: number) => ReactNode; label: string
+}) {
+  const a = pos(low, min, max), b = pos(high, min, max)
+  return (
+    <figure className="k-range" role="img" aria-label={label}>
+      <div className="k-range-track" aria-hidden="true">
+        <i className="k-range-span" style={{ left: `${a}%`, width: `${Math.max(b - a, 0.5)}%` }} />
+        {value !== undefined && <b className="k-range-point" style={{ left: `${pos(value, min, max)}%` }} />}
+        {mark && <s className="k-range-mark" style={{ left: `${pos(mark.at, min, max)}%` }}><em>{mark.label}</em></s>}
+      </div>
+      <figcaption className="k-range-ends" aria-hidden="true">
+        <span>{fmt(low)}</span>{value !== undefined && <strong>{fmt(value)}</strong>}<span>{fmt(high)}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+/** A value filling a bar, with up to two marks (for example "billed so far" and "contract demand less margin"). */
+export function MeterBar({ value, max, min = 0, marks = [], valueLabel, label }: {
+  value: number; max: number; min?: number
+  marks?: { at: number; label: ReactNode; tone?: 'ink' | 'warn' | 'base' }[]
+  valueLabel?: ReactNode; label: string
+}) {
+  return (
+    <figure className="k-meter" role="img" aria-label={label}>
+      <div className="k-meter-track" aria-hidden="true">
+        <i className="k-meter-fill" style={{ width: `${pos(value, min, max)}%` }} />
+        {marks.slice(0, 2).map((m, i) => (
+          <s key={i} className={`k-meter-mark k-mark-${m.tone ?? 'ink'}${i === 1 ? ' k-below' : ''}`} style={{ left: `${pos(m.at, min, max)}%` }}>
+            <em>{m.label}</em>
+          </s>
+        ))}
+      </div>
+      {valueLabel && <figcaption className="k-meter-value" aria-hidden="true">{valueLabel}</figcaption>}
+    </figure>
+  )
+}
+
+export interface RankedRow { key: string; label: ReactNode; value: number; display: ReactNode; cols: [ReactNode, ReactNode]; note?: ReactNode }
+
+/** Rows ranked by a value: one hue, the bar, the value, and two side columns (for example cost and payback).
+ *  A table underneath, so it reads as one. Rows arrive in the order to show. */
+export function RankedBars({ head, rows, caption }: { head: [ReactNode, ReactNode, ReactNode, ReactNode]; rows: RankedRow[]; caption: ReactNode }) {
+  const top = Math.max(...rows.map((r) => Math.abs(r.value)), 0)
+  return (
+    <div className="k-ranked g-scroll">
+      <table>
+        <caption className="g-sr">{caption}</caption>
+        <thead><tr><th scope="col">{head[0]}</th><th scope="col">{head[1]}</th><th scope="col" className="r">{head[2]}</th><th scope="col" className="r">{head[3]}</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">{r.label}{r.note && <span className="k-ranked-note">{r.note}</span>}</th>
+              <td className="k-ranked-bar">
+                <span className="k-ranked-track" aria-hidden="true">
+                  <i className={r.value < 0 ? 'k-neg' : undefined} style={{ width: `${top > 0 ? (Math.abs(r.value) / top) * 100 : 0}%` }} />
+                </span>
+                <span className="k-ranked-val">{r.display}</span>
+              </td>
+              <td className="r">{r.cols[0]}</td>
+              <td className="r">{r.cols[1]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export interface IndexItem { id: string; label: ReactNode; note?: ReactNode }
+
+/** "On this page": a rail beside the content on a desktop, a row of chips above it on a phone.
+ *  The item whose section is in view is marked; sections are any element with the item's id. */
+export function SectionIndex({ items, children }: { items: IndexItem[]; children: ReactNode }) {
+  const { t } = useI18n()
+  const [on, setOn] = useState(items[0]?.id)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((es) => {
+      const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+      if (vis[0]) setOn(vis[0].target.id)
+    }, { rootMargin: '-10% 0px -70% 0px' })
+    for (const it of items) { const el = document.getElementById(it.id); if (el) io.observe(el) }
+    return () => io.disconnect()
+  }, [items])
+  const go = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault()   // the hash is the route: scroll instead of navigating
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setOn(id)
+  }
+  return (
+    <div className="k-indexed">
+      <nav className="k-index" aria-label={t('common.onThisPage')}>
+        {items.map((it) => (
+          <a key={it.id} href={`#${it.id}`} onClick={go(it.id)} aria-current={on === it.id ? 'location' : undefined}>
+            <span>{it.label}</span>{it.note && <small>{it.note}</small>}
+          </a>
+        ))}
+      </nav>
+      <div className="k-indexed-body">{children}</div>
+    </div>
+  )
+}
+
+/** The demo's one line, with the full note one tap away (same text as before, unchanged). */
+export function DemoStrip() {
+  const { t } = useI18n()
+  return (
+    <aside className="k-demo" aria-label={t('app.demoLabel')}>
+      <span className="k-demo-line">{t('app.demoLine')}</span>{' '}
+      <details className="k-demo-about">
+        <summary>{t('app.demoLabel')}</summary>
+        <p>{t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>
+      </details>
+    </aside>
   )
 }

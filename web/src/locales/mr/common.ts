@@ -3,6 +3,9 @@ export default {
   range: '{lo} ते {hi}',
   runLocally: 'हे तुमच्या संगणकावर कसे चालवायचे',
   retry: 'पुन्हा प्रयत्न करा',
+  howWeKnow: 'आम्हाला हे कसे कळते',
+  onThisPage: 'या पानावर',
+  dir: { down: 'कमी', up: 'जास्त', flat: 'बदल नाही' },
   marker: {
     model: 'मॉडेल',
     modelTip: 'आमच्या मॉडेलने काढलेले. बिलावरून मोजले जाईल.',

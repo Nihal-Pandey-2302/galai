@@ -4,6 +4,9 @@ export default {
   range: '{lo} to {hi}',
   runLocally: 'How to run it locally',
   retry: 'Try again',
+  howWeKnow: 'How we know',
+  onThisPage: 'On this page',
+  dir: { down: 'lower', up: 'higher', flat: 'no change' },
   marker: {
     model: 'model',
     modelTip: 'Worked out by our model. A bill will measure it.',

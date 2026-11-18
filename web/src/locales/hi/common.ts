@@ -3,6 +3,9 @@ export default {
   range: '{lo} से {hi}',
   runLocally: 'इसे अपने कंप्यूटर पर कैसे चलाएं',
   retry: 'फिर से कोशिश करें',
+  howWeKnow: 'हम यह कैसे जानते हैं',
+  onThisPage: 'इस पेज पर',
+  dir: { down: 'कम', up: 'ज्यादा', flat: 'कोई बदलाव नहीं' },
   marker: {
     model: 'मॉडल',
     modelTip: 'हमारे मॉडल से निकाला गया। बिल से मापा जाएगा।',
