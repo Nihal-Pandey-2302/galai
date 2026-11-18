@@ -38,8 +38,8 @@ export function Home({ navigate }: ViewProps) {
   const falls = pUnits.filter((u) => u.headline.change_pct != null && u.headline.change_pct < 0 && u.headline.excludes_zero).length
   const unit = shortName(unitName(t, UNIT, UNIT))
   // a range from the locale's template ('{lo} to {hi}'), each end kept whole so it wraps only between them
-  const range = (lo: string, hi: string) => t('common.range', { lo: '\u0000', hi: '\u0001' }).split(/(\u0000|\u0001)/)
-    .map((part, i) => (part === '\u0000' ? <span key={i} className="k-nb">{lo}</span> : part === '\u0001' ? <span key={i} className="k-nb">{hi}</span> : part))
+  const range = (lo: string, hi: string) => t('common.range', { lo: '[[lo]]', hi: '[[hi]]' }).split(/(\[\[lo\]\]|\[\[hi\]\])/)
+    .map((part, i) => (part === '[[lo]]' ? <span key={i} className="k-nb">{lo}</span> : part === '[[hi]]' ? <span key={i} className="k-nb">{hi}</span> : part))
   // the demo opens each seat on the demo unit; the live system's units are the signed-in user's own
   const seat = (demo: string) => (live ? '/units' : demo)
 
