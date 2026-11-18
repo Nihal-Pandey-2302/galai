@@ -39,6 +39,9 @@ function Report({ r }: { r: MvReport }) {
   const conf = fmt.pct(100 * T.confidence, 0)
   const rs = (v: number) => fmt.rs(v)
   const kwh = (v: number) => fmt.kwh(v)
+  // the bar's scale: the interval and the truth, padded on both sides so the truth's mark sits near the middle and
+  // its label stays inside the card (the kit clamps a label only within 15% of an end; the truth sits near 80% on a
+  // scale from zero). Positions only: every printed figure is the data's own.
   const ends = [T.avoided_rs_low, T.avoided_rs_high, ...(r.truth ? [r.truth.avoided_rs] : [])]
   const lo = Math.min(...ends), hi = Math.max(...ends), pad = 0.6 * (hi - lo || Math.abs(hi) || 1)
   const scale = { min: lo - pad, max: hi + pad }
@@ -49,8 +52,6 @@ function Report({ r }: { r: MvReport }) {
       )}
       {/* the answer first: avoided rupees with its interval (and the simulated truth marked), in one sentence that names the
           comparison; the three paragraphs that explained it move, unchanged, into "How we know" */}
-      {/* the bar's scale: the interval and the truth, padded on both sides so the truth's label sits inside the card
-          (positions only; every printed figure is the data's own) */}
       <LeadCard eyebrow={t('proof.mv.total', { n: T.months })} figure={rs(T.avoided_rs)}
         sentence={t('proof.mv.reading', { from: r.method.baseline_period[0], to: r.method.baseline_period[1],
           rfrom: r.method.reporting_period[0], rto: r.method.reporting_period[1] })}
