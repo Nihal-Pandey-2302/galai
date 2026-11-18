@@ -12,3 +12,8 @@
 .pl-ci { color: var(--ink-2); }
 .pl-nw { white-space: nowrap; }
 .pl-unit[open] > summary { margin-bottom: var(--s3); border-bottom: 1px solid var(--line); padding-bottom: var(--s2); }
+/* a flex summary loses the browser's own marker: draw one, so the fold reads as one */
+.pl-unit > summary { list-style: none; }
+.pl-unit > summary::-webkit-details-marker { display: none; }
+.pl-unit-name::before { content: '▸'; display: inline-block; width: 1.2em; color: var(--ink-3); }
+.pl-unit[open] .pl-unit-name::before { content: '▾'; }
