@@ -139,6 +139,21 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await screenOk('pilot')
 })
 
+test('the owner: no workbench link; the cluster opens a unit as the demo auditor', async () => {
+  await go('/u/1/card?as=owner')                  // '?as' switches the demo session from the auditor to the owner
+  await expect(page.locator('main nav.r9-links a[href="#/u/1/mv"]')).toHaveText(t('app.nav.mv'))
+  await expect(page.locator('main nav.r9-links a[href$="/workbench"]')).toHaveCount(0)   // the workbench is the auditor's
+  await screenOk('owner card as the owner')
+  await go('/cluster')
+  const toWorkbench = 'a[href$="/workbench?as=auditor"]'
+  const unitLink = page.locator(`main ${toWorkbench}`).first()
+  await page.locator('main details.r9-table', { has: page.locator(toWorkbench) }).locator('summary').click()   // the units table opens on a tap
+  await expect(unitLink).toBeVisible()
+  await unitLink.click()
+  await expect(page.getByRole('heading', { level: 1, name: t('auditor.title') })).toBeVisible()
+  await screenOk('workbench from the cluster')
+})
+
 test('onboarding works in the browser; reading a bill PDF says it runs locally', async () => {
   const name = `Demo Castings ${test.info().project.name}`
   await go('/units/new')

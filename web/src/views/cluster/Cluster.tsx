@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Card, Drawer, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, type ViewProps } from '../../shell'
+import { Card, Drawer, ErrorBox, Loading, Marker, Page, useApi, useI18n, useLoad, useSession, type ViewProps } from '../../shell'
 import { RangeRows, TableView } from '../auditor/charts'
 import { signed, type ClusterView as CV } from '../auditor/lib'
 import '../auditor/row9.css'
@@ -11,6 +11,9 @@ import { GridValueCard } from './GridValue'
 export function ClusterView({ navigate }: ViewProps) {
   const { t, fmt } = useI18n()
   const api = useApi()
+  const { role } = useSession()
+  // the static demo opens a unit's workbench as the demo auditor (as the tour's links do); the live system asks to sign in
+  const asAuditor = api.mode === 'mock' && role !== 'auditor' ? '?as=auditor' : ''
   const res = useLoad(() => api.cluster() as Promise<unknown> as Promise<CV>, [api])
   if (res.error) return <ErrorBox error={res.error} onRetry={res.reload} />
   if (res.loading) return <Loading />
@@ -68,7 +71,7 @@ export function ClusterView({ navigate }: ViewProps) {
           <TableView label={t('cluster.table')}
             head={[t('cluster.colUnit'), t('cluster.colRsT'), t('cluster.colKwhT'), t('cluster.colMw', { zone: c.evening_peak_mw.zone }), t('cluster.colMwMt')]}
             rows={Object.entries(c.units).map(([k, u]) => [
-              <a key={k} href={`#/u/${k}/workbench`} onClick={(e) => { e.preventDefault(); navigate(`/u/${k}/workbench`) }}>{u.name}</a>,
+              <a key={k} href={`#/u/${k}/workbench${asAuditor}`} onClick={(e) => { e.preventDefault(); navigate(`/u/${k}/workbench${asAuditor}`) }}>{u.name}</a>,
               fmt.rs(u.rs_t_saving), fmt.num(u.kwh_t_saving, 2), fmt.num(u.shift.shifted_mw, 3), fmt.num(u.mw_per_mt_yr, 1)])} />
         </Card>
 

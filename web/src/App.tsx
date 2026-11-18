@@ -6,7 +6,7 @@ import { fill, legacyRedirect, match, navigate, ROUTES, useHash, type RouteDef }
 import { useSession } from './shell/session'
 import { Loading, ScreenBoundary } from './shell/ui'
 import { RUN_LOCALLY } from './shell/demo'
-import { DEMO_PASSWORD } from './shell/api/mock'
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './shell/api/mock'
 import type { Role } from './shell/api/types'
 
 function allowed(r: RouteDef, role: Role) {
@@ -19,18 +19,22 @@ export default function App() {
   const m = match(path)
   // demo mode only: '#/units?as=auditor' opens straight in, for shared demo links and screenshots
   const as = api.mode === 'mock' ? query.get('as') : null
+  // demo mode: '?as=<role>' also replaces a demo session of another role (the owner following a link meant
+  // for the auditor); an unknown role only signs in when no one is signed in, as before
+  const asOther = !!as && !!session && `${as}@demo` in DEMO_ACCOUNTS && session.user.role !== as
+  const signingIn = !!as && (!session || asOther)
   const needsLogin = !!m && !allowed(m.route, role) && !session && !as
 
   useEffect(() => {
     const legacy = legacyRedirect(location.hash)
     if (legacy) navigate(legacy)
-    else if (as && !session) void login(`${as}@demo`, DEMO_PASSWORD).catch(() => navigate('/login'))
+    else if (signingIn) void login(`${as}@demo`, DEMO_PASSWORD).catch(() => navigate('/login'))
     else if (needsLogin) navigate(`/login?next=${encodeURIComponent(path)}`)
-  }, [path, needsLogin, as, session, login])
+  }, [path, needsLogin, as, signingIn, session, login])
 
   if (!m) return <Chrome><NotFound /></Chrome>
   const { route, params } = m
-  if (needsLogin || (as && !session)) return null
+  if (needsLogin || signingIn) return null
   if (!allowed(route, role)) return <Chrome params={params}><Forbidden /></Chrome>
   const View = route.view
   const view = <ScreenBoundary key={path}><Suspense fallback={<Loading />}><View params={params} query={query} navigate={navigate} /></Suspense></ScreenBoundary>
