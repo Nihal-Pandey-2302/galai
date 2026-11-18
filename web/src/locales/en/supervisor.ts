@@ -327,7 +327,7 @@ export default {
     alert: '{time} if {f} starts now: {kva}',
     note: 'The bill counts demand in 15-minute blocks; each step is one block.',
     table: 'Show as a table',
-    colTime: 'From',
+    colTime: 'Time',
     colKva: 'kVA',
   },
 }

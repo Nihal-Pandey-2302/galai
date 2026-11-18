@@ -29,6 +29,17 @@ const WORDS: Record<Lang, Rule[]> = {
     { find: word('सौर'), use: 'सोलर' },
     { find: /निर्यात/, use: 'एक्सपोर्ट' },
     { find: /अगर ऐसा हो/, use: 'क्या हो अगर' },
+    // the hi/mr read of the redesigned app (18 Nov)
+    { find: /इकाई/, use: 'यूनिट (a foundry unit; feminine: दूसरी यूनिट, इस यूनिट की)' },
+    { find: /गुंजाइश/, use: 'सुरक्षा सीमा (for the contract-demand headroom; for room or spare capacity say जगह or अतिरिक्त क्षमता)' },
+    { find: /वापसी की अवधि|पेबैक/, use: 'लागत वसूली (payback; वापसी-योग्य for a refundable deposit is fine)' },
+    { find: /दोबारा प्लान/, use: 'री-प्लान (the noun: रोज री-प्लान, री-प्लान के साथ; "नया प्लान तैयार" is the new plan itself)' },
+    { find: word('आम दिन'), use: 'सामान्य दिन (the usual day the plan is compared with)' },
+    { find: /छत पर सोलर/, use: 'रूफटॉप सोलर ("छत पर {kwp} kWp" for what fits the roof is fine)' },
+    { find: /वर्कबेंच/, use: 'कार्यक्षेत्र (the menu\'s name for the screen)' },
+    { find: /सिमुलेटेड/, use: 'सिम्युलेटेड' },
+    { find: /मान्यताएं/, use: 'अनुमान (the assumption chip\'s word)' },
+    { find: /ASSUMPTION/, use: 'अनुमान (the assumption chip\'s word)' },
   ],
   mr: [
     { find: /भट्ट/, use: 'फर्नेस' },
@@ -42,6 +53,12 @@ const WORDS: Record<Lang, Rule[]> = {
     { find: word('सौर'), use: 'सोलर' },
     { find: /निर्यात/, use: 'एक्सपोर्ट' },
     { find: /असं झालं तर|असे झाले तर/, use: 'काय झाले तर' },
+    // the hi/mr read of the redesigned app (18 Nov)
+    { find: /मार्जिन/, use: 'सुरक्षा मर्यादा (feminine: प्लॅनची सुरक्षा मर्यादा, मर्यादेच्या आत)' },
+    { find: /परतफेड|पेबॅक/, use: 'खर्च वसुली (payback; "{n} वर्षांत खर्च वसूल" as a verb is fine)' },
+    { find: /छतावर सोलर/, use: 'छतावरील सोलर ("छतावर {kwp} kWp बसते" is fine)' },
+    { find: /वर्कबेंच/, use: 'कार्यक्षेत्र (the menu\'s name for the screen)' },
+    { find: /ASSUMPTION/, use: 'गृहीत (the assumption chip\'s word)' },
   ],
 }
 // Keys where a retired word is right in its own sense. Say why, one line each.
@@ -89,5 +106,31 @@ describe('hi and mr glossary (18 Nov 2026)', () => {
     expect(found('mr', 'नियोजित हीट')).toBe(false)
     expect(found('mr', 'दिवसाचे बिल')).toBe(false)
     expect(found('mr', 'कमाल मागणी', 'bill.md')).toBe(false)
+    // the 18 Nov read: retired, and the neighbours that stay
+    expect(found('hi', 'इस इकाई में क्या मिला')).toBe(true)
+    expect(found('hi', 'प्लान, बिना दोबारा प्लान')).toBe(true)
+    expect(found('hi', 'नया प्लान तैयार')).toBe(false)
+    expect(found('hi', 'वापसी की अवधि')).toBe(true)
+    expect(found('hi', 'अतिरिक्त, वापसी-योग्य जमानत राशि')).toBe(false)
+    expect(found('hi', 'छत पर सोलर')).toBe(true)
+    expect(found('hi', 'छत पर 288 kWp आता है')).toBe(false)
+    expect(found('hi', 'आम दिन के मुकाबले')).toBe(true)
+    expect(found('hi', 'सामान्य दिन के मुकाबले')).toBe(false)
+    expect(found('mr', 'प्लॅनचे मार्जिन')).toBe(true)
+    expect(found('mr', 'परतफेड')).toBe(true)
+    expect(found('mr', '2 वर्षांत खर्च वसूल')).toBe(false)
+    expect(found('mr', 'छतावर 288 kWp बसते')).toBe(false)
+  })
+
+  // गुंजाइश was also plain "room" (in the demand, in the moulding line's speed): those keys must not become the
+  // contract-demand headroom, which a blanket swap of the retired word would do
+  it('room and spare capacity are not the contract-demand headroom', () => {
+    for (const key of ['auditor.benefit.when.guard', 'auditor.cdCard.notModelledItem.more_room_plans', 'unit.prov.f.shop_floor.mould_cap_factor']) {
+      expect(DICTS.hi[key], key).toBeTruthy()
+      expect(DICTS.hi[key], key).not.toMatch(/सुरक्षा सीमा/)
+      expect(DICTS.mr[key], key).not.toMatch(/सुरक्षा मर्यादा/)
+    }
+    expect(DICTS.hi['auditor.benefit.when.guard']).toMatch(/जगह/)
+    expect(DICTS.hi['unit.prov.f.shop_floor.mould_cap_factor']).toMatch(/अतिरिक्त क्षमता/)
   })
 })

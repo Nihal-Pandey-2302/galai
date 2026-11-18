@@ -31,7 +31,7 @@ export default {
   },
   unitName: {
     kolhapur_medium: 'कोल्हापुर मध्यम यूनिट, साझा सप्लाई पर 2 x 1 t',
-    kolhapur_small: 'कोल्हापुर छोटा यूनिट, एक 500 kg फर्नेस',
+    kolhapur_small: 'कोल्हापुर छोटी यूनिट, एक 500 kg फर्नेस',
     rajkot_shared3: 'राजकोट यूनिट, एक साझा सप्लाई पर 3 x 500 kg',
     belagavi_changeover: 'बेलगावी यूनिट, चेंजओवर सप्लाई पर 2 x 500 kg',
     agra_night: 'आगरा यूनिट, साझा सप्लाई पर 2 x 1 t, रात और सुबह की शिफ्ट',

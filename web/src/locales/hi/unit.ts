@@ -60,7 +60,7 @@ export default {
         shifts: 'शिफ्ट',
         grades: 'धातु ग्रेड',
         mould_buffer_h: 'मोल्ड का सबसे लंबा इंतजार',
-        mould_cap_factor: 'मोल्डिंग लाइन की रफ्तार की गुंजाइश',
+        mould_cap_factor: 'मोल्डिंग लाइन की रफ्तार में अतिरिक्त क्षमता',
         mould_max_waiting_heats: 'फर्श पर कितने मोल्ड रह सकते हैं',
       },
       furnaces: {
