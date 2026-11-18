@@ -84,7 +84,7 @@ export function OwnerCardView({ params, navigate }: ViewProps) {
 
       {b && <HowWeKnow summary={t('owner.howTitle')}>{measured}</HowWeKnow>}
 
-      <nav className="r9-links">
+      <nav className="r9-links no-print">
         {/* the workbench is the auditor's; an owner gets the savings check beside it only */}
         {role === 'auditor' && <a href={`#/u/${params.unit}/workbench`} onClick={go(`/u/${params.unit}/workbench`)}>{t('owner.toWorkbench')}</a>}
         <a href={`#/u/${params.unit}/mv`} onClick={go(`/u/${params.unit}/mv`)}>{t('app.nav.mv')}</a>

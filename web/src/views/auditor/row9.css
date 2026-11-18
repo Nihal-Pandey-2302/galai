@@ -19,7 +19,7 @@
 .r9-tile .k { font-size: 12px; color: var(--ink-3); }
 .r9-tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .r9-tile .s { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
-.r9-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); vertical-align: 2px; }
+.r9-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--ink-3); color: var(--ink-2); vertical-align: 2px; }
 .r9-tag.warn { border-color: var(--warn); color: var(--warn); }
 .r9-flag { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .r9-flag:last-child { border-bottom: 0; }
