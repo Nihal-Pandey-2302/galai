@@ -1,8 +1,10 @@
 // Pieces of a unit's page that the wizard's result screen also shows.
+import type { ReactNode } from 'react'
 import type { Calibration, Provenance } from '../../../shell/api/types'
 import { useI18n } from '../../../shell/i18n'
 import { useSession } from '../../../shell/session'
 import { Card, Marker } from '../../../shell/ui'
+import { useOpenForPrint } from '../../../shell/print'
 import { KIND_ORDER, kindOf, type Kind } from './provenance'
 
 const FITTED: Array<{ key: string; unit: 'kwhT' | 'kw' }> = [
@@ -12,16 +14,35 @@ const FITTED: Array<{ key: string; unit: 'kwhT' | 'kw' }> = [
   { key: 'off_shift_kw', unit: 'kw' },
 ]
 
-export function CalibrationCard({ cal }: { cal: Calibration }) {
+/** How well the bills pin the unit down. `folded` (the unit's page): one line, the confidence and what it
+ *  means, with the fitted values, the ranges and the reasons one tap away; open on paper. `actions` sit inside. */
+export function CalibrationCard({ cal, folded = false, actions }: { cal: Calibration; folded?: boolean; actions?: ReactNode }) {
+  const { t } = useI18n()
+  const conf = cal.confidence as 'high' | 'medium' | 'low'
+  const line = (
+    <>
+      <span className="g-confidence">{t('unit.confidence')}: <span className={`g-conf g-conf-${conf}`}>{t(`unit.conf.${conf}`)}</span></span>
+      <span className="g-help">{t(`unit.confHelp.${conf}`)}</span>
+    </>
+  )
+  const ref = useOpenForPrint()
+  if (!folded) return <Card title={t('unit.calibration')}><p className="g-confidence-line">{line}</p><CalibrationBody cal={cal} />{actions}</Card>
+  return (
+    <section className="k-card st-fold">
+      <details ref={ref}>
+        <summary><span className="k-h2">{t('unit.calibration')}</span><span className="st-fold-line">{line}</span></summary>
+        <div className="st-fold-body"><CalibrationBody cal={cal} />{actions}</div>
+      </details>
+    </section>
+  )
+}
+
+function CalibrationBody({ cal }: { cal: Calibration }) {
   const { t, fmt } = useI18n()
   const conf = cal.confidence as 'high' | 'medium' | 'low'
   const fitted = cal.fitted as Record<string, { value: number; low: number; high: number }>
   return (
-    <Card title={t('unit.calibration')}>
-      <p className="g-confidence">
-        {t('unit.confidence')}: <span className={`g-conf g-conf-${conf}`}>{t(`unit.conf.${conf}`)}</span>
-      </p>
-      <p className="g-help">{t(`unit.confHelp.${conf}`)}</p>
+    <>
       <table className="g-table">
         <thead><tr><th>{t('unit.fitted')}</th><th className="r">{t('unit.value')}</th></tr></thead>
         <tbody>
@@ -44,7 +65,7 @@ export function CalibrationCard({ cal }: { cal: Calibration }) {
           <ul>{cal.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
       )}
-    </Card>
+    </>
   )
 }
 

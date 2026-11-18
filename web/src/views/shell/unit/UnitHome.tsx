@@ -4,10 +4,11 @@ import { useState } from 'react'
 import type { BillOut, Calibration } from '../../../shell/api/types'
 import { useLoad, useUnit } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
-import { unitName } from '../../../shell/names'
+import { shortName, unitName } from '../../../shell/names'
 import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
-import { Button, Card, Empty, ErrorBox, LinkButton, Loading, Marker, Page, Stat } from '../../../shell/ui'
+import { Button, Empty, ErrorBox, KCard, LinkButton, Loading, Page, ProvChip, StatTile, Tiles } from '../../../shell/ui'
+import './setup.css'
 import { CalibrationCard, ProvenanceList } from './parts'
 import { asReconcile, ReconcileCheck } from '../bills/Reconcile'
 
@@ -32,44 +33,60 @@ export function UnitHome({ params }: ViewProps) {
   }
   const share = u.share_token ? `${location.origin}${location.pathname}#/s/${u.share_token}` : null
 
+  const list = bills.data ?? []
+  // "synthetic" once, in the title, when every bill is; per row only in a mixed list
+  const allSynthetic = list.length > 0 && list.every((b) => b.synthetic)
+  const last = [...list].reverse().find((b) => asReconcile(b.reconcile))
+  const rec = last && asReconcile(last.reconcile)
+  const calibrateButton = list.length > 0
+    ? <div className="g-wizard-nav"><Button onClick={calibrate} disabled={busy}>{busy ? t('unit.calibrating') : t('unit.calibrate')}</Button></div>
+    : null
+
   return (
     <Page
-      title={<>{unitName(t, u.fleet_key, u.name)} {u.synthetic && <Marker kind="synthetic" />}</>}
-      sub={`${u.cluster} · ${u.furnaces} · ${u.tariff_id}`}
+      title={shortName(unitName(t, u.fleet_key, u.name))}
+      sub={<>{`${u.cluster} · ${u.furnaces} · ${u.tariff_id} · ${fmt.num(u.good_t_month)} ${t('wizard.output.tPerMonth')}`} {u.synthetic && <ProvChip kind="synthetic" />}</>}
       actions={<LinkButton href={`/u/${u.id}/bills/new`} variant="quiet">{t('unit.addBill')}</LinkButton>}
     >
-      <div className="g-stats">
-        <Stat label={t('unit.tonnage')} value={`${fmt.num(u.good_t_month)} ${t('wizard.output.tPerMonth')}`} />
-        {u.rs_t != null && <Stat label={t('unit.rsT')} value={fmt.rsT(u.rs_t)} marker={u.synthetic ? 'synthetic' : 'measured'} note={t('unit.rsTNote')} />}
-        {u.kwh_t != null && <Stat label={t('unit.kwhT')} value={fmt.kwhT(u.kwh_t)} marker={u.synthetic ? 'synthetic' : 'measured'} />}
-        {u.melt_utilisation_pct != null && <Stat label={t('unit.util')} value={fmt.pct(u.melt_utilisation_pct, 0)} marker="model" note={t('unit.utilNote')} />}
-      </div>
+      <Tiles>
+        <StatTile label={t('unit.tonnage')} value={`${fmt.num(u.good_t_month)} ${t('wizard.output.tPerMonth')}`} />
+        {u.rs_t != null && <StatTile label={t('unit.rsT')} value={fmt.rsT(u.rs_t)} note={t('unit.rsTNote')} chip={u.synthetic ? undefined : <ProvChip kind="measured" />} />}
+        {u.kwh_t != null && <StatTile label={t('unit.kwhT')} value={fmt.kwhT(u.kwh_t)} chip={u.synthetic ? undefined : <ProvChip kind="measured" />} />}
+        {u.melt_utilisation_pct != null && <StatTile label={t('unit.util')} value={fmt.pct(u.melt_utilisation_pct, 0)} note={t('unit.utilNote')} chip={<ProvChip kind="model" />} />}
+      </Tiles>
 
-      {shown ? <CalibrationCard cal={shown} /> : (
-        <Card title={t('unit.calibration')}>
-          <p>{bills.data?.length === 1 ? t('unit.calibrateReady1') : bills.data?.length ? t('unit.calibrateReady', { n: bills.data.length }) : t('unit.calibrateNeedsBill')}</p>
-        </Card>
+      {share && (
+        <KCard title={t('unit.share')}>
+          <p className="g-help">{t('unit.shareHelp')}</p>
+          <p className="st-actions">
+            <LinkButton href={`/s/${u.share_token}`}>{t('unit.shareOpen')}</LinkButton>
+            <a className="g-btn g-btn-quiet" href={`https://wa.me/?text=${encodeURIComponent(`${t('unit.shareText', { name: unitName(t, u.fleet_key, u.name) })} ${share}`)}`} target="_blank" rel="noreferrer">
+              {t('unit.shareWhatsapp')}
+            </a>
+          </p>
+          <p className="g-share"><a href={share}>{share}</a></p>
+        </KCard>
+      )}
+
+      {shown ? <CalibrationCard cal={shown} folded actions={calibrateButton} /> : (
+        <KCard title={t('unit.calibration')}>
+          <p>{list.length === 1 ? t('unit.calibrateReady1') : list.length ? t('unit.calibrateReady', { n: list.length }) : t('unit.calibrateNeedsBill')}</p>
+          {calibrateButton}
+        </KCard>
       )}
       {calErr !== null && <ErrorBox error={calErr} />}
-      {(bills.data?.length ?? 0) > 0 && (
-        <div className="g-wizard-nav"><Button onClick={calibrate} disabled={busy}>{busy ? t('unit.calibrating') : t('unit.calibrate')}</Button></div>
-      )}
 
-      <Card title={t('unit.bills')}>
+      <KCard title={t('unit.bills')} chips={allSynthetic ? <ProvChip kind="synthetic" /> : undefined}>
         {bills.loading && <Loading />}
         {bills.error && <ErrorBox error={bills.error} />}
-        {bills.data && bills.data.length === 0 && <Empty>{t('unit.noBills')}</Empty>}
-        {(() => {
-          const last = [...(bills.data ?? [])].reverse().find((b) => asReconcile(b.reconcile))
-          const rec = last && asReconcile(last.reconcile)
-          return rec ? <><p className="g-help">{t('bill.rec.latest', { month: last.month })}</p><ReconcileCheck reconcile={rec} /></> : null
-        })()}
-        {bills.data && bills.data.length > 0 && (
+        {bills.data && list.length === 0 && <Empty>{t('unit.noBills')}</Empty>}
+        {rec ? <><p className="g-help">{t('bill.rec.latest', { month: last!.month })}</p><ReconcileCheck reconcile={rec} /></> : null}
+        {list.length > 0 && (
           <div className="g-scroll" tabIndex={0}>
             <table className="g-table">
               <thead><tr><th>{t('bill.month')}</th><th className="r">kWh</th><th className="r">{t('unit.billTotal')}</th><th className="r">{t('unit.rsT')}</th><th><span className="g-sr">{t('unit.billCheck')}</span></th></tr></thead>
               <tbody>
-                {[...bills.data].reverse().map((b) => {
+                {[...list].reverse().map((b) => {
                   const r = b.record
                   const total = r.charges?.total
                   return (
@@ -78,7 +95,7 @@ export function UnitHome({ params }: ViewProps) {
                       <td className="r">{fmt.num(r.kwh)}</td>
                       <td className="r">{total != null ? fmt.rs(total) : '-'}</td>
                       <td className="r">{total != null && r.tonnage ? fmt.num(total / r.tonnage) : '-'}</td>
-                      <td>{b.synthetic ? <Marker kind="synthetic" /> : <span className="g-tiny">{t(`unit.source.${b.source}`)}</span>}
+                      <td>{b.synthetic ? (allSynthetic ? null : <ProvChip kind="synthetic" />) : <span className="g-tiny">{t(`unit.source.${b.source}`)}</span>}
                         {asReconcile(b.reconcile) && <> <ReconcileCheck reconcile={asReconcile(b.reconcile)!} compact /></>}</td>
                     </tr>
                   )
@@ -87,20 +104,9 @@ export function UnitHome({ params }: ViewProps) {
             </table>
           </div>
         )}
-      </Card>
+      </KCard>
 
-      <Card title={t('unit.whereFrom')}><ProvenanceList provenance={u.provenance as Record<string, string>} synthetic={u.synthetic} /></Card>
-
-      {share && (
-        <Card title={t('unit.share')}>
-          <p className="g-help">{t('unit.shareHelp')}</p>
-          <p className="g-share"><a href={share}>{share}</a></p>
-          <LinkButton href={`/s/${u.share_token}`} variant="quiet">{t('unit.shareOpen')}</LinkButton>{' '}
-          <a className="g-btn g-btn-quiet" href={`https://wa.me/?text=${encodeURIComponent(`${t('unit.shareText', { name: unitName(t, u.fleet_key, u.name) })} ${share}`)}`} target="_blank" rel="noreferrer">
-            {t('unit.shareWhatsapp')}
-          </a>
-        </Card>
-      )}
+      <KCard title={t('unit.whereFrom')}><ProvenanceList provenance={u.provenance as Record<string, string>} synthetic={u.synthetic} /></KCard>
     </Page>
   )
 }

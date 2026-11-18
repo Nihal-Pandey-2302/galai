@@ -1,0 +1,14 @@
+/* The unit's Overview and sign-in (Setup). Kit pieces do the work; this only lays them out. */
+.st-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0; }
+.st-fold > details > summary { cursor: pointer; list-style: none; display: grid; gap: var(--s1); min-height: var(--touch); }
+.st-fold > details > summary::-webkit-details-marker { display: none; }
+.st-fold > details > summary .k-h2 { margin: 0; display: flex; justify-content: space-between; gap: var(--s2); font-weight: 700; }
+.st-fold > details > summary .k-h2::after { content: '+'; color: var(--ink-3); font-weight: 700; }
+.st-fold > details[open] > summary .k-h2::after { content: '−'; }
+.st-fold > details > summary:focus-visible { outline: 3px solid var(--galai); outline-offset: 2px; }
+.st-fold-line { display: grid; gap: 2px; }
+.st-fold-line .g-confidence { font-size: var(--k-16); font-weight: 600; }
+.st-fold-line .g-help { margin: 0; }
+.st-fold-body { margin-top: var(--s3); display: grid; gap: var(--s2); }
+.g-confidence-line { display: grid; gap: var(--s1); margin: 0 0 var(--s2); }
+@media print { .st-fold > details > summary .k-h2::after { content: ''; } }
