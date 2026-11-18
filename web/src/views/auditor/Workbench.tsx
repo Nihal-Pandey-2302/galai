@@ -39,7 +39,7 @@ export function WorkbenchView({ params }: ViewProps) {
     { id: 'sources', label: t('auditor.index.sources') },
   ]
   return (
-    <section className="g-page r9 r9-wide">
+    <section className="g-page g-page-wide r9">
       <PageHeader title={t('auditor.title')}
         sub={<>{u ? unitName(t, u.fleet_key, u.name) : a.unit} · {u?.cluster ?? d.f?.cluster} · {a.tariff_id}</>}
         chips={a.synthetic && <ProvChip kind="synthetic" />}

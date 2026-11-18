@@ -104,8 +104,7 @@
 .r9 tr.r9-total td { font-weight: 700; border-top: 2px solid var(--line); }
 .r9-warnline { border-left: 4px solid var(--warn); padding: 4px 10px; margin: 8px 0; }
 
-/* Redesign W4: the workbench uses the width (an index rail beside the cards from 960 px) */
-.g-page.r9-wide { max-width: 1200px; }
+/* Redesign W4: the workbench (an index rail beside the cards from 960 px) */
 .r9-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 /* a card folded to its one-line conclusion */
 .r9-fold { padding: 0; }
