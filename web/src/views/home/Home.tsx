@@ -4,7 +4,6 @@
 // Nothing is computed here: figures are read and formatted; the pilot's count is of units the file
 // marks as falling with an interval that clears zero.
 import { useEffect } from 'react'
-import { DOCS } from '../../shell/demo'
 import {
   ErrorBox, KCard, LinkButton, Loading, PageHeader, ProvChip, shortName, StatTile, Tiles, unitName, useApi, useI18n, useLoad, useSession,
   type ViewProps,
@@ -76,10 +75,10 @@ export function Home({ navigate }: ViewProps) {
 
       <h2 className="k-h2 hm-sec">{t('home.proofTitle')}</h2>
       <nav className="hm-proof" aria-label={t('home.proofTitle')}>
-        <a href="#/cluster"><b>{t('cluster.nav')}</b><span>{t('home.clusterText')}</span></a>
-        <a href="#/pilot"><b>{t('pilot.nav')}</b><span>{t('home.pilotText')}</span></a>
         <a href="#/demo/bill"><b>{t('app.nav.billCheck')}</b><span>{t('home.billText')}</span></a>
-        <a href={`${DOCS}/METHODOLOGY.md`} target="_blank" rel="noreferrer"><b>{t('app.nav.how')}</b><span>{t('home.howText')}</span></a>
+        <a href="#/pilot"><b>{t('pilot.nav')}</b><span>{t('home.pilotText')}</span></a>
+        <a href={`#${seat(`/u/${UNIT}/mv?as=auditor`)}`}><b>{t('app.nav.mv')}</b><span>{t('home.mvText', { unit })}</span></a>
+        <a href="#/cluster"><b>{t('cluster.nav')}</b><span>{t('home.clusterText')}</span></a>
       </nav>
 
       <div id="hm-tour"><StartHere /></div>

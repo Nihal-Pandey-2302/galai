@@ -2,6 +2,7 @@
 .hm { display: grid; gap: var(--s4); }
 .hm-hero { display: grid; gap: var(--s5); align-items: center; }
 .hm-hero .k-h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.01em; }
+.hm-hero .k-sub { margin-top: 14px; }
 .hm-hero .k-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four figures as two by two beside the sentence */
 .hm-cta { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; }
 .hm-sec { margin: var(--s4) 0 0; }

@@ -351,7 +351,8 @@ export function DemoStrip() {
   const { t } = useI18n()
   return (
     <aside className="k-demo" aria-label={t('app.demoLabel')}>
-      <span className="k-demo-line">{t('app.demoLine')}</span>{' '}
+      <span className="k-demo-line">{t('app.demoLine')}</span>
+      <span className="k-demo-short" aria-hidden="true">{t('app.demoLineShort')}</span>{' '}
       <details className="k-demo-about">
         <summary>{t('app.demoLabel')}</summary>
         <p>{t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>

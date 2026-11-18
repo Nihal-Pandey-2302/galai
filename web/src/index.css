@@ -181,7 +181,6 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   main.g-in-unit .sv { padding-bottom: 0; }
   .k-demo { display: flex; flex-wrap: nowrap; justify-content: center; align-items: baseline; gap: 0 var(--s2); }
   .k-demo:has(.k-demo-about[open]) { flex-wrap: wrap; }
-  .k-demo-line { min-width: 0; flex: 0 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .k-demo-about > summary { white-space: nowrap; }
   .k-demo-about[open] { flex-basis: 100%; }
 }
@@ -437,6 +436,11 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 
 .k-demo { background: var(--base-soft); color: var(--ink); font-size: var(--k-13); padding: var(--s1) var(--s4); text-align: center; }
 .k-demo-line { display: inline; }
+.k-demo-short { display: none; }
+@media (max-width: 479px) {   /* a phone: a short line of its own, never a cut sentence (the full one stays for screen readers) */
+  .k-demo-line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .k-demo-short { display: inline; white-space: nowrap; }
+}
 .k-demo-about { display: inline; }
 .k-demo-about > summary { display: inline; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; list-style: none; }
 .k-demo-about > summary::-webkit-details-marker { display: none; }

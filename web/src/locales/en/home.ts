@@ -30,5 +30,5 @@ export default {
   clusterText: 'What a whole cluster could save, as a range.',
   pilotText: 'Five synthetic units: a month as usual, then a month with Galai.',
   billText: 'Public MSEDCL bills, every line worked out again.',
-  howText: 'Method, sources and validation.',
+  mvText: "The {unit}'s bills before Galai against simulated months with it, as an auditor checks savings.",
 }
