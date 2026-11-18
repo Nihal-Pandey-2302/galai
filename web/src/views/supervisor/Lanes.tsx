@@ -130,21 +130,21 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
             <line x1="0" y1="0" x2="0" y2="5" stroke="var(--galai)" strokeWidth="1.6" />
           </pattern>
           <pattern id="sv-dear" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="var(--band-peak)" />
+            <rect width="6" height="6" fill="var(--sv-band-dear)" />
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--ink-3)" strokeWidth="1" opacity=".35" />
           </pattern>
         </defs>
 
         {/* ToD bands: a labelled strip on top (the band and its rupees per billed unit) and the background of every lane */}
         {bandPieces(tod.bands, a, b).map(({ band, s, e }) => {
-          const fill = band.kind === 'dear' ? 'url(#sv-dear)' : band.kind === 'cheap' ? 'var(--band-rebate)' : 'var(--band-normal)'
+          const fill = band.kind === 'dear' ? 'url(#sv-dear)' : band.kind === 'cheap' ? 'var(--sv-band-cheap)' : 'var(--band-normal)'
           const w = x(e) - x(s)
           const full = bandText(t, fmt, band, tod.billing_unit)
           const short = t(`supervisor.lanes.${band.kind}`)
           const label = full.length * 6.2 + 10 < w ? full : short.length * 6.6 + 8 < w ? short : ''
           return (
             <g key={`${s}-${band.zone}`}>
-              <rect x={x(s)} y={ZONE_H + 2} width={w} height={H - ZONE_H - axisH} fill={fill} opacity={0.55} />
+              <rect className="sv-band" x={x(s)} y={ZONE_H + 2} width={w} height={H - ZONE_H - axisH} fill={fill} opacity={0.55} />
               <rect x={x(s)} y={2} width={w} height={ZONE_H - 4} fill={fill} stroke="var(--line)" rx={3}><title>{full}</title></rect>
               {label && (
                 <text x={x(s) + w / 2} y={ZONE_H - 7} textAnchor="middle" className="sv-zone">{label}</text>

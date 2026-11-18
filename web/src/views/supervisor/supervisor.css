@@ -374,3 +374,17 @@
 .sv-tiles .k-tile-note .pill { white-space: normal; display: inline-block; max-width: 100%; line-height: 1.3; }
 /* WhatsApp on the page's own background: the theme's green keeps 4.5:1 in light and dark */
 .sv-share-row .sv-wa, .sv-share-pop .sv-wa { color: var(--ok); border-color: var(--ok); font-size: 13px; padding: 7px 10px; text-decoration: none; display: inline-flex; align-items: center; }
+/* dark mode: white text sits on the kit's filled orange (4.5:1 in both modes); the tariff bands get a
+   step that reads against the dark surface (the shell's --band-* stay as they are for other screens) */
+.sv-l-st.running, .sv-fchip.busy { background: var(--galai-fill); }
+.sv-heat .melt { fill: var(--galai-fill); }
+.sw.melt { background: var(--galai-fill); }
+.sv { --sv-band-cheap: var(--band-rebate); --sv-band-dear: var(--band-peak); }
+.sw.cheap { background: var(--sv-band-cheap); }
+.sw.dear { background: var(--sv-band-dear); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .sv { --sv-band-cheap: #2d4a2b; --sv-band-dear: #514d42; }
+  :root:not([data-theme='light']) .sv-band { opacity: .85; }
+}
+:root[data-theme='dark'] .sv { --sv-band-cheap: #2d4a2b; --sv-band-dear: #514d42; }
+:root[data-theme='dark'] .sv-band { opacity: .85; }
