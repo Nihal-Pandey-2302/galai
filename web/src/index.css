@@ -179,8 +179,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .g-tabbar a[aria-current='page'] { color: var(--galai-ink); font-weight: 700; box-shadow: inset 0 3px 0 var(--galai); }
   main.g-in-unit { padding-bottom: 84px; }
   main.g-in-unit .sv { padding-bottom: 0; }
-  .k-demo { display: flex; flex-wrap: nowrap; justify-content: center; align-items: baseline; gap: 0 var(--s2); }
-  .k-demo:has(.k-demo-about[open]) { flex-wrap: wrap; }
+  .k-demo { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 var(--s2); }   /* "About this demo" drops to a second line before anything runs past the window */
   .k-demo-about > summary { white-space: nowrap; }
   .k-demo-about[open] { flex-basis: 100%; }
 }

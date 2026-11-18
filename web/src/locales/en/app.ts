@@ -10,7 +10,7 @@ export default {
   demoMode: 'Precomputed demo: the live system runs locally. The five units are synthetic, built from published cluster studies; every plan, re-plan and meter reading here was worked out by our model beforehand. Nothing you enter leaves this browser.',
   demoLabel: 'About this demo',
   demoLine: 'Demo: five synthetic units, every plan worked out beforehand by our model.',
-  demoLineShort: 'Demo · synthetic units · worked out beforehand',
+  demoLineShort: 'Demo · synthetic units · precomputed',
   nav: { units: 'Units', onboard: 'Add a unit', unit: 'Overview', bill: 'Add a bill', mv: 'Savings check', home: 'Home', billCheck: 'Bill check', how: 'How it works' },
   menuButton: 'Menu',
   group: { floor: 'Shop floor', owner: 'Owner', auditor: 'Auditor', setup: 'Setup' },

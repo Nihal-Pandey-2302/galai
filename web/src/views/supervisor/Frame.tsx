@@ -17,17 +17,20 @@ export function Frame({ share, tab, base, navigate, actions, children }: {
   return (
     <div className="sv">
       <OfflineBanner />
-      <header className="sv-head no-print">
-        <div>
-          {/* inside a unit the unit bar already names the unit and marks it synthetic: here only on share links */}
-          {inShare && <div className="sv-unit">{share ? unitName(t, share.unit.key, share.unit.name) : ''}</div>}
-          <div className="sv-sub">
-            {t(`supervisor.nav.${tab}`)}
-            {inShare && share?.unit.synthetic && <> · <Marker kind="synthetic" /></>}
-          </div>
-        </div>
-        <div className="sv-actions">{actions}</div>
-      </header>
+      {/* the screen writes its own title line. Inside a unit the unit bar names the unit and marks it
+          synthetic, so the frame adds only the screen's actions; on a share link (no unit bar) it names
+          the unit and marks it synthetic itself */}
+      {(inShare || actions) && (
+        <header className="sv-head no-print">
+          {inShare && (
+            <div className="sv-unit">
+              {share ? unitName(t, share.unit.key, share.unit.name) : ''}
+              {share?.unit.synthetic && <> <Marker kind="synthetic" /></>}
+            </div>
+          )}
+          {actions && <div className="sv-actions">{actions}</div>}
+        </header>
+      )}
       <div className="sv-body">{children}</div>
       {/* the strip is the only menu on a share link; inside a unit the shell's tabs carry the same screens */}
       {inShare && <nav className="sv-nav no-print" aria-label={t('supervisor.title')}>
