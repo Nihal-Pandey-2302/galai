@@ -5,7 +5,6 @@ import { useI18n } from '../../shell/i18n'
 import type { ViewProps } from '../../shell/router'
 import { useApi, useSession } from '../../shell/session'
 import { Button, Card, ErrorBox, Page } from '../../shell/ui'
-import { StartHere } from '../tour/StartHere'
 
 export function Login({ query, navigate }: ViewProps) {
   const { t } = useI18n()
@@ -31,7 +30,6 @@ export function Login({ query, navigate }: ViewProps) {
 
   return (
     <Page title={t('auth.title')} sub={t('auth.sub')}>
-      <StartHere />
       {query.get('expired') && <p className="g-warn" role="status">{t('auth.expired')}</p>}
       <Card>
         <form onSubmit={submit} className="g-form">

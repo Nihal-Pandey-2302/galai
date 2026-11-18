@@ -10,7 +10,6 @@ import { useApi, useSession } from '../../shell/session'
 import { Empty, ErrorBox, LinkButton, Loading, Marker, Page } from '../../shell/ui'
 import type { Fmt } from '../../shell/fmt'
 import type { Fleet } from '../auditor/lib'
-import { StartHere } from '../tour/StartHere'
 import './portfolio.css'
 
 /** Where a unit opens: the role's own screen if that area is built, else the unit page. */
@@ -49,7 +48,6 @@ export function Portfolio(_p: ViewProps) {
   return (
     <Page title={t('portfolio.title')} sub={<>{t('portfolio.sub', { n: mine.length })}{allSynthetic && <> <Marker kind="synthetic" /></>}</>}
       actions={<LinkButton href="/units/new">{t('portfolio.onboard')}</LinkButton>}>
-      <StartHere />
       {units.loading && <Loading />}
       {units.error && <ErrorBox error={units.error} onRetry={units.reload} />}
       {units.data && mine.length === 0 && <Empty>{t('portfolio.empty')}</Empty>}

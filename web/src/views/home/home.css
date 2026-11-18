@@ -1,0 +1,21 @@
+/* The front door (views/home). Kit pieces do the work; this only lays them out. */
+.hm { display: grid; gap: var(--s4); }
+.hm-hero { display: grid; gap: var(--s5); align-items: center; }
+.hm-hero .k-h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.01em; }
+.hm-hero .k-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four figures as two by two beside the sentence */
+.hm-cta { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; }
+.hm-sec { margin: var(--s4) 0 0; }
+.hm-sec-sub { font-size: var(--k-13); font-weight: 400; color: var(--ink-3); }
+.hm-seats { display: grid; gap: var(--s3); }
+.hm-text { font-size: var(--k-16); color: var(--ink-2); margin: 0 0 var(--s3); }
+.hm-proof { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.hm-proof a { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; min-height: var(--touch); }
+.hm-proof a:hover { border-color: var(--galai); }
+.hm-proof a:focus-visible { outline: 3px solid var(--galai); outline-offset: 2px; }
+.hm-proof b { font-size: var(--k-16); }
+.hm-proof span { font-size: var(--k-13); color: var(--ink-2); }
+@media (min-width: 960px) {
+  .hm-hero { grid-template-columns: 1.1fr 1fr; }
+  .hm-hero .k-h1 { font-size: 40px; }
+  .hm-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

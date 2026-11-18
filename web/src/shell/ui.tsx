@@ -199,8 +199,9 @@ export function KCard({ title, id, chips, children }: { title?: ReactNode; id?: 
 }
 
 /** One figure with its label. `direction` and `good` come from the data (the web never subtracts);
- *  `vs` is the comparison as the screen words it, for example the usual day's value. The value never
- *  breaks; in `vs`, wrap a figure in <span className="k-nb"> (or use non-breaking spaces) to keep it whole.
+ *  `vs` is the comparison as the screen words it, for example the usual day's value. A value given as
+ *  text never breaks; a value made of several figures (a range) passes each in <span className="k-nb">
+ *  so it can wrap between them. In `vs`, wrap a figure in <span className="k-nb"> to keep it whole.
  *  Only the arrow carries the meaning: green when good, plain ink otherwise; the words stay ink-2. */
 export function StatTile({ label, value, direction, good, vs, note, chip, tone }: {
   label: ReactNode; value: ReactNode; direction?: 'down' | 'up' | 'flat'; good?: boolean
@@ -211,7 +212,7 @@ export function StatTile({ label, value, direction, good, vs, note, chip, tone }
   return (
     <div className={`k-tile${tone ? ` k-tile-${tone}` : ''}`}>
       <div className="k-tile-label">{label}{chip && <> {chip}</>}</div>
-      <div className="k-tile-value"><span className="k-nb">{value}</span></div>
+      <div className="k-tile-value">{typeof value === 'string' || typeof value === 'number' ? <span className="k-nb">{value}</span> : value}</div>
       {(arrow || vs) && (
         <div className="k-tile-vs">
           {arrow && <><span className={`k-arrow${good ? ' k-good' : ''}`} aria-hidden="true">{arrow}</span><span className="g-sr">{t(`common.dir.${direction}`)}</span> </>}{vs}

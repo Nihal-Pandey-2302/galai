@@ -6,7 +6,7 @@ Schneider Electric Yuva Yodha 2026, Challenge 4 (Smart Manufacturing).
 
 In April 2025 Maharashtra moved the cheap electricity hours from night to day. Induction foundries that built their shifts around night melting now pay an evening surcharge and miss the daytime rebate.
 
-**Demo:** https://nihal-pandey-2302.github.io/galai/ opens as the auditor (`#/units?as=auditor`). It runs with no server: every plan, re-plan, demand alert and meter reading on it was worked out by our model beforehand, and each screen says so. The live system, which solves in the request, runs locally (below).
+**Demo:** https://nihal-pandey-2302.github.io/galai/ opens on the front door (`#/`): what Galai finds, and three seats (supervisor, owner, auditor) that each open the demo unit. It runs with no server: every plan, re-plan, demand alert and meter reading on it was worked out by our model beforehand, and each screen says so. The live system, which solves in the request, runs locally (below).
 
 ## Words used here
 

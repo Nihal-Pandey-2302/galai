@@ -50,7 +50,7 @@ npm run build                     # no VITE_API_URL: the app runs in demo mode o
 2. Under **Build and deployment**, set **Source** to **GitHub Actions**. Nothing else to fill in.
 3. Push to `main` (or run the workflow). When the `deploy` job finishes, the site is at **https://nihal-pandey-2302.github.io/galai/** (also shown on the workflow run and under Settings > Pages).
 
-What to check on the live page: the blue note at the top of every screen ("Precomputed demo: the live system runs locally", with the link to section 2 below); `#/units?as=auditor` opens the auditor's view without a password.
+What to check on the live page: the one-line note at the top of every screen, whose "About this demo" opens the full note ("Precomputed demo: the live system runs locally", with the link to section 2 below); `#/` opens the front door, and `#/units?as=auditor` still opens the auditor's view without a password.
 
 #### Cloudflare Pages (by hand)
 
