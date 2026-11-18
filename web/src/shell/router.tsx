@@ -77,8 +77,16 @@ export function useHash() {
   return state
 }
 
-/** Hashes from the first dashboard ('#plan', '#owner?tnerc') still open the same screen. */
+/** The first dashboard's screens, now served by the units' own screens (the demo's Kolhapur medium unit). */
+const LEGACY: Record<string, string> = {
+  plan: '/s/demo-kolhapur_medium',
+  owner: '/u/kolhapur_medium/card?as=owner',
+  auditor: '/u/kolhapur_medium/workbench?as=auditor',
+  whatif: '/u/kolhapur_medium/whatif?as=auditor',
+}
+
+/** Links to the first dashboard ('#plan', '#owner?tnerc', '#/demo/whatif?tariff=tnerc') open the screen that replaced it. */
 export function legacyRedirect(hash: string): string | null {
-  const m = hash.match(/^#(plan|owner|auditor|whatif)(\?(\w+))?$/)
-  return m ? `/demo/${m[1]}${m[3] ? `?tariff=${m[3]}` : ''}` : null
+  const m = hash.match(/^#\/?(?:demo\/)?(plan|owner|auditor|whatif)(?:\?.*)?$/)
+  return m ? LEGACY[m[1]] : null
 }

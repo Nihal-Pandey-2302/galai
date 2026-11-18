@@ -23,13 +23,18 @@ describe('router', () => {
   })
   it('fills paths and redirects the first dashboard\'s links', () => {
     expect(fill('/u/:unit/today', { unit: 'a b' })).toBe('/u/a%20b/today')
-    expect(legacyRedirect('#owner?tnerc')).toBe('/demo/owner?tariff=tnerc')
+    expect(legacyRedirect('#owner?tnerc')).toBe('/u/kolhapur_medium/card?as=owner')
+    expect(legacyRedirect('#/demo/plan')).toBe('/s/demo-kolhapur_medium')
+    expect(legacyRedirect('#/demo/whatif?tariff=tnerc')).toBe('/u/kolhapur_medium/whatif?as=auditor')
+    expect(legacyRedirect('#auditor')).toBe('/u/kolhapur_medium/workbench?as=auditor')
+    expect(legacyRedirect('#/demo/bill')).toBeNull()
     expect(legacyRedirect('#/units')).toBeNull()
   })
   it('finds every area\'s routes.tsx', () => {
     const paths = ROUTES.map((r) => r.path)
     expect(paths).toContain('/units/new')
-    expect(paths).toContain('/demo/plan')
+    expect(paths).toContain('/demo/bill')
+    expect(paths).not.toContain('/demo/plan')            // the first dashboard: redirected, see legacyRedirect
   })
 })
 
