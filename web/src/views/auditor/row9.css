@@ -118,7 +118,7 @@
 .r9-fold-line { grid-area: line; color: var(--ink-2); font-size: var(--k-13, 13px); }
 .r9-fold-line b { color: var(--ink); }
 .r9-fold-chips { grid-area: chips; display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.r9-fold-body { padding: 0 var(--s4) var(--s4); display: grid; gap: 8px; min-width: 0; }
+.r9-fold-body { padding: 0 var(--s4) var(--s4); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .r9-fold-body > p { margin: 0; }
 @media (min-width: 720px) {
   .r9-fold > summary { grid-template-columns: minmax(10em, 14em) minmax(0, 1fr) auto 1.5em; grid-template-areas: 'title line chips mark'; }
