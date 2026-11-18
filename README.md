@@ -156,13 +156,13 @@ uv run python ../docs/readme_numbers.py --write    # the results block above, fr
 ## Tests
 
 ```bash
-cd sim && uv run pytest     # 513 tests
-cd web && npm test          # 90 tests, and 5 more against the live API
-cd web && npm run e2e       # 76 checks: the demo story on the live system and on the static build
+cd sim && uv run pytest     # 520 tests
+cd web && npm test          # 115 tests, and 5 more against the live API
+cd web && npm run e2e       # 97 checks: the demo story on the live system and on the static build
 cd sim && uv run galai rig --check   # the meter rig headless: gateway reads against the meter, faults re-planned
 ```
 
-The Python tests cover the bill reconciling to the paisa and its PDF read back into the same lines, every shop-floor rule on every plan and baseline, every planning mode, calibration recovering known settings from synthetic bills, the shop simulator matching the evaluator on a calm day, meter CSVs round-tripping to the same bills, the API end to end on the public bill PDF, and the gateway reading the simulated meter over Modbus to the watt-hour. The end-to-end run drives the demo story in English and Hindi, at 360 and 1280 px, and fails on any console error or a page wider than the screen.
+The Python tests cover the bill reconciling to the paisa and its PDF read back into the same lines, every shop-floor rule on every plan and baseline, every planning mode, calibration recovering known settings from synthetic bills, the shop simulator matching the evaluator on a calm day, meter CSVs round-tripping to the same bills, the API end to end on the public bill PDF, and the gateway reading the simulated meter over Modbus to the watt-hour. The end-to-end run drives the demo story in English and Hindi, at 360 and 1280 px, checks that a small phone (360 x 640) shows the answer first in English, Hindi and Marathi and that the printed pages drop the menus and open every folded box, and fails on any console error or a page wider than the screen.
 
 ## Repository
 

@@ -16,8 +16,8 @@
 #
 # Environment: GALAI_WORKERS (processes per step, default 6), NICE (niceness, default 10).
 # Needs: bash (3.2 or later), git, uv, Node 24 with npm; for --e2e, Playwright's browsers (npx playwright install).
-# Takes about 4 h on a 12-thread laptop (Intel i5-1235U, 6 workers, nice 10), measured: 2 h 18 min through the
-# web tests, 1 h 45 min for the second data run; about 2 h 20 min with --no-identity; --pilot adds about 1 h 15 min.
+# Takes a little over 3 h with --e2e on a 12-thread laptop (Intel i5-1235U, 6 workers, nice 10), about half of it
+# the second data run (measured times: docs/VALIDATION.md, "Run everything"); --pilot adds about 1 h 15 min.
 
 set -euo pipefail
 
