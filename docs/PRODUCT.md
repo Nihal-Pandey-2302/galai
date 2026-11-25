@@ -632,7 +632,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 
 ## 13. Submission: YouNoodle Phase 2 fields
 
-Team: Nihal Pandey (builds the whole prototype), Anshika Srivastava (final presentation). Deck (idea round): `Galai (2).pdf`, 12 slides; Phase 2 allows up to 15.
+Team: Nihal Pandey (builds the whole prototype), Anshika Srivastava (final presentation). Decks: idea round `Galai (2).pdf`, 12 slides; prototype round a new Phase 2 deck, up to 15 slides.
 
 If a real foundry ever agrees to share one bill, onboarding must work from that bill alone (PDF upload, section 3.1). Nothing in the plan depends on it.
 
@@ -640,26 +640,26 @@ If a real foundry ever agrees to share one bill, onboarding must work from that 
 |---|---|
 | Prototype stage * | Working prototype, simulated data (state it plainly) |
 | What it does, key features built * | Flows in section 3 that actually shipped |
-| Architecture or flow diagram * (image/PDF) | Mermaid diagram exported with mmdc, row 11 |
+| Architecture or flow diagram * (image/PDF) | Drawn from `docs/architecture.mmd`, the same picture the deck uses |
 | Technologies * | Python, uv, PuLP + HiGHS, FastAPI, SQLModel, Postgres, pymodbus, React, Vite, TypeScript, free hosts; no hardware (software-in-the-loop meter) |
 | Third-party integrations | Free hosts and DB only; no paid APIs; Modbus TCP (EM6400NG register map); Tesseract if OCR ships |
 | Data used: real, sample or simulated | Public sources (BEE, UNIDO, SAMEEEKSHA, SERC orders, public MSEDCL sample bill) + synthetic fleet, all labelled simulated |
 | Demo video 3 to 5 min * | Hindi or English, Nihal records |
 | Live demo link | Row 10 URL |
 | Source repo * | https://github.com/Nihal-Pandey-2302/galai (public) |
-| Deck PDF, max 15 slides * | The Phase 1 deck, unchanged (team decision) |
+| Deck PDF, max 15 slides * | A new Phase 2 deck, up to 15 slides (team decision) |
 | Screenshots (zip) | Generated in row 11 |
 | Problem today, with numbers * | MERC orders (tariff change, national ToD rule of 14 Jun 2023), bottom-up cluster ranges; not the 2012 Rs 870 crore figure |
 | Results and how measured * | Simulation on the synthetic fleet, savings as a distribution over disturbed days, calibration recovery test, paisa-exact bill test; say "simulation" |
 | Key success metric and improvement * | kWh/t and tCO2/t (Challenge 4's measure) with Rs/t beside them, vs the unit's own baseline at equal throughput |
 | Cost to build and to scale * | Prototype Rs 0 (free tiers); scale: a meter gateway per unit and hosting per unit per month |
-| Business model | Slide 10 |
+| Business model | The Phase 2 deck's cost slide |
 | Next steps: users and rollout * | ADEETIE-empanelled auditors in the listed foundry clusters (Rajkot, Belgaum, Coimbatore, Howrah, Ludhiana); Kolhapur through its Energy Management Centre and associations; first pilot |
 | Broader impact | kWh and CO2 per tonne, cluster totals |
 | Schneider Talent Community registration * | Both team members register (manual) |
 
-### The Phase 1 deck is frozen: the prototype delivers its roadmap
-The deck stays as submitted. The prototype is built to deliver the deck's roadmap stage 2 ("Build + test one real unit"), and the Phase 2 text fields explain any gap in plain words.
+### The Phase 2 deck: the prototype delivers the Phase 1 roadmap
+The Phase 1 deck is not resubmitted as it stands: the prototype round gets a new Phase 2 deck. The prototype is built to deliver the Phase 1 deck's roadmap stage 2 ("Build + test one real unit"), and the Phase 2 text fields explain any gap in plain words.
 
 | Slide 11, stage 2 item | How the prototype meets it |
 |---|---|
@@ -671,7 +671,7 @@ The deck stays as submitted. The prototype is built to deliver the deck's roadma
 | Run the plan for one week and log furnace operation | A simulated week on a synthetic unit with the tap log |
 | "We will demo a plan for one real foundry" | Not possible without field data. The demo unit is synthetic, calibrated from the public MSEDCL bill format; the form's "Data used" field says so. |
 
-Numbers: the deck's figures (7 to 14 percent, Rs 41 to 61 crore, retrofit payback 0.85 yr, the old ToD row on slide 2) come from the earlier model; the retrofit payback in particular was far too optimistic (IGBT cost). The Phase 2 text fields use the regenerated numbers and say once why they moved: tariff values corrected from a real HT bill and the current MERC order, and the foundry model corrected from published audits (casting yield, furnace power, mould wait, retrofit cost). This makes a stronger story than hiding the change.
+Numbers: the Phase 1 deck's figures (7 to 14 percent, Rs 41 to 61 crore, retrofit payback 0.85 yr, the old ToD row on slide 2) come from the earlier model; the retrofit payback in particular was far too optimistic (IGBT cost). The Phase 2 deck and text fields use the figures in the data files. The deck puts the Phase 1 figures next to today's on one slide and says once why they moved: tariff values corrected from a real HT bill and the current MERC order, and the foundry model corrected from published audits (casting yield, furnace power, mould wait, retrofit cost). This makes a stronger story than hiding the change.
 
 ## 14. Open questions
 
