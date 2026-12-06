@@ -1,7 +1,7 @@
 // Small shared pieces every screen uses. Styles in index.css (classes g-*).
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { ApiError } from './api/types'
-import { RUN_LOCALLY } from './demo'
+import { REPO, RUN_LOCALLY } from './demo'
 import { useI18n } from './i18n'
 import { activeSection, labelLeft, placeEnds } from './geometry'
 import { useOpenForPrint } from './print'
@@ -473,7 +473,8 @@ export function DemoStrip() {
       <span className="k-demo-short" aria-hidden="true">{t('app.demoLineShort')}</span>{' '}
       <details className="k-demo-about">
         <summary>{t('app.demoLabel')}</summary>
-        <p>{t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>
+        <p>{t('app.demoMode')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a>
+          {' · '}<a href={REPO} target="_blank" rel="noopener noreferrer">{t('common.sourceCode')}</a></p>
       </details>
     </aside>
   )

@@ -2,6 +2,7 @@ export default {
   loading: 'लोड हो रहा है',
   range: '{lo} से {hi}',
   runLocally: 'इसे अपने कंप्यूटर पर कैसे चलाएं',
+  sourceCode: 'सोर्स कोड',
   retry: 'फिर से कोशिश करें',
   howWeKnow: 'हम यह कैसे जानते हैं',
   onThisPage: 'इस पेज पर',

@@ -3,6 +3,7 @@ export default {
   loading: 'Loading',
   range: '{lo} to {hi}',
   runLocally: 'How to run it locally',
+  sourceCode: 'Source code',
   retry: 'Try again',
   howWeKnow: 'How we know',
   onThisPage: 'On this page',

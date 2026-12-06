@@ -9,10 +9,14 @@
 //   rig/<key>.json    the scripted meter day, one frame per simulated 15 min
 //   pilot.json        the simulated pilot (P17) as GET /pilot, when it has run
 
+/** The public repository. */
+export const REPO = 'https://github.com/Nihal-Pandey-2302/galai'
+/** The demo video (YouTube). */
+export const VIDEO = 'https://youtu.be/N5JG1GZEt2I'
 /** Where the live system's run instructions are. */
-export const RUN_LOCALLY = 'https://github.com/Nihal-Pandey-2302/galai/blob/main/deploy/README.md#2-the-full-live-system-locally'
+export const RUN_LOCALLY = `${REPO}/blob/main/deploy/README.md#2-the-full-live-system-locally`
 /** The repository's docs folder (the method behind every figure: METHODOLOGY.md, VALIDATION.md). */
-export const DOCS = `${RUN_LOCALLY.split('/blob/')[0]}/blob/main/docs`
+export const DOCS = `${REPO}/blob/main/docs`
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>

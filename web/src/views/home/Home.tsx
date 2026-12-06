@@ -9,6 +9,7 @@ import {
   type ViewProps,
 } from '../../shell'
 import { levelName, usePilot } from '../pilot/Pilot'
+import { VIDEO } from '../../shell/demo'
 import { StartHere } from '../tour/StartHere'
 import { startTour } from '../tour/state'
 import './home.css'
@@ -51,6 +52,7 @@ export function Home({ navigate }: ViewProps) {
           <p className="hm-cta">
             <LinkButton href={seat(`/s/demo-${UNIT}`)}>{t('home.openToday')}</LinkButton>
             {!live && <a className="g-btn g-btn-quiet" href="#/" onClick={(e) => { e.preventDefault(); startTour() }}>{t('home.takeTour')}</a>}
+            <a className="g-btn g-btn-quiet" href={VIDEO} target="_blank" rel="noopener noreferrer">{t('home.watchVideo')}</a>
           </p>
         </div>
         <div>

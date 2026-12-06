@@ -5,6 +5,7 @@ export default {
   lead: "Galai plans an induction foundry's heats around the time-of-day tariff, the contract demand and the shop floor. It starts from the electricity bill.",
   openToday: "See today's plan",
   takeTour: 'Take the tour',
+  watchVideo: 'Watch the demo video',
   figsTitle: 'What the model finds',
   costLabel: 'Energy cost per tonne, model foundry',
   costValue: '{pct} lower',
