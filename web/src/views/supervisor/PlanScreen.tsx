@@ -28,7 +28,7 @@ function SolarWhatIfBar({ solar, whatIf }: { solar: ReturnType<typeof useSolarWh
   if (!solar.offer) return null
   const kwp = fmt.num(solar.offer.kwp)
   return (
-    <div className="sv-whatif">
+    <div className="sv-whatif" id="sv-solar">
       <label className="sv-whatif-switch">
         <input type="checkbox" checked={solar.on} onChange={solar.toggle} />
         {t('supervisor.whatIf.solar', { kwp })}

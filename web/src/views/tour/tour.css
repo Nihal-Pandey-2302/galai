@@ -19,7 +19,7 @@
 .tb-row { display: flex; align-items: center; gap: var(--s2); max-width: 1200px; margin: 0 auto; }
 .tb-toggle { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); min-height: var(--touch); text-align: left; cursor: pointer; }
 .tb-count { flex: none; font-weight: 700; font-size: var(--k-13, 13px); color: var(--ink-2); white-space: nowrap; }
-.tb-title { min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-title { min-width: 0; font-weight: 600; font-size: 14px; }   /* never cut: on a phone it wraps */
 .tb-chev::before { content: '▾'; color: var(--ink-3); }
 .tb-open .tb-chev::before { content: '▴'; }
 .tb-btns { flex: none; display: flex; gap: 6px; }
@@ -28,7 +28,7 @@
 .tb-next { font-weight: 700; border-color: var(--ink-2); }
 .tb-btn:focus-visible, .tb-toggle:focus-visible, .tb a:focus-visible { outline: 3px solid var(--galai); outline-offset: 2px; }
 .tb-what { font-size: var(--k-13, 13px); color: var(--ink-2); }
-.tb-links a { margin-left: var(--s2); white-space: nowrap; }
+.tb-links a { margin-left: var(--s2); white-space: nowrap; color: var(--galai); text-decoration: underline; }
 .tb-wide { display: none; }
 .tb-more { display: none; max-width: 1200px; margin: 0 auto; padding: 0 0 var(--s2); gap: var(--s2) var(--s3); align-items: center; flex-wrap: wrap; }
 .tb-open .tb-more { display: flex; }
@@ -37,7 +37,8 @@
   .tb { position: sticky; top: 57px; z-index: 9; }
   .tb-wide { display: inline-block; }
   .tb-what.tb-wide { display: block; flex: 1 1 auto; min-width: 0; }
-  .tb-toggle { flex: 0 1 auto; max-width: 40%; cursor: default; }
+  .tb-toggle { flex: none; cursor: default; }
+  .tb-title { white-space: nowrap; }   /* the title keeps its width; the step's line wraps beside it */
   .tb-chev, .tb-more, .tb-open .tb-more { display: none; }
 }
 @media print { .tb { display: none; } }

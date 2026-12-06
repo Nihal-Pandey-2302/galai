@@ -10,6 +10,7 @@ import { Button, Marker, StatTile, Tiles, useI18n, zoneName } from '../../shell'
 import { EVENT_S, PLAYBACK_S, rigState as demoState, type DemoRig } from '../../shell/demo'
 import { MeterDay } from './DayChart'
 import { RUN_LOCALLY } from '../../shell/demo'
+import { parseHash } from '../../shell/router'
 
 const POLL_MS = 2000
 
@@ -38,7 +39,12 @@ export function LiveScreen({ params, navigate }: ViewProps) {
   useEffect(() => { let gone = false; api.rigDay().then((r) => { if (!gone) setRig(r) }); return () => { gone = true } }, [url])
   const alertAt = rig ? rig.frames.findIndex((f) => (f.state as unknown as RigState).md_alert) : -1
   const tripAt = rig ? rig.frames.findIndex((f) => ((f.state as unknown as RigState).faults?.length ?? 0) > 0) : -1
-  useEffect(() => { if (rig && pi == null) setPi(alertAt > 1 ? alertAt - 2 : 0) }, [rig]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the day opens two frames before its demand alert and plays; '?at=alert' (the tour's alert step) opens on the
+  // alert itself, paused, as "Go to the alert" does
+  useEffect(() => {
+    if (!rig || pi != null) return
+    if (alertAt >= 0 && parseHash().query.get('at') === 'alert') { setPi(alertAt); setPlaying(false) } else setPi(alertAt > 1 ? alertAt - 2 : 0)
+  }, [rig]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!rig || pi == null || !playing) return
     const id = setTimeout(() => setPi((pi + 1) % rig.frames.length), (eventful(rig, pi) ? EVENT_S : PLAYBACK_S) * 1000)

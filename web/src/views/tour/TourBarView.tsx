@@ -3,6 +3,7 @@
 // End); Back sits with the opened line. A step about a folded card scrolls to it and opens it.
 import { useEffect, useState } from 'react'
 import { useI18n } from '../../shell/i18n'
+import { SECTION_EVENT } from '../../shell/ui'
 import { apply, back, end, next } from './state'
 import { DOCS, tourSteps, type Step } from './steps'
 import './tour.css'
@@ -68,6 +69,7 @@ function useAnchor(s: Step | undefined, i: number) {
         const top = [...document.querySelectorAll('.g-top, aside.tb')]
           .filter((x) => getComputedStyle(x).position === 'sticky').reduce((m, x) => Math.max(m, x.getBoundingClientRect().bottom), 0)
         window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - top - 8 })
+        window.dispatchEvent(new CustomEvent(SECTION_EVENT, { detail: s.anchor }))
         window.clearInterval(id)
       } else if (tries > 100) window.clearInterval(id)   // about 10 s: the screen never showed the card
     }, 100)

@@ -12,9 +12,9 @@ export type Step = { key: string; href: string; external?: boolean; needs?: stri
 export const STEPS: Step[] = [
   { key: 'bill', href: '#/demo/bill' },
   { key: 'plan', href: '#/s/demo-kolhapur_medium/tomorrow' },
-  { key: 'alert', href: '#/s/demo-kolhapur_medium/live' },
+  { key: 'alert', href: '#/s/demo-kolhapur_medium/live?at=alert' },
   { key: 'heats', href: '#/u/kolhapur_medium/workbench?as=auditor', anchor: 'heats' },
-  { key: 'solar', href: '#/s/demo-kolhapur_medium' },
+  { key: 'solar', href: '#/s/demo-kolhapur_medium', anchor: 'sv-solar' },
   { key: 'pilot', href: '#/pilot', needs: '/pilot' },
   { key: 'mv', href: '#/u/kolhapur_medium/mv?as=auditor', needs: '/u/:unit/mv' },
   { key: 'docs', href: `${DOCS}/METHODOLOGY.md`, external: true },

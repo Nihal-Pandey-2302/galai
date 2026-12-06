@@ -373,7 +373,7 @@ test('the guided tour: Take the tour starts a bar that walks the eight steps, on
   const bar = page.getByRole('complementary', { name: t('tour.bar.label') })
   // each step's screen; the documents step is on GitHub, so the bar stays where it is and shows the link
   const steps: Array<[string, RegExp]> = [
-    ['bill', /#\/demo\/bill$/], ['plan', /#\/s\/demo-kolhapur_medium\/tomorrow$/], ['alert', /#\/s\/demo-kolhapur_medium\/live$/],
+    ['bill', /#\/demo\/bill$/], ['plan', /#\/s\/demo-kolhapur_medium\/tomorrow$/], ['alert', /#\/s\/demo-kolhapur_medium\/live\?at=alert$/],
     ['heats', /#\/u\/kolhapur_medium\/workbench\?as=auditor$/], ['solar', /#\/s\/demo-kolhapur_medium$/], ['pilot', /#\/pilot$/],
     ['mv', /#\/u\/kolhapur_medium\/mv\?as=auditor$/], ['docs', /#\/u\/kolhapur_medium\/mv\?as=auditor$/],
   ]

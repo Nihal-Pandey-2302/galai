@@ -402,6 +402,9 @@ export function RankedBars({ head, rows, caption }: { head: [ReactNode, ReactNod
 
 export interface IndexItem { id: string; label: ReactNode; note?: ReactNode }
 
+/** Fired on window with a section id to mark it in the "On this page" index (the tour, landing on a card). */
+export const SECTION_EVENT = 'galai:section'
+
 /** "On this page": a rail beside the content on a desktop, a row of chips above it on a phone.
  *  The item whose section is in view is marked; sections are any element with the item's id. */
 export function SectionIndex({ items, children }: { items: IndexItem[]; children: ReactNode }) {
@@ -428,6 +431,9 @@ export function SectionIndex({ items, children }: { items: IndexItem[]; children
     }
     const soon = () => { if (!frame) frame = requestAnimationFrame(measure) }
     const reader = () => { tapped.current = null }     // the reader's own scrolling, not the index's smooth scroll
+    // a section opened from elsewhere (the tour's step about a card) is marked as if chosen here
+    const chosen = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (items.some((it) => it.id === id)) { tapped.current = id; setOn(id) } }
+    window.addEventListener(SECTION_EVENT, chosen)
     for (const ev of ['wheel', 'touchstart', 'keydown'] as const) window.addEventListener(ev, reader, { passive: true })
     window.addEventListener('scroll', soon, { passive: true })
     window.addEventListener('resize', soon)
@@ -439,6 +445,7 @@ export function SectionIndex({ items, children }: { items: IndexItem[]; children
       window.removeEventListener('scroll', soon)
       window.removeEventListener('resize', soon)
       document.removeEventListener('toggle', soon, true)
+      window.removeEventListener(SECTION_EVENT, chosen)
       for (const ev of ['wheel', 'touchstart', 'keydown'] as const) window.removeEventListener(ev, reader)
       ro?.disconnect()
       if (frame) cancelAnimationFrame(frame)

@@ -21,7 +21,7 @@ describe('tour moves', () => {
   it('goes next and back through the screens, keeping the query', () => {
     expect(next(steps, 0)).toEqual({ step: 1, go: '/s/demo-kolhapur_medium/tomorrow' })
     expect(next(steps, 2)).toEqual({ step: 3, go: '/u/kolhapur_medium/workbench?as=auditor' })
-    expect(back(steps, 3)).toEqual({ step: 2, go: '/s/demo-kolhapur_medium/live' })
+    expect(back(steps, 3)).toEqual({ step: 2, go: '/s/demo-kolhapur_medium/live?at=alert' })
     expect(back(steps, 0)).toEqual({ step: 0, go: '/demo/bill' })
   })
   it('stays on the current screen for the external step, and finishes on Home', () => {
