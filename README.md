@@ -2,9 +2,9 @@
 
 **Galai turns an Indian induction foundry's electricity bill into tomorrow's heat plan, timed to the time-of-day tariff, so the same castings cost less to melt.**
 
-**[Watch the demo video](VIDEO_URL_PENDING)** · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
+**[Watch the demo video](https://youtu.be/N5JG1GZEt2I)** (3 min 41 s) · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
 
-[![Tomorrow's plan on the supervisor's phone, and the live demand alert](docs/screenshots/readme_hero.png)](VIDEO_URL_PENDING)
+[![Tomorrow's plan on the supervisor's phone, and the live demand alert](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -17,27 +17,29 @@ The five foundry units Galai runs on are synthetic, built from published cluster
 
 <!-- /numbers:top -->
 
-Schneider Electric Yuva Yodha 2026, Challenge 4 (Smart Manufacturing). English, Hindi and Marathi throughout.
+**Try it in a minute.** Open the live demo and pick a seat: supervisor, owner or auditor. As the supervisor, open Tomorrow and tap a heat to see why it sits at that time, then open Meter to watch the demand alert and the furnace trip.
+
+Built by Nihal Pandey and Anshika Srivastava for Schneider Electric Yuva Yodha 2026, Challenge 4 (Smart Manufacturing). English, Hindi and Marathi throughout.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    subgraph S1["1. Bill to model"]
+    subgraph S1["Step 1: Bill to model"]
         PDF["MSEDCL HT bill PDF"] --> BR["Bill reader"]
         BR --> CAL["Calibration"]
         CAL --> SHOP["Shop model"]
         BE["Bill engine"] -.->|checks every bill| BR
     end
-    subgraph S2["2. Plan"]
+    subgraph S2["Step 2: Plan"]
         TL["Tariff library"] --> PLAN["MILP planner (PuLP + HiGHS)"]
         PLAN --> EVAL["Evaluator"]
     end
-    subgraph S3["3. Live meter and re-plan"]
+    subgraph S3["Step 3: Live meter and re-plan"]
         SIM["Shop simulator and demo rig"] -.->|drives the simulated meter| EM["Energy meter, EM6400NG register map<br/>(simulated in the demo, pymodbus)"]
         EM -->|Modbus| GW["Gateway"]
     end
-    subgraph S4["4. Proof and audit"]
+    subgraph S4["Step 4: Proof and audit"]
         VIEWS["Views"] --> API["FastAPI + SQLModel"]
         API --> SUP["Supervisor"]
         API --> OWN["Owner"]
@@ -45,7 +47,7 @@ flowchart LR
     end
     TL --> BE
     SHOP --> PLAN
-    PLAN -. "re-plan after a fault" .- SIM
+    SIM -.->|a fault, then re-plan| PLAN
     SIM -->|executes the plan| EVAL
     GW -.->|live meter state| API
     EVAL --> VIEWS
