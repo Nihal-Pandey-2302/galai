@@ -4,6 +4,8 @@
 
 **[Watch the demo video](VIDEO_URL_PENDING)** · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
 
+[![Tomorrow's plan on the supervisor's phone, and the live demand alert](docs/screenshots/readme_hero.png)](VIDEO_URL_PENDING)
+
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 - **3.6% lower energy charges per tonne** from the plan alone, on the shop's own shifts and with no new equipment: Rs 13.1 lakh a year on our model foundry.
@@ -43,7 +45,7 @@ flowchart LR
     end
     TL --> BE
     SHOP --> PLAN
-    PLAN -.-|re-plan after a fault| SIM
+    PLAN -. "re-plan after a fault" .- SIM
     SIM -->|executes the plan| EVAL
     GW -.->|live meter state| API
     EVAL --> VIEWS
@@ -68,7 +70,9 @@ From April 2025 Maharashtra's industrial tariff made the solar hours cheap and t
 
 The supervisor opens a link on a phone, with no login: tomorrow's heats, furnace by furnace, laid over the tariff hours and the contract-demand limit, with the day's solar behind them. Tap a heat and Galai says why it sits there and why it cannot move earlier or later. The same screens run in English, Hindi and Marathi.
 
-## Why "melt when power is cheap" fails
+![The same plan in English, Hindi and Marathi on a 360 px phone](docs/screenshots/readme_languages.png)
+
+## Why the obvious rule falls short
 
 <!-- numbers:rule (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
