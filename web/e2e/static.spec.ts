@@ -375,7 +375,7 @@ test('the guided tour: Take the tour starts a bar that walks the eight steps, on
   const steps: Array<[string, RegExp]> = [
     ['bill', /#\/demo\/bill$/], ['plan', /#\/s\/demo-kolhapur_medium\/tomorrow$/], ['alert', /#\/s\/demo-kolhapur_medium\/live$/],
     ['heats', /#\/u\/kolhapur_medium\/workbench\?as=auditor$/], ['solar', /#\/s\/demo-kolhapur_medium$/], ['pilot', /#\/pilot$/],
-    ['mv', /#\/u\/kolhapur_small\/mv\?as=auditor$/], ['docs', /#\/u\/kolhapur_small\/mv\?as=auditor$/],
+    ['mv', /#\/u\/kolhapur_medium\/mv\?as=auditor$/], ['docs', /#\/u\/kolhapur_medium\/mv\?as=auditor$/],
   ]
   for (const [k, [key, url]] of steps.entries()) {
     const count = bar.getByText(t('tour.bar.count', { n: k + 1, total: steps.length }))

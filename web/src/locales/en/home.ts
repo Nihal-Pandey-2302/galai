@@ -15,6 +15,7 @@ export default {
   clusterLabel: 'Energy bill saved a year, {cluster} cluster',
   clusterNote: 'Energy charges only, scaled from two synthetic units.',
   pilotLabel: 'Simulated pilot: units where Rs per tonne falls',
+  pilotNote: 'With supervisor prompts, followed on {pct}% of days',
   pilotValue: '{n} of {total}',
   seatsTitle: 'Three people, three screens',
   seatsSub: 'Each opens the {unit}.',

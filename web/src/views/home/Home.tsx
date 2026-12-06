@@ -63,7 +63,8 @@ export function Home({ navigate }: ViewProps) {
             {c && <StatTile label={t('home.clusterLabel', { cluster: clusterName(t, c.cluster) })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
             {p && pUnits.length > 0 && (
               <StatTile label={t('home.pilotLabel')} value={t('home.pilotValue', { n: fmt.num(falls), total: fmt.num(pUnits.length) })}
-                note={levelName(t, fmt, pUnits[0].headline.level)} />
+                note={pUnits[0].headline.level === '0' ? levelName(t, fmt, pUnits[0].headline.level)
+                  : t('home.pilotNote', { pct: fmt.num(100 * Number(pUnits[0].headline.level)) })} />
             )}
           </Tiles>
         </div>

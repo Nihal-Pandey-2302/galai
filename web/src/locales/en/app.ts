@@ -9,6 +9,7 @@ export default {
   forbidden: 'Your account cannot open this page.',
   demoMode: 'Precomputed demo: the live system runs locally. The five units are synthetic, built from published cluster studies; every plan, re-plan and meter reading here was worked out by our model beforehand. Nothing you enter leaves this browser.',
   demoLabel: 'About this demo',
+  demoHome: 'Demo home',
   demoLine: 'Demo: five synthetic units, every plan worked out beforehand by our model.',
   demoLineShort: 'Synthetic demo · precomputed',
   nav: { units: 'Units', onboard: 'Add a unit', unit: 'Overview', bill: 'Add a bill', mv: 'Savings check', home: 'Home', billCheck: 'Bill check', how: 'How it works' },

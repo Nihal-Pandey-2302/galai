@@ -16,7 +16,7 @@ export const STEPS: Step[] = [
   { key: 'heats', href: '#/u/kolhapur_medium/workbench?as=auditor', anchor: 'heats' },
   { key: 'solar', href: '#/s/demo-kolhapur_medium' },
   { key: 'pilot', href: '#/pilot', needs: '/pilot' },
-  { key: 'mv', href: '#/u/kolhapur_small/mv?as=auditor', needs: '/u/:unit/mv' },
+  { key: 'mv', href: '#/u/kolhapur_medium/mv?as=auditor', needs: '/u/:unit/mv' },
   { key: 'docs', href: `${DOCS}/METHODOLOGY.md`, external: true },
 ]
 

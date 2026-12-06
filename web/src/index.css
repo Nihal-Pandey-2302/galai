@@ -142,6 +142,7 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .g-nav a[aria-current='page'] { color: var(--ink); font-weight: 600; background: var(--surface-2); }
 .g-nav-account { display: none; }
 .g-top-right { display: flex; gap: var(--s2); align-items: center; margin-left: auto; }
+.g-top-home { font-size: var(--k-13); color: var(--ink-2); white-space: nowrap; }
 .g-menu-btn { display: none; min-width: var(--touch); min-height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--ink); font-size: 20px; cursor: pointer; }
 .g-main { font-size: var(--text); }
 /* a unit: its name and tabs in four groups, under the header (desktop) */

@@ -42,6 +42,7 @@ export function TopBar({ bare = false }: { bare?: boolean }) {
           </nav>
         )}
         <div className="g-top-right">
+          {bare && api.mode === 'mock' && <a className="g-top-home" href="#/">{t('app.demoHome')}</a>}
           <label className="g-sr" htmlFor="g-lang">{t('app.language')}</label>
           <select id="g-lang" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {(Object.keys(LANGS) as Lang[]).map((l) => <option key={l} value={l} lang={l}>{LANGS[l]}</option>)}
