@@ -33,6 +33,7 @@ export function Home({ navigate }: ViewProps) {
 
   const rows: Json[] = results.data?.msedcl ?? []
   const i1 = rows.find((r) => r.code === 'I1')
+  const i3 = rows.find((r) => r.code === 'I3')
   const c = cluster.data?.rs_cr_yr ? cluster.data : null
   const p = pilot.data?.status === 'ok' ? pilot.data : null
   const pUnits = p ? Object.values(p.units) : []
@@ -49,17 +50,20 @@ export function Home({ navigate }: ViewProps) {
       <div className="hm-hero">
         <div>
           <PageHeader title={t('home.title')} sub={t('home.lead')} chips={<><ProvChip kind="synthetic" /><ProvChip kind="model" /></>} />
+          {/* the demo leads with the guided tour, the live system with the signed-in user's plan */}
           <p className="hm-cta">
-            <LinkButton href={seat(`/s/demo-${UNIT}`)}>{t('home.openToday')}</LinkButton>
-            {!live && <a className="g-btn g-btn-quiet" href="#/" onClick={(e) => { e.preventDefault(); startTour() }}>{t('home.takeTour')}</a>}
+            {!live && <a className="g-btn g-btn-primary" href="#/" onClick={(e) => { e.preventDefault(); startTour() }}>{t('home.takeTour')}</a>}
+            {live && <LinkButton href={seat(`/s/demo-${UNIT}`)}>{t('home.openToday')}</LinkButton>}
             <a className="g-btn g-btn-quiet" href={VIDEO} target="_blank" rel="noopener noreferrer">{t('home.watchVideo')}</a>
+            {!live && <LinkButton href={seat(`/s/demo-${UNIT}`)} variant="quiet">{t('home.openToday')}</LinkButton>}
           </p>
         </div>
         <div>
           <h2 className="k-h2">{t('home.figsTitle')}</h2>
           <Tiles>
-            {i1 && <StatTile tone="galai" label={t('home.costLabel')} value={t('home.costValue', { pct: fmt.pct(i1.cost_t_vs_B2_pct) })} note={t('home.costNote')} />}
-            {i1 && <StatTile tone="galai" label={t('home.yearLabel')} value={fmt.lakh(i1.net_saving_lakh_vs_B2)} note={t('home.yearNote')} />}
+            {i1 && <StatTile tone="galai" label={t('home.costLabel')} value={t('home.costValue', { pct: fmt.pct(i1.cost_t_vs_B2_pct) })}
+              note={t('home.costNote', { lakh: fmt.lakh(i1.net_saving_lakh_vs_B2) })} />}
+            {i3 && <StatTile tone="galai" label={t('home.energyLabel')} value={t('home.costValue', { pct: fmt.pct(i3.kwh_t_vs_B2_pct) })} note={t('home.energyNote')} />}
             {c && <StatTile label={t('home.clusterLabel', { cluster: clusterName(t, c.cluster) })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
             {p && pUnits.length > 0 && (
               <StatTile label={t('home.pilotLabel')} value={t('home.pilotValue', { n: fmt.num(falls), total: fmt.num(pUnits.length) })}
@@ -69,6 +73,8 @@ export function Home({ navigate }: ViewProps) {
           </Tiles>
         </div>
       </div>
+
+      <div id="hm-tour"><StartHere /></div>
 
       <h2 className="k-h2 hm-sec">{t('home.seatsTitle')}</h2>
       <p className="hm-sec-sub">{t('home.seatsSub', { unit })}</p>
@@ -86,7 +92,6 @@ export function Home({ navigate }: ViewProps) {
         <a href="#/cluster"><b>{t('cluster.nav')}</b><span>{t('home.clusterText')}</span></a>
       </nav>
 
-      <div id="hm-tour"><StartHere /></div>
     </section>
   )
 }
