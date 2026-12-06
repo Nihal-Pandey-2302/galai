@@ -6,7 +6,7 @@
 .tr-steps { margin: 0; padding-left: 1.6em; display: grid; gap: var(--s3); }
 .tr-steps li { padding-left: var(--s1); }
 .tr-steps li::marker { font-weight: 700; color: var(--galai); }
-.tr-steps a { display: inline-block; min-height: 24px; }
+.tr-steps a { display: inline-block; min-height: 24px; color: var(--ink); text-decoration-color: var(--galai); text-underline-offset: 3px; }
 .tr-what { display: block; font-size: var(--text-s); }
 .tr-label { display: inline-block; margin-top: 2px; font-size: var(--text-xs); color: var(--ink-2); border: 1px dashed var(--ink-3); border-radius: 6px; padding: 0 6px; }
 .tr-also { margin-left: var(--s2); font-size: var(--text-s); }

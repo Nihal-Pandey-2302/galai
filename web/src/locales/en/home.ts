@@ -11,7 +11,7 @@ export default {
   costValue: '{pct} lower',
   costNote: 'The daily plan alone, against melting as moulds come (MSEDCL): {lakh} a year, with no capital.',
   energyLabel: 'Energy per tonne, plan plus retrofits',
-  energyNote: 'Needs capital: a lid, a VFD compressor and an IGBT furnace, with the plan (model foundry). CO₂ per tonne falls the same.',
+  energyNote: 'Needs capital: a lid, a VFD compressor and an IGBT furnace, with the plan (model foundry). CO₂ per tonne falls by the same share.',
   clusterLabel: 'Energy bill saved a year, {cluster} cluster',
   clusterNote: 'Energy charges only, scaled from two synthetic units.',
   pilotLabel: 'Simulated pilot: units where Rs per tonne falls',
