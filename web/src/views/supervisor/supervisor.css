@@ -413,5 +413,5 @@
 .sv-live-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
 .sv-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .sv-live p, .sv-live-note { margin: 0; }
-.sv-live-badge { font-weight: 700; }
+.sv-live-badge { font-weight: 700; white-space: normal; display: inline-block; max-width: 100%; line-height: 1.3; border-radius: 12px; }   /* the unproven wording is long: it wraps on a phone */
 .sv-live-fallback { margin: 0; }
