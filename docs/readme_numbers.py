@@ -391,8 +391,8 @@ CRITERIA = [   # the judging criteria as published for the round, with their wei
 ]
 SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for the page itself)
     "how": ("How it works", "README.md", "how-it-works"),
-    "tariff": ("The problem", "README.md", "the-problem-in-one-paragraph"),
-    "rule": ("The problem", "README.md", "the-problem-in-one-paragraph"),
+    "tariff": ("The problem", "README.md", "the-problem"),
+    "rule": ("The problem", "README.md", "the-problem"),
     "live": ("A live day", "README.md", "a-live-day"),
     "phone": ("See it", "README.md", "see-it"),
     "evidence": ("The evidence", "README.md", "the-evidence"),

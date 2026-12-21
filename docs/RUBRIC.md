@@ -37,9 +37,9 @@ Code and tests, by row:
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
-| 1 | The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The problem](../README.md#the-problem-in-one-paragraph) · slide 2 · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 2, 12 |
+| 1 | The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The problem](../README.md#the-problem) · slide 2 · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 2, 12 |
 | 2 | The tariff model is checked on a real public MSEDCL HT bill: Rs 3,54,798.96 rebuilt to the paisa, and 30 of 31 printed lines across three public bills. | [The evidence](../README.md#the-evidence) · slide 7 · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 1 |
-| 3 | The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 13.1 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem-in-one-paragraph) · slide 3 · video [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | [VALIDATION](VALIDATION.md) 6 |
+| 3 | The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 13.1 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem) · slide 3 · video [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | [VALIDATION](VALIDATION.md) 6 |
 
 Code and tests, by row:
 

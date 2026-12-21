@@ -51,7 +51,7 @@ flowchart LR
 
 Galai sits in the apps and analytics layer of Schneider's EcoStruxure architecture: [the architecture in three layers](docs/ARCHITECTURE.md).
 
-## The problem in one paragraph
+## The problem
 
 <!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
