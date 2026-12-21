@@ -1,13 +1,13 @@
-"""Every figure in README.md, written from the generated data files only.
+"""Every figure in README.md, docs/RESULTS.md and docs/RUBRIC.md, written from the generated data files only.
 
     cd sim
     uv run python ../docs/readme_numbers.py            # print the blocks
-    uv run python ../docs/readme_numbers.py --write    # put them into README.md between their markers
-    uv run python ../docs/readme_numbers.py --check    # exit 1 if README.md is out of date
+    uv run python ../docs/readme_numbers.py --write    # put them into the files between their markers
+    uv run python ../docs/readme_numbers.py --check    # exit 1 if any file is out of date
 
 README.md holds several blocks, each between `<!-- numbers:NAME ... -->` and `<!-- /numbers:NAME -->`; text
-outside the blocks carries no figures. docs/RUBRIC.md, the map from each judging criterion to its evidence, holds
-one block written the same way; --write and --check cover both files. Every figure is a key in data/results.json, data/fleet.json,
+outside the blocks carries no figures. docs/RESULTS.md (the results in detail) and docs/RUBRIC.md (the map from
+each judging criterion to its evidence) hold blocks written the same way; --write and --check cover all three files. Every figure is a key in data/results.json, data/fleet.json,
 data/views.json, data/pilot.json (through the pilot summary) or the static demo's generated files in
 web/public/demo/ (the bill check, the meter rig's scripted day and the savings report); the list at the end of
 the results block names the keys. Nothing here computes a result: it picks, counts, rounds and formats.
@@ -113,36 +113,25 @@ def top(d: D) -> list[str]:
         "to the paisa.",
         pilot,
         "",
-        f"The {word(len(d.f['units']))} foundry units Galai runs on are synthetic, built from published cluster audits, "
-        "and the meter is simulated: it speaks real Modbus on Schneider's published EM6400NG register map, so a real "
-        "meter connects by changing its address. The tariffs and the "
-        "bill engine are real, and every result on this page is generated from the data files.",
+        f"The {word(len(d.f['units']))} units are synthetic, built from published cluster audits, and the meter is "
+        "simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.",
     ]
 
 
 # ---------------------------------------------------------------- the story
-def tariff(d: D) -> list[str]:
-    lc, b1 = d.r["legacy_check"], d.row["B1"]
+def problem(d: D) -> list[str]:
+    lc, b1, r1, i1 = d.r["legacy_check"], d.row["B1"], d.row["R1"], d.row["I1"]
+    if not r1["breaks_rules"] or i1["breaks_rules"]:
+        sys.exit("R1 should break the moulding rule and I1 none; reword the README's problem section")
     return [
         "From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 "
-        f"of 2025). On our model foundry, the night pattern that shops built for the old tariff cost Rs "
-        f"{inr(lc['B1_old_cost_t'])} a tonne against Rs {inr(lc['B2_old_cost_t'])} for a plain two-shift day. Under the "
-        f"FY2026-27 tariff it costs Rs {inr(lc['B1_new_cost_t'])} against Rs {inr(lc['B2_new_cost_t'])}: "
-        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer. The cheapest way to melt has flipped, and most shops still run the "
-        "old schedule.",
-    ]
-
-
-def rule(d: D) -> list[str]:
-    r1, i1 = d.row["R1"], d.row["I1"]
-    if not r1["breaks_rules"] or i1["breaks_rules"]:
-        sys.exit("R1 should break the moulding rule and I1 none; reword the README's rule section")
-    return [
-        "The obvious fix is to melt everything the moment the cheap band opens. It cuts the energy charge per tonne "
-        f"by {pct(r1['cost_t_vs_B2_pct'])}, but both furnaces then run together, billed demand climbs from "
-        f"{i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, and the demand charge eats the "
-        f"saving: the year nets Rs {r1['net_saving_lakh_vs_B2']:.1f} lakh. It also ignores the moulding line, so a "
-        f"shop could not run it. Galai's plan keeps billed demand at {i1['billing_demand_kva']:,.0f} kVA, keeps every "
+        f"of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs "
+        f"{inr(lc['B1_new_cost_t'])} a tonne against Rs {inr(lc['B2_new_cost_t'])} for a plain two-shift day: "
+        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer. Most shops still run it.",
+        "",
+        "Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand "
+        f"climbs from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, the year nets only Rs "
+        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh, and the moulding line cannot keep up. Galai's plan keeps every "
         f"shop-floor rule and nets Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year.",
     ]
 
@@ -155,12 +144,10 @@ def live(d: D) -> list[str]:
         sys.exit("the demo day's re-plan is no longer proven or loses a heat; reword the README's live day")
     tapped = rp["heats"] - rp["shortfall"]
     return [
-        f"At {al['now']} the supervisor is about to start furnace {al.get('furnace', 'B')}. The meter shows "
-        f"{al['now_kva']:,.0f} kVA; starting now would lift the month's billed demand to {al['start_now_kva']:,.0f} kVA "
-        f"and add Rs {inr(al['rs_month'])} to this month's bill. Galai says wait {al['wait_min']} minutes and start at "
-        f"{al['start_at']}, at no extra cost today. Later furnace {fl['furnace']} trips with a heat in it: Galai "
-        "re-plans the rest of the day in under a second on the live system, proves the new plan is the best one, and "
-        f"{tapped} of {rp['heats']} heats still tap.",
+        f"At {al['now']}, starting furnace {al.get('furnace', 'B')} would lift the month's billed demand to "
+        f"{al['start_now_kva']:,.0f} kVA and add Rs {inr(al['rs_month'])} to the bill, so Galai says wait "
+        f"{al['wait_min']} minutes. When furnace {fl['furnace']} trips with a heat in it, Galai re-plans the rest of "
+        f"the day in under a second, proves the plan best, and {tapped} of {rp['heats']} heats still tap.",
         "",
         "```mermaid",
         "sequenceDiagram",
@@ -187,31 +174,26 @@ def evidence(d: D) -> list[str]:
     units = d.f["units"]
     inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
     energy = [u["benefit"]["energy_saving_pct"] for u in units.values()]
-    bill = [u["benefit"]["bill_saving_pct"] for u in units.values()]
-    kwh = [u["disturbed_days"][u["headline_guard"]]["policies"]["replan"]["kwh_t_saving_pct"]["mean"] for u in units.values()]
     tot, truth = d.mv["total"], d.mv["truth"]
     falls, clear, n = d.pilot_counts()
     states = sorted({STATE[u["tariff_id"].split("/")[0]] for u in units.values()})
-    names = [short(u["name"]).replace(" unit", "") for u in units.values()]
+    passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
     return [
-        f"- **A real bill, to the paisa.** The bill engine rebuilds MSEDCL's public HT bill and lands on its printed "
-        f"total, Rs {inr(total['printed'], 2)}. Across {word(len(bills))} public bills, {sum(x['verdict'] == 'match' for x in lines)} "
-        f"of {len(lines)} printed lines match to the paisa; the bill reader reads the PDFs into the same lines.",
-        f"- **{word(len(units)).capitalize()} units** ({', '.join(names[:-1])} and {names[-1]}) on the tariffs "
-        f"of {word(len(states))} states ({', '.join(states[:-1])} and {states[-1]}), each built from a published "
-        "cluster audit, with its own furnaces, shifts and moulding line.",
-        f"- **Calibration from bills.** Given only a year of a unit's bills, the model recovers the settings that made "
-        f"them inside its stated range on {inside} of {len(units)} units.",
-        f"- **{d.f['n_days']:,} disturbed days per unit** (slow heats, power cuts, furnace trips, moulding-line stops), "
-        f"re-planned as they happen: energy charges per tonne fall {pct(min(energy))} to {pct(max(energy))}, the whole "
-        f"bill {pct(min(bill))} to {pct(max(bill))} a month, kWh per tonne moves {max(abs(x) for x in kwh):.2f}% at most, "
-        "and no unit melts fewer heats than its usual day.",
-        f"- **A savings report the way an M&V auditor writes it** (IPMVP Option C, from bills only): Rs "
-        f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium, {tot['confidence']:.0%} interval Rs "
-        f"{tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh; the simulated truth, Rs "
-        f"{truth['avoided_rs'] / 1e5:.1f} lakh, sits inside it.",
-        f"- **A simulated pilot with its rules fixed before it ran**: a month as usual, then a month with Galai. Cost per "
-        f"tonne falls on {falls} of {n} units" + (", every interval clear of zero." if clear == falls else "."),
+        f"- **A real bill, to the paisa.** Rs {inr(total['printed'], 2)} rebuilt line by line; "
+        f"{sum(x['verdict'] == 'match' for x in lines)} of {len(lines)} printed lines match across {word(len(bills))} "
+        "public MSEDCL bills.",
+        f"- **{word(len(units)).capitalize()} synthetic units** on the tariffs of {word(len(states))} states "
+        f"({', '.join(states[:-1])} and {states[-1]}), each built from a published cluster audit.",
+        f"- **Calibration from bills** recovers known settings inside its stated range on {inside} of {len(units)} units.",
+        f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
+        f"{pct(min(energy))} to {pct(max(energy))}, and no unit melts fewer heats.",
+        f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
+        f"Kolhapur medium; the simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, sits inside the "
+        f"{tot['confidence']:.0%} interval.",
+        f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
+        + (", every interval clear of zero." if clear == falls else "."),
+        "- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; "
+        f"the package clears ADEETIE's energy test on {passes} of {len(units)} units.",
     ]
 
 
@@ -388,18 +370,28 @@ CRITERIA = [   # the judging criteria as published for the round, with their wei
     ("feasibility", "Feasibility and affordability", 20),
     ("sustainability", "Sustainability", 15),
 ]
-SECTION = {   # README headings, as GitHub anchors
-    "how": ("How it works", "how-it-works"),
-    "tariff": ("The tariff moved", "the-tariff-moved"),
-    "phone": ("Tomorrow's plan on the supervisor's phone", "tomorrows-plan-on-the-supervisors-phone"),
-    "rule": ("Why the obvious rule falls short", "why-the-obvious-rule-falls-short"),
-    "live": ("A live day", "a-live-day-warn-first-re-plan-when-something-breaks"),
-    "evidence": ("The evidence", "the-evidence"),
-    "beyond": ("For the owner, the auditor and the cluster", "for-the-owner-the-auditor-and-the-cluster"),
-    "results": ("Results in detail", "results-in-detail"),
-    "local": ("Run it locally", "run-it-locally"),
-    "regen": ("Regenerate the numbers and run the tests", "regenerate-the-numbers-and-run-the-tests"),
+SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for the page itself)
+    "how": ("How it works", "README.md", "how-it-works"),
+    "tariff": ("The problem", "README.md", "the-problem-in-one-paragraph"),
+    "rule": ("The problem", "README.md", "the-problem-in-one-paragraph"),
+    "live": ("A live day", "README.md", "a-live-day"),
+    "phone": ("See it", "README.md", "see-it"),
+    "evidence": ("The evidence", "README.md", "the-evidence"),
+    "local": ("Run it locally", "README.md", "run-it-locally"),
+    "results": ("Results in detail", "docs/RESULTS.md", ""),
+    "beyond": ("For the owner, the auditor and the cluster", "docs/RESULTS.md", "for-the-owner-the-auditor-and-the-cluster"),
+    "regen": ("Regenerate the numbers", "docs/RESULTS.md", "regenerate-the-numbers-and-run-the-tests"),
 }
+
+
+def section_link(key: str, here: str) -> str:
+    """A markdown link to a section, relative to the file `here` (a path from the repo root)."""
+    title, f, anchor = SECTION[key]
+    depth = here.count("/")
+    rel = f if not depth else (f.split("/", 1)[1] if f.startswith("docs/") else "../" * depth + f)
+    if rel == here.rsplit("/", 1)[-1] and anchor:
+        rel = ""
+    return f"[{title}]({rel}{'#' + anchor if anchor else ''})"
 
 
 def at(t: str) -> str:
@@ -561,19 +553,33 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
 
 
 def rubric(d: D) -> list[str]:
-    """README: one line per criterion, its first piece of evidence, and where to read, watch and check it."""
-    rows = rubric_rows(d)
-    out = ["| Criterion | The evidence | Read | Watch | Check |", "|---|---|---|---|---|"]
+    """README: one plain sentence and one figure per criterion; everything else is in docs/RUBRIC.md."""
+    from galai.rig import registers
+    i1, i3 = d.row["I1"], d.row["I3"]
+    units = d.f["units"]
+    inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
+    short = {
+        "impact": f"The plan alone cuts energy charges per tonne by {pct(i1['cost_t_vs_B2_pct'])}, with no new equipment.",
+        "problem": f"Under Maharashtra's new tariff, the old night melting pattern costs {pct(-d.row['B1']['cost_t_vs_B2_pct'])} "
+                   "more per tonne than a day shift.",
+        "architecture": f"Schneider's EM6400NG register map over Modbus, a gateway, then Galai: {len(registers.MAP)} "
+                        "registers checked against Schneider's list.",
+        "feasibility": f"Starts from the unit's bills, with no new sensors; calibration recovers known settings on "
+                       f"{inside} of {len(units)} units.",
+        "sustainability": f"With the ranked retrofit package, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])}.",
+    }
+    for k, t in short.items():
+        if len(t.split()) > 20:
+            sys.exit(f"the README's {k} sentence is over 20 words; shorten it")
+    out = ["| Criterion | Evidence | More |", "|---|---|---|"]
     for key, name, w in CRITERIA:
-        r = rows[key][0]
-        title, anchor = SECTION[r["readme"]]
-        out.append(f"| **{name}** ({w}) | {r['claim']} | [{title}](#{anchor}) | {at(r['video'])} | {r['test'].split(', ')[0]} |")
-    return [
-        "How each judging criterion is met, with the strongest evidence first. The full map, with every claim, deck "
-        "slide, code path and test: [docs/RUBRIC.md](docs/RUBRIC.md).",
-        "",
-        *out,
-    ]
+        out.append(f"| **{name}** ({w}) | {short[key]} | [Map](docs/RUBRIC.md#{rubric_anchor(name, w)}) |")
+    return out
+
+
+def rubric_anchor(name: str, w: int) -> str:
+    """GitHub's anchor for a criterion's heading in docs/RUBRIC.md."""
+    return f"{name} {w} points".lower().replace(" ", "-")
 
 
 def rubric_doc(d: D) -> list[str]:
@@ -582,18 +588,19 @@ def rubric_doc(d: D) -> list[str]:
     out = []
     for key, name, w in CRITERIA:
         out += [f"## {name} ({w} points)", "",
-                "| Evidence | README | Deck | Video | Code | Test | VALIDATION |", "|---|---|---|---|---|---|---|"]
+                "| Evidence | Read | Deck | Video | Code | Test | VALIDATION |", "|---|---|---|---|---|---|---|"]
         for r in rows[key]:
-            readme = f"[{SECTION[r['readme']][0]}](../README.md#{SECTION[r['readme']][1]})" if r["readme"] else ""
+            readme = section_link(r["readme"], "docs/RUBRIC.md") if r["readme"] else ""
             out.append(f"| {r['claim']} | {readme} | {r['deck']} | {at(r['video']) if r['video'] else ''} "
                        f"| {r['code']} | {r['test']} | {r['val']} |")
         out.append("")
     return out[:-1]
 
 
-BLOCKS = {"top": top, "rubric": rubric, "tariff": tariff, "rule": rule, "live": live, "evidence": evidence,
-          "beyond": beyond, "results": results}
-TARGETS = {ROOT / "README.md": BLOCKS, ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc}}
+BLOCKS = {"top": top, "rubric": rubric, "problem": problem, "live": live, "evidence": evidence}
+TARGETS = {ROOT / "README.md": BLOCKS,
+           ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
+           ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc}}
 
 
 def main() -> None:
