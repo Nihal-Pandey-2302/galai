@@ -16,6 +16,7 @@ flowchart TB
 
     subgraph IN["What the unit already has"]
         PDF["MSEDCL HT bill PDF<br/>(text layer, pdftotext)"]:::input
+        PHOTO["Photos or scans of the bill pages"]:::input
         MAN["Manual bill entry<br/>(same fields and zone letters as the bill)"]:::input
         ONB["Onboarding wizard<br/>furnaces, shifts, moulding line, tonnage"]:::input
     end
@@ -23,6 +24,7 @@ flowchart TB
     subgraph APPS["Apps, analytics and services: Galai"]
         subgraph MODEL["Model (Python, uv)"]
             BR["Bill reader<br/>bill record, reconciled line by line"]:::model
+            SIER["Bill reader for photos and scans<br/>(Superlinked SIE, optional; replays offline)"]:::model
             TL["Tariff library<br/>versioned JSON per DISCOM order,<br/>source and page on every value<br/>MSEDCL, TNERC, GERC, UPPCL, KERC"]:::model
             BE["Bill engine<br/>reproduces a public MSEDCL bill to the paisa"]:::model
             CAL["Calibration<br/>melt kWh/t, casting yield, base load,<br/>usual heat pattern, with confidence"]:::model
@@ -32,6 +34,7 @@ flowchart TB
             SIM["Shop simulator and demo rig<br/>disturbed days: heat time, outages,<br/>furnace trips, line stops;<br/>labelled scripted day for the demo"]:::sim
             VIEWS["Views<br/>owner card, audit and ECM ranking,<br/>pre-DPR, cluster ranges"]:::model
         end
+        LIVE["Hosted solver (Modal, scale to zero)<br/>for the public demo"]:::api
         subgraph BACK["Backend"]
             API["FastAPI + SQLModel<br/>SQLite locally, Postgres in production<br/>units, bills, calibrate, plans, re-plan,<br/>taps, savings, audit, pre-DPR, what-if;<br/>each plan carries its kVA per 15 minutes (load_kva)"]:::api
         end
@@ -56,6 +59,8 @@ flowchart TB
 
     PDF --> BR
     MAN --> BR
+    PHOTO --> SIER
+    SIER -->|"the same bill record"| BR
     BR --> CAL
     TL --> BE
     BE -. "checks every bill" .-> BR
@@ -77,6 +82,8 @@ flowchart TB
     EVAL --> API
     VIEWS --> API
     PLAN --> API
+    SUP -->|"Plan it live"| LIVE
+    LIVE -->|"runs"| PLAN
     API --> SUP
     API --> OWN
     API --> AUD

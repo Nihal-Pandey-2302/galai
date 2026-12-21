@@ -28,6 +28,7 @@ flowchart TB
 
     subgraph IN["What the unit already has"]
         PDF["MSEDCL HT bill PDF<br/>(text layer, pdftotext)"]:::input
+        PHOTO["Photos or scans of the bill pages"]:::input
         MAN["Manual bill entry<br/>(same fields and zone letters as the bill)"]:::input
         ONB["Onboarding wizard<br/>furnaces, shifts, moulding line, tonnage"]:::input
     end
@@ -35,6 +36,7 @@ flowchart TB
     subgraph APPS["Apps, analytics and services: Galai"]
         subgraph MODEL["Model (Python, uv)"]
             BR["Bill reader<br/>bill record, reconciled line by line"]:::model
+            SIER["Bill reader for photos and scans<br/>(Superlinked SIE, optional; replays offline)"]:::model
             TL["Tariff library<br/>versioned JSON per DISCOM order,<br/>source and page on every value<br/>MSEDCL, TNERC, GERC, UPPCL, KERC"]:::model
             BE["Bill engine<br/>reproduces a public MSEDCL bill to the paisa"]:::model
             CAL["Calibration<br/>melt kWh/t, casting yield, base load,<br/>usual heat pattern, with confidence"]:::model
@@ -44,6 +46,7 @@ flowchart TB
             SIM["Shop simulator and demo rig<br/>disturbed days: heat time, outages,<br/>furnace trips, line stops;<br/>labelled scripted day for the demo"]:::sim
             VIEWS["Views<br/>owner card, audit and ECM ranking,<br/>pre-DPR, cluster ranges"]:::model
         end
+        LIVE["Hosted solver (Modal, scale to zero)<br/>for the public demo"]:::api
         subgraph BACK["Backend"]
             API["FastAPI + SQLModel<br/>SQLite locally, Postgres in production<br/>units, bills, calibrate, plans, re-plan,<br/>taps, savings, audit, pre-DPR, what-if;<br/>each plan carries its kVA per 15 minutes (load_kva)"]:::api
         end
@@ -68,6 +71,8 @@ flowchart TB
 
     PDF --> BR
     MAN --> BR
+    PHOTO --> SIER
+    SIER -->|"the same bill record"| BR
     BR --> CAL
     TL --> BE
     BE -. "checks every bill" .-> BR
@@ -89,6 +94,8 @@ flowchart TB
     EVAL --> API
     VIEWS --> API
     PLAN --> API
+    SUP -->|"Plan it live"| LIVE
+    LIVE -->|"runs"| PLAN
     API --> SUP
     API --> OWN
     API --> AUD
@@ -105,13 +112,15 @@ flowchart TB
 |---|---|
 | Connected products | The energy meter. In the demo it is simulated: it serves Schneider's published EM6400NG register list ([v1040, Internet Archive copy](http://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List)) over Modbus TCP, or Modbus RTU on a serial line, so a real EM6400NG-class meter connects by changing its address. The furnaces and their panels stay as they are: the supervisor starts every heat and Galai switches nothing. |
 | Edge control | The gateway, a process on site: it polls the meter, refuses a meter whose Product ID is not an EM6400NG's, closes 15-minute intervals and sends the live state to the API. Where no gateway is fitted, a meter CSV upload carries the same intervals. |
-| Apps, analytics and services | Galai itself. The bill reader, the tariff library and the bill engine; calibration of the shop from its bills; the MILP planner (daily, weekly, re-plan from now, the demand alert); the evaluator, the only source of numbers; an independent check of every shop-floor rule; the shop simulator; the owner, auditor and cluster views; the API and the web app in English, Hindi and Marathi. |
+| Apps, analytics and services | Galai itself. The bill reader, the tariff library and the bill engine; an optional reader for photos and scans of a bill (Superlinked SIE), whose answer is accepted only when the bill engine rebuilds every printed line to the paisa, and which replays recorded calls offline; calibration of the shop from its bills; the MILP planner (daily, weekly, re-plan from now, the demand alert); the evaluator, the only source of numbers; an independent check of every shop-floor rule; the shop simulator; the owner, auditor and cluster views; the API and the web app in English, Hindi and Marathi; and, for the public demo, a hosted solver on Modal that scales to zero and runs the same planner when a visitor presses Plan it live. |
 
 Code, and what checks it, layer by layer:
 
 - **Connected products.** Code: `sim/src/galai/rig/meter.py`, `sim/src/galai/rig/registers.py`. Checked by `sim/tests/test_rig.py::test_map_follows_the_list`, `test_meter_over_modbus_tcp`, `test_rtu_over_a_virtual_serial_cable`.
 - **Edge control.** Code: `sim/src/galai/rig/gateway.py`, `sim/src/galai/meter.py`. Checked by `test_rig.py::test_gateway_reads_equal_simulator_truth`, `test_gateway_refuses_another_map`, `test_gateway_keeps_every_quarter_hour_at_speed`; `sim/tests/test_meter.py::test_round_trip_and_bills`.
 - **Apps, analytics and services.** Code: `sim/src/galai/` (`bill.py`, `tariff.py`, `tariffs/`, `calibrate.py`, `milp.py`, `planning.py`, `evaluate.py`, `rules.py`, `simulator.py`, `views.py`, `api/`), `web/src/`. Checked by [VALIDATION.md](VALIDATION.md) sections 1 to 24.
+- **Bill reader for photos and scans.** Code: `sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`, `sim/src/galai/api/scan_api.py`. Checked by `sim/tests/test_bill_reader.py::test_sie_dec_2025_reads_the_same_bill_as_the_text_layer`, `test_unread_fields_are_flagged_not_guessed`; `sim/tests/test_scan_api.py::test_text_layer_pdf_needs_no_sie_call`.
+- **Hosted solver.** Code: `sim/src/galai/live.py`, `deploy/modal_app.py`. Checked by `sim/tests/test_live.py::test_live_plan_is_the_demos_plan_when_proven`, `test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, `test_rate_limit_per_caller_and_in_total`.
 
 ## Design choices that the tests hold
 
@@ -126,4 +135,5 @@ Code, and what checks it, layer by layer:
 
 - No physical meter has been read. The meter path is tested against the simulated meter only.
 - Galai does not connect to EcoStruxure Power Monitoring Expert or any other Schneider software.
+- The photo bill reader calls Superlinked SIE, a paid service, and is optional. The tests and the public demo replay recorded calls; a PDF with a text layer needs no SIE call.
 - No foundry's real bills or load data have been used; the five units are synthetic, built from published cluster audits.
