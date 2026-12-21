@@ -32,6 +32,11 @@ def load(p: Path) -> dict:
     return json.loads(p.read_text())
 
 
+def secs(ms: float) -> str:
+    """Milliseconds as seconds to one decimal: 5368 -> "5.4 s"."""
+    return f"{ms / 1000:.1f} s"
+
+
 def pct(v: float, d: int = 1) -> str:
     return f"{v:.{d}f}%"
 
@@ -79,6 +84,7 @@ class D:
         self.rig = load(DEMO / "rig" / "kolhapur_medium.json")
         self.bill = load(DEMO / "bill_check.json")
         self.mv = load(DEMO / "units" / "kolhapur_medium.mv.json")
+        self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
         if p.exists():
@@ -454,6 +460,8 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     kwp = s["recommended_kwp"]["btm_zero_export"]
     sr = next(x for x in s["rows"] if x["arrangement"] == "btm_zero_export" and x["kwp"] == kwp)
     T = "sim/tests/"
+    lv = d.live["summary"]
+    ls = {k: lv[k]["round_trip_ms"] for k in ("cold_plan", "warm_replan")} | {"same": lv["warm_replan"]["same_cost_as_precomputed"]}
     return {
         "impact": [
             dict(claim=f"The plan alone cuts energy charges per tonne by {pct(i1['cost_t_vs_B2_pct'])} on the model "
@@ -511,6 +519,15 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="how", deck="6", video="1:17", code="`sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`",
                  test=f"`{T}test_rig.py::test_map_follows_the_list`, `{T}test_rig.py::test_gateway_reads_equal_simulator_truth`",
                  val="11"),
+            dict(claim=f"The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed "
+                       f"for the five demo units. Measured from India, a cold start took {secs(ls['cold_plan']['median'])} "
+                       f"(p90 {secs(ls['cold_plan']['p90'])}, n={ls['cold_plan']['n']}) and a warm re-plan "
+                       f"{secs(ls['warm_replan']['median'])} (p90 {secs(ls['warm_replan']['p90'])}, n={ls['warm_replan']['n']}), "
+                       f"{ls['same']} of {ls['warm_replan']['n']} at the precomputed demo's cost.",
+                 readme="phone", deck="", video="", code="`deploy/modal_app.py`, `sim/src/galai/live.py`, `web/src/views/supervisor/live.ts`",
+                 test=f"`{T}test_live.py::test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, "
+                      "`web/e2e/static.spec.ts` (Plan it live, late solver)",
+                 val=""),
             dict(claim=f"A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by "
                        f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal, and the "
                        "solver's objective equals the evaluator's price.",

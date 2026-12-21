@@ -52,16 +52,18 @@ Code and tests, by row:
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
 | 1 | Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](../README.md#how-it-works) · slide 6 · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11 |
-| 2 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · slide 6 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
-| 3 | On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · slide 8 · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
-| 4 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) · slide 13 | [VALIDATION](VALIDATION.md) 8 |
+| 2 | The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed for the five demo units. Measured from India, a cold start took 5.4 s (p90 6.7 s, n=5) and a warm re-plan 1.3 s (p90 2.9 s, n=30), 30 of 30 at the precomputed demo's cost. | [See it](../README.md#see-it) |  |
+| 3 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · slide 6 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
+| 4 | On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · slide 8 · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
+| 5 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) · slide 13 | [VALIDATION](VALIDATION.md) 8 |
 
 Code and tests, by row:
 
 1. Code: `sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`. Tests: `sim/tests/test_rig.py::test_map_follows_the_list`, `sim/tests/test_rig.py::test_gateway_reads_equal_simulator_truth`.
-2. Code: `sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`. Tests: `sim/tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `sim/tests/test_planning.py::test_solver_objective_matches_the_evaluator`.
-3. Code: `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`. Tests: `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue`.
-4. Code: `scripts/reproduce.sh`. Tests: `sim/tests/test_fleet.py::test_fleet_build_is_reproducible`.
+2. Code: `deploy/modal_app.py`, `sim/src/galai/live.py`, `web/src/views/supervisor/live.ts`. Tests: `sim/tests/test_live.py::test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, `web/e2e/static.spec.ts` (Plan it live, late solver).
+3. Code: `sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`. Tests: `sim/tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `sim/tests/test_planning.py::test_solver_objective_matches_the_evaluator`.
+4. Code: `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`. Tests: `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue`.
+5. Code: `scripts/reproduce.sh`. Tests: `sim/tests/test_fleet.py::test_fleet_build_is_reproducible`.
 
 ## Feasibility and affordability (20 points)
 

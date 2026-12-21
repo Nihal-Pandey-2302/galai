@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## See it
 
-Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. The same screens run in English, Hindi and Marathi:
+Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)). The same screens run in English, Hindi and Marathi:
 
 ![The same plan in English, Hindi and Marathi on a 360 px phone](docs/screenshots/readme_languages.png)
 
