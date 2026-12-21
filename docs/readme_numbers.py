@@ -86,6 +86,7 @@ class D:
         self.mv = load(DEMO / "units" / "kolhapur_medium.mv.json")
         self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
         self.reader = load(ROOT / "data" / "bill_reader.json")
+        self.voice = load(ROOT / "data" / "voice_parser.json")      # the voice parser's phrase table (web vitest)
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
         if p.exists():
@@ -574,6 +575,13 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="beyond", deck="", video="", code="`sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`",
                  test=f"`{T}test_bill_reader.py::test_sie_input_verdict`, `{T}test_bill_reader.py::test_data_file_is_what_the_fixture_gives`",
                  val=""),
+            dict(claim=f"A supervisor can say the change (Chrome's speech service, in Hindi, Marathi or English) or type "
+                       f"it; a fixed parser, no language model, fills the form and asks for any field it cannot fill: "
+                       f"{d.voice['phrases_passed']} of {d.voice['phrases']} phrases read right and "
+                       f"{d.voice['refusals_passed']} of {d.voice['refusals']} unclear ones refused, on a table written "
+                       "alongside the parser.",
+                 readme="", deck="", video="", code="`web/src/views/supervisor/voice/parse.ts`",
+                 test="`web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence)", val=""),
             dict(claim="The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and "
                        "Marathi, and print as a sheet for the shop floor.",
                  readme="phone", deck="4", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",

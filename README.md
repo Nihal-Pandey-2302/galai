@@ -46,7 +46,7 @@ flowchart LR
 
 1. **Bill to model.** Galai reads the bill, checks every line, and calibrates a model of the shop.
 2. **Plan.** A mixed-integer planner places tomorrow's heats against the tariff, the contract demand and the moulding line.
-3. **Live day.** The meter drives a demand alert, and a furnace trip or power cut re-plans the rest of the day.
+3. **Live day.** The meter drives a demand alert, and a furnace trip or power cut, said or typed in Hindi, Marathi or English, re-plans the rest of the day.
 4. **Proof.** A separate evaluator prices every plan, and the saving is measured from later bills.
 
 Galai sits in the apps and analytics layer of Schneider's EcoStruxure architecture: [the architecture in three layers](docs/ARCHITECTURE.md).
