@@ -14,7 +14,11 @@ Galai is not an EcoStruxure product and connects to no EcoStruxure software. The
 
 ## The diagram
 
-The diagram below is the same as `docs/architecture.mmd` (the source). GitHub renders it directly. Dashed boxes are simulated in the demo.
+![Galai in three layers: connected products, edge control, and apps, analytics and services](architecture.png)
+
+The image is drawn from `docs/architecture.mmd` (the source) by `docs/arch_layers.py`; a test fails if the source changes and the image is not redrawn ([PDF](architecture.pdf)). Dashed boxes are simulated in the demo.
+
+<details><summary>The same diagram as Mermaid source</summary>
 
 ```mermaid
 flowchart TB
@@ -105,6 +109,8 @@ flowchart TB
     SUP -. "demo faults" .-> SIM
     SUP -. "the supervisor starts each heat" .-> FURN
 ```
+
+</details>
 
 ## Layer by layer
 

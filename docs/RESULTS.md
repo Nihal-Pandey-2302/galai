@@ -129,6 +129,7 @@ uv run galai heats-validate  # data/heats_validation.json
 uv run galai pilot           # data/pilot.json (about 1 h 15 min; run it last)
 uv run galai demo-data       # web/public/demo
 uv run python ../docs/readme_numbers.py --write
+cd .. && uv run docs/arch_layers.py && cd sim   # docs/architecture.png and .pdf (needs google-chrome)
 
 uv run pytest                # 520 tests
 cd ../web && npm test        # 139 tests, and 5 more against the live API
@@ -144,6 +145,7 @@ What each step writes:
 - `galai pilot`: the simulated pilot.
 - `galai demo-data`: the static demo's files.
 - `readme_numbers.py --write`: every generated figure in the README and docs/, from the data files.
+- `arch_layers.py`: the architecture image, redrawn from `docs/architecture.mmd`.
 - `npm run e2e`: the demo story on the live system and on the static build.
 
 The data files come out the same to the byte on every run, so a diff shows exactly what a change moved. The tests cover the bill to the paisa and its PDF read back into the same lines, every shop-floor rule on every plan and baseline, every planning mode, calibration recovering known settings, the simulator matching the evaluator on a calm day, the API end to end, and the gateway reading the simulated meter over Modbus to the watt-hour. Details: [VALIDATION.md](VALIDATION.md).
