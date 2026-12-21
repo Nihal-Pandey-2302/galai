@@ -158,6 +158,34 @@ test('something changed: a furnace trip at a chosen time is re-planned live, fro
   await screenOk('re-plan, live')
 })
 
+// Row X4: what the supervisor says goes through the same parser as what they type (e2e cannot speak). The sentence
+// leaves out which furnace, so the form comes back filled except for that, and asks for it before it will plan.
+const SAID = {
+  en: 'furnace down from 1 pm to 2 pm',
+  hi: 'फर्नेस दोपहर 1 से 2 बजे तक बंद',
+  mr: 'फर्नेस दुपारी एक ते दोन वाजेपर्यंत बंद',
+} as const
+test('something changed: a typed sentence fills the form, asks for the furnace, then re-plans live', async ({ lang }) => {
+  solver = 'live'
+  await go('/u/1/today')
+  await go('/u/1/changed')
+  await expect(page.getByText(t('supervisor.voice.privacy'), { exact: true }).or(page.getByText(t('supervisor.voice.noMic'), { exact: true }))).toBeVisible()
+  await page.getByLabel(t('supervisor.voice.typed')).fill(SAID[lang])
+  await page.getByRole('button', { name: t('supervisor.voice.read'), exact: true }).click()
+  await expect(page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByLabel(t('supervisor.changed.from'), { exact: true })).toHaveValue('13:00')
+  await expect(page.getByLabel(t('supervisor.changed.until'), { exact: true })).toHaveValue('14:00')
+  await expect(page.getByText(t('supervisor.voice.needs', { fields: t('supervisor.voice.need.furnace') }))).toBeVisible()
+  const submit = page.getByRole('button', { name: t('supervisor.changed.submit') })
+  await expect(submit).toBeDisabled()
+  await page.getByRole('button', { name: 'B', exact: true }).click()
+  await expect(submit).toBeEnabled()
+  await submit.click()
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '13:00',
+    changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
+  await expect(page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))).toBeVisible()
+})
+
 test('something changed: a late solver says it is waking, then gives the precomputed re-plan with its label', async () => {
   solver = 'late'
   try {

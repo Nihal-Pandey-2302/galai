@@ -129,6 +129,24 @@ export default {
     seconds: 'worked out in {s} s',
   },
 
+  voice: {
+    title: 'Say it or type it',
+    mic: 'Say what changed',
+    stop: 'Stop listening',
+    typed: 'What changed, in your words',
+    example: 'e.g. furnace B down till 3 pm',
+    read: 'Read it',
+    listening: 'Listening. Say one change, then pause.',
+    micError: 'The microphone did not work ({msg}). Type it instead.',
+    privacy: 'Speech is turned into text by your browser\'s speech service (Google, in Chrome); only the parsed change reaches our solver.',
+    noMic: 'This browser has no speech input. Type the change; it is read the same way.',
+    heard: 'Read as: {kind}. Check it below, then plan the rest of the day.',
+    unclear: 'Could not tell what changed. Name one: a furnace down, a power cut, the moulding line stopped, or extra heats.',
+    twoKinds: 'That sounds like more than one change. Give one at a time.',
+    needs: 'Still needed: {fields}. Fill it in below.',
+    need: { furnace: 'which furnace', from: 'start time', until: 'end time', n: 'how many heats' },
+  },
+
   liveSolve: {
     planIt: 'Plan it live',
     working: 'Planning live',

@@ -8,6 +8,8 @@ import { FALLBACK_MS } from './live'
 import { SolverPill } from './parts'
 import { clockNow, nowSlot, setToday, slotClock, useToken, useShare } from './store'
 import type { Change, ChangeKind, ViewProps } from './types'
+import { VoiceBox } from './voice/VoiceBox'
+import type { Field, Parsed } from './voice/parse'
 import { Button, Marker, useI18n } from '../../shell'
 import { RUN_LOCALLY } from '../../shell/demo'
 
@@ -34,8 +36,21 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   const [late, setLate] = useState(false)        // ... because the hosted live solver did not answer in time
   const [fail, setFail] = useState<string | null>(null)
   const now = planNow != null ? slotClock(Math.ceil(planNow)) : clockNow()
+  // Said or typed: the parsed change fills this form, and what it could not fill stays asked for until the supervisor
+  // fills it (`needs`). Nothing is sent until they press the plan button.
+  const [heard, setHeard] = useState<Parsed | null>(null)
+  const [needs, setNeeds] = useState<Field[]>([])
+  const clear = (f: Field) => setNeeds((ns) => ns.filter((x) => x !== f))
+  const pickKind = (k: ChangeKind) => { setKind(k); setNeeds([]); setHeard(null) }
+  const onParsed = (p: Parsed) => {
+    setHeard(p)
+    if (!p.ok) { setNeeds([]); return }
+    setKind(p.kind); setFurnace(p.furnace ?? ''); setFrom(p.from ?? ''); setUntil(p.until ?? ''); setN(p.n ?? 1)
+    setNeeds(p.missing)
+  }
 
   const change = (): Change | null => {
+    if (needs.length) return null
     if (kind === 'furnace_down') return { kind, furnace: furnace || today!.unit.furnaces[0], from: from || undefined, until: until || undefined }
     if (kind === 'power_cut' || kind === 'mould_line_stop') return from && until ? { kind, from, until } : null
     if (kind === 'extra_heats') return { kind, n }
@@ -59,7 +74,7 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
     if (res && token) setToday(token, res)
     navigate(pathOf(base, 'today'))
   }
-  const reset = () => { setKind(null); setRes(null); setFail(null); setLocal(false); setFrom(''); setUntil('') }
+  const reset = () => { setKind(null); setHeard(null); setNeeds([]); setRes(null); setFail(null); setLocal(false); setFrom(''); setUntil('') }
 
   return (
     <Frame share={share} tab="changed" base={base} navigate={navigate}>
@@ -69,9 +84,24 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
         <section className="card sv-card sv-form">
           <h1>{t('supervisor.changed.title')}</h1>
           <p className="sv-s">{t('supervisor.changed.lead')} {t('supervisor.changed.now')}: <b>{now}</b></p>
+          <VoiceBox ctx={{ now: Math.ceil(planNow ?? 0) * 15, window: [today.plan.window[0][0] * 15, today.plan.window[today.plan.window.length - 1][1] * 15], furnaces: today.unit.furnaces }}
+                    onParsed={onParsed} />
+          {heard && (
+            <div className="sv-voice-read" role="status">
+              {!heard.ok ? <p className="sv-warn">{t(heard.reason === 'two_kinds' ? 'supervisor.voice.twoKinds' : 'supervisor.voice.unclear')}</p>
+                : <p>{t('supervisor.voice.heard', { kind: t(`supervisor.changed.kind.${heard.kind}`) })}</p>}
+              {needs.length > 0 && (
+                <p className="sv-warn">{t('supervisor.voice.needs', { fields: needs.map((f) => t(`supervisor.voice.need.${f}`)).join(', ') })}
+                  {needs.includes('until') && kind === 'furnace_down' && (
+                    <> <Button variant="quiet" onClick={() => clear('until')}>{t('supervisor.changed.untilEnd')}</Button></>
+                  )}
+                </p>
+              )}
+            </div>
+          )}
           <div className="sv-kinds" role="radiogroup" aria-label={t('supervisor.changed.title')}>
             {KINDS.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={kind === k} className={`sv-kind ${k}`} onClick={() => setKind(k)}>
+              <button key={k} type="button" role="radio" aria-checked={kind === k} className={`sv-kind ${k}`} onClick={() => pickKind(k)}>
                 <span className={`sv-ico ${k}`} aria-hidden="true" />{t(`supervisor.changed.kind.${k}`)}
               </button>
             ))}
@@ -81,28 +111,28 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
               <label>{t('supervisor.changed.which')}
                 <div className="seg">
                   {today.unit.furnaces.map((f) => (
-                    <button key={f} type="button" aria-pressed={(furnace || today.unit.furnaces[0]) === f} onClick={() => setFurnace(f)}>{f}</button>
+                    <button key={f} type="button" aria-pressed={(furnace || (needs.includes('furnace') ? '' : today.unit.furnaces[0])) === f} onClick={() => { setFurnace(f); clear('furnace') }}>{f}</button>
                   ))}
                 </div>
               </label>
-              <label>{t('supervisor.changed.from')}<input type="time" step={900} value={from} placeholder={now} onChange={(e) => setFrom(e.target.value)} /></label>
-              <label>{t('supervisor.changed.until')}<input type="time" step={900} value={until} onChange={(e) => setUntil(e.target.value)} />
-                <span className="sv-s">{!until && t('supervisor.changed.untilEnd')}</span></label>
+              <label>{t('supervisor.changed.from')}<input type="time" step={900} value={from} placeholder={now} aria-invalid={needs.includes('from') || undefined} onChange={(e) => { setFrom(e.target.value); clear('from') }} /></label>
+              <label>{t('supervisor.changed.until')}<input type="time" step={900} value={until} aria-invalid={needs.includes('until') || undefined} onChange={(e) => { setUntil(e.target.value); clear('until') }} />
+                <span className="sv-s">{!until && !needs.includes('until') && t('supervisor.changed.untilEnd')}</span></label>
             </div>
           )}
           {(kind === 'power_cut' || kind === 'mould_line_stop') && (
             <div className="sv-fields">
-              <label>{t('supervisor.changed.from')}<input type="time" step={900} required value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-              <label>{t('supervisor.changed.until')}<input type="time" step={900} required value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+              <label>{t('supervisor.changed.from')}<input type="time" step={900} required value={from} aria-invalid={needs.includes('from') || undefined} onChange={(e) => { setFrom(e.target.value); clear('from') }} /></label>
+              <label>{t('supervisor.changed.until')}<input type="time" step={900} required value={until} aria-invalid={needs.includes('until') || undefined} onChange={(e) => { setUntil(e.target.value); clear('until') }} /></label>
             </div>
           )}
           {kind === 'extra_heats' && (
             <div className="sv-fields">
               <label>{t('supervisor.changed.howMany')}
                 <div className="sv-stepper">
-                  <button type="button" onClick={() => setN(Math.max(1, n - 1))} aria-label="-">−</button>
+                  <button type="button" onClick={() => { setN(Math.max(1, n - 1)); clear('n') }} aria-label="-">−</button>
                   <output>{n}</output>
-                  <button type="button" onClick={() => setN(Math.min(6, n + 1))} aria-label="+">+</button>
+                  <button type="button" onClick={() => { setN(Math.min(6, n + 1)); clear('n') }} aria-label="+">+</button>
                 </div>
               </label>
             </div>
