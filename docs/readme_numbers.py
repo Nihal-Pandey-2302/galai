@@ -85,6 +85,7 @@ class D:
         self.bill = load(DEMO / "bill_check.json")
         self.mv = load(DEMO / "units" / "kolhapur_medium.mv.json")
         self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
+        self.reader = load(ROOT / "data" / "bill_reader.json")
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
         if p.exists():
@@ -95,6 +96,16 @@ class D:
     def pilot_counts(self) -> tuple[int, int, int]:
         h = [u["headline"] for u in self.pilot["units"].values() if u["headline"].get("change_pct") is not None]
         return (sum(x["change_pct"] < 0 for x in h), sum(x["change_pct"] < 0 and x["excludes_zero"] for x in h), len(h))
+
+    def reader_counts(self) -> dict:
+        """The bill reader's SIE inputs: good bills accepted, the deliberate mistakes flagged, cost and time a bill."""
+        sie = [x for x in self.reader["inputs"] if x["reader"] == "sie"]
+        good = [x for x in sie if x["expect"] == "accepted"]
+        bad = [x for x in sie if x["expect"] == "flagged"]
+        s = self.reader["summary"]["sie"]
+        return dict(good=len(good), accepted=sum(x["verdict"]["status"] == "accepted" for x in good),
+                    bad=len(bad), flagged=sum(x["verdict"]["status"] == "flagged" for x in bad),
+                    usd=s["usd_per_bill"], secs=s["median_ms_per_bill"] / 1000)
 
     def package(self, k: str) -> dict:
         return self.v["units"][k]["audit"]["package"]
@@ -215,6 +226,7 @@ def beyond(d: D) -> list[str]:
     s = d.r["solar"]["msedcl"]
     kwp = s["recommended_kwp"]["btm_zero_export"]
     sr = next(x for x in s["rows"] if x["arrangement"] == "btm_zero_export" and x["kwp"] == kwp)
+    rc = d.reader_counts()
     return [
         "- **The owner** gets a monthly card measured from the bill: what the plan saved, kWh per tonne, and one action.",
         f"- **The auditor** gets a workbench that finds money on the bill itself. On Kolhapur medium, demand went over "
@@ -228,6 +240,10 @@ def beyond(d: D) -> list[str]:
         f"{c['evening_peak_mw']['high']:.1f} MW moved out of the evening peak, worth Rs {g['low']:.1f} to "
         f"{g['high']:.1f} crore a year to the grid at the rates MERC allowed. It is not a cut in the state peak, "
         "which falls in the solar hours.",
+        f"- **Bill photos.** A photo or a scanned PDF is read by Superlinked SIE into the same bill as a PDF, and "
+        f"is accepted only when it rebuilds to the paisa: {rc['accepted']} of {rc['good']} public sample bills "
+        f"accepted, the bill with a wrong page flagged at the line that differs ({rc['flagged']} of {rc['bad']}), "
+        f"in a median {rc['secs']:.0f} s and USD {rc['usd']:.3f} a bill. A PDF with a text layer needs no call.",
         f"- **Rooftop solar.** On the model foundry, {kwp:,} kWp (the best size that fits the roof) saves Rs "
         f"{sr['attribution_lakh']['rooftop_pv']:.1f} lakh a year, and Galai credits itself nothing for melting into "
         "it." if sr["attribution_lakh"]["galai_melts_into_sun"] == 0 else
@@ -454,6 +470,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     a = d.v["units"]["kolhapur_medium"]["audit"]
     cd, pf = a["contract_demand"], a["apfc"]
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
+    rc = d.reader_counts()
     adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
     c, g = d.v["cluster"], d.v["cluster"]["grid"]["rs_cr_yr_by_price_set"]["allowed"]
     s = d.r["solar"]["msedcl"]
@@ -551,6 +568,12 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="how", deck="7", video="2:05", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
                  test=f"`{T}test_calibrate.py::test_recovers_known_settings`, `{T}test_fleet.py::test_year_and_calibration`",
                  val="3"),
+            dict(claim=f"Bill photos and scanned PDFs are read by Superlinked SIE, and a bill is accepted only when "
+                       f"it rebuilds to the paisa: {rc['accepted']} of {rc['good']} public sample bills accepted, a bill "
+                       f"with a wrong page flagged, at USD {rc['usd']:.3f} a bill.",
+                 readme="beyond", deck="", video="", code="`sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`",
+                 test=f"`{T}test_bill_reader.py::test_sie_input_verdict`, `{T}test_bill_reader.py::test_data_file_is_what_the_fixture_gives`",
+                 val=""),
             dict(claim="The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and "
                        "Marathi, and print as a sheet for the shop floor.",
                  readme="phone", deck="4", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",

@@ -70,16 +70,18 @@ Code and tests, by row:
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
 | 1 | Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new sensors: given only a year of bills, calibration recovers the settings inside its stated range on 5 of 5 units. | [How it works](../README.md#how-it-works) · slide 7 · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 3 |
-| 2 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · slide 4 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
-| 3 | Open source end to end, nothing paid: the public demo is a static site, and the live system runs from one Docker Compose file. | [Run it locally](../README.md#run-it-locally) · slide 14 |  |
-| 4 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. | slide 14 | [VALIDATION](VALIDATION.md) 20 |
+| 2 | Bill photos and scanned PDFs are read by Superlinked SIE, and a bill is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, a bill with a wrong page flagged, at USD 0.014 a bill. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) |  |
+| 3 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · slide 4 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
+| 4 | Open source end to end, nothing paid: the public demo is a static site, and the live system runs from one Docker Compose file. | [Run it locally](../README.md#run-it-locally) · slide 14 |  |
+| 5 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. | slide 14 | [VALIDATION](VALIDATION.md) 20 |
 
 Code and tests, by row:
 
 1. Code: `sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`. Tests: `sim/tests/test_calibrate.py::test_recovers_known_settings`, `sim/tests/test_fleet.py::test_year_and_calibration`.
-2. Code: `web/src/views/supervisor/`, `web/src/locales/`. Tests: `web/e2e/static.spec.ts`.
-3. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
-4. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
+2. Code: `sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`. Tests: `sim/tests/test_bill_reader.py::test_sie_input_verdict`, `sim/tests/test_bill_reader.py::test_data_file_is_what_the_fixture_gives`.
+3. Code: `web/src/views/supervisor/`, `web/src/locales/`. Tests: `web/e2e/static.spec.ts`.
+4. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
+5. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
 
 ## Sustainability (15 points)
 

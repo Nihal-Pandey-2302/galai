@@ -113,6 +113,7 @@ Every figure comes from the model, built on published sources, with every assump
 - **The owner** gets a monthly card measured from the bill: what the plan saved, kWh per tonne, and one action.
 - **The auditor** gets a workbench that finds money on the bill itself. On Kolhapur medium, demand went over the contract 3 times in a year; raising the contract demand to 1,720 kVA ends the overrun charge. A power factor of 0.99 costs Rs 5.6 lakh once and saves Rs 21.8 lakh a year under kVAh billing. Retrofits are ranked by payback (a furnace lid 0.3 yr, a VFD compressor 1.9 yr, an IGBT furnace supply 4.1 yr), the package clears ADEETIE's energy test on 5 of 5 units, and a printable pre-DPR goes to the auditor.
 - **The cluster.** Kolhapur-Sangli, scaled bottom-up: Rs 5.9 to 23.2 crore a year on the energy lines, and 8.6 to 33.3 MW moved out of the evening peak, worth Rs 1.3 to 7.0 crore a year to the grid at the rates MERC allowed. It is not a cut in the state peak, which falls in the solar hours.
+- **Bill photos.** A photo or a scanned PDF is read by Superlinked SIE into the same bill as a PDF, and is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, the bill with a wrong page flagged at the line that differs (1 of 1), in a median 41 s and USD 0.014 a bill. A PDF with a text layer needs no call.
 - **Rooftop solar.** On the model foundry, 288 kWp (the best size that fits the roof) saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it.
 
 <!-- /numbers:beyond -->
