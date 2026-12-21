@@ -578,8 +578,9 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        "Marathi, and print as a sheet for the shop floor.",
                  readme="phone", deck="4", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",
                  test="`web/e2e/static.spec.ts`", val="23, 24"),
-            dict(claim="Open source end to end, nothing paid: the public demo is a static site, and the live system runs "
-                       "from one Docker Compose file.",
+            dict(claim="Open source end to end and free to run: the public demo is a static site with a hosted solver on free "
+                       "credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked "
+                       "SIE for bill photos, is optional, and the demo replays its recorded answers offline.",
                  readme="local", deck="14", video="", code="`deploy/compose.yaml`",
                  test=f"`{T}test_deploy.py::test_site_serves_web_and_api`", val=""),
             dict(claim=f"The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the "
