@@ -1,7 +1,7 @@
 // "Start here" (s18): the guided tour of the static demo. hi/tour.ts and mr/tour.ts carry the same keys.
 export default {
   title: 'Start here',
-  lead: 'Everything below runs in this browser from precomputed files. The five units are synthetic, built from published cluster studies; step 1 uses real public MSEDCL bills.',
+  lead: 'The screens below run in this browser from precomputed files; Plan it live and Something changed solve on a hosted server. The five units are synthetic, built from published cluster studies; step 1 uses real public MSEDCL bills.',
   hide: 'Hide the tour',
   show: 'Show the guided tour',
   start: 'Start the tour',
@@ -14,7 +14,7 @@ export default {
     },
     plan: {
       title: "Tomorrow's heat plan",
-      what: 'When each furnace switches on, against the cheap and dear hours of the tariff. Select a heat to see why it is at that time.',
+      what: 'When each furnace switches on, against the cheap and dear hours of the tariff. Select a heat to see why it is at that time. Plan it live solves the day again on a hosted server.',
       label: 'Synthetic unit, precomputed plan',
     },
     alert: {
