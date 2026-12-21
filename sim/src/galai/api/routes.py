@@ -396,6 +396,13 @@ def _missing(r: dict) -> list[str]:
     return out
 
 
+def verified(r: dict) -> bool:
+    """A bill counts for calibration and the M&V baseline unless the photo reader flagged it: a bill read by
+    SIE counts only once every printed line is rebuilt to the paisa (typed and PDF bills as before)."""
+    read = r.get("read") or {}
+    return read.get("reader") != "sie" or bool(read.get("verified"))
+
+
 def _reconcile(r: dict) -> dict | None:
     if not r.get("charges") or r["charges"].get("total") is None or not r.get("tariff_id"):
         return None
@@ -482,6 +489,11 @@ def patch_bill(unit_id: int, bill_id: int, body: BillPatch, user: CurrentUser, s
         r["zone_md_kva"] = {**(r.get("zone_md_kva") or {}), **body.zone_md_kva}
         for z in body.zone_md_kva:
             r.setdefault("source", {})[f"zone_md_kva.{z}"] = "entered by the user"
+    if body.zone_units:
+        from ..bill_reader import complete
+        done = complete(r, {"zone_units": body.zone_units})
+        r = done["record"]
+        b.reconcile = done["reconcile"] if done["reconcile"] is not None else _reconcile(r)
     r["missing"] = _missing(r)
     b.record = r
     s.add(b)
@@ -535,7 +547,7 @@ def calibrate_unit(unit_id: int, body: CalibrateIn, user: CurrentUser, s: S):
     u = _unit(s, unit_id, user)
     q = select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)
     bills = [b for b in s.exec(q).all() if body.bill_ids is None or b.id in body.bill_ids]
-    usable = [b for b in bills if b.record.get("tonnage")]
+    usable = [b for b in bills if b.record.get("tonnage") and verified(b.record)]
     if not usable:
         raise HTTPException(422, "no bill with tonnage: add bills and fill their tonnage (PATCH the bill)")
     try:
@@ -854,7 +866,7 @@ def get_mv(unit_id: int, user: CurrentUser, s: S,
     from .. import mv
     u = _unit(s, unit_id, user)
     bills = [b for b in s.exec(select(Bill).where(Bill.unit_id == unit_id).order_by(Bill.month)).all()
-             if b.record.get("tonnage") and b.record.get("operating_days")]
+             if b.record.get("tonnage") and b.record.get("operating_days") and verified(b.record)]
     if not bills:
         raise HTTPException(422, "no bill with tonnage and operating days")
     c = _latest_cal(s, unit_id)

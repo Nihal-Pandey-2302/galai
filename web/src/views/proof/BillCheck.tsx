@@ -8,6 +8,7 @@ import { tOr } from '../../shell/names'
 import { ErrorBox, HowWeKnow, Loading, PageHeader } from '../../shell/ui'
 import { usePrintOpen } from '../pilot/printOpen'
 import { ReconcileCheck, type Reconcile } from '../shell/bills/Reconcile'
+import { ReaderDemo } from './ReaderDemo'
 import type { BillCheck as BillCheckData, PublicBill, Verdict } from './types'
 import './proof.css'
 
@@ -65,6 +66,7 @@ function BillCheckPage() {
           {bills.length < 3 && <p className="g-help">{t('proof.bill.more')}</p>}
         </>
       )}
+      <ReaderDemo />
     </section>
   )
 }

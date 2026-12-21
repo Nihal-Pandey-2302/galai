@@ -30,6 +30,53 @@ export type WhatIfIn = S['WhatIfIn']
 export type WhatIfOut = S['WhatIfOut']
 export type MeterOut = S['MeterOut']
 export type HeatsOut = S['HeatsOut']
+export type BillPatch = S['BillPatch']
+
+/** How a bill was read (galai.bill_reader, row X2): record.read, and the reader's verdict. */
+export interface ReadInfo {
+  reader: 'pdftotext' | 'sie'
+  ocr_model?: string | null
+  extract_model?: string | null
+  /** wall time of the read (live), ms */
+  ms?: number | null
+  /** the SIE time as recorded: slowest page (pages are read at once), then extraction and any second look */
+  bill_ms?: number | null
+  verified: boolean
+  status: 'accepted' | 'flagged'
+  repairs?: Repair[]
+  completed_by_owner?: string[]
+}
+export interface Repair { field: string; read: number; used: number; why: string; total?: number }
+export interface Verdict {
+  status: 'accepted' | 'flagged'
+  accepted: boolean
+  reason: 'paisa match' | 'unread' | 'line differs' | 'not rebuilt'
+  /** bill fields to check or type in */
+  fields: string[]
+  /** printed lines that the engine does not rebuild to the paisa */
+  lines: Array<{ line: string; printed: number | null; model: number | null; diff: number | null }>
+  error?: string
+}
+export interface ScanCall { kind: 'ocr' | 'extract' | 'look'; model: string; latency_ms: number | null; credits: number | null; usd: number | null }
+/** GET /bills/scan/{id} */
+export interface ScanOut {
+  id: string
+  status: 'reading' | 'done' | 'error'
+  step: 'reading' | 'extracting' | 'done'
+  page: number
+  pages: number
+  error: string | null
+  files: string[]
+  result: null | {
+    record: BillRecord | null
+    missing: string[]
+    warnings: string[]
+    reconcile: unknown
+    verdict: Verdict
+    read: { reader: 'pdftotext' | 'sie'; calls: ScanCall[]; ms: number; bill_ms?: number; credits?: number; usd?: number;
+      ocr_model?: string; extract_model?: string; first_pass?: Verdict | null }
+  }
+}
 
 /** "unknown" = the owner's "I don't know": the server takes the archetype default. */
 export type Maybe<T> = T | 'unknown'
@@ -78,6 +125,14 @@ export interface BillRecord {
   operating_days: number | null
   days?: number
   synthetic: boolean
+  /** how the bill was read (row X2); absent on typed and synthetic bills */
+  read?: ReadInfo
+  /** the reader's one repair, when it was needed (a thousands comma read as a point) */
+  repairs?: Repair[]
+  /** zone figures read in a second look at the ToD chart (the OCR left it as a picture) */
+  second_look?: { page: number; fields: string[]; values: Record<string, number> }
+  source?: Record<string, string>
+  warnings?: string[]
 }
 
 export class ApiError extends Error {

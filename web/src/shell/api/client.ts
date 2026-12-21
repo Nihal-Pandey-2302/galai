@@ -3,7 +3,7 @@
 // data/results.json) and fixtures, so the app runs on a static host today.
 // Method names follow the API paths in web/src/api/openapi.json.
 import type {
-  AuditOut, BillIn, BillOut, Calibration, HeatsOut, MeterOut, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
+  AuditOut, BillIn, BillOut, BillPatch, ScanOut, Calibration, HeatsOut, MeterOut, OnboardingForm, PlanIn, PlanOut, ReplanIn, SavingsOut, Session, ShareOut,
   TapIn, TapOut, TariffSummary, Unit, UnitSummary, WhatIfIn, WhatIfOut,
 } from './types'
 
@@ -27,6 +27,14 @@ export interface Api {
       upload(id: Id, pdf: File, extra?: { tonnage?: number; operating_days?: number }): Promise<BillOut>
       /** POST /units/{id}/bills: typed in, same fields as the printed bill */
       add(id: Id, entry: BillIn): Promise<BillOut>
+      /** POST /bills/scan: one PDF or photos of the pages; text layer first, else Superlinked SIE */
+      scan(files: File[]): Promise<ScanOut>
+      /** GET /bills/scan/{id}: progress, then the read bill and its verdict */
+      scanStatus(scanId: string): Promise<ScanOut>
+      /** POST /units/{id}/bills/scan/{scanId}: keep the read bill on the unit */
+      storeScan(id: Id, scanId: string, extra?: { tonnage?: number; operating_days?: number }): Promise<BillOut>
+      /** PATCH /units/{id}/bills/{billId}: what the reader could not read; zone units rebuild the bill again */
+      patch(id: Id, billId: Id, body: BillPatch): Promise<BillOut>
     }
     /** POST /units/{id}/meter: a 15-minute meter CSV (galai.meter.read_csv); whole months become bills */
     meter(id: Id, csv: File, stamp?: 'end' | 'start'): Promise<MeterOut>

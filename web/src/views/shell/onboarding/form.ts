@@ -37,7 +37,7 @@ export const DEFAULTS = {
 export interface WizardState {
   unit: { name: string; cluster: string; tariff_id: string }
   /** tonnage: good castings in the bill's month (a bill does not print it); blank = the monthly figure from step 5 */
-  bill: { mode: 'pdf' | 'manual' | 'none'; file: File | null; entry: BillIn | null; pf: Answer<number>; cd: Answer<number>; tonnage: Answer<number> }
+  bill: { mode: 'pdf' | 'photo' | 'manual' | 'none'; file: File | null; photos?: File[]; entry: BillIn | null; pf: Answer<number>; cd: Answer<number>; tonnage: Answer<number> }
   furnaces: { count: number; capacity_t: Answer<number>; rated_kw: Answer<number>; type: Answer<'thyristor' | 'igbt'>; has_lid: boolean }
   /** can the furnaces melt at the same time (one shared supply), or one at a time (changeover)? */
   supply: { together: Answer<'yes' | 'no'>; kw: Answer<number> }
@@ -136,6 +136,7 @@ export function errors(s: WizardState, step: number): string[] {
   }
   if (step === 1) {
     if (s.bill.mode === 'pdf' && !s.bill.file) out.push('bill.file')
+    if (s.bill.mode === 'photo' && !s.bill.photos?.length) out.push('bill.photos')
     if (s.bill.mode === 'manual' && !s.bill.entry) out.push('bill.entry')
     if (given(s.bill.pf) && !(s.bill.pf > 0 && s.bill.pf <= 1)) out.push('bill.pf')
   }

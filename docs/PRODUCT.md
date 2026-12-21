@@ -40,7 +40,7 @@ Both owner and auditor can onboard a unit. Nihal drives the demo and will switch
 A five-step wizard. Every field has a default from the cluster archetype and an "I don't know" option; the result shows how confident the calibration is.
 
 1. **Unit**: name, cluster, DISCOM and tariff category (picks the tariff from the library).
-2. **Bill**: the last 1 to 3 bills (zone kVAh, kWh, RKVAh, zone MD, billing demand, contract demand, PF). Three ways in: upload the MSEDCL bill PDF from the consumer portal (it has a text layer; `pdftotext` reads it), manual entry, or a bill photo through local Tesseract OCR (stretch goal; the deck roadmap promises "bill photo + nameplates -> daily heat plan").
+2. **Bill**: the last 1 to 3 bills (zone kVAh, kWh, RKVAh, zone MD, billing demand, contract demand, PF). Three ways in: upload the MSEDCL bill PDF from the consumer portal (it has a text layer; `pdftotext` reads it), manual entry, or bill photos and image-only PDFs read by Superlinked SIE (row X2, 7.14); a bill read that way is accepted only when it rebuilds to the paisa.
 3. **Furnaces**: count, capacity (t), rated kW, type (thyristor or IGBT), lid yes/no. Furnaces may differ.
 4. **Shop floor**: shift times (night shifts allowed), moulding line rate and flexibility, mould buffer, metal grades and their share.
 5. **Output**: tonnage per month (good castings), operating days.
@@ -532,6 +532,19 @@ The fleet already runs APFC at about 0.95, so the row is the capacitor kVAr adde
 
 The bill engine adds `pf_adjustment` only when the caller gives the month's PF, so the model's days and the synthetic fleet bills are unchanged. Target PF 0.99 (ASSUMPTION: SIDBI foundry guide 2009 Table 11, UNIDO Faridabad compendium 2022 Table 28), swept 0.97-0.99. Added kVAr: peak kW x (tan(acos PF) - tan(acos target)) (BEE Guide Book 3 ch. 1). Price Rs 1,691-1,948 per kVAr, LT APFC panels ex-GST (Delhi Jal Board SoR (E&M) 2022 ch. 14); an HT or detuned panel's price is NOT FOUND. Flagged when it pays back within 3 years (ASSUMPTION). On the fleet's pre-Galai bills (synthetic: PF drawn around the assumed 0.95, `pf_source` in the row): Kolhapur medium Rs 21.8 L a year for Rs 5.6 L (307 kVAr added, 0.947 to 0.99), Agra Rs 13.7 L for Rs 5.3 L, Kolhapur small Rs 5.8 L for Rs 1.5 L (all kVAh); Rajkot Rs 2.0 L for Rs 3.3 L (GERC rebate and kVA), Belagavi Rs 1.2 L for Rs 2.2 L (kVA only). UNIDO_CBE p.17's cluster figure: invest Rs 4-8 lakh, save Rs 6-10 lakh a year.
 
+### 7.14 Bill reader for photos and scans (row X2)
+
+Built in row X2 (`sie.py`, `bill_reader.py`, `bill_reader_demo.py`, `api/scan_api.py`; `sim/tests/test_bill_reader.py`, `test_scan_api.py`). The one paid service in the build, approved on 22 Dec 2026: Superlinked SIE on prepaid credits.
+
+- **Path**: a PDF with a text layer still goes to `bill.read_bill` and costs nothing. Anything else (phone photos, a scanned PDF with no text, or `force_sie`) is rendered at 150 dpi, first 3 pages, and each page goes to SIE OCR (`lightonai/LightOnOCR-3-4B`) in parallel; the pages' text goes to one extraction call (`google/gemma-4-31B-it`, a fixed JSON schema, "copy each figure as printed, never compute"). `fields_to_bill` turns the answer into the same Bill dict `read_bill` returns.
+- **Verdict**: `bill.reconcile` rebuilds the bill from the read figures. Accepted only on a paisa match on every line; otherwise flagged with the field that disagrees (`line differs`) or the fields it could not read (`unread`). A flagged bill is stored but never used by calibration or the M&V baseline (`routes.verified`).
+- **One repair**: OCR can print "4,692" as "4.692". `_fix_thousands` multiplies a zone's units by 1000 only when the bill's own total units then match within tolerance, says so on screen ("read 4.692, used 4,692"), counts it in the data file, and the bill still has to reconcile to the paisa.
+- **Second look**: the ToD units on page 2 print as a pie chart, which OCR leaves as an image. When zone units are unread, that page goes once to Gemma vision; it fills only the unread zones, and reconcile decides. If the second look cannot read it either, the owner types the four zone units from the chart (`PATCH /units/{id}/bills/{bill}` with `zone_units`), marked "typed by the owner", and the bill is reconciled again.
+- **Metering**: every call is logged with its latency and credits (`.sie/usage.jsonl`, not committed); spend stops at `SIE_STOP_USD` (default 5). 1 credit = USD 0.00001.
+- **Fixtures**: every SIE call made while building is recorded (`sim/tests/fixtures/sie/bill_reader.json`, keyed by model and input hash). Tests and the static demo replay it with no key; the API replays it with `GALAI_SIE_REPLAY=1`.
+- **Inputs**: only MSEDCL's public sample bills. The simulated phone photo is made from the public Dec 2025 sample PDF by `sim/tests/fixtures/bills/photo/make_photos.py` (fixed seed; tilt, shadow, blur, JPEG; consumer number and name blanked). The rejection case is a mixed-pages bill: pages 1-2 of Dec 2025 with page 3 of the solar bill.
+- **Results** (`galai bill-reader` writes `data/bill_reader.json` from the recorded calls): 4 bills through SIE, 3 accepted (one with the repair, one with the second look) and the mixed-pages bill flagged (energy charge printed 40,717.88, rebuilt 1,83,330.28); the 3 text-layer PDFs accepted with no SIE call. Median 41 s a bill (OCR 18.8 s a page, extraction 11.2 s); USD 0.014 a bill, 17 calls in all. LightOnOCR-2-1B was tried once: it read the bill, but took 170-187 s a page cold, so 3-4B stays.
+
 ## 8. Backend
 
 FastAPI + SQLModel (`sim/src/galai/api/`, row 6). SQLite locally; on a free host SQLite is lost on redeploy, so production uses a free Postgres (Neon or Supabase) through `DATABASE_URL`. Docker image: `docker build -f sim/Dockerfile -t galai-api .` (poppler-utils inside for the bill reader; 380 MB). Run locally: `cd sim && uv run galai-api` (demo seeded on an empty database; Swagger at /docs). The contract the web types from is `web/src/api/openapi.json` (`uv run python -m galai.api.openapi`).
@@ -547,6 +560,7 @@ GET  /units  POST /units (the wizard's form)  GET /units/{id}  PUT /units/{id}/p
 POST /units/{id}/share  GET|PUT /units/{id}/month/{YYYY-MM}           md so far
 GET  /tariffs  GET /tariffs/{id}
 POST /bills/read (preview)  GET|POST /units/{id}/bills  POST /units/{id}/bills/pdf  PATCH /units/{id}/bills/{bill}
+POST /bills/scan  GET /bills/scan/{id}  POST /units/{id}/bills/scan/{id}   photos or scans -> SIE (X2)
 POST /units/{id}/meter                                                  meter CSV -> month MD, monthly bills
 POST /units/{id}/calibrate  GET /units/{id}/calibration
 POST|GET /units/{id}/plans  GET /plans/{id}  POST /plans/{id}/replan  POST|GET /plans/{id}/taps
@@ -584,7 +598,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 
 ## 11. Constraints
 
-- Free hosting only (frontend on Cloudflare Pages or Vercel; backend on a free container host; free Postgres). No paid APIs.
+- Free hosting only (frontend on Cloudflare Pages or Vercel; backend on a free container host; free Postgres). No paid APIs, except Superlinked SIE on prepaid credits for the bill reader (7.14), with an offline fixture path.
 - Python with uv for the model and backend; Node 24 for the web app.
 - `data/results.json` is generated, never edited by hand.
 - User-facing text follows the writing rules in `galai_designer_pack/submission_pack.md` section 2 (no em dashes, no banned words).
@@ -628,6 +642,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 | P18 | Guided tour, accessibility, dry-run | **done** (`s18-tour`, `s18-a11y`, `s18-dry`): a guided tour of the demo, the public bill line by line, no axe violations on the tour's screens |
 | R | Front-end redesign (18 Nov) | **done** (`s-rd-kit`, `s-rd-shell`, `s-rd-supervisor`, `s-rd-owner`, `s-rd-auditor`, `s-rd-evidence`, `s-rd-tour`, `s-rd-setup`, `s-load-kva`): layout, navigation and emphasis: a front door at `/`, the menu grouped by who each screen is for, every screen leading with its finding and the method one tap away, the supervisor's planned load against the demand limits, and planned kVA per 15-minute slot in every plan (`load_kva`), built where plans are served (the API and the demo generator) as the evaluator's load per slot over the unit's power factor, with a test holding its highest slot equal to the evaluator's peak kVA (`sim/tests/test_load_kva.py`). No figure changed, checked against a baseline of every figure the static demo shows, in three languages and two widths; the figures the redesign adds (the usual kWh per tonne on the owner card, the kVA per slot under the two load charts) come from the data files |
 | X1 | Hosted live solver | **done** (`sX1-live`): the static demo's "Plan it live" on Tomorrow and "Something changed" (a furnace trip at a chosen time, any of the four changes) are solved in the request on Modal (`deploy/modal_app.py`, `galai.live`): the same `planning.plan_day` and `replan` as the local system, for the demo's five units, from the demo's own files, no database or login, every request checked and rate limited. The screen shows the solver's own time and whether the plan is proven; while a stopped container starts it says "Waking the solver", and with no answer in 20 s it shows the precomputed plan with its label. Cold start and latency in `data/live_latency.json` (`deploy/live_latency.py`); steps and the cost guard in `deploy/README.md` section 3 |
+| X2 | Bill reader for photos and scans (Superlinked SIE) | **done** (`sX2-billread`): 7.14; photos and image-only PDFs read by SIE into the same Bill dict, accepted only on a paisa match, otherwise flagged with the field that disagrees; in the bill page and the wizard; the static demo replays recorded calls with no key |
 | 11 | Submission: demo script, numbers synced into deck and form, video support | in progress: README and this file refilled from the data files (`docs/readme_numbers.py`); the full test run on the final code, every data file byte-identical, is in VALIDATION.md ("Run everything"); submitted by 5 Dec |
 
 
@@ -643,7 +658,7 @@ If a real foundry ever agrees to share one bill, onboarding must work from that 
 | What it does, key features built * | Flows in section 3 that actually shipped |
 | Architecture or flow diagram * (image/PDF) | Drawn from `docs/architecture.mmd`, the same picture the deck uses |
 | Technologies * | Python, uv, PuLP + HiGHS, FastAPI, SQLModel, Postgres, pymodbus, React, Vite, TypeScript, free hosts; no hardware (software-in-the-loop meter) |
-| Third-party integrations | Free hosts and DB only; no paid APIs; Modbus TCP (EM6400NG register map); Tesseract if OCR ships |
+| Third-party integrations | Free hosts and DB only; no paid APIs except Superlinked SIE (approved 22 Dec 2026); Modbus TCP (EM6400NG register map); SIE reads bill photos (prepaid credits, offline fixtures) |
 | Data used: real, sample or simulated | Public sources (BEE, UNIDO, SAMEEEKSHA, SERC orders, public MSEDCL sample bill) + synthetic fleet, all labelled simulated |
 | Demo video 3 to 5 min * | Hindi or English, Nihal records |
 | Live demo link | Row 10 URL |

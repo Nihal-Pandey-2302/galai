@@ -173,6 +173,10 @@ export function mockApi(): Api {
           return r.own!.bills
         },
         upload: async () => { throw needsServer('Reading a bill PDF') },
+        scan: async () => { throw needsServer('Reading a bill photo') },
+        scanStatus: async () => { throw needsServer('Reading a bill photo') },
+        storeScan: async () => { throw needsServer('Reading a bill photo') },
+        patch: async () => { throw needsServer('Editing a bill') },
         add: async (id, entry) => {
           const xs = stored()
           const s = xs.find((x) => String(x.id) === String(id))

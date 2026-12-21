@@ -68,6 +68,19 @@ export function httpApi(base: string, token: () => string | null, onExpired?: ()
           return call('POST', `${u(id)}/bills/pdf`, fd)
         },
         add: (id, entry) => call('POST', `${u(id)}/bills`, entry),
+        scan: (files) => {
+          const fd = new FormData()
+          for (const f of files) fd.append('files', f)
+          return call('POST', '/bills/scan', fd)
+        },
+        scanStatus: (scanId) => call('GET', `/bills/scan/${encodeURIComponent(scanId)}`),
+        storeScan: (id, scanId, extra) => {
+          const fd = new FormData()
+          if (extra?.tonnage != null) fd.append('tonnage', String(extra.tonnage))
+          if (extra?.operating_days != null) fd.append('operating_days', String(extra.operating_days))
+          return call('POST', `${u(id)}/bills/scan/${encodeURIComponent(scanId)}`, fd)
+        },
+        patch: (id, billId, body) => call('PATCH', `${u(id)}/bills/${encodeURIComponent(String(billId))}`, body),
       },
       meter: (id, csv, stamp = 'end') => {
         const fd = new FormData()

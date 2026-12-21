@@ -150,6 +150,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bills/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Scan
+         * @description Read a bill: a PDF's text layer if it parses, else Superlinked SIE (OCR, then field extraction).
+         *     Accepted only when every printed line is rebuilt to the paisa.
+         */
+        post: operations["post_scan_bills_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bills/scan/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scan
+         * @description Progress ('page 2 of 3') and, when done, the read bill with its verdict.
+         */
+        get: operations["get_scan_bills_scan__scan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/units/{unit_id}/bills/scan/{scan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Store Scan
+         * @description Store a finished scan as a bill on the unit (source 'pdf' or 'sie').
+         */
+        post: operations["store_scan_units__unit_id__bills_scan__scan_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -1014,7 +1075,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "pdf" | "manual" | "synthetic";
+            source: "pdf" | "manual" | "synthetic" | "sie";
             /** Synthetic */
             synthetic: boolean;
             /**
@@ -1044,7 +1105,9 @@ export interface components {
         };
         /**
          * BillPatch
-         * @description Fill what the reader could not: tonnage, operating days, unread zone MD.
+         * @description Fill what the reader could not: tonnage, operating days, unread zone MD, unread zone units. Zone units
+         *     change the bill, so the bill is rebuilt line by line again (a bill read by SIE is verified only when every
+         *     printed line then matches to the paisa).
          */
         BillPatch: {
             /** Tonnage */
@@ -1055,6 +1118,21 @@ export interface components {
             zone_md_kva?: {
                 [key: string]: number | null;
             } | null;
+            /**
+             * Zone Units
+             * @description Units per ToD zone as printed, typed by the owner when the reader could not read them
+             */
+            zone_units?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** Body_post_scan_bills_scan_post */
+        Body_post_scan_bills_scan_post: {
+            /**
+             * Files
+             * @description One bill PDF, or 1-6 photos of its pages (JPEG, PNG, WebP)
+             */
+            files: string[];
         };
         /** Body_read_only_bills_read_post */
         Body_read_only_bills_read_post: {
@@ -1063,6 +1141,13 @@ export interface components {
              * @description MSEDCL HT bill PDF
              */
             file: string;
+        };
+        /** Body_store_scan_units__unit_id__bills_scan__scan_id__post */
+        Body_store_scan_units__unit_id__bills_scan__scan_id__post: {
+            /** Tonnage */
+            tonnage?: number | null;
+            /** Operating Days */
+            operating_days?: number | null;
         };
         /** Body_upload_bill_units__unit_id__bills_pdf_post */
         Body_upload_bill_units__unit_id__bills_pdf_post: {
@@ -2769,6 +2854,112 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_scan_bills_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_post_scan_bills_scan_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scan_bills_scan__scan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    store_scan_units__unit_id__bills_scan__scan_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: number;
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_store_scan_units__unit_id__bills_scan__scan_id__post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

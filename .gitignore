@@ -10,3 +10,6 @@ galai_designer_pack/foundry_conversation_sheet.md
 
 # software-in-the-loop rig output (galai rig)
 data/rig/
+
+# SIE call log (galai.sie): local, may name inputs
+.sie/

@@ -69,6 +69,8 @@ export const demoIndex = () => load<DemoIndex>('index.json')
 export const demoUnit = (key: string) => load<DemoUnit>(`units/${key}.json`)
 /** The public MSEDCL bills, every line against the engine's (s18, /demo/bill). */
 export const demoBillCheck = () => demoIndex().then((i) => load<Json>(i.bill_check ?? 'bill_check.json'))
+/** The bill reader on public bills and inputs made from their pages, recorded SIE responses (row X2, /demo/bill). */
+export const demoBillReader = () => load<Json>('bill_reader.json')
 /** A unit's savings verification report, or null where the demo has none (s18, /u/:unit/mv). */
 export const demoMv = (key: string) => demoIndex().then((i) => (i.mv?.[key] ? load<Json>(i.mv[key]) : null))
 export const demoWhatIf = (file: string) => load<DemoWhatIf>(file)

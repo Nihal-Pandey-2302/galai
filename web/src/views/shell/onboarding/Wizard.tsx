@@ -3,13 +3,15 @@
 // and calibration says how sure the model is. Every question has a default from
 // the Kolhapur archetype; "I don't know" uses it and the result says so.
 import { useId, useState } from 'react'
-import type { Calibration, OnboardingForm, Provenance, TariffSummary, Unit } from '../../../shell/api/types'
+import type { BillOut, Calibration, OnboardingForm, Provenance, ScanOut, TariffSummary, Unit } from '../../../shell/api/types'
 import { useLoad } from '../../../shell/data'
 import { useI18n } from '../../../shell/i18n'
 import type { ViewProps } from '../../../shell/router'
 import { useApi } from '../../../shell/session'
 import { Button, Card, Drawer, ErrorBox, Page } from '../../../shell/ui'
 import { BillForm } from '../bills/BillForm'
+import { ReadLabel, ScanProgress } from '../bills/Reader'
+import { scanAndWait } from '../bills/readerLib'
 import { CalibrationCard, ProvenanceList } from '../unit/parts'
 import { Choice, Field, NumberAnswer } from '../fields'
 import { billTonnage, CLUSTERS, DEFAULTS, errors, initialState, toForm, type WizardState } from './form'
@@ -21,7 +23,8 @@ export function Wizard({ navigate }: ViewProps) {
   const [s, setS] = useState<WizardState>(initialState)
   const [step, setStep] = useState(0)
   const [tried, setTried] = useState(false)
-  const [done, setDone] = useState<{ unit: Unit; provenance: Provenance; calibration?: Calibration; calError?: unknown; billError?: unknown } | null>(null)
+  const [done, setDone] = useState<{ unit: Unit; provenance: Provenance; calibration?: Calibration; calError?: unknown; billError?: unknown; read?: BillOut } | null>(null)
+  const [scan, setScan] = useState<ScanOut | null>(null)
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState<unknown>(null)
   const api = useApi()
@@ -48,6 +51,11 @@ export function Wizard({ navigate }: ViewProps) {
         const tonnage = billTonnage(s)
         if (s.bill.mode === 'pdf' && s.bill.file) await api.units.bills.upload(unit.id, s.bill.file, { tonnage })
         if (s.bill.mode === 'manual' && s.bill.entry) await api.units.bills.add(unit.id, { ...s.bill.entry, tonnage: tonnage ?? null })
+        if (s.bill.mode === 'photo' && s.bill.photos?.length) {
+          const sc = await scanAndWait(api, s.bill.photos, setScan)
+          if (sc.status !== 'done' || !sc.result?.record) throw new Error(t('bill.reader.failed', { error: sc.error ?? '' }))
+          result.read = await api.units.bills.storeScan(unit.id, sc.id, { tonnage })
+        }
         if (s.bill.mode !== 'none') {
           try { result.calibration = await api.units.calibrate(unit.id) } catch (e) { result.calError = e }
         }
@@ -80,6 +88,7 @@ export function Wizard({ navigate }: ViewProps) {
         {step > 0 && <Button variant="quiet" onClick={() => setStep((n) => n - 1)} disabled={busy}>{t('wizard.back')}</Button>}
         {step < STEPS.length && <Button onClick={next}>{t('wizard.next')}</Button>}
         {step === STEPS.length && <Button onClick={create} disabled={busy}>{busy ? t('wizard.creating') : t('wizard.create')}</Button>}
+        {busy && scan && <ScanProgress scan={scan} />}
       </div>
     </Page>
   )
@@ -122,7 +131,7 @@ function StepUnit({ s, up, err }: StepProps) {
 function StepBill({ s, up, err }: StepProps) {
   const { t } = useI18n()
   const id = useId()
-  const modes = ['pdf', 'manual', 'none'] as const
+  const modes = ['pdf', 'photo', 'manual', 'none'] as const
   return (
     <>
       <fieldset className="g-field g-choice">
@@ -141,6 +150,12 @@ function StepBill({ s, up, err }: StepProps) {
           <input id={`${id}-file`} type="file" accept="application/pdf,.pdf" onChange={(e) => up('bill', { file: e.target.files?.[0] ?? null })} />
         </Field>
       )}
+      {s.bill.mode === 'photo' && (
+        <Field id={`${id}-photos`} label={t('bill.reader.files')} help={`${t('bill.reader.filesHelp')} ${t('bill.reader.privacy')}`} error={err('bill.photos')}>
+          <input id={`${id}-photos`} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
+            onChange={(e) => up('bill', { photos: Array.from(e.target.files ?? []) })} />
+        </Field>
+      )}
       {s.bill.mode === 'manual' && (
         <>
           <BillForm tariffId={s.unit.tariff_id} onChange={(entry) => up('bill', { entry })} />
@@ -148,7 +163,7 @@ function StepBill({ s, up, err }: StepProps) {
         </>
       )}
       {s.bill.mode === 'none' && <p className="g-help">{t('wizard.bill.noneHelp')}</p>}
-      {s.bill.mode === 'pdf' && (
+      {(s.bill.mode === 'pdf' || s.bill.mode === 'photo') && (
         <NumberAnswer label={t('wizard.bill.tonnage')} help={t('wizard.bill.tonnageHelp')} value={s.bill.tonnage}
           onChange={(v) => up('bill', { tonnage: v })} unit="t" min={0} />
       )}
@@ -295,13 +310,20 @@ function Review({ s }: { s: WizardState }) {
   )
 }
 
-function Result({ unit, provenance, calibration, calError, billError, onOpen }: {
-  unit: Unit; provenance: Provenance; calibration?: Calibration; calError?: unknown; billError?: unknown; onOpen: () => void
+function Result({ unit, provenance, calibration, calError, billError, read, onOpen }: {
+  unit: Unit; provenance: Provenance; calibration?: Calibration; calError?: unknown; billError?: unknown; read?: BillOut; onOpen: () => void
 }) {
   const { t } = useI18n()
+  const info = read?.record.read
   return (
     <Page title={t('wizard.doneTitle', { name: unit.name })} sub={t('wizard.doneSub')}>
       {billError !== undefined && <ErrorBox error={billError} />}
+      {info && (
+        <Card title={t('bill.reader.title')}>
+          <ReadLabel read={info} verdict={{ status: info.status, accepted: info.verified, reason: info.verified ? 'paisa match' : 'line differs', fields: [], lines: [] }} />
+          {!info.verified && <p className="g-warn">{t('bill.reader.keptOut')}</p>}
+        </Card>
+      )}
       {calibration && <CalibrationCard cal={calibration} />}
       {calError !== undefined && <Card title={t('unit.calibration')}><ErrorBox error={calError} /></Card>}
       {!calibration && calError === undefined && <Card title={t('unit.calibration')}><p>{t('wizard.noBillYet')}</p></Card>}

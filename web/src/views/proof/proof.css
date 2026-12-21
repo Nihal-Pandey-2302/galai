@@ -45,3 +45,11 @@
 .pf-bill-sum .g-h2::before { content: '▸'; display: inline-block; width: 1.2em; color: var(--ink-3); }
 .pf-bill[open] > .pf-bill-sum .g-h2::before { content: '▾'; }
 .pf-bill:not([open]) { padding-top: var(--s2); padding-bottom: var(--s2); }
+
+/* the bill reader (row X2): three recorded beats side by side, one column on a phone */
+.pf-reader { display: grid; gap: var(--s3); min-width: 0; }
+.pf-beats { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.pf-beat { display: grid; gap: var(--s2); align-content: start; min-width: 0; }
+.pf-beat .g-h3 { margin: 0; }
+.pf-typed { margin: 0; }
+.pf-reader-all li { display: grid; gap: 2px; margin-bottom: var(--s2); }

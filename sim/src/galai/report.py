@@ -261,7 +261,14 @@ def main() -> None:
     hv.add_argument("--days", type=int, default=22)
     from .demo_data import add_parser as add_demo
     add_demo(sub)
+    from .bill_reader_demo import add_parser as add_reader
+    add_reader(sub)
     args = ap.parse_args()
+
+    if args.cmd == "bill-reader":
+        from .bill_reader_demo import main as reader_main
+        reader_main(args)
+        return
 
     if args.cmd == "demo-data":
         from .demo_data import main as demo_main

@@ -1,0 +1,1381 @@
+{
+ "about": "The bill reader (galai.bill_reader) on public MSEDCL sample bills and inputs made only from their pages. A bill is accepted only when bill.reconcile rebuilds every printed line to the paisa; otherwise it is flagged with the lines that disagree and the fields behind them. SIE latency and credits are the gateway's, recorded when each call was made (tests/fixtures/sie/bill_reader.json); USD at 0.00001 per credit (SIE docs).",
+ "chart_trials": [
+  {
+   "box_px": [
+    140,
+    870,
+    725,
+    1285
+   ],
+   "credits": 61.0,
+   "image": "crop of the ToD chart",
+   "input": "photo-2025-12-simulated",
+   "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "ms": 2742,
+   "usd": 0.00061,
+   "zone_units": {
+    "A": 3874.0,
+    "B": 2634.0,
+    "C": 7825.0,
+    "D": 6788.0
+   }
+  },
+  {
+   "box_px": null,
+   "credits": 61.0,
+   "image": "whole page 2",
+   "input": "photo-2025-12-simulated",
+   "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "ms": 3270,
+   "usd": 0.00061,
+   "zone_units": {
+    "A": 3874.0,
+    "B": 2634.0,
+    "C": 7825.0,
+    "D": 6788.0
+   }
+  }
+ ],
+ "generator": "uv run galai bill-reader",
+ "inputs": [
+  {
+   "calls": [],
+   "completion": null,
+   "credits": 0,
+   "expect": "accepted",
+   "extract_model": null,
+   "fields": {
+    "billing_demand_kva": 210.0,
+    "contract_demand_kva": 280.0,
+    "days": 31,
+    "kvah": 21121.0,
+    "kwh": 20128.0,
+    "md_kva": 123.0,
+    "pf": 0.953,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": null,
+     "B": 123.0,
+     "C": 95.0,
+     "D": null
+    },
+    "zone_units": {
+     "A": 3874.0,
+     "B": 2634.0,
+     "C": 7825.0,
+     "D": 6788.0
+    }
+   },
+   "first_pass": null,
+   "id": "text-2025-12",
+   "kind": "text layer",
+   "label": "MSEDCL public sample bill, HT-IA, Dec 2025 (PDF)",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 126000.0,
+     "line": "demand",
+     "printed": 126000.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 183330.28,
+     "line": "energy",
+     "printed": 183330.28
+    },
+    {
+     "diff": -0.0,
+     "engine": -2250.29,
+     "line": "tod",
+     "printed": -2250.29
+    },
+    {
+     "diff": -0.0,
+     "engine": 15629.54,
+     "line": "wheeling",
+     "printed": 15629.54
+    },
+    {
+     "diff": 0.0,
+     "engine": 2112.1,
+     "line": "fac",
+     "printed": 2112.1
+    },
+    {
+     "diff": 0.0,
+     "engine": 5615.71,
+     "line": "tax_on_sale",
+     "printed": 5615.71
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 24361.62,
+     "line": "duty",
+     "printed": 24361.62
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 354798.96,
+     "line": "total",
+     "printed": 354798.96
+    },
+    {
+     "diff": 0.0,
+     "engine": -3248.0,
+     "line": "ppd",
+     "printed": -3248.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": null,
+   "note": null,
+   "ocr_model": null,
+   "pages": null,
+   "reader": "pdftotext",
+   "repairs": [],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.0,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": [
+    "OCR: read 10.00, 10.00, 10.00 as 0.00 on excess_demand, tcs, debit_adjustment so the lines add up to the printed total",
+    "zone units for A, B derived from printed shares (the text layer cuts the printed units short)"
+   ]
+  },
+  {
+   "calls": [],
+   "completion": null,
+   "credits": 0,
+   "expect": "accepted",
+   "extract_model": null,
+   "fields": {
+    "billing_demand_kva": 143.0,
+    "contract_demand_kva": 190.0,
+    "days": 31,
+    "kvah": 4691.0,
+    "kwh": 4523.0,
+    "md_kva": 20.0,
+    "pf": 0.964,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": null,
+     "B": null,
+     "C": null,
+     "D": null
+    },
+    "zone_units": {
+     "A": 0.0,
+     "B": 0.0,
+     "C": 0.0,
+     "D": 4692.0
+    }
+   },
+   "first_pass": null,
+   "id": "text-2025-12-solar",
+   "kind": "text layer",
+   "label": "MSEDCL public sample bill, HT-IA with rooftop solar, Dec 2025 (PDF)",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 85800.0,
+     "line": "demand",
+     "printed": 85800.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 40717.88,
+     "line": "energy",
+     "printed": 40717.88
+    },
+    {
+     "diff": 0.0,
+     "engine": 10181.64,
+     "line": "tod",
+     "printed": 10181.64
+    },
+    {
+     "diff": 0.0,
+     "engine": 3471.34,
+     "line": "wheeling",
+     "printed": 3471.34
+    },
+    {
+     "diff": 0.0,
+     "engine": 469.1,
+     "line": "fac",
+     "printed": 469.1
+    },
+    {
+     "diff": -0.0,
+     "engine": 1261.64,
+     "line": "tax_on_sale",
+     "printed": 1261.64
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": -0.0,
+     "engine": 10548.0,
+     "line": "duty",
+     "printed": 10548.0
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": -0.01,
+     "engine": 152449.6,
+     "line": "total",
+     "printed": 152449.6
+    },
+    {
+     "diff": 0.0,
+     "engine": -1406.0,
+     "line": "ppd",
+     "printed": -1406.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": null,
+   "note": null,
+   "ocr_model": null,
+   "pages": null,
+   "reader": "pdftotext",
+   "repairs": [],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12_solar.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.0,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": [
+    "meter readings cover 5 days (26/12/2025 to 31/12/2025): meter replaced or a part reading; the bill month's calendar days are used",
+    "energy rate derived from energy charges / kVAh",
+    "OCR: read 10.00, 10.00, 10.00 as 0.00 on excess_demand, tcs, debit_adjustment so the lines add up to the printed total"
+   ]
+  },
+  {
+   "calls": [],
+   "completion": null,
+   "credits": 0,
+   "expect": "accepted",
+   "extract_model": null,
+   "fields": {
+    "billing_demand_kva": 758.0,
+    "contract_demand_kva": 1010.0,
+    "days": 30,
+    "kvah": 49123.0,
+    "kwh": 47060.0,
+    "md_kva": 662.0,
+    "pf": 0.958,
+    "rates": {
+     "demand": 549.0,
+     "energy": 8.36,
+     "fac": 65.0,
+     "tax_on_sale": 19.04,
+     "wheeling": 0.6
+    },
+    "zone_md_kva": {
+     "A": null,
+     "B": null,
+     "C": null,
+     "D": null
+    },
+    "zone_units": {
+     "A": 20098.0,
+     "B": 16497.0,
+     "C": 2970.0,
+     "D": 9557.0
+    }
+   },
+   "first_pass": null,
+   "id": "text-2024-11-oa",
+   "kind": "text layer",
+   "label": "MSEDCL public sample bill, HT-IA with open access, Nov 2024 (PDF)",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 416142.0,
+     "line": "demand",
+     "printed": 416142.0
+    },
+    {
+     "diff": -0.0,
+     "engine": 410668.28,
+     "line": "energy",
+     "printed": 410668.28
+    },
+    {
+     "diff": 0.0,
+     "engine": -17258.3,
+     "line": "tod",
+     "printed": -17258.3
+    },
+    {
+     "diff": 0.0,
+     "engine": 29473.8,
+     "line": "wheeling",
+     "printed": 29473.8
+    },
+    {
+     "diff": 0.0,
+     "engine": 31929.95,
+     "line": "fac",
+     "printed": 31929.95
+    },
+    {
+     "diff": 0.0,
+     "engine": 8960.19,
+     "line": "tax_on_sale",
+     "printed": 8960.19
+    },
+    {
+     "diff": -0.0,
+     "engine": 65321.68,
+     "line": "duty",
+     "printed": 65321.68
+    },
+    {
+     "diff": 0.0,
+     "engine": 946766.08,
+     "line": "total",
+     "printed": 946766.08
+    },
+    {
+     "diff": 0.0,
+     "engine": 1528.48,
+     "line": "tcs",
+     "printed": 1528.48
+    }
+   ],
+   "month": "2024-11",
+   "ms": null,
+   "note": null,
+   "ocr_model": null,
+   "pages": null,
+   "reader": "pdftotext",
+   "repairs": [],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2024-11_open-access.pdf",
+     "url": "https://mahadiscom.in/consumer/wp-content/uploads/2024/12/155-519_170019002163_202411-oa-print1.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2024-04-01",
+   "usd": 0.0,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": []
+  },
+  {
+   "calls": [
+    {
+     "credits": 296.0,
+     "kind": "ocr",
+     "latency_ms": 15757,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00296
+    },
+    {
+     "credits": 297.0,
+     "kind": "ocr",
+     "latency_ms": 15290,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00297
+    },
+    {
+     "credits": 440.0,
+     "kind": "ocr",
+     "latency_ms": 22599,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.0044
+    },
+    {
+     "credits": 290.0,
+     "kind": "extract",
+     "latency_ms": 140151,
+     "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+     "replayed": true,
+     "usd": 0.0029
+    }
+   ],
+   "completion": null,
+   "credits": 1323.0,
+   "expect": "accepted",
+   "extract_model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "fields": {
+    "billing_demand_kva": 210.0,
+    "contract_demand_kva": 280.0,
+    "days": 31,
+    "kvah": 21121.0,
+    "kwh": 20128.0,
+    "md_kva": 123.0,
+    "pf": 0.953,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": 67.0,
+     "B": 123.0,
+     "C": 95.0,
+     "D": 67.0
+    },
+    "zone_units": {
+     "A": 3874.0,
+     "B": 2634.0,
+     "C": 7825.0,
+     "D": 6788.0
+    }
+   },
+   "first_pass": null,
+   "id": "sie-2025-12",
+   "kind": "sie",
+   "label": "The Dec 2025 public bill as page images (pages 1-3)",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 126000.0,
+     "line": "demand",
+     "printed": 126000.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 183330.28,
+     "line": "energy",
+     "printed": 183330.28
+    },
+    {
+     "diff": -0.0,
+     "engine": -2250.29,
+     "line": "tod",
+     "printed": -2250.29
+    },
+    {
+     "diff": -0.0,
+     "engine": 15629.54,
+     "line": "wheeling",
+     "printed": 15629.54
+    },
+    {
+     "diff": 0.0,
+     "engine": 2112.1,
+     "line": "fac",
+     "printed": 2112.1
+    },
+    {
+     "diff": 0.0,
+     "engine": 5615.71,
+     "line": "tax_on_sale",
+     "printed": 5615.71
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 24361.62,
+     "line": "duty",
+     "printed": 24361.62
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 354798.96,
+     "line": "total",
+     "printed": 354798.96
+    },
+    {
+     "diff": 0.0,
+     "engine": -3248.0,
+     "line": "ppd",
+     "printed": -3248.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": 162750,
+   "note": null,
+   "ocr_model": "lightonai/LightOnOCR-3-4B",
+   "pages": [
+    "msedcl_ht-ia_2025-12.pdf p1",
+    "msedcl_ht-ia_2025-12.pdf p2",
+    "msedcl_ht-ia_2025-12.pdf p3"
+   ],
+   "reader": "sie",
+   "repairs": [],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.01323,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": []
+  },
+  {
+   "calls": [
+    {
+     "credits": 440.0,
+     "kind": "ocr",
+     "latency_ms": 25441,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.0044
+    },
+    {
+     "credits": 288.0,
+     "kind": "ocr",
+     "latency_ms": 16918,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00288
+    },
+    {
+     "credits": 519.0,
+     "kind": "ocr",
+     "latency_ms": 29787,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00519
+    },
+    {
+     "credits": 302.0,
+     "kind": "extract",
+     "latency_ms": 11357,
+     "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+     "replayed": true,
+     "usd": 0.00302
+    }
+   ],
+   "completion": null,
+   "credits": 1549.0,
+   "expect": "accepted",
+   "extract_model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "fields": {
+    "billing_demand_kva": 143.0,
+    "contract_demand_kva": 190.0,
+    "days": 31,
+    "kvah": 4691.0,
+    "kwh": 4523.0,
+    "md_kva": 20.0,
+    "pf": 0.964,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": 17.0,
+     "B": 17.0,
+     "C": 14.0,
+     "D": 20.0
+    },
+    "zone_units": {
+     "A": 0.0,
+     "B": 0.0,
+     "C": 0.0,
+     "D": 4692.0
+    }
+   },
+   "first_pass": null,
+   "id": "sie-2025-12-solar",
+   "kind": "sie",
+   "label": "The Dec 2025 rooftop-solar public bill as page images (pages 1-3)",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 85800.0,
+     "line": "demand",
+     "printed": 85800.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 40717.88,
+     "line": "energy",
+     "printed": 40717.88
+    },
+    {
+     "diff": 0.0,
+     "engine": 10181.64,
+     "line": "tod",
+     "printed": 10181.64
+    },
+    {
+     "diff": 0.0,
+     "engine": 3471.34,
+     "line": "wheeling",
+     "printed": 3471.34
+    },
+    {
+     "diff": 0.0,
+     "engine": 469.1,
+     "line": "fac",
+     "printed": 469.1
+    },
+    {
+     "diff": -0.0,
+     "engine": 1261.64,
+     "line": "tax_on_sale",
+     "printed": 1261.64
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": -0.0,
+     "engine": 10548.0,
+     "line": "duty",
+     "printed": 10548.0
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": -0.01,
+     "engine": 152449.6,
+     "line": "total",
+     "printed": 152449.6
+    },
+    {
+     "diff": 0.0,
+     "engine": -1406.0,
+     "line": "ppd",
+     "printed": -1406.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": 41144,
+   "note": null,
+   "ocr_model": "lightonai/LightOnOCR-3-4B",
+   "pages": [
+    "msedcl_ht-ia_2025-12_solar.pdf p1",
+    "msedcl_ht-ia_2025-12_solar.pdf p2",
+    "msedcl_ht-ia_2025-12_solar.pdf p3"
+   ],
+   "reader": "sie",
+   "repairs": [
+    {
+     "field": "zone_units.D",
+     "read": 4.692,
+     "total": 4691.0,
+     "used": 4692.0,
+     "why": "thousands comma read as a point; the zones then add up to the bill's total units"
+    }
+   ],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12_solar.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.01549,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": [
+    "meter readings cover 5 days: the bill month's calendar days are used",
+    "zone D units read as 4.692; taken as 4,692 (a thousands comma read as a point) so the zones add up to the bill's total"
+   ]
+  },
+  {
+   "calls": [
+    {
+     "credits": 346.0,
+     "kind": "ocr",
+     "latency_ms": 20611,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00346
+    },
+    {
+     "credits": 287.0,
+     "kind": "ocr",
+     "latency_ms": 16971,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00287
+    },
+    {
+     "credits": 401.0,
+     "kind": "ocr",
+     "latency_ms": 23464,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00401
+    },
+    {
+     "credits": 276.0,
+     "kind": "extract",
+     "latency_ms": 10797,
+     "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+     "replayed": true,
+     "usd": 0.00276
+    },
+    {
+     "credits": 61.0,
+     "kind": "look",
+     "latency_ms": 3270,
+     "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+     "replayed": true,
+     "usd": 0.00061
+    }
+   ],
+   "completion": {
+    "after": {
+     "accepted": true,
+     "fields": [],
+     "lines": [],
+     "reason": "paisa match",
+     "status": "accepted"
+    },
+    "before": {
+     "accepted": false,
+     "fields": [
+      "zone_units.A",
+      "zone_units.B",
+      "zone_units.C",
+      "zone_units.D"
+     ],
+     "lines": [],
+     "reason": "unread",
+     "status": "flagged"
+    },
+    "label": "typed from the printed chart (page 2, TOD Consumption Breakup)",
+    "lines": [
+     {
+      "diff": 0.0,
+      "engine": 126000.0,
+      "line": "demand",
+      "printed": 126000.0
+     },
+     {
+      "diff": 0.0,
+      "engine": 183330.28,
+      "line": "energy",
+      "printed": 183330.28
+     },
+     {
+      "diff": -0.0,
+      "engine": -2250.29,
+      "line": "tod",
+      "printed": -2250.29
+     },
+     {
+      "diff": -0.0,
+      "engine": 15629.54,
+      "line": "wheeling",
+      "printed": 15629.54
+     },
+     {
+      "diff": 0.0,
+      "engine": 2112.1,
+      "line": "fac",
+      "printed": 2112.1
+     },
+     {
+      "diff": 0.0,
+      "engine": 5615.71,
+      "line": "tax_on_sale",
+      "printed": 5615.71
+     },
+     {
+      "diff": 0.0,
+      "engine": 0.0,
+      "line": "excess_demand",
+      "printed": 0.0
+     },
+     {
+      "diff": 0.0,
+      "engine": 24361.62,
+      "line": "duty",
+      "printed": 24361.62
+     },
+     {
+      "diff": -0.0,
+      "engine": -0.0,
+      "line": "lf_incentive",
+      "printed": 0.0
+     },
+     {
+      "diff": 0.0,
+      "engine": 354798.96,
+      "line": "total",
+      "printed": 354798.96
+     },
+     {
+      "diff": 0.0,
+      "engine": -3248.0,
+      "line": "ppd",
+      "printed": -3248.0
+     }
+    ],
+    "typed": {
+     "A": 3874,
+     "B": 2634,
+     "C": 7825,
+     "D": 6788
+    }
+   },
+   "credits": 1371.0,
+   "expect": "accepted",
+   "extract_model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "fields": {
+    "billing_demand_kva": 210.0,
+    "contract_demand_kva": 280.0,
+    "days": 31,
+    "kvah": 21121.0,
+    "kwh": 20128.0,
+    "md_kva": 123.0,
+    "pf": 0.953,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": null,
+     "B": null,
+     "C": null,
+     "D": null
+    },
+    "zone_units": {
+     "A": 3874.0,
+     "B": 2634.0,
+     "C": 7825.0,
+     "D": 6788.0
+    }
+   },
+   "first_pass": {
+    "accepted": false,
+    "fields": [
+     "zone_units.A",
+     "zone_units.B",
+     "zone_units.C",
+     "zone_units.D"
+    ],
+    "lines": [],
+    "reason": "unread",
+    "status": "flagged"
+   },
+   "id": "photo-2025-12-simulated",
+   "kind": "photo",
+   "label": "A simulated phone photo, made from MSEDCL's public sample PDF by a script (tilt, shadow, blur, JPEG): the Dec 2025 bill, pages 1-3, consumer number and name blanked",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 126000.0,
+     "line": "demand",
+     "printed": 126000.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 183330.28,
+     "line": "energy",
+     "printed": 183330.28
+    },
+    {
+     "diff": -0.0,
+     "engine": -2250.29,
+     "line": "tod",
+     "printed": -2250.29
+    },
+    {
+     "diff": -0.0,
+     "engine": 15629.54,
+     "line": "wheeling",
+     "printed": 15629.54
+    },
+    {
+     "diff": 0.0,
+     "engine": 2112.1,
+     "line": "fac",
+     "printed": 2112.1
+    },
+    {
+     "diff": 0.0,
+     "engine": 5615.71,
+     "line": "tax_on_sale",
+     "printed": 5615.71
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 24361.62,
+     "line": "duty",
+     "printed": 24361.62
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": 0.0,
+     "engine": 354798.96,
+     "line": "total",
+     "printed": 354798.96
+    },
+    {
+     "diff": 0.0,
+     "engine": -3248.0,
+     "line": "ppd",
+     "printed": -3248.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": 37531,
+   "note": "the OCR left page 2's ToD pie chart as a picture, so the first pass has no zone units and is flagged for them; a second look at that page (the extraction model's image input) reads the four figures, and reconcile then rebuilds every line to the paisa",
+   "ocr_model": "lightonai/LightOnOCR-3-4B",
+   "pages": null,
+   "reader": "sie",
+   "repairs": [],
+   "second_look": {
+    "fields": [
+     "zone_units.A",
+     "zone_units.B",
+     "zone_units.C",
+     "zone_units.D"
+    ],
+    "page": 2,
+    "values": {
+     "A": 3874.0,
+     "B": 2634.0,
+     "C": 7825.0,
+     "D": 6788.0
+    }
+   },
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.01371,
+   "verdict": {
+    "accepted": true,
+    "fields": [],
+    "lines": [],
+    "reason": "paisa match",
+    "status": "accepted"
+   },
+   "warnings": [
+    "zone units A, B, C, D read from the ToD chart on page 2 in a second look (the OCR left the chart as a picture)"
+   ]
+  },
+  {
+   "calls": [
+    {
+     "credits": 296.0,
+     "kind": "ocr",
+     "latency_ms": 15757,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00296
+    },
+    {
+     "credits": 297.0,
+     "kind": "ocr",
+     "latency_ms": 15290,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00297
+    },
+    {
+     "credits": 519.0,
+     "kind": "ocr",
+     "latency_ms": 29787,
+     "model": "lightonai/LightOnOCR-3-4B",
+     "replayed": true,
+     "usd": 0.00519
+    },
+    {
+     "credits": 291.0,
+     "kind": "extract",
+     "latency_ms": 11028,
+     "model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+     "replayed": true,
+     "usd": 0.00291
+    }
+   ],
+   "completion": null,
+   "credits": 1403.0,
+   "expect": "flagged",
+   "extract_model": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+   "fields": {
+    "billing_demand_kva": 143.0,
+    "contract_demand_kva": 280.0,
+    "days": 31,
+    "kvah": 21121.0,
+    "kwh": 20128.0,
+    "md_kva": 123.0,
+    "pf": 0.953,
+    "rates": {
+     "demand": 600.0,
+     "energy": 8.68,
+     "fac": 10.0,
+     "tax_on_sale": 27.9,
+     "wheeling": 0.74
+    },
+    "zone_md_kva": {
+     "A": 67.0,
+     "B": 123.0,
+     "C": 95.0,
+     "D": 67.0
+    },
+    "zone_units": {
+     "A": 3874.0,
+     "B": 2634.0,
+     "C": 7825.0,
+     "D": 6788.0
+    }
+   },
+   "first_pass": null,
+   "id": "bad-mixed-pages",
+   "kind": "bad",
+   "label": "Deliberate mistake: pages 1-2 of the Dec 2025 bill with page 3 of the rooftop-solar bill",
+   "lines": [
+    {
+     "diff": 0.0,
+     "engine": 85800.0,
+     "line": "demand",
+     "printed": 85800.0
+    },
+    {
+     "diff": 142612.4,
+     "engine": 183330.28,
+     "line": "energy",
+     "printed": 40717.88
+    },
+    {
+     "diff": -12431.93,
+     "engine": -2250.29,
+     "line": "tod",
+     "printed": 10181.64
+    },
+    {
+     "diff": 12158.2,
+     "engine": 15629.54,
+     "line": "wheeling",
+     "printed": 3471.34
+    },
+    {
+     "diff": 1643.0,
+     "engine": 2112.1,
+     "line": "fac",
+     "printed": 469.1
+    },
+    {
+     "diff": 4354.07,
+     "engine": 5615.71,
+     "line": "tax_on_sale",
+     "printed": 1261.64
+    },
+    {
+     "diff": 0.0,
+     "engine": 0.0,
+     "line": "excess_demand",
+     "printed": 0.0
+    },
+    {
+     "diff": 10798.62,
+     "engine": 21346.62,
+     "line": "duty",
+     "printed": 10548.0
+    },
+    {
+     "diff": -0.0,
+     "engine": -0.0,
+     "line": "lf_incentive",
+     "printed": 0.0
+    },
+    {
+     "diff": 159134.36,
+     "engine": 311583.96,
+     "line": "total",
+     "printed": 152449.6
+    },
+    {
+     "diff": -1440.0,
+     "engine": -2846.0,
+     "line": "ppd",
+     "printed": -1406.0
+    }
+   ],
+   "month": "2025-12",
+   "ms": 40815,
+   "note": null,
+   "ocr_model": "lightonai/LightOnOCR-3-4B",
+   "pages": [
+    "msedcl_ht-ia_2025-12.pdf p1",
+    "msedcl_ht-ia_2025-12.pdf p2",
+    "msedcl_ht-ia_2025-12_solar.pdf p3"
+   ],
+   "reader": "sie",
+   "repairs": [],
+   "second_look": null,
+   "sources": [
+    {
+     "file": "msedcl_ht-ia_2025-12.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512.pdf"
+    },
+    {
+     "file": "msedcl_ht-ia_2025-12_solar.pdf",
+     "url": "https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_solar.pdf"
+    }
+   ],
+   "tariff_id": "msedcl/ht-ia/2025-07-01",
+   "usd": 0.01403,
+   "verdict": {
+    "accepted": false,
+    "fields": [
+     "kvah",
+     "rates.energy",
+     "charges.energy",
+     "zone_units",
+     "charges.tod",
+     "rates.wheeling",
+     "charges.wheeling",
+     "rates.fac",
+     "charges.fac",
+     "kwh",
+     "pf",
+     "rates.tax_on_sale",
+     "charges.tax_on_sale",
+     "charges.duty",
+     "duty.pct",
+     "charges.ppd"
+    ],
+    "lines": [
+     {
+      "diff": 142612.4,
+      "line": "energy",
+      "model": 183330.28,
+      "printed": 40717.88
+     },
+     {
+      "diff": -12431.93,
+      "line": "tod",
+      "model": -2250.29,
+      "printed": 10181.64
+     },
+     {
+      "diff": 12158.2,
+      "line": "wheeling",
+      "model": 15629.54,
+      "printed": 3471.34
+     },
+     {
+      "diff": 1643.0,
+      "line": "fac",
+      "model": 2112.1,
+      "printed": 469.1
+     },
+     {
+      "diff": 4354.07,
+      "line": "tax_on_sale",
+      "model": 5615.71,
+      "printed": 1261.64
+     },
+     {
+      "diff": 10798.62,
+      "line": "duty",
+      "model": 21346.62,
+      "printed": 10548.0
+     },
+     {
+      "diff": -1440.0,
+      "line": "ppd",
+      "model": -2846.0,
+      "printed": -1406.0
+     }
+    ],
+    "reason": "line differs",
+    "status": "flagged"
+   },
+   "warnings": [
+    "billed demand read as 210.0, demand charge says 143.00; using the charge"
+   ]
+  }
+ ],
+ "models": {
+  "dpi": 150,
+  "extract": "google/gemma-4-31B-it:h100-96k-hires-out8k-no-spec",
+  "ocr": "lightonai/LightOnOCR-3-4B"
+ },
+ "ocr_trials": [
+  {
+   "credits": 1323.0,
+   "fields": [],
+   "input": "sie-2025-12",
+   "lines_differ": [],
+   "ms": 162750,
+   "ocr_model": "lightonai/LightOnOCR-3-4B",
+   "ocr_ms": [
+    15757,
+    15290,
+    22599
+   ],
+   "repairs": [],
+   "status": "accepted",
+   "usd": 0.01323
+  },
+  {
+   "credits": 887.0,
+   "fields": [],
+   "input": "sie-2025-12",
+   "lines_differ": [],
+   "ms": 197803,
+   "ocr_model": "lightonai/LightOnOCR-2-1B",
+   "ocr_ms": [
+    169816,
+    176131,
+    186563
+   ],
+   "repairs": [],
+   "status": "accepted",
+   "usd": 0.00887
+  }
+ ],
+ "summary": {
+  "all": {
+   "accepted": 6,
+   "as_expected": 7,
+   "flagged": 1,
+   "read": 7
+  },
+  "pending": [],
+  "sie": {
+   "accepted": 3,
+   "bad_inputs_flagged": "1 of 1",
+   "calls": 17,
+   "credits": 5646.0,
+   "flagged": 1,
+   "flagged_line_differs": 1,
+   "flagged_unread": 0,
+   "good_inputs_accepted": "3 of 3",
+   "median_ms_extract": 11192.5,
+   "median_ms_ocr_page": 18791.0,
+   "median_ms_per_bill": 40979.5,
+   "pages": 12,
+   "read": 4,
+   "repaired": 1,
+   "repaired_accepted": 1,
+   "second_look": 1,
+   "second_look_accepted": 1,
+   "usd_per_bill": 0.014115,
+   "usd_per_page": 0.003688,
+   "usd_total": 0.05646
+  },
+  "text_layer": {
+   "accepted": 3,
+   "read": 3,
+   "sie_calls": 0
+  }
+ }
+}

@@ -137,7 +137,7 @@ class BillOut(BaseModel):
     id: int
     unit_id: int
     month: str = Field(description="YYYY-MM")
-    source: Literal["pdf", "manual", "synthetic"]
+    source: Literal["pdf", "manual", "synthetic", "sie"]
     synthetic: bool
     record: dict[str, Any] = Field(
         description="The Bill record (spec 4): kwh, kvah, zone_units {A..D}, zone_md_kva, billing_demand_kva, "
@@ -166,10 +166,14 @@ class BillIn(BaseModel):
 
 
 class BillPatch(BaseModel):
-    """Fill what the reader could not: tonnage, operating days, unread zone MD."""
+    """Fill what the reader could not: tonnage, operating days, unread zone MD, unread zone units. Zone units
+    change the bill, so the bill is rebuilt line by line again (a bill read by SIE is verified only when every
+    printed line then matches to the paisa)."""
     tonnage: float | None = None
     operating_days: float | None = None
     zone_md_kva: dict[str, float | None] | None = None
+    zone_units: dict[str, float] | None = Field(default=None, description="Units per ToD zone as printed, "
+                                                "typed by the owner when the reader could not read them")
 
 
 class MeterOut(BaseModel):

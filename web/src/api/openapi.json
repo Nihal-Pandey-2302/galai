@@ -430,6 +430,173 @@
     }
    }
   },
+  "/bills/scan": {
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Post Scan",
+    "description": "Read a bill: a PDF's text layer if it parses, else Superlinked SIE (OCR, then field extraction).\nAccepted only when every printed line is rebuilt to the paisa.",
+    "operationId": "post_scan_bills_scan_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_post_scan_bills_scan_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Post Scan Bills Scan Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/bills/scan/{scan_id}": {
+   "get": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Get Scan",
+    "description": "Progress ('page 2 of 3') and, when done, the read bill with its verdict.",
+    "operationId": "get_scan_bills_scan__scan_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "scan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Scan Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Get Scan Bills Scan  Scan Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/units/{unit_id}/bills/scan/{scan_id}": {
+   "post": {
+    "tags": [
+     "bills"
+    ],
+    "summary": "Store Scan",
+    "description": "Store a finished scan as a bill on the unit (source 'pdf' or 'sie').",
+    "operationId": "store_scan_units__unit_id__bills_scan__scan_id__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "scan_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Scan Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/x-www-form-urlencoded": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_store_scan_units__unit_id__bills_scan__scan_id__post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Store Scan Units  Unit Id  Bills Scan  Scan Id  Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/auth/login": {
    "post": {
     "tags": [
@@ -2844,7 +3011,8 @@
       "enum": [
        "pdf",
        "manual",
-       "synthetic"
+       "synthetic",
+       "sie"
       ],
       "title": "Source"
      },
@@ -2946,11 +3114,44 @@
        }
       ],
       "title": "Zone Md Kva"
+     },
+     "zone_units": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Zone Units",
+      "description": "Units per ToD zone as printed, typed by the owner when the reader could not read them"
      }
     },
     "type": "object",
     "title": "BillPatch",
-    "description": "Fill what the reader could not: tonnage, operating days, unread zone MD."
+    "description": "Fill what the reader could not: tonnage, operating days, unread zone MD, unread zone units. Zone units\nchange the bill, so the bill is rebuilt line by line again (a bill read by SIE is verified only when every\nprinted line then matches to the paisa)."
+   },
+   "Body_post_scan_bills_scan_post": {
+    "properties": {
+     "files": {
+      "items": {
+       "type": "string",
+       "contentMediaType": "application/octet-stream"
+      },
+      "type": "array",
+      "title": "Files",
+      "description": "One bill PDF, or 1-6 photos of its pages (JPEG, PNG, WebP)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files"
+    ],
+    "title": "Body_post_scan_bills_scan_post"
    },
    "Body_read_only_bills_read_post": {
     "properties": {
@@ -2966,6 +3167,34 @@
      "file"
     ],
     "title": "Body_read_only_bills_read_post"
+   },
+   "Body_store_scan_units__unit_id__bills_scan__scan_id__post": {
+    "properties": {
+     "tonnage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tonnage"
+     },
+     "operating_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Operating Days"
+     }
+    },
+    "type": "object",
+    "title": "Body_store_scan_units__unit_id__bills_scan__scan_id__post"
    },
    "Body_upload_bill_units__unit_id__bills_pdf_post": {
     "properties": {

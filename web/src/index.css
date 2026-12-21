@@ -480,3 +480,15 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
   .k-indexed { display: block; }
   .k-card { break-inside: avoid; }
 }
+
+/* bill reader (row X2): how the bill was read, its verdict, the owner's completion */
+.g-reader-label { margin: 0; white-space: normal; font-size: var(--text-s); }
+.g-reader-rec { font-weight: 400; color: var(--ink-3); }
+.g-reader-detail { display: grid; gap: var(--s1); }
+.g-reader-detail p { margin: 0; }
+.g-reader-lines { margin: 0; padding-left: var(--s4); font-size: var(--text-s); }
+.g-reader-progress { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-s); }
+.g-reader-fix { display: grid; gap: var(--s2); margin: var(--s2) 0; }
+.g-reader-fix-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.g-reader-fix-row label { display: grid; gap: 2px; font-size: var(--text-s); }
+.g-reader-fix-row input { width: 8rem; min-height: var(--touch); }
