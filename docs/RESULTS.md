@@ -1,6 +1,18 @@
 # Galai: results in detail
 
-The full results behind the [README](../README.md): the model foundry, the five synthetic units, the simulated pilot, what the owner, the auditor and the cluster get, how to regenerate every number, and the words and sources used. Every figure here is written from the data files by `docs/readme_numbers.py`.
+The full results behind the [README](../README.md), for a judge or energy auditor who wants every figure and where it comes from.
+It covers the model foundry, the five synthetic units and the simulated pilot, then what the owner, the auditor and the cluster get.
+It ends with how to regenerate every number, the repository layout, the words used and the sources.
+Every figure here is written from the data files by `docs/readme_numbers.py`; none is typed by hand.
+
+## Contents
+
+- [Results](#results): the model foundry, the five units, the simulated pilot
+- [For the owner, the auditor and the cluster](#for-the-owner-the-auditor-and-the-cluster)
+- [Regenerate the numbers and run the tests](#regenerate-the-numbers-and-run-the-tests)
+- [Repository](#repository)
+- [Words used here](#words-used-here)
+- [Sources](#sources)
 
 ## Results
 
@@ -10,41 +22,62 @@ A change is Galai against the usual day (in the pilot, against the month before 
 
 **The model foundry** (`data/results.json`): Kolhapur medium unit, 2 x 1 t on a shared supply (synthetic archetype), MSEDCL HT-I(A) FY2026-27. The usual day melts as moulds come in two shifts and keeps every shop-floor rule the plan keeps: Rs 12,824 per tonne on the energy lines, 15 heats a day. Every plan is proven optimal.
 
-| Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) | Net saving / yr |
-|---|---|---|---|---|---|
-| Naive rule: melt when the cheap band opens; ignores the moulding line | −9.3% | 0% | 0% | −7.1% | Rs 2.2 L (billed demand 1,619 kVA) |
-| Galai, existing shifts | −3.6% | +0.6% | +0.6% | −1.7% | Rs 13.1 L |
-| Galai, shift moved one hour earlier | −5.2% | +1.0% | +1.0% | −0.7% | Rs 18.1 L |
-| Galai + retrofit package (Rs 116.75 L capex) | −16.1% | −10.4% | −10.4% | −11.8% | Rs 58.4 L, payback 2.9 yr |
-| Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.0% / −4.9% / −3.1% / −2.5% | | | | |
+| Scenario | Energy cost / t | kWh / t | Net saving / yr |
+|---|---|---|---|
+| Naive rule: melt when the cheap band opens; ignores the moulding line | −9.3% | 0% | Rs 2.2 L (billed demand 1,619 kVA) |
+| Galai, existing shifts | −3.6% | +0.6% | Rs 13.1 L |
+| Galai, shift moved one hour earlier | −5.2% | +1.0% | Rs 18.1 L |
+| Galai + retrofit package (Rs 116.75 L capex) | −16.1% | −10.4% | Rs 58.4 L, payback 2.9 yr |
+| Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −5.0% / −4.9% / −3.1% / −2.5% | | |
+
+CO₂ per tonne for the same scenarios:
+
+| Scenario | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) |
+|---|---|---|
+| Naive rule: melt when the cheap band opens; ignores the moulding line | 0% | −7.1% |
+| Galai, existing shifts | +0.6% | −1.7% |
+| Galai, shift moved one hour earlier | +1.0% | −0.7% |
+| Galai + retrofit package (Rs 116.75 L capex) | −10.4% | −11.8% |
+
+The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.
 
 <details><summary>The same unit with other furnace sizes: the saving follows spare melt capacity</summary>
 
 Melt-capacity utilisation = daily melt kWh / (melt kW x shift hours).
 
-| Furnace kW per t | Contract demand | Utilisation | Energy cost / t, existing shifts | Energy cost / t, shift moved |
-|---|---|---|---|---|
-| 400 | 1,000 kVA | 70% | −2.1% | −3.7% |
-| 500 | 1,200 kVA | 56% | −0.2% | −1.6% |
-| 600 | 1,450 kVA | 47% | −0.2% | −1.7% |
-| 700 (this unit) | 1,650 kVA | 40% | −3.6% | −5.2% |
-| 850 | 1,950 kVA | 33% | −4.1% | −5.7% |
-| 1,000 | 2,300 kVA | 28% | −4.5% | −6.1% |
-| 1,200 | 2,700 kVA | 23% | −4.9% | −6.4% |
+| Furnace kW per t | Contract demand | Utilisation | Energy cost / t: existing shifts, shift moved |
+|---|---|---|---|
+| 400 | 1,000 kVA | 70% | −2.1%, −3.7% |
+| 500 | 1,200 kVA | 56% | −0.2%, −1.6% |
+| 600 | 1,450 kVA | 47% | −0.2%, −1.7% |
+| 700 (this unit) | 1,650 kVA | 40% | −3.6%, −5.2% |
+| 850 | 1,950 kVA | 33% | −4.1%, −5.7% |
+| 1,000 | 2,300 kVA | 28% | −4.5%, −6.1% |
+| 1,200 | 2,700 kVA | 23% | −4.9%, −6.4% |
 
-At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power together (`docs/PRODUCT.md` 7.3). The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.
+At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power together (`docs/PRODUCT.md` 7.3).
 
 </details>
 
 **The five units**, Galai re-planning on each upset against the usual day over the same 1,000 disturbed days per unit:
 
-| Unit (synthetic) | Tariff | Benefit | Whole bill, per month | Energy lines, per day | Retrofit package: kWh/t | Package payback |
-|---|---|---|---|---|---|---|
-| Kolhapur medium unit, 2 x 1 t on a shared supply | `msedcl/ht-ia/2026-04-01` | good | −3.1% | −3.0% | −11.1% | 2.9 yr |
-| Kolhapur small unit, one 500 kg furnace | `msedcl/ht-ia/2026-04-01` | good | −2.3% | −3.0% | −10.4% | 3.9 yr |
-| Rajkot unit, 3 x 500 kg on one shared supply | `gerc/htp-i/2026-04-01` | good | −2.9% | −3.4% | −10.4% | 7.7 yr |
-| Belagavi unit, 2 x 500 kg on a changeover supply | `kerc/ht-2a/2026-04-01` | moderate | −0.9% | −1.1% | −10.8% | 3.8 yr |
-| Agra unit, 2 x 1 t on a shared supply, night and morning shifts | `uppcl/hv-2/2026-07-02` | moderate | −1.1% | −1.2% | −10.7% | 3.8 yr |
+| Unit (synthetic) | Benefit | Whole bill, per month | Energy lines, per day |
+|---|---|---|---|
+| Kolhapur medium unit, 2 x 1 t on a shared supply | good | −3.1% | −3.0% |
+| Kolhapur small unit, one 500 kg furnace | good | −2.3% | −3.0% |
+| Rajkot unit, 3 x 500 kg on one shared supply | good | −2.9% | −3.4% |
+| Belagavi unit, 2 x 500 kg on a changeover supply | moderate | −0.9% | −1.1% |
+| Agra unit, 2 x 1 t on a shared supply, night and morning shifts | moderate | −1.1% | −1.2% |
+
+Each unit's tariff and its retrofit package:
+
+| Unit | Tariff | Retrofit package: kWh/t | Package payback |
+|---|---|---|---|
+| Kolhapur medium unit | `msedcl/ht-ia/2026-04-01` | −11.1% | 2.9 yr |
+| Kolhapur small unit | `msedcl/ht-ia/2026-04-01` | −10.4% | 3.9 yr |
+| Rajkot unit | `gerc/htp-i/2026-04-01` | −10.4% | 7.7 yr |
+| Belagavi unit | `kerc/ht-2a/2026-04-01` | −10.8% | 3.8 yr |
+| Agra unit | `uppcl/hv-2/2026-07-02` | −10.7% | 3.8 yr |
 
 **Simulated pilot**, 30 days as usual then 30 with Galai on each unit, 10 runs each; headline fixed before the run: Rs per tonne, whole bill, prompts followed on 60% of days.
 
@@ -88,18 +121,29 @@ Every figure comes from the model, built on published sources, with every assump
 
 ```bash
 cd sim
-uv run galai simulate        # data/results.json: the model foundry's scenarios, sweeps and sensitivity
-uv run galai fleet           # data/fleet.json: five synthetic units, a year of bills each, 1,000 disturbed days per unit
-uv run galai views           # data/views.json: owner cards, audits, the cluster
-uv run galai heats-validate  # data/heats_validation.json: per-heat analytics against the simulator's hidden causes
-uv run galai pilot           # data/pilot.json: the simulated pilot (about 1 h 15 min; run it last)
-uv run galai demo-data       # web/public/demo: the static demo's files
-uv run python ../docs/readme_numbers.py --write   # every figure in this README, from the data files
+uv run galai simulate        # data/results.json
+uv run galai fleet           # data/fleet.json
+uv run galai views           # data/views.json
+uv run galai heats-validate  # data/heats_validation.json
+uv run galai pilot           # data/pilot.json (about 1 h 15 min; run it last)
+uv run galai demo-data       # web/public/demo
+uv run python ../docs/readme_numbers.py --write
 
 uv run pytest                # 520 tests
 cd ../web && npm test        # 139 tests, and 5 more against the live API
-npm run e2e                  # 105 checks: the demo story on the live system and on the static build
+npm run e2e                  # 105 checks
 ```
+
+What each step writes:
+
+- `galai simulate`: the model foundry's scenarios, sweeps and sensitivity.
+- `galai fleet`: five synthetic units, a year of bills each, 1,000 disturbed days per unit.
+- `galai views`: owner cards, audits, the cluster.
+- `galai heats-validate`: per-heat analytics against the simulator's hidden causes.
+- `galai pilot`: the simulated pilot.
+- `galai demo-data`: the static demo's files.
+- `readme_numbers.py --write`: every generated figure in the README and docs/, from the data files.
+- `npm run e2e`: the demo story on the live system and on the static build.
 
 The data files come out the same to the byte on every run, so a diff shows exactly what a change moved. The tests cover the bill to the paisa and its PDF read back into the same lines, every shop-floor rule on every plan and baseline, every planning mode, calibration recovering known settings, the simulator matching the evaluator on a calm day, the API end to end, and the gateway reading the simulated meter over Modbus to the watt-hour. Details: [VALIDATION.md](VALIDATION.md).
 

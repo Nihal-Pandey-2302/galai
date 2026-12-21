@@ -1,55 +1,99 @@
 # How Galai meets the judging criteria
 
-The round is judged on five criteria. For each one, this page lists the claims Galai makes and where each can be read, watched and checked: the README section, the slide of the Phase 2 deck, the chapter of the [demo video](https://youtu.be/N5JG1GZEt2I), the code, the test, and the section of [VALIDATION.md](VALIDATION.md) that gives the command to run it.
+This page is for the judges. The round is judged on five criteria, and for each one it lists the claims Galai makes and where each can be read, watched and checked.
+Each table gives the claim, where to see it (a README or RESULTS section, a slide of the Phase 2 deck, a chapter of the [demo video](https://youtu.be/N5JG1GZEt2I)) and the section of [VALIDATION.md](VALIDATION.md) with the command that checks it. The code and the test behind each row are listed under its table.
+Every figure is read from the generated data files by `docs/readme_numbers.py`, the same script that writes the README's figures; none is typed by hand. The five units are synthetic, built from published cluster audits, and the meter is simulated.
 
-Every figure below is read from the generated data files by `docs/readme_numbers.py`, the same script that writes the README's figures; none is typed by hand. The five units are synthetic, built from published cluster audits, and the meter is simulated.
+## Contents
+
+- [Impact and measurability (25 points)](#impact-and-measurability-25-points)
+- [Problem (20 points)](#problem-20-points)
+- [Architecture and design (20 points)](#architecture-and-design-20-points)
+- [Feasibility and affordability (20 points)](#feasibility-and-affordability-20-points)
+- [Sustainability (15 points)](#sustainability-15-points)
+- [Schneider Electric in Galai](#schneider-electric-in-galai)
 
 <!-- numbers:rubric-map (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 ## Impact and measurability (25 points)
 
-| Evidence | Read | Deck | Video | Code | Test | VALIDATION |
-|---|---|---|---|---|---|---|
-| The plan alone cuts energy charges per tonne by 3.6% on the model foundry, Rs 13.1 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](RESULTS.md) | 5 | [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | `sim/src/galai/evaluate.py`, `sim/src/galai/baselines.py` | `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor` | 4, 6 |
-| It holds on bad days: over 1,000 disturbed days per unit, re-planned as they happen, energy charges per tonne fall 1.1% to 3.4% and the whole bill 0.9% to 3.1% a month on all five units. | [The evidence](../README.md#the-evidence) | 9 | [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | `sim/src/galai/simulator.py`, `sim/src/galai/fleet.py` | `sim/tests/test_simulator.py::test_disturbed_days_keep_the_floor` | 7 |
-| Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 42.2 lakh avoided in a year on Kolhapur medium, 90% interval Rs 35.8 to 48.6 lakh, with the simulated truth, Rs 39.2 lakh, inside it. | [The evidence](../README.md#the-evidence) | 11 | [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | `sim/src/galai/mv.py` | `sim/tests/test_mv.py::test_recovers_a_known_saving` | 20 |
-| A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on 5 of 5 units, every 95% interval clear of zero. | [Results in detail](RESULTS.md) | 11 |  | `sim/src/galai/pilot.py` | `sim/tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split` | 18 |
-| The auditor's workbench finds money on the bill itself: a contract demand of 1,720 kVA ends the overrun charge, and a power factor of 0.99 costs Rs 5.6 lakh once and saves Rs 21.8 lakh a year, each priced by re-billing the unit's own months. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) | 12 | [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | `sim/src/galai/contract.py`, `sim/src/galai/apfc.py` | `sim/tests/test_contract.py::test_year_is_the_bill_engine`, `sim/tests/test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs` | 14, 15 |
+| # | Evidence | See it | Checked in |
+|---|---|---|---|
+| 1 | The plan alone cuts energy charges per tonne by 3.6% on the model foundry, Rs 13.1 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](RESULTS.md) · slide 5 · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 4, 6 |
+| 2 | It holds on bad days: over 1,000 disturbed days per unit, re-planned as they happen, energy charges per tonne fall 1.1% to 3.4% and the whole bill 0.9% to 3.1% a month on all five units. | [The evidence](../README.md#the-evidence) · slide 9 · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 7 |
+| 3 | Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 42.2 lakh avoided in a year on Kolhapur medium, 90% interval Rs 35.8 to 48.6 lakh, with the simulated truth, Rs 39.2 lakh, inside it. | [The evidence](../README.md#the-evidence) · slide 11 · video [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | [VALIDATION](VALIDATION.md) 20 |
+| 4 | A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on 5 of 5 units, every 95% interval clear of zero. | [Results in detail](RESULTS.md) · slide 11 | [VALIDATION](VALIDATION.md) 18 |
+| 5 | The auditor's workbench finds money on the bill itself: a contract demand of 1,720 kVA ends the overrun charge, and a power factor of 0.99 costs Rs 5.6 lakh once and saves Rs 21.8 lakh a year, each priced by re-billing the unit's own months. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) · slide 12 · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 14, 15 |
+
+Code and tests, by row:
+
+1. Code: `sim/src/galai/evaluate.py`, `sim/src/galai/baselines.py`. Tests: `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor`.
+2. Code: `sim/src/galai/simulator.py`, `sim/src/galai/fleet.py`. Tests: `sim/tests/test_simulator.py::test_disturbed_days_keep_the_floor`.
+3. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_recovers_a_known_saving`.
+4. Code: `sim/src/galai/pilot.py`. Tests: `sim/tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`.
+5. Code: `sim/src/galai/contract.py`, `sim/src/galai/apfc.py`. Tests: `sim/tests/test_contract.py::test_year_is_the_bill_engine`, `sim/tests/test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`.
 
 ## Problem (20 points)
 
-| Evidence | Read | Deck | Video | Code | Test | VALIDATION |
-|---|---|---|---|---|---|---|
-| The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The problem](../README.md#the-problem-in-one-paragraph) | 2 | [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | `sim/src/galai/tariffs/`, `sim/src/galai/tariff.py` | `sim/tests/test_tariff.py::test_slot_prices_agree_with_the_bill` | 2, 12 |
-| The tariff model is checked on a real public MSEDCL HT bill: Rs 3,54,798.96 rebuilt to the paisa, and 30 of 31 printed lines across three public bills. | [The evidence](../README.md#the-evidence) | 7 | [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | `sim/src/galai/bill.py`, `sim/src/galai/tariff.py` | `sim/tests/test_tariff.py::test_msedcl_rebuilds_dec_2025_bill`, `sim/tests/test_bill.py::test_parsed_bill_reconciles_to_the_paisa` | 1 |
-| The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 13.1 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem-in-one-paragraph) | 3 | [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | `sim/src/galai/baselines.py`, `sim/src/galai/rules.py` | `sim/tests/test_results.py::test_baseline_obeys_the_shop_floor_in_every_sweep` | 6 |
+| # | Evidence | See it | Checked in |
+|---|---|---|---|
+| 1 | The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The problem](../README.md#the-problem-in-one-paragraph) · slide 2 · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 2, 12 |
+| 2 | The tariff model is checked on a real public MSEDCL HT bill: Rs 3,54,798.96 rebuilt to the paisa, and 30 of 31 printed lines across three public bills. | [The evidence](../README.md#the-evidence) · slide 7 · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 1 |
+| 3 | The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 13.1 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem-in-one-paragraph) · slide 3 · video [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | [VALIDATION](VALIDATION.md) 6 |
+
+Code and tests, by row:
+
+1. Code: `sim/src/galai/tariffs/`, `sim/src/galai/tariff.py`. Tests: `sim/tests/test_tariff.py::test_slot_prices_agree_with_the_bill`.
+2. Code: `sim/src/galai/bill.py`, `sim/src/galai/tariff.py`. Tests: `sim/tests/test_tariff.py::test_msedcl_rebuilds_dec_2025_bill`, `sim/tests/test_bill.py::test_parsed_bill_reconciles_to_the_paisa`.
+3. Code: `sim/src/galai/baselines.py`, `sim/src/galai/rules.py`. Tests: `sim/tests/test_results.py::test_baseline_obeys_the_shop_floor_in_every_sweep`.
 
 ## Architecture and design (20 points)
 
-| Evidence | Read | Deck | Video | Code | Test | VALIDATION |
-|---|---|---|---|---|---|---|
-| Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](../README.md#how-it-works) | 6 | [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | `sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py` | `sim/tests/test_rig.py::test_map_follows_the_list`, `sim/tests/test_rig.py::test_gateway_reads_equal_simulator_truth` | 11 |
-| A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) | 6 | [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | `sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py` | `sim/tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `sim/tests/test_planning.py::test_solver_objective_matches_the_evaluator` | 2, 4, 5, 10 |
-| On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) | 8 | [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py` | `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue` | 11, 13 |
-| One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) | 13 |  | `scripts/reproduce.sh` | `sim/tests/test_fleet.py::test_fleet_build_is_reproducible` | 8 |
+| # | Evidence | See it | Checked in |
+|---|---|---|---|
+| 1 | Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](../README.md#how-it-works) · slide 6 · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11 |
+| 2 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · slide 6 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
+| 3 | On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · slide 8 · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
+| 4 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) · slide 13 | [VALIDATION](VALIDATION.md) 8 |
+
+Code and tests, by row:
+
+1. Code: `sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`. Tests: `sim/tests/test_rig.py::test_map_follows_the_list`, `sim/tests/test_rig.py::test_gateway_reads_equal_simulator_truth`.
+2. Code: `sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`. Tests: `sim/tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `sim/tests/test_planning.py::test_solver_objective_matches_the_evaluator`.
+3. Code: `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`. Tests: `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue`.
+4. Code: `scripts/reproduce.sh`. Tests: `sim/tests/test_fleet.py::test_fleet_build_is_reproducible`.
 
 ## Feasibility and affordability (20 points)
 
-| Evidence | Read | Deck | Video | Code | Test | VALIDATION |
-|---|---|---|---|---|---|---|
-| Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new sensors: given only a year of bills, calibration recovers the settings inside its stated range on 5 of 5 units. | [How it works](../README.md#how-it-works) | 7 | [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | `sim/src/galai/calibrate.py`, `sim/src/galai/bill.py` | `sim/tests/test_calibrate.py::test_recovers_known_settings`, `sim/tests/test_fleet.py::test_year_and_calibration` | 3 |
-| The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) | 4 | [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | `web/src/views/supervisor/`, `web/src/locales/` | `web/e2e/static.spec.ts` | 23, 24 |
-| Open source end to end, nothing paid: the public demo is a static site, and the live system runs from one Docker Compose file. | [Run it locally](../README.md#run-it-locally) | 14 |  | `deploy/compose.yaml` | `sim/tests/test_deploy.py::test_site_serves_web_and_api` |  |
-| The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. |  | 14 |  | `sim/src/galai/mv.py` | `sim/tests/test_mv.py::test_invoice_at_any_share` | 20 |
+| # | Evidence | See it | Checked in |
+|---|---|---|---|
+| 1 | Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new sensors: given only a year of bills, calibration recovers the settings inside its stated range on 5 of 5 units. | [How it works](../README.md#how-it-works) · slide 7 · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 3 |
+| 2 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · slide 4 · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
+| 3 | Open source end to end, nothing paid: the public demo is a static site, and the live system runs from one Docker Compose file. | [Run it locally](../README.md#run-it-locally) · slide 14 |  |
+| 4 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. | slide 14 | [VALIDATION](VALIDATION.md) 20 |
+
+Code and tests, by row:
+
+1. Code: `sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`. Tests: `sim/tests/test_calibrate.py::test_recovers_known_settings`, `sim/tests/test_fleet.py::test_year_and_calibration`.
+2. Code: `web/src/views/supervisor/`, `web/src/locales/`. Tests: `web/e2e/static.spec.ts`.
+3. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
+4. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
 
 ## Sustainability (15 points)
 
-| Evidence | Read | Deck | Video | Code | Test | VALIDATION |
-|---|---|---|---|---|---|---|
-| With the retrofit package Galai ranks, energy and CO₂ per tonne fall 10.4% on the model foundry, and the package clears ADEETIE's 10% energy test on 5 of 5 units. | [Results in detail](RESULTS.md) | 10 | [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | `sim/src/galai/views.py`, `sim/src/galai/evaluate.py` | `sim/tests/test_views.py::test_audit_package_and_adeetie` |  |
-| Stated plainly: the plan alone moves cost, not energy (kWh per tonne +0.6%), so the energy and CO₂ cut is claimed for the retrofits only. | [Results in detail](RESULTS.md) | 13 |  | `sim/src/galai/evaluate.py` | `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor` | 6 |
-| Kolhapur-Sangli, scaled bottom-up: 8.6 to 33.3 MW moved out of the evening peak, worth Rs 1.3 to 7.0 crore a year to the grid at the rates MERC allowed; not a cut in the state peak. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) | 12 | [3:18](https://youtu.be/N5JG1GZEt2I?t=198) | `sim/src/galai/grid.py`, `sim/src/galai/views.py` | `sim/tests/test_grid.py::test_the_same_load_is_worth_nothing` | 16 |
-| Rooftop solar is credited to the roof: 288 kWp saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) |  |  | `sim/src/galai/solar.py` | `sim/tests/test_solar.py::test_attribution_adds_up_and_credits_the_sun` | 19 |
+| # | Evidence | See it | Checked in |
+|---|---|---|---|
+| 1 | With the retrofit package Galai ranks, energy and CO₂ per tonne fall 10.4% on the model foundry, and the package clears ADEETIE's 10% energy test on 5 of 5 units. | [Results in detail](RESULTS.md) · slide 10 · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) |  |
+| 2 | Stated plainly: the plan alone moves cost, not energy (kWh per tonne +0.6%), so the energy and CO₂ cut is claimed for the retrofits only. | [Results in detail](RESULTS.md) · slide 13 | [VALIDATION](VALIDATION.md) 6 |
+| 3 | Kolhapur-Sangli, scaled bottom-up: 8.6 to 33.3 MW moved out of the evening peak, worth Rs 1.3 to 7.0 crore a year to the grid at the rates MERC allowed; not a cut in the state peak. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) · slide 12 · video [3:18](https://youtu.be/N5JG1GZEt2I?t=198) | [VALIDATION](VALIDATION.md) 16 |
+| 4 | Rooftop solar is credited to the roof: 288 kWp saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) | [VALIDATION](VALIDATION.md) 19 |
+
+Code and tests, by row:
+
+1. Code: `sim/src/galai/views.py`, `sim/src/galai/evaluate.py`. Tests: `sim/tests/test_views.py::test_audit_package_and_adeetie`.
+2. Code: `sim/src/galai/evaluate.py`. Tests: `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor`.
+3. Code: `sim/src/galai/grid.py`, `sim/src/galai/views.py`. Tests: `sim/tests/test_grid.py::test_the_same_load_is_worth_nothing`.
+4. Code: `sim/src/galai/solar.py`. Tests: `sim/tests/test_solar.py::test_attribution_adds_up_and_credits_the_sun`.
 
 <!-- /numbers:rubric-map -->
 

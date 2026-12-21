@@ -233,12 +233,13 @@ def beyond(d: D) -> list[str]:
 def results(d: D) -> list[str]:
     fleet, views = d.f, d.v
     rows = []
+    rows2 = []
     for key, u in fleet["units"].items():
         b = u["benefit"]
         pkg = views["units"][key]["audit"]["package"]
-        rows.append(f"| {u['name'].replace(' (synthetic)', '')} | `{u['tariff_id']}` | {b['level']} "
-                    f"| {chg(-b['bill_saving_pct'])} | {chg(-b['energy_saving_pct'])} "
-                    f"| {chg(-pkg['kwh_t_cut_pct'])} | {pkg['payback_yr']:.1f} yr |")
+        nm = u['name'].replace(' (synthetic)', '')
+        rows.append(f"| {nm} | {b['level']} | {chg(-b['bill_saving_pct'])} | {chg(-b['energy_saving_pct'])} |")
+        rows2.append(f"| {short(u['name'])} | `{u['tariff_id']}` | {chg(-pkg['kwh_t_cut_pct'])} | {pkg['payback_yr']:.1f} yr |")
     worse = [short(u["name"]) for u in fleet["units"].values() if u["benefit"]["bill_saving_pct"] < 0]
     rule_ = fleet["benefit_rule"]
     return [
@@ -249,9 +250,15 @@ def results(d: D) -> list[str]:
         f"**The five units**, Galai re-planning on each upset against the usual day over the same "
         f"{fleet['n_days']:,} disturbed days per unit:",
         "",
-        "| Unit (synthetic) | Tariff | Benefit | Whole bill, per month | Energy lines, per day | Retrofit package: kWh/t | Package payback |",
-        "|---|---|---|---|---|---|---|",
+        "| Unit (synthetic) | Benefit | Whole bill, per month | Energy lines, per day |",
+        "|---|---|---|---|",
         *rows,
+        "",
+        "Each unit's tariff and its retrofit package:",
+        "",
+        "| Unit | Tariff | Retrofit package: kWh/t | Package payback |",
+        "|---|---|---|---|",
+        *rows2,
         "",
         *([f"A plus on the whole bill ({', '.join(worse)}) means the month's bill came out higher than on the usual day; "
            "the unit's `benefit.reasons` say why.", ""] if worse else []),
@@ -288,8 +295,13 @@ def foundry_lines(r: dict) -> list[str]:
     cut = lambda v: chg(-v)
 
     def row(label: str, x: dict, net: str) -> str:
-        return (f"| {label} | {cut(x['cost_t_vs_B2_pct'])} | {cut(x['kwh_t_vs_B2_pct'])} | {cut(x['co2_flat_t_vs_B2_pct'])} "
-                f"| {cut(x['co2_t_vs_B2_pct'])} | {net} |")
+        return f"| {label} | {cut(x['cost_t_vs_B2_pct'])} | {cut(x['kwh_t_vs_B2_pct'])} | {net} |"
+
+    def co2(label: str, x: dict) -> str:
+        return f"| {label} | {cut(x['co2_flat_t_vs_B2_pct'])} | {cut(x['co2_t_vs_B2_pct'])} |"
+    labels = [("Naive rule: melt when the cheap band opens; ignores the moulding line", r1),
+              ("Galai, existing shifts", rows["I1"]), ("Galai, shift moved one hour earlier", rows["I2"]),
+              (f"Galai + retrofit package (Rs {i3['ecm_capex_lakh']:.2f} L capex)", i3)]
     other = {"tnerc": "Tamil Nadu", "gerc": "Gujarat", "uppcl": "UP", "kerc": "Karnataka"}
     i2 = {k: next(x for x in r[k] if x["code"] == "I2") for k in other}
     util = sorted(r["utilisation_power"], key=lambda x: x["kw_per_t"])
@@ -300,28 +312,35 @@ def foundry_lines(r: dict) -> list[str]:
         f"moulds come in two shifts and keeps every shop-floor rule the plan keeps: Rs {b2['cost_t']:,.0f} per tonne on "
         f"the energy lines, {shop['heats']} heats a day. Every plan is proven optimal.",
         "",
-        "| Scenario | Energy cost / t | kWh / t | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) | Net saving / yr |",
-        "|---|---|---|---|---|---|",
+        "| Scenario | Energy cost / t | kWh / t | Net saving / yr |",
+        "|---|---|---|---|",
         row("Naive rule: melt when the cheap band opens; ignores the moulding line", r1,
             f"Rs {r1['net_saving_lakh_vs_B2']:.1f} L (billed demand {r1['billing_demand_kva']:,.0f} kVA)"),
         row("Galai, existing shifts", rows["I1"], f"Rs {rows['I1']['net_saving_lakh_vs_B2']:.1f} L"),
         row("Galai, shift moved one hour earlier", rows["I2"], f"Rs {rows['I2']['net_saving_lakh_vs_B2']:.1f} L"),
         row(f"Galai + retrofit package (Rs {i3['ecm_capex_lakh']:.2f} L capex)", i3,
             f"Rs {i3['net_saving_lakh_vs_B2']:.1f} L, payback {i3['payback_yr']:.1f} yr"),
-        f"| Same unit, shift moved: {' / '.join(other.values())} | {' / '.join(cut(i2[k]['cost_t_vs_B2_pct']) for k in other)} | | | | |",
+        f"| Same unit, shift moved: {' / '.join(other.values())} | {' / '.join(cut(i2[k]['cost_t_vs_B2_pct']) for k in other)} | | |",
+        "",
+        "CO₂ per tonne for the same scenarios:",
+        "",
+        "| Scenario | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) |",
+        "|---|---|---|",
+        *[co2(lab, x) for lab, x in labels],
+        "",
+        "The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.",
         "",
         "<details><summary>The same unit with other furnace sizes: the saving follows spare melt capacity</summary>",
         "",
         "Melt-capacity utilisation = daily melt kWh / (melt kW x shift hours).",
         "",
-        "| Furnace kW per t | Contract demand | Utilisation | Energy cost / t, existing shifts | Energy cost / t, shift moved |",
-        "|---|---|---|---|---|",
+        "| Furnace kW per t | Contract demand | Utilisation | Energy cost / t: existing shifts, shift moved |",
+        "|---|---|---|---|",
         *[f"| {x['kw_per_t']:,}{' (this unit)' if x is here else ''} | {x['contract_demand_kva']:,} kVA | {x['util_pct']:.0f}% "
-          f"| {chg(-x['I1_cost_pct'])} | {chg(-x['I2_cost_pct'])} |" for x in util if x["feasible"]],
+          f"| {chg(-x['I1_cost_pct'])}, {chg(-x['I2_cost_pct'])} |" for x in util if x["feasible"]],
         "",
         "At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power "
-        "together (`docs/PRODUCT.md` 7.3). The hourly CO₂ column is upside only and not unique: plans that tie on "
-        "cost and kWh can differ in it.",
+        "together (`docs/PRODUCT.md` 7.3).",
         "",
         "</details>",
         "",
@@ -583,17 +602,21 @@ def rubric_anchor(name: str, w: int) -> str:
 
 
 def rubric_doc(d: D) -> list[str]:
-    """docs/RUBRIC.md: every claim, criterion by criterion."""
+    """docs/RUBRIC.md: every claim, criterion by criterion; code and tests listed under each table."""
     rows = rubric_rows(d)
     out = []
     for key, name, w in CRITERIA:
         out += [f"## {name} ({w} points)", "",
-                "| Evidence | Read | Deck | Video | Code | Test | VALIDATION |", "|---|---|---|---|---|---|---|"]
-        for r in rows[key]:
-            readme = section_link(r["readme"], "docs/RUBRIC.md") if r["readme"] else ""
-            out.append(f"| {r['claim']} | {readme} | {r['deck']} | {at(r['video']) if r['video'] else ''} "
-                       f"| {r['code']} | {r['test']} | {r['val']} |")
-        out.append("")
+                "| # | Evidence | See it | Checked in |", "|---|---|---|---|"]
+        code = []
+        for i, r in enumerate(rows[key], 1):
+            see = [section_link(r["readme"], "docs/RUBRIC.md") if r["readme"] else "",
+                   f"slide {r['deck']}" if r["deck"] else "",
+                   f"video {at(r['video'])}" if r["video"] else ""]
+            val = f"[VALIDATION](VALIDATION.md) {r['val']}" if r["val"] else ""
+            out.append(f"| {i} | {r['claim']} | {' · '.join(x for x in see if x)} | {val} |")
+            code.append(f"{i}. Code: {r['code']}. Tests: {r['test']}.")
+        out += ["", "Code and tests, by row:", "", *code, ""]
     return out[:-1]
 
 

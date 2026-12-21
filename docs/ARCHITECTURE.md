@@ -1,8 +1,18 @@
 # Galai architecture
 
-Galai is drawn here in the three layers Schneider Electric uses for its EcoStruxure architecture: connected products, edge control, and apps, analytics and services ([Schneider Electric's EcoStruxure architecture overview](https://web.archive.org/web/20260420004015/https://www.productinfo.schneider-electric.com/nadigest/5c51d645347bdf0001f1f280/Master/17729_MAIN%20%28bookmap%29_0000085940.xml/$/IoT-enabledArchitectureAndPlatform-1F8237D3), Internet Archive copy of 20 Apr 2026). Galai sits in the top layer. It reads an EM6400NG-class energy meter (a connected product) through a Modbus gateway on the shop floor (the edge), and it plans and prices the day in the apps layer.
-
+This page is for a reader, a judge or an engineer, who wants to see how Galai's parts fit together and where each one sits.
+It draws Galai in the three layers Schneider Electric uses for its EcoStruxure architecture: connected products, edge control, and apps, analytics and services ([Schneider Electric's EcoStruxure architecture overview](https://web.archive.org/web/20260420004015/https://www.productinfo.schneider-electric.com/nadigest/5c51d645347bdf0001f1f280/Master/17729_MAIN%20%28bookmap%29_0000085940.xml/$/IoT-enabledArchitectureAndPlatform-1F8237D3), Internet Archive copy of 20 Apr 2026).
+Galai sits in the top layer. It reads an EM6400NG-class energy meter (a connected product) through a Modbus gateway on the shop floor (the edge), and it plans and prices the day in the apps layer.
 Galai is not an EcoStruxure product and connects to no EcoStruxure software. The layers say where each part sits, so a reader who knows Schneider's stack can place it.
+
+## Contents
+
+- [The diagram](#the-diagram)
+- [Layer by layer](#layer-by-layer)
+- [Design choices that the tests hold](#design-choices-that-the-tests-hold)
+- [What this does not claim](#what-this-does-not-claim)
+
+## The diagram
 
 The diagram below is the same as `docs/architecture.mmd` (the source). GitHub renders it directly. Dashed boxes are simulated in the demo.
 
@@ -91,11 +101,17 @@ flowchart TB
 
 ## Layer by layer
 
-| Layer (Schneider's name) | What Galai has there | Code | Checked by |
-|---|---|---|---|
-| Connected products | The energy meter. In the demo it is simulated: it serves Schneider's published EM6400NG register list ([v1040, Internet Archive copy](http://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List)) over Modbus TCP, or Modbus RTU on a serial line, so a real EM6400NG-class meter connects by changing its address. The furnaces and their panels stay as they are: the supervisor starts every heat and Galai switches nothing. | `sim/src/galai/rig/meter.py`, `sim/src/galai/rig/registers.py` | `sim/tests/test_rig.py::test_map_follows_the_list`, `test_meter_over_modbus_tcp`, `test_rtu_over_a_virtual_serial_cable` |
-| Edge control | The gateway, a process on site: it polls the meter, refuses a meter whose Product ID is not an EM6400NG's, closes 15-minute intervals and sends the live state to the API. Where no gateway is fitted, a meter CSV upload carries the same intervals. | `sim/src/galai/rig/gateway.py`, `sim/src/galai/meter.py` | `test_rig.py::test_gateway_reads_equal_simulator_truth`, `test_gateway_refuses_another_map`, `test_gateway_keeps_every_quarter_hour_at_speed`; `sim/tests/test_meter.py::test_round_trip_and_bills` |
-| Apps, analytics and services | Galai itself. The bill reader, the tariff library and the bill engine; calibration of the shop from its bills; the MILP planner (daily, weekly, re-plan from now, the demand alert); the evaluator, the only source of numbers; an independent check of every shop-floor rule; the shop simulator; the owner, auditor and cluster views; the API and the web app in English, Hindi and Marathi. | `sim/src/galai/` (`bill.py`, `tariff.py`, `tariffs/`, `calibrate.py`, `milp.py`, `planning.py`, `evaluate.py`, `rules.py`, `simulator.py`, `views.py`, `api/`), `web/src/` | [VALIDATION.md](VALIDATION.md) sections 1 to 24 |
+| Layer (Schneider's name) | What Galai has there |
+|---|---|
+| Connected products | The energy meter. In the demo it is simulated: it serves Schneider's published EM6400NG register list ([v1040, Internet Archive copy](http://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List)) over Modbus TCP, or Modbus RTU on a serial line, so a real EM6400NG-class meter connects by changing its address. The furnaces and their panels stay as they are: the supervisor starts every heat and Galai switches nothing. |
+| Edge control | The gateway, a process on site: it polls the meter, refuses a meter whose Product ID is not an EM6400NG's, closes 15-minute intervals and sends the live state to the API. Where no gateway is fitted, a meter CSV upload carries the same intervals. |
+| Apps, analytics and services | Galai itself. The bill reader, the tariff library and the bill engine; calibration of the shop from its bills; the MILP planner (daily, weekly, re-plan from now, the demand alert); the evaluator, the only source of numbers; an independent check of every shop-floor rule; the shop simulator; the owner, auditor and cluster views; the API and the web app in English, Hindi and Marathi. |
+
+Code, and what checks it, layer by layer:
+
+- **Connected products.** Code: `sim/src/galai/rig/meter.py`, `sim/src/galai/rig/registers.py`. Checked by `sim/tests/test_rig.py::test_map_follows_the_list`, `test_meter_over_modbus_tcp`, `test_rtu_over_a_virtual_serial_cable`.
+- **Edge control.** Code: `sim/src/galai/rig/gateway.py`, `sim/src/galai/meter.py`. Checked by `test_rig.py::test_gateway_reads_equal_simulator_truth`, `test_gateway_refuses_another_map`, `test_gateway_keeps_every_quarter_hour_at_speed`; `sim/tests/test_meter.py::test_round_trip_and_bills`.
+- **Apps, analytics and services.** Code: `sim/src/galai/` (`bill.py`, `tariff.py`, `tariffs/`, `calibrate.py`, `milp.py`, `planning.py`, `evaluate.py`, `rules.py`, `simulator.py`, `views.py`, `api/`), `web/src/`. Checked by [VALIDATION.md](VALIDATION.md) sections 1 to 24.
 
 ## Design choices that the tests hold
 

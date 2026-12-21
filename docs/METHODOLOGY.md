@@ -1,18 +1,29 @@
 # Methodology
 
-How our model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. Each step names the code that does it, so a reader can check it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
+How Galai's model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. It is written for a reviewer who wants to check the model step by step: each step names the code that does it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**Read this first.** No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears. The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved. Every result is a simulation. Section 14 lists the limits plainly. Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026). Where each file last changed: `results.json`, `fleet.json` and `views.json` at fdd7493 (13 Nov), `heats_validation.json` at a30f577 (12 Nov), `pilot.json` at 7d52b11 (13 Nov; re-stamped at 8f06b72 after a comment-only change, every result identical), and the static demo (`web/public/demo/`) at 5963449 (18 Nov: since 7f8dcfd it gained the pilot's code stamp and the planned kVA per 15 minutes, `load_kva`, in every plan, and no other value). The full run on the final code (VALIDATION.md, "Run everything") regenerated every data and demo file identical to the committed one; each names the file and key it comes from.
+**Read this first.**
+
+- No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears.
+- The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved.
+- Every result is a simulation. Section 14 lists the limits plainly.
+- Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026); each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
+
+## Contents
+
+[1. The pipeline](#1-the-pipeline) · [2. Tariff engine](#2-tariff-engine) · [3. Bill reader and calibration](#3-bill-reader-and-calibration) · [4. Shop model](#4-shop-model) · [5. Planner](#5-planner) · [6. Evaluator](#6-evaluator) · [7. Disturbed days](#7-disturbed-days) · [8. Contract demand and power factor (audit rows)](#8-contract-demand-and-power-factor-audit-rows) · [9. Cluster scale-up](#9-cluster-scale-up) · [10. Value to the grid](#10-value-to-the-grid) · [11. On-site solar](#11-on-site-solar) · [12. Savings measured from the bills (M&V)](#12-savings-measured-from-the-bills-mv) · [13. Learning from measured heats](#13-learning-from-measured-heats) · [14. Limitations](#14-limitations) · [15. Source documents](#15-source-documents)
 
 ## 1. The pipeline
 
-```text
-bill PDF or manual entry ─► bill reader ─► calibration ─► shop model (ShopProfile)
-                                 ▲                              │
-tariff library (orders, pages) ──┴── bill engine                ▼
-                                                     MILP planner ─► evaluator ─► every number shown
-                                                          ▲              ▲
-                                       shop simulator (disturbed days) ──┘
+```mermaid
+flowchart LR
+    BILL["bill PDF or manual entry"] --> BR["bill reader"]
+    BR --> CAL["calibration"] --> SHOP["shop model (ShopProfile)"]
+    TL["tariff library (orders, pages)"] --> BE["bill engine"] --> BR
+    SHOP --> PLAN["MILP planner"] --> EVAL["evaluator"]
+    EVAL --> OUT["every number shown"]
+    SIM["shop simulator (disturbed days)"] --> PLAN
+    SIM --> EVAL
 ```
 
 1. **Tariff library and bill engine** (`sim/src/galai/tariff.py`, `sim/src/galai/tariffs/`): the tariff orders as data, with a source and page on every value.
@@ -142,17 +153,41 @@ A plan that works only on a calm day is not worth much on a foundry floor. The s
 
 Whether a supervisor lets a late heat start beside the other crucible (lifting the month's billed demand) or waits is not sourced, and it moves the bill. Both readings are run. The headline is `guard` (the late heat waits, which Galai's demand alert makes possible); `no_guard` is reported beside it. Months are billed through `tariff.bill()`.
 
-**Simulated pilot** (`pilot.py`, `pilot_day.py`, `data/pilot.json`, PRODUCT.md 7.10). A pilot as a foundry would run it, on the synthetic fleet: 30 operating days observed, then 30 with Galai, per unit, on a minute-level shop with hidden operating habits and the same disturbances in every arm. Level 0 is the plan with re-plans on events, no meter; Level 1 adds the site meter and the heat log, whose per-heat analytics raise prompts that the floor follows with a set probability (ASSUMPTION, swept 40, 60 and 80%). Each figure is a ratio of sums over (seed, day) rows with a 95% bootstrap interval (2,000 resamples); prompts and planning are split by a switchback, as a real pilot could split them. The headline was fixed before the run: Level 1, mid effects, 60% follow-through, guard 60 min, Rs/t. A first run (seeds 201-204) found two faults in the pilot's own floor; after the fixes it runs again on fresh seeds 211-220 under the same rule.
+**Simulated pilot** (`pilot.py`, `pilot_day.py`, `data/pilot.json`, PRODUCT.md 7.10). A pilot as a foundry would run it, on the synthetic fleet: 30 operating days observed, then 30 with Galai, per unit, on a minute-level shop with hidden operating habits and the same disturbances in every arm.
 
-Results of the re-run (`data/pilot.json`, `design.code` d7a80f0, the 0a612a1 run re-stamped after a comment-only change; seeds 211-220, 300 observed and 300 Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. The registered column is the same seeds on the code as registered (610e1c8, kept under `registered_run`), so the difference between the two Rs/t columns is the fix below alone.
+Level 0 is the plan with re-plans on events, no meter; Level 1 adds the site meter and the heat log, whose per-heat analytics raise prompts that the floor follows with a set probability (ASSUMPTION, swept 40, 60 and 80%).
 
-| Unit | Rs/t, Level 1 (headline) | Rs/t, registered run | kWh/t, Level 1 | tCO2/t, Level 1 | Rs/t, Level 0 | Rs/t, plan as written | Heats tapped, Level 1 (observed) |
-|---|---|---|---|---|---|---|---|
-| Kolhapur medium | -2.51% [-2.94, -2.10] | -2.51% [-2.94, -2.10] | -0.03% [-0.39, +0.34] | -0.03% [-0.39, +0.33] | -1.92% [-2.36, -1.47] | -2.17% [-2.62, -1.76] | 4,496 (4,465) |
-| Kolhapur small | -6.17% [-6.79, -5.53] | -6.18% [-6.81, -5.55] | -2.12% [-2.58, -1.68] | -2.12% [-2.61, -1.68] | -2.75% [-3.42, -2.13] | -2.65% [-3.30, -2.02] | 2,395 (2,366) |
-| Rajkot shared | -4.91% [-5.19, -4.31] | -4.91% [-5.19, -4.31] | -2.39% [-2.74, -2.05] | -2.39% [-2.74, -2.06] | -4.32% [-4.60, -3.72] | -3.46% [-4.13, -2.81] | 4,796 (4,773) |
-| Belagavi changeover | -6.09% [-6.37, -5.41] | -6.09% [-6.37, -5.40] | -2.18% [-2.47, -1.86] | -2.18% [-2.49, -1.88] | -3.72% [-4.12, -2.91] | -0.88% [-1.17, -0.11] | 4,799 (4,783) |
-| Agra night | -0.95% [-1.35, -0.62] | -0.95% [-1.35, -0.62] | -0.27% [-0.63, +0.09] | -0.27% [-0.62, +0.07] | -0.36% [-0.76, +0.00] | -0.36% [-0.70, -0.04] | 4,776 (4,761) |
+Each figure is a ratio of sums over (seed, day) rows with a 95% bootstrap interval (2,000 resamples); prompts and planning are split by a switchback, as a real pilot could split them. The headline was fixed before the run: Level 1, mid effects, 60% follow-through, guard 60 min, Rs/t.
+
+A first run (seeds 201-204) found two faults in the pilot's own floor; after the fixes it runs again on fresh seeds 211-220 under the same rule.
+
+Results of the re-run (`data/pilot.json`, `design.code` d7a80f0, the 0a612a1 run re-stamped after a comment-only change; seeds 211-220, 300 observed and 300 Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min.
+
+The registered column is the same seeds on the code as registered (610e1c8, kept under `registered_run`), so the difference between the two Rs/t columns is the fix below alone.
+
+| Unit | Rs/t, Level 1 (headline) | Rs/t, registered run | Heats tapped, Level 1 (observed) |
+|---|---|---|---|
+| Kolhapur medium | -2.51% [-2.94, -2.10] | -2.51% [-2.94, -2.10] | 4,496 (4,465) |
+| Kolhapur small | -6.17% [-6.79, -5.53] | -6.18% [-6.81, -5.55] | 2,395 (2,366) |
+| Rajkot shared | -4.91% [-5.19, -4.31] | -4.91% [-5.19, -4.31] | 4,796 (4,773) |
+| Belagavi changeover | -6.09% [-6.37, -5.41] | -6.09% [-6.37, -5.40] | 4,799 (4,783) |
+| Agra night | -0.95% [-1.35, -0.62] | -0.95% [-1.35, -0.62] | 4,776 (4,761) |
+
+| Unit | kWh/t, Level 1 | tCO2/t, Level 1 |
+|---|---|---|
+| Kolhapur medium | -0.03% [-0.39, +0.34] | -0.03% [-0.39, +0.33] |
+| Kolhapur small | -2.12% [-2.58, -1.68] | -2.12% [-2.61, -1.68] |
+| Rajkot shared | -2.39% [-2.74, -2.05] | -2.39% [-2.74, -2.06] |
+| Belagavi changeover | -2.18% [-2.47, -1.86] | -2.18% [-2.49, -1.88] |
+| Agra night | -0.27% [-0.63, +0.09] | -0.27% [-0.62, +0.07] |
+
+| Unit | Rs/t, Level 0 | Rs/t, plan as written |
+|---|---|---|
+| Kolhapur medium | -1.92% [-2.36, -1.47] | -2.17% [-2.62, -1.76] |
+| Kolhapur small | -2.75% [-3.42, -2.13] | -2.65% [-3.30, -2.02] |
+| Rajkot shared | -4.32% [-4.60, -3.72] | -3.46% [-4.13, -2.81] |
+| Belagavi changeover | -3.72% [-4.12, -2.91] | -0.88% [-1.17, -0.11] |
+| Agra night | -0.36% [-0.76, +0.00] | -0.36% [-0.70, -0.04] |
 
 - At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t fall 2.1 to 2.4% on Kolhapur small, Rajkot and Belagavi; on Kolhapur medium and Agra the change is inside the noise.
 - Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit, Agra's interval reaching zero. Its kWh/t falls only on Rajkot (-1.78%) and rises on Kolhapur medium (+0.54%): moving heats in time cuts the bill, and the energy saving comes from the prompts.
@@ -161,21 +196,39 @@ Results of the re-run (`data/pilot.json`, `design.code` d7a80f0, the 0a612a1 run
 - Re-plans: 0.35 (Kolhapur small) to 0.51 (Rajkot) a day; every one gave a plan (none refused by the rules check, none failed), and 92.8% (Rajkot) to 100% (Kolhapur small) were proven within the node limit.
 - Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: Belagavi -29.7 [-34.5, -24.5] against -29.0; Kolhapur small -24.2 [-33.5, -14.6] against -25.4; on Kolhapur medium and Agra the interval reaches zero.
 
-**Defect found by the re-run, and its fix.** In the registered run some re-plans gave no plan and the old plan was kept: on Kolhapur small (one furnace) 17.1% of re-plans at Level 0 (18 of 105) and 14.3% at Level 1; on Belagavi 2.1% and 1.4%. The tap log gives each started heat's start, and the re-plan rebuilt every logged heat at its kind's nominal length, so a heat a few minutes under its nominal time, followed at once by the next heat on the same furnace, overlapped it, and the rules check refused the scheduler's own plan as `furnace_busy`. `planning.replan` now takes such a heat to have finished by the next logged start on its furnace (`planning._finished_by_next`): its draw keeps its first slots and the tail's kWh are dropped. No rule is relaxed: two logged starts in one slot on one furnace are a logging error and still fail `furnace_busy`. Tests: `test_pilot.py::test_a_fast_heat_on_one_furnace_does_not_reject_the_next_re_plan`; in `test_planning.py`, `test_a_tap_log_after_a_fast_heat_on_one_furnace_still_re_plans`, `test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_slot_still_clash` and `test_an_unclipped_heat_serializes_as_before_and_a_clipped_one_round_trips`. With the fix no re-plan is refused on any unit. The headline moves only on Kolhapur small, by 0.01 point; kWh/t and heats tapped do not move at the precision shown. The same fix applies to a tap log typed into the live API.
+**Defect found by the re-run, and its fix.** In the registered run some re-plans gave no plan and the old plan was kept: on Kolhapur small (one furnace) 17.1% of re-plans at Level 0 (18 of 105) and 14.3% at Level 1; on Belagavi 2.1% and 1.4%.
+
+The tap log gives each started heat's start, and the re-plan rebuilt every logged heat at its kind's nominal length, so a heat a few minutes under its nominal time, followed at once by the next heat on the same furnace, overlapped it, and the rules check refused the scheduler's own plan as `furnace_busy`.
+
+`planning.replan` now takes such a heat to have finished by the next logged start on its furnace (`planning._finished_by_next`): its draw keeps its first slots and the tail's kWh are dropped. No rule is relaxed: two logged starts in one slot on one furnace are a logging error and still fail `furnace_busy`.
+
+Tests: `test_pilot.py::test_a_fast_heat_on_one_furnace_does_not_reject_the_next_re_plan`; in `test_planning.py`, `test_a_tap_log_after_a_fast_heat_on_one_furnace_still_re_plans`, `test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_slot_still_clash` and `test_an_unclipped_heat_serializes_as_before_and_a_clipped_one_round_trips`.
+
+With the fix no re-plan is refused on any unit. The headline moves only on Kolhapur small, by 0.01 point; kWh/t and heats tapped do not move at the precision shown. The same fix applies to a tap log typed into the live API.
 
 ## 8. Contract demand and power factor (audit rows)
 
 Both rows re-bill the unit's own months with `tariff.bill`, so the difference between the options comes from the bill engine alone. Neither cuts a kWh, so neither counts toward the retrofit package or ADEETIE's 10% energy test.
 
-**Contract demand** (`contract.recommend`, PRODUCT.md 7.11). Every candidate contract demand, in 10 kVA steps (ASSUMPTION), re-bills each month: billing demand with the floor on contract demand and the ratchet, demand charge, excess-demand charge, load-factor incentive and duty. A candidate is allowed only if every month's recorded maximum demand stays below it less the 2.6% headroom, because a demand above contract demand is penal on all five tariffs. The cheapest allowed year is recommended; on a tie, the current one. Each tariff file carries the terms for a change (fee, lock-in, when it takes effect, the lowest HT contract demand, the revision rule after overruns), each with its source; section 15 lists them.
+**Contract demand** (`contract.recommend`, PRODUCT.md 7.11). Every candidate contract demand, in 10 kVA steps (ASSUMPTION), re-bills each month: billing demand with the floor on contract demand and the ratchet, demand charge, excess-demand charge, load-factor incentive and duty. A candidate is allowed only if every month's recorded maximum demand stays below it less the 2.6% headroom, because a demand above contract demand is penal on all five tariffs.
+
+The cheapest allowed year is recommended; on a tie, the current one.
+
+Each tariff file carries the terms for a change (fee, lock-in, when it takes effect, the lowest HT contract demand, the revision rule after overruns), each with its source; section 15 lists them.
 
 On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_demand`): Kolhapur medium 1,650 to 1,720 kVA (highest MD 1,669 kVA; the year's bills Rs 2,575 more, for no overrun charge and no forced revision); Agra 1,650 to 1,720 kVA (highest MD 1,673 kVA; Rs 1,872 more); Belagavi 700 to 710 kVA (highest MD 682 kVA, above its 681.8 kVA cap; no cost on these bills); Kolhapur small and Rajkot keep theirs. Not modelled: how plans would use the extra room; refundable security deposits.
 
-**Power factor** (`apfc.row`, PRODUCT.md 7.13). The fleet already runs APFC at about 0.95, so the row is the capacitor kVAr added to raise each month's own PF to 0.99 (ASSUMPTION, swept 0.97 to 0.99; SIDBI foundry guide 2009, UNIDO Faridabad compendium 2022). Added kVAr = peak kW x (tan(acos PF) - tan(acos 0.99)) (BEE Guide Book 3 ch. 1), priced at Rs 1,691 to 1,948 per kVAr (LT APFC panels, Delhi Jal Board SoR (E&M) 2022 ch. 14; an HT panel's price was not found). On kVAh-billed tariffs (MSEDCL HT, UPPCL HV-2) billed units fall by PF / 0.99; on kWh-billed tariffs the units stay and the tariff's PF clause applies; on all five the month's kVA falls by the same ratio, down to the contract-demand floor. Flagged when it pays back within 3 years (ASSUMPTION). The fleet's PF is synthetic (drawn around the assumed 0.95), so these rows show the method more than a finding: Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
+**Power factor** (`apfc.row`, PRODUCT.md 7.13). The fleet already runs APFC at about 0.95, so the row is the capacitor kVAr added to raise each month's own PF to 0.99 (ASSUMPTION, swept 0.97 to 0.99; SIDBI foundry guide 2009, UNIDO Faridabad compendium 2022). Added kVAr = peak kW x (tan(acos PF) - tan(acos 0.99)) (BEE Guide Book 3 ch. 1), priced at Rs 1,691 to 1,948 per kVAr (LT APFC panels, Delhi Jal Board SoR (E&M) 2022 ch. 14; an HT panel's price was not found).
+
+On kVAh-billed tariffs (MSEDCL HT, UPPCL HV-2) billed units fall by PF / 0.99; on kWh-billed tariffs the units stay and the tariff's PF clause applies; on all five the month's kVA falls by the same ratio, down to the contract-demand floor. Flagged when it pays back within 3 years (ASSUMPTION).
+
+The fleet's PF is synthetic (drawn around the assumed 0.95), so these rows show the method more than a finding: Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
 
 ## 9. Cluster scale-up
 
-The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent. Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): on the low end the Kolhapur medium plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
+The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent.
+
+Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): on the low end the Kolhapur medium plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
 
 ## 10. Value to the grid
 
@@ -200,7 +253,9 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **Physics and settlement**, per 15-minute slot: import = max(load - PV, 0), self-consumed = min(load, PV), the surplus curtailed under zero export or exported under net metering. MSEDCL net metering settles each month's export against import by ToD zone (MERC Grid-Interactive Rooftop RE Regulations 2019, Reg 11.4(d), p.13; Case 75 of 2025 para 18.21-18.22, p.79), credit left at the year end is paid at the Generic Tariff, Rs 2.82/kWh (Reg 11.4(c), p.12; MERC Case 1/SM/2026, Generic RE Tariff FY2026-27, p.7), and the model values a month's leftover credit at that rate (ASSUMPTION: carry-forward to later months not modelled), and the grid support charge of Rs 1.42/kWh applies on all generation now that the state's rooftop capacity has passed 5,000 MW (Case 75 para 21.7-21.14, p.83-84). Zero-export systems pay neither. Demand is set by grid import; CO2 is grid import times the CEA factor (solar used on site counts as zero-emission, BEE CCTS para 17(i)). kWh per tonne is reported two ways: grid kWh/t (the bill, CO2) and total kWh/t (Challenge 4's SEC, which PV does not change).
 - **Sizing.** The roof caps the size: 10 m2 per kWp (MNRE rooftop solar Phase-II guidelines, 20 Aug 2019, para 1.2, p.1; swept 12) over a usable roof of 1.0 m2 per tonne a year of good castings (ASSUMPTION, swept 0.5 to 1.75: no source gives foundry roof area per tonne). Capex Rs 40,000/kWp (ASSUMPTION, swept 32,000 to 48,000), O&M Rs 600/kWp a year (MERC RE Tariff Regulations 2019 Reg 67), 25 years, degradation 0.8% a year (ASSUMPTION, swept 0.5 to 2.0), discount rate 10% (ASSUMPTION, swept 8 to 12%).
 - **Attribution.** So that nobody credits Galai with the sun, five cases run on the same plant for a year of twelve proven monthly plans, over a 25-year panel life (MERC RE Tariff Regulations 2019, Reg 6.1(d)): the usual day without and with PV, Galai's plan without PV, Galai's no-PV plan with PV, and Galai's plan made with PV. Rooftop PV alone is its own retrofit row; Galai's increment on top is reported apart and split into its usual scheduling and melting into its own solar.
-- **Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`). At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that load: Rs 0.15 lakh at 750 kWp, 0.88 at 1,000, 2.37 at 1,500 (zero export).
+- **Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`).
+
+At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that load: Rs 0.15 lakh at 750 kWp, 0.88 at 1,000, 2.37 at 1,500 (zero export).
 
 ## 12. Savings measured from the bills (M&V)
 
@@ -212,21 +267,31 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **Uncertainty:** dS = 1.26 t(1 - alpha/2, n - p) (E_post / (m E_pre_mean)) sqrt(MSE (n/n') (1 + 2/n') m), with n' corrected for autocorrelation (Touzani, Granderson, Jump and Rebello, LBNL, eq. 9 and 13; the 1.26 factor from Reddy and Claridge 2000), at 90% confidence (LBNL M&V 2.0 guidance: 80 to 90%).
 - **Acceptance criteria, stated on the report** (not enforced): at least 12 baseline and 9 reporting months, and savings above about 10 to 15% of monthly use for Option C (US DOE FEMP M&V Guidelines 5.0, 2024, section 4.4, p.24-26); CV(RMSE) under 25%, NMBE within 0.5%, fractional savings uncertainty up to 25% good and 25 to 50% possibly acceptable (LBNL M&V 2.0 acceptance criteria, 2019); uncertainty below 50% of the savings at 68% confidence (Guideline 14).
 - **Invoice on the lower bound.** The shared-savings invoice (20% of avoided cost, the Phase 1 business model; ASSUMPTION for any real contract) is billed on the lower bound of the interval by default, so a foundry never pays for savings its bills do not show at the stated confidence.
-- **Why it differs from the owner card.** The card's headline is the plan alone (re-planned on events) against the usual day run with the demand guard, the mean over the fleet's 1,000 disturbed days (`data/views.json`, `units.<unit>.owner.benefit.bill_saving_pct`). The M&V baseline is the pre-Galai bills, the usual day with no guard, so it also credits the demand alert; and it is one 12-month measurement with its own interval, not the plan's expected value. Both say which comparison they make. Report against card, per unit: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74% against 2.85%, Agra 3.60% against 1.10%, Kolhapur small 2.01% against 2.26%, Belagavi 0.77% against 0.91%. The report reads above the card on three units and below it on two.
+- **Why it differs from the owner card.** The card's headline is the plan alone (re-planned on events) against the usual day run with the demand guard, the mean over the fleet's 1,000 disturbed days (`data/views.json`, `units.<unit>.owner.benefit.bill_saving_pct`). The M&V baseline is the pre-Galai bills, the usual day with no guard, so it also credits the demand alert; and it is one 12-month measurement with its own interval, not the plan's expected value. Both say which comparison they make.
+
+Report against card, per unit: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74% against 2.85%, Agra 3.60% against 1.10%, Kolhapur small 2.01% against 2.26%, Belagavi 0.77% against 0.91%. The report reads above the card on three units and below it on two.
 - **Result, 12 months from April 2026 on the synthetic fleet** (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`; baseline April 2025 to March 2026, reporting April 2026 to March 2027, re-planned with the unit's headline guard). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
 
-| Unit | Avoided, % of baseline bill (point estimate) | Avoided Rs (90% interval) | True saving | Invoice, 20% of the lower bound | Uncertainty at 90% (FSU) |
-|---|---|---|---|---|---|
-| Kolhapur medium | 8.19% | 42.2 L (35.8 to 48.6) | 39.2 L | Rs 7,15,679 | 15.2% |
-| Kolhapur small | 2.01% | 2.7 L (1.5 to 4.0) | 2.8 L | Rs 29,509 | 45.7% |
-| Rajkot shared | 3.74% | 4.5 L (3.5 to 5.5) | 5.1 L | Rs 70,641 | 21.9% |
-| Belagavi changeover | 0.77% | 1.2 L (0.9 to 1.5) | 1.3 L | Rs 17,009 | 28.4% |
-| Agra night | 3.60% | 12.5 L (-13.0 to 38.0) | 12.9 L | Rs 0 | 203.7% |
+| Unit | Avoided, % of baseline bill (point estimate) | Avoided Rs (90% interval) | True saving |
+|---|---|---|---|
+| Kolhapur medium | 8.19% | 42.2 L (35.8 to 48.6) | 39.2 L |
+| Kolhapur small | 2.01% | 2.7 L (1.5 to 4.0) | 2.8 L |
+| Rajkot shared | 3.74% | 4.5 L (3.5 to 5.5) | 5.1 L |
+| Belagavi changeover | 0.77% | 1.2 L (0.9 to 1.5) | 1.3 L |
+| Agra night | 3.60% | 12.5 L (-13.0 to 38.0) | 12.9 L |
 
-  - The true saving lies inside the 90% interval on all five units (VALIDATION section 20); the point estimates are 3.3 to 11.7% from it (Kolhapur medium 7.6% above, Rajkot 11.7% below).
-  - The kWh interval misses the truth on Rajkot: 36,072 kWh avoided (23,789 to 48,354) against 7,584 true. On the other four units it holds it. The invoice is on rupees, not kWh.
-  - Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.6%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,50,354.
-  - Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi, and above 50% on Agra.
+| Unit | Invoice, 20% of the lower bound | Uncertainty at 90% (FSU) |
+|---|---|---|
+| Kolhapur medium | Rs 7,15,679 | 15.2% |
+| Kolhapur small | Rs 29,509 | 45.7% |
+| Rajkot shared | Rs 70,641 | 21.9% |
+| Belagavi changeover | Rs 17,009 | 28.4% |
+| Agra night | Rs 0 | 203.7% |
+
+- The true saving lies inside the 90% interval on all five units (VALIDATION section 20); the point estimates are 3.3 to 11.7% from it (Kolhapur medium 7.6% above, Rajkot 11.7% below).
+- The kWh interval misses the truth on Rajkot: 36,072 kWh avoided (23,789 to 48,354) against 7,584 true. On the other four units it holds it. The invoice is on rupees, not kWh.
+- Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.6%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,50,354.
+- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi, and above 50% on Agra.
 
 ## 13. Learning from measured heats
 
@@ -252,45 +317,41 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 
 Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file. Where the publisher's site serves a broken or expiring certificate, an archive copy saved on 14 Nov 2026 follows the link; each is byte-identical to the copy the parameters were read from (same SHA-1).
 
-| Source | Link |
-|---|---|
-| MERC Case 75 of 2025 (tariff order, 25 Mar 2026) | https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf |
-| MERC MYT order, Case 217 of 2024 | https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf |
-| MERC MTR order, Case 226 of 2022 | https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf |
-| MSEDCL public HT-IA bill, Dec 2025 | https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf |
-| MERC Demand Flexibility and DSM Regulations 2024 (Gazette, 19 Nov 2024) | https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf |
-| MSLDC Annual Operations and Performance Report 2025 (PDF page = printed page + 1) | https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf |
-| GERC tariff schedule from 1 Apr 2026 | https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA== (archive copy: https://web.archive.org/web/20261114051638/https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==) |
-| KERC tariff order 2025, Annexure-2 (republished by HRECS) | https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf |
-| UPERC tariff order FY2026-27, Annexure-I (hosted by PVVNL) | https://pvvnl.org/uploads/pdf_file/1783407079.pdf |
-| TNERC Tariff Order No. 6 of 2025 | https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf |
-| SAMEEEKSHA, Kolhapur (Foundry) cluster profile | https://sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf |
-| TERI 2012, Cluster Profile Report: Kolhapur Foundry Industry (SIDBI) | https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf (archive copy: https://web.archive.org/web/20261114051542/https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf) |
-| SAMEEEKSHA, Kolhapur case study K5 (K1, K3, K8, K10 at the same path) | https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf |
-| BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025) | https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf |
-| UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024) | https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf |
-| CEA CO2 Baseline Database v22.0, User Guide, Aug 2026 (FY2025-26; Table S, PDF p.6) | https://cea.nic.in/api/cdm-report-version/view-pdf/en/82 |
-| US DOE FEMP, M&V Guidelines 5.0 (2024), section 4.4 | https://www.energy.gov/sites/default/files/2024-10/mv_guide_5_0.pdf |
-| Touzani, Granderson, Jump, Rebello (LBNL), Evaluation of Methods to Assess the Uncertainty in Estimated Energy Savings | https://eta-publications.lbl.gov/sites/default/files/evaluation_of_methods_-_granderson.pdf |
-| LBNL, M&V 2.0 acceptance criteria and documentation guidance (2019) | https://bies.lbl.gov/sites/default/files/AcceptanceCriteriaAndDocumentation%202019%2006%2030.pdf |
-| MERC Grid-Interactive Rooftop RE Regulations 2019 | https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf |
-| PVGIS 5.3 hourly series API (EU JRC); each site's request is stored in `data/pv/<site>.json` | https://re.jrc.ec.europa.eu/api/v5_3/seriescalc |
-| Inductotherm, Indian Foundry Congress 2013 | https://foundryinfo-india.org/images/pdf/3B1.pdf |
-| Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021) | https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List |
+- [MERC Case 75 of 2025 (tariff order, 25 Mar 2026)](https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)
+- [MERC MYT order, Case 217 of 2024](https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)
+- [MERC MTR order, Case 226 of 2022](https://merc.gov.in/wp-content/uploads/2023/04/Order-226-of2022.pdf)
+- [MSEDCL public HT-IA bill, Dec 2025](https://www.mahadiscom.in/wp-content/uploads/2026/01/510_202512_normal.pdf)
+- [MERC Demand Flexibility and DSM Regulations 2024 (Gazette, 19 Nov 2024)](https://merc.gov.in/wp-content/uploads/2024/11/DSM-Regulations-English-and-Marathi.pdf)
+- [MSLDC Annual Operations and Performance Report 2025 (PDF page = printed page + 1)](https://mahasldc.in/assets/public-ui/files/Annual_Operations_and_Performance_Report_%E2%80%93_2025.pdf)
+- [GERC tariff schedule from 1 Apr 2026](https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==) ([archive copy](https://web.archive.org/web/20261114051638/https://gercin.org/viewdocument/dGFyaWZmc2NoZWR1bGVfcGRmXzE3ODYwOTcyMjFfNzk2NA==))
+- [KERC tariff order 2025, Annexure-2 (republished by HRECS)](https://hrecs.co.in/app/documents/TariffRates2026-27-28.pdf)
+- [UPERC tariff order FY2026-27, Annexure-I (hosted by PVVNL)](https://pvvnl.org/uploads/pdf_file/1783407079.pdf)
+- [TNERC Tariff Order No. 6 of 2025](https://tnerc.tn.gov.in/Orders/files/TO-Order%20No6300620252131.pdf)
+- [SAMEEEKSHA, Kolhapur (Foundry) cluster profile](https://sameeeksha.org/brouchres/Cluster-Profile-Report-Kolhapur-(Foundry)-Cluster.pdf)
+- [TERI 2012, Cluster Profile Report: Kolhapur Foundry Industry (SIDBI)](https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf) ([archive copy](https://web.archive.org/web/20261114051542/https://development.sidbi.in/files/posts/Cluster-Profile-Report---Kolhapur-(Foundry)-Cluster.pdf))
+- [SAMEEEKSHA, Kolhapur case study K5 (K1, K3, K8, K10 at the same path)](https://sameeeksha.org/pdf/CS_Foundry_Kolhapur-K5.pdf)
+- [BEE/PwC, Foundry Sector Energy Mapping, 2021 (archive copy, 26 May 2025)](https://web.archive.org/web/20250526215017/http://beeindia.gov.in/sites/default/files/Foundry_Sector_Energy_Mapping_Report.pdf)
+- [UNIDO/BEE/DESL, Coimbatore foundry technology compendium, 2020 (archive copy, 14 Oct 2024)](https://web.archive.org/web/20241014091600/https://www.industrialenergyaccelerator.org/wp-content/uploads/Technology-Compedium-Coimbatore-Foundry-Cluster_resized.pdf)
+- [CEA CO2 Baseline Database v22.0, User Guide, Aug 2026 (FY2025-26; Table S, PDF p.6)](https://cea.nic.in/api/cdm-report-version/view-pdf/en/82)
+- [US DOE FEMP, M&V Guidelines 5.0 (2024), section 4.4](https://www.energy.gov/sites/default/files/2024-10/mv_guide_5_0.pdf)
+- [Touzani, Granderson, Jump, Rebello (LBNL), Evaluation of Methods to Assess the Uncertainty in Estimated Energy Savings](https://eta-publications.lbl.gov/sites/default/files/evaluation_of_methods_-_granderson.pdf)
+- [LBNL, M&V 2.0 acceptance criteria and documentation guidance (2019)](https://bies.lbl.gov/sites/default/files/AcceptanceCriteriaAndDocumentation%202019%2006%2030.pdf)
+- [MERC Grid-Interactive Rooftop RE Regulations 2019](https://merc.gov.in/wp-content/uploads/2022/07/Grid-Interactive-RRE-Regulations2019-English.pdf)
+- [PVGIS 5.3 hourly series API (EU JRC); each site's request is stored in `data/pv/<site>.json`](https://re.jrc.ec.europa.eu/api/v5_3/seriescalc)
+- [Inductotherm, Indian Foundry Congress 2013](https://foundryinfo-india.org/images/pdf/3B1.pdf)
+- [Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021)](https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List)
 
 Contract-demand change terms (`contract_demand_change` in each tariff file; the key is the one the tariff file cites):
 
-| Key | Source | Link |
-|---|---|---|
-| SC21 | MERC Supply Code and Standards of Performance Regulations 2021 (MSEDCL copy) | https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf |
-| SC24 | MERC Supply Code and SoP (First Amendment) Regulations 2024 | https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf |
-| PD21 | MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021 (lapsed 31 Mar 2022; cited for when a change takes effect) | https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf |
-| GSC | GERC Supply Code 2015, consolidated to Sep 2024 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY4OTgwMF8xNTc1 |
-| GERC_SD | GERC (Security Deposit) Regulations 2005 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz |
-| GERC_REC | GERC (Licensee's Power to Recover Expenditure) Regulations 2005 | https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw |
-| KERC_COS | KERC Conditions of Supply of Electricity, 2006, compiled 2013 | https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf |
-| KERC_REC | KERC (Recovery of Expenditure for Supply of Electricity) Regulations 2004 | https://kerc.karnataka.gov.in/uploads/media_to_upload1658992215.pdf |
-| TN_C15 | TNERC Supply Code and Distribution Code, consolidated to 31 Mar 2015 | https://tnerc.tn.gov.in/Regulation/files/Reg-160620220646Eng.pdf |
-| TN_MC22 | TNERC Order No. 10 of 2022, non-tariff miscellaneous charges | https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf |
-| ESC | UP Electricity Supply Code 2005, PVVNL compilation to the 12th amendment | https://pvvnl.org/uploads/1757480085.pdf |
-| UPERC_CDB | UPERC Cost Data Book, 31 Dec 2025 (scanned) | https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf |
+- [SC21: MERC Supply Code and Standards of Performance Regulations 2021 (MSEDCL copy)](https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf)
+- [SC24: MERC Supply Code and SoP (First Amendment) Regulations 2024](https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf)
+- [PD21: MERC Practice Direction, Revision of Contract Demand in a Billing Cycle, 26 May 2021 (lapsed 31 Mar 2022; cited for when a change takes effect)](https://merc.gov.in/wp-content/uploads/2022/07/Practice_Direction-26.05.2021.pdf)
+- [GSC: GERC Supply Code 2015, consolidated to Sep 2024](https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY4OTgwMF8xNTc1)
+- [GERC_SD: GERC (Security Deposit) Regulations 2005](https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjM5Nl85ODIz)
+- [GERC_REC: GERC (Licensee's Power to Recover Expenditure) Regulations 2005](https://gercin.org/viewdocument/cmVndWxhdGlvbl9lbmdfMTc2NzY5MjgzMF85MzYw)
+- [KERC_COS: KERC Conditions of Supply of Electricity, 2006, compiled 2013](https://kerc.karnataka.gov.in/storage/pdf-files/Regulations/ConditionsofSupplyofElectricitywithIandIIAmendments.pdf)
+- [KERC_REC: KERC (Recovery of Expenditure for Supply of Electricity) Regulations 2004](https://kerc.karnataka.gov.in/uploads/media_to_upload1658992215.pdf)
+- [TN_C15: TNERC Supply Code and Distribution Code, consolidated to 31 Mar 2015](https://tnerc.tn.gov.in/Regulation/files/Reg-160620220646Eng.pdf)
+- [TN_MC22: TNERC Order No. 10 of 2022, non-tariff miscellaneous charges](https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf)
+- [ESC: UP Electricity Supply Code 2005, PVVNL compilation to the 12th amendment](https://pvvnl.org/uploads/1757480085.pdf)
+- [UPERC_CDB: UPERC Cost Data Book, 31 Dec 2025 (scanned)](https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf)
