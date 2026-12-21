@@ -1,0 +1,67 @@
+# The live solver's Python packages on Modal (deploy/modal_app.py): sim/uv.lock without dev tools.
+# Regenerate: cd sim && uv export --frozen --no-dev --no-hashes --no-emit-project --no-header > ../deploy/modal_requirements.txt
+# (then add these two lines back). sim/tests/test_live.py checks it matches the lock.
+annotated-doc==0.0.5
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via starlette
+click==8.5.1
+    # via uvicorn
+fastapi==0.162.3
+    # via galai
+h11==0.16.0
+    # via uvicorn
+highspy==1.15.1
+    # via galai
+idna==3.20
+    # via anyio
+numpy==2.5.3
+    # via highspy
+opentelemetry-api==1.45.2
+    # via fastapi
+psycopg==3.3.8
+    # via galai
+psycopg-binary==3.3.8 ; implementation_name != 'pypy'
+    # via psycopg
+pulp==3.3.2
+    # via galai
+pydantic==2.14.3
+    # via
+    #   fastapi
+    #   sqlmodel
+pydantic-core==2.50.4
+    # via pydantic
+pymodbus==3.16.2
+    # via galai
+pyserial==3.5
+    # via pymodbus
+python-multipart==0.0.33
+    # via galai
+sqlalchemy==2.1.8
+    # via sqlmodel
+sqlmodel==0.0.48
+    # via galai
+starlette==1.10.0
+    # via fastapi
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   fastapi
+    #   opentelemetry-api
+    #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   sqlalchemy
+    #   sqlmodel
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via psycopg
+uvicorn==0.54.0
+    # via galai

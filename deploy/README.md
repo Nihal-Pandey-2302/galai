@@ -1,11 +1,12 @@
 # Running and publishing Galai
 
-Two ways to see Galai:
+Three ways to see Galai:
 
 1. **The hosted demo** (free): the web app with no server, on GitHub Pages or Cloudflare Pages. Every plan, re-plan, MD alert and the live meter day it shows were computed by our model beforehand (`galai demo-data`) and are marked "precomputed".
-2. **The full live system** on your own machine: one container with the web app, the API and the scripted meter rig. Plans and re-plans are solved in the request.
+2. **The hosted live solver** behind that demo: "Plan it live" on Tomorrow and "Something changed" are solved in the request on Modal, for the demo's five units (section 3).
+3. **The full live system** on your own machine: one container with the web app, the API and the scripted meter rig. Plans and re-plans are solved in the request.
 
-The live system is not hosted because no free host runs it well (checked 2026-11-11, see the end).
+The full live system is not hosted because no free host runs it well (checked 2026-11-11, see the end).
 
 ## 1. The static demo
 
@@ -114,6 +115,44 @@ For development, run the API and the web app apart: `cd sim && uv run galai-api`
 
 After deploying behind any proxy, open `/api/health/client` from a browser. It shows the socket peer, the `X-Forwarded-For` chain and the address the rate limit keys on. Your own public IP should be the entry `GALAI_TRUSTED_HOPS` from the right; if it sits further left, raise the setting by the number of proxies after it. Never key on the leftmost entry: the client writes it.
 
+## 3. The hosted live solver (Modal)
+
+`deploy/modal_app.py` serves `galai.live` on Modal: the planner the local system runs, for the static demo's five units. It reads each unit's profile, tariff and today's plan from the demo's own files (`web/public/demo/index.json` and `units/<key>.json`, baked into the image), so a live re-plan starts from the plan on screen. No database, no login.
+
+| Request | What it does |
+|---|---|
+| `POST /plan {"unit", "day"}` | `planning.plan_day` for the demo's today or tomorrow |
+| `POST /replan {"unit", "now", "changes"}` | `planning.replan` from the demo's today plan; changes as on the supervisor's screen (furnace down, power cut, moulding line stop, extra heats) |
+| `GET /health` | the units, the commit it runs, the budget and the limits |
+
+Both answer the API's `PlanOut` with a `live` block: `wall_ms` (the call inside the server), `solve_s`, `proven_optimal`, `mip_gap`. The call runs under the local API's whole-call budget (`GALAI_LIVE_BUDGET_S`, 2.8 s). Anything else is refused before a solve with a 400: a unit outside the five, a time outside the unit's day, a furnace it does not have, an unknown change kind or field, more than three changes, a body over 2 KB.
+
+### Deploy
+
+```bash
+uv tool install modal            # the CLI; once
+modal token new                  # once per machine: writes ~/.modal.toml
+modal deploy deploy/modal_app.py # from the repository root, on a committed tree
+```
+
+The image installs `deploy/modal_requirements.txt` (exported from `sim/uv.lock`; `sim/tests/test_live.py` checks they match) and adds `sim/src/galai` and the five unit files. The address is `https://<workspace>--galai-live.us-east.modal.run`; the web app's default is in `web/src/views/supervisor/live.ts` (`VITE_LIVE_URL` overrides it, `VITE_LIVE_URL=` turns the live solver off). A deploy does not stop a container that is already warm: `modal container list` and `modal container stop <id>`, or wait a minute. `GET /health` shows the commit the container runs (`-dirty` when deployed from uncommitted files).
+
+### Cost guard
+
+- `min_containers=0`: nothing runs when nobody asks; an idle container stops after 60 s (`scaledown_window`).
+- `max_containers=2`, one request at a time each, 1 CPU and 1 GiB, no GPU, `timeout=30` s.
+- Rate limits in `galai.live`: per caller 10 a minute and 60 an hour (keyed on the last `X-Forwarded-For` hop, the one Modal's proxy adds), per container 120 a minute and 1,500 an hour; a 429 says when to retry.
+- The imports sit in a memory snapshot (`enable_memory_snapshot`), so a cold start restores them; PuLP and HiGHS are in the image, nothing installs at start-up.
+- A spending limit on the Modal workspace caps the rest; the workspace owner sets it in Modal's settings.
+
+### On the static demo
+
+"Plan it live" (Tomorrow) and "Plan the rest of the day" (Something changed) call the solver. The answer's label is "Solved live · <wall_ms> ms · <proven, or the gap>", read from the answer. A re-plan starts at the change's own start time (a furnace that trips at 13:00 is re-planned from 13:00). After 3.5 s with no answer the screen says "Waking the solver"; after 20 s, or at once when the solver cannot be reached or is busy, it shows the precomputed plan with its label. A change the rules cannot plan (409) says why.
+
+### Latency
+
+`deploy/live_latency.py` (run from `sim/` with `uv run python ../deploy/live_latency.py`) stops every container and times a first request (cold), then times the plan and the three scripted re-plans for each unit (warm), paced under the per-caller limit. It writes `data/live_latency.json`: n, median, p90 and max of the round trip from the client and of the call inside the server, the share proven, and how many answers have the precomputed demo's cost.
+
 ## Latency (container, measured 2026-11-11)
 
 Over HTTP against the container, the scripted rig running beside the API, 30 plans and 30 re-plans (5 fleet units x 6 dates, a furnace down from mid-day) and 5 calibrations (12 bills each). `--cpus` caps the CPU share; it does not slow a core, and this laptop's cores (i5-1235U) are likely faster than a cloud host's vCPU, so a real host will be somewhat slower.
@@ -141,4 +180,4 @@ At 2 vCPU the live budget holds with room to spare. At 0.1 CPU the calls still a
 - **Render free web service** and **Koyeb free instance**: 512 MB and 0.1 CPU, spin down when idle (Render after 15 minutes, about a minute to wake). See the 0.1 CPU row above.
 - **Google Cloud Run**: a free monthly allowance of vCPU-seconds and up to 4 vCPU, but it needs a billing account, and with CPU allocated only during requests the in-container rig cannot run between requests.
 
-So the hosted link is the static demo, and the full system runs locally.
+So the hosted link is the static demo with the live solver of section 3 behind it, and the full system (API, accounts, meter rig) runs locally.
