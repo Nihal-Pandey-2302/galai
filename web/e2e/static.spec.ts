@@ -434,6 +434,18 @@ test('onboarding works in the browser; reading a bill PDF says it runs locally',
   await screenOk('onboarded in the browser')
 })
 
+test('the bill check: recorded SIE reads, one photo accepted to the paisa and one mixed-pages bill rejected', async () => {
+  await go('/demo/bill')
+  const reader = page.getByRole('region', { name: t('proof.reader.title') })
+  await expect(reader).toBeVisible()
+  await expect(reader.getByText(t('proof.reader.recordedNote'))).toBeVisible()
+  await expect(reader.getByRole('heading', { level: 3, name: t('proof.reader.beatAccepted') })).toBeVisible()
+  await expect(reader.getByRole('heading', { level: 3, name: t('proof.reader.beatCompleted') })).toBeVisible()
+  await expect(reader.getByRole('heading', { level: 3, name: t('proof.reader.beatRejected') })).toBeVisible()
+  await expect(reader.getByText(`${t('proof.reader.afterTyped')} ✓`)).toBeVisible()
+  await screenOk('bill reader beats')
+})
+
 test('the guided tour: Take the tour starts a bar that walks the eight steps, one screen each', async () => {
   await go('/')
   await page.getByRole('link', { name: t('home.takeTour') }).click()
