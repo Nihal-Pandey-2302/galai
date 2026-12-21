@@ -150,8 +150,12 @@ async function nowLineSlot(): Promise<number> {
     return p.slot + (x - p.x) * (q.slot - p.slot) / (q.x - p.x)
   })
 }
-const quality = (l: { proven_optimal: boolean; mip_gap: number | null }) => l.proven_optimal ? t('supervisor.solver.proven')
-  : l.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: HOLE })
+// the badge's quality, from the recorded answer: a plan the planner kept says which one (planning.KEPT)
+const KEPT: Record<string, string> = { kept_rule_plan: 'rules', kept_current_plan: 'current', kept_usual_day: 'usual' }
+const quality = (rec: { live: { proven_optimal: boolean; mip_gap: number | null }; plan: { solver: { status?: string } } }) =>
+  KEPT[rec.plan.solver.status ?? ''] ? t(`supervisor.solver.kept.${KEPT[rec.plan.solver.status!]}`)
+  : rec.live.proven_optimal ? t('supervisor.solver.proven')
+  : rec.live.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: HOLE })
 
 test('something changed: a furnace trip later in the day is re-planned live from the screen\'s clock, Now where it was', async () => {
   solver = 'live'
@@ -166,7 +170,8 @@ test('something changed: a furnace trip later in the day is re-planned live from
   await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
   const rec = JSON.parse(LIVE.replan)
   const badge = page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))
-  await expect(badge).toHaveText(pattern(t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: quality(rec.live) })))
+  await expect(badge).toHaveText(pattern(t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: quality(rec) })))
+  expect(rec.plan.solver.status).toBe('kept_rule_plan')            // the recording this test replays: see quality()
   expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
   expect(rec.plan.now).toBe('11:15')

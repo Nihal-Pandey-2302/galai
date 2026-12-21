@@ -126,6 +126,11 @@ export default {
     proven: 'Best plan (proven)',
     gap: 'Good plan, within {gap} of the best',
     gapUnknown: 'Quick plan, not yet checked against the best',
+    kept: {
+      rules: 'Rule plan kept: the solver found none cheaper',
+      current: 'Current plan kept: the solver found none cheaper',
+      usual: 'Usual day kept: the solver found none cheaper',
+    },
     seconds: 'worked out in {s} s',
   },
 

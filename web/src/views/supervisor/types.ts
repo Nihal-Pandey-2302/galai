@@ -98,7 +98,7 @@ export type Plan = {
   /** the contract demand and the cap the plan keeps below (planning: CD less its headroom) */
   cd?: { contract_demand_kva: number; headroom_pct: number; cap_kva: number; over_cap_kva: number; reason: string | null } | null
   numbers: Numbers
-  solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number | null; time_limit_s: number }
+  solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number | null; time_limit_s: number; status?: string | null }
   vs_usual?: { usual_total_rs: number; saving_rs: number; usual_peak_kva: number }
   vs_previous?: { previous_total_rs: number; change_rs: number; previous_heats: number; heats: number }
   md_alert?: MdAlert | null

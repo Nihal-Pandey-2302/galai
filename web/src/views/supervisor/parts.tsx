@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Pv, Tod } from './types'
 import { Button, gradeName, HowWeKnow, Marker, MeterBar, ProvChip, StatTile, Tiles, useI18n, zoneName } from '../../shell'
+import { quality, qualityText } from './quality'
 
 /** The one thing to do next: switch on (or start the lining re-heat), or tap the heat that is melting. */
 export function NextCard({ plan, now }: { plan: Plan; now: number | null }) {
@@ -131,10 +132,9 @@ export function MdHistory({ events }: { events: MdEvent[] | null | undefined }) 
 export function SolverPill({ plan }: { plan: Plan }) {
   const { t, fmt } = useI18n()
   const s = plan.solver
-  const label = s.proven_optimal ? t('supervisor.solver.proven')
-    : s.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(s.mip_gap * 100, 1) })
+  const label = qualityText(s, t, fmt.pct)
   return (
-    <span className={`pill ${s.proven_optimal ? 'ok' : 'warn'}`} title={s.seconds == null ? undefined : t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
+    <span className={`pill ${quality(s).ok ? 'ok' : 'warn'}`} title={s.seconds == null ? undefined : t('supervisor.solver.seconds', { s: fmt.num(s.seconds, 1) })}>
       {label}
     </span>
   )

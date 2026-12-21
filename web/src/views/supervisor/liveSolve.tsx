@@ -3,6 +3,7 @@ import { planLive, type Share } from './api'
 import { FALLBACK_MS, LIVE_URL } from './live'
 import { setDay } from './store'
 import type { DayPlan } from './types'
+import { quality, qualityText } from './quality'
 import { Button, useI18n } from '../../shell'
 
 /** What the hosted live solver said about this day, from its own answer: the call's time inside the
@@ -12,12 +13,12 @@ export function LiveNote({ day }: { day: DayPlan }) {
   if (day.liveFallback) return <p className="sv-s sv-live-fallback" role="status">{t('supervisor.liveSolve.fallback', { s: fmt.num(FALLBACK_MS / 1000) })}</p>
   const l = day.live
   if (!l) return null
-  const quality = l.proven_optimal ? t('supervisor.solver.proven')
-    : l.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: fmt.pct(l.mip_gap * 100, 1) })
+  const s = { proven_optimal: l.proven_optimal, mip_gap: l.mip_gap, status: day.plan.solver.status }
+  const q = quality(s)
   return (
     <p className="sv-live-note">
-      <span className={`pill sv-live-badge ${l.proven_optimal ? 'ok' : 'warn'}`} title={t('supervisor.liveSolve.roundTrip', { ms: fmt.num(l.round_trip_ms) })}>
-        {t('supervisor.liveSolve.badge', { ms: fmt.num(l.wall_ms), quality })}
+      <span className={`pill sv-live-badge ${q.ok ? 'ok' : 'warn'}`} title={t('supervisor.liveSolve.roundTrip', { ms: fmt.num(l.round_trip_ms) })}>
+        {t('supervisor.liveSolve.badge', { ms: fmt.num(l.wall_ms), quality: qualityText(s, t, fmt.pct) })}
       </span>{' '}
       <span className="sv-s">{t('supervisor.liveSolve.note')}</span>
     </p>
