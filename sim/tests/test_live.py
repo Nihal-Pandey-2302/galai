@@ -59,6 +59,39 @@ def test_a_trip_at_a_chosen_time_replans(client):
     assert r.json()["plan"]["now"] == "13:00" and "vs_previous" in r.json()["plan"]
 
 
+MEDIUM = "kolhapur_medium"         # the unit the static demo opens on, its clock pinned at 11:15
+
+
+def _slot(hhmm: str) -> int:
+    h, m = map(int, hhmm.split(":"))
+    return (h * 60 + m) // 15
+
+
+def test_a_change_that_starts_later_freezes_only_what_has_begun_by_now():
+    # "B will be down 13:00 to 14:00", said at 11:15: the plan runs from 11:15, the 11:30 heat on B is still
+    # the planner's to move, and nothing on B draws power in the window
+    now, a, b = "11:15", "13:00", "14:00"
+    p = live.replan(MEDIUM, now, [{"kind": "furnace_down", "furnace": "B", "from": a, "until": b}])["plan"]
+    assert p["now"] == now and p["lost"] == []
+    begun = [h for h in p["heats"] if h["status"] != "planned"]
+    assert begun and all(h["first_slot"] < _slot(now) for h in begun)
+    demo = _demo(MEDIUM)["today"]["plan"]["heats"]
+    assert {(h["furnace"], h["start"]) for h in begun} == \
+        {(h["furnace"], h["start"]) for h in demo if h["first_slot"] < _slot(now)}
+    assert not any(h["furnace"] == "B" and h["start"] == "11:30" and h["status"] != "planned" for h in p["heats"])
+    assert not any(h["furnace"] == "B" and h["first_slot"] < _slot(b) and h["tap_slot"] > _slot(a) for h in p["heats"])
+
+
+def test_a_change_already_under_way_cuts_the_running_heat():
+    # "B went down at 13:45", said at 14:00: the 13:15 heat on B stops at 13:45 and is listed as lost
+    now, a, b = "14:00", "13:45", "15:00"
+    p = live.replan(MEDIUM, now, [{"kind": "furnace_down", "furnace": "B", "from": a, "until": b}])["plan"]
+    assert p["now"] == now
+    assert [(x["furnace"], x["start"], x["stopped"]) for x in p["lost"]] == [("B", "13:15", "13:45")]
+    assert all(h["first_slot"] < _slot(now) for h in p["heats"] if h["status"] != "planned")
+    assert not any(h["furnace"] == "B" and h["status"] == "planned" and h["first_slot"] < _slot(b) for h in p["heats"])
+
+
 @pytest.mark.parametrize("body, says", [
     ({"unit": "nowhere", "now": "12:00", "changes": [{"kind": "power_cut", "from": "12:00", "until": "12:30"}]}, "unknown unit"),
     ({"unit": SMALL, "now": "25:00", "changes": [{"kind": "power_cut", "from": "12:00", "until": "12:30"}]}, "now is HH:MM"),

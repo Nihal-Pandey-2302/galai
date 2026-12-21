@@ -83,16 +83,27 @@ describe('hosted live solver', () => {
       .rejects.toThrow(LiveRefused)
   })
 
-  it('re-plans a trip at a chosen time from that time, live', async () => {
+  it('re-plans a trip that starts later from the screen\'s clock, live: the change is a window, not the new now', async () => {
     const calls = stub(async () => new Response(file(LIVE, 'kolhapur_medium.replan.json'), { status: 200 }))
     const share = await api.share('demo-kolhapur_medium')
-    const r = await api.replan(share.token, share.today!, share.today!.plan.now!,
+    expect(share.today!.plan.now).toBe('11:15')
+    const r = await api.replan(share.token, share.today!, '11:15',
                                [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }])
-    expect(calls.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '13:00',
+    expect(calls.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
       changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
-    expect(r.live?.proven_optimal).toBe(true)
     expect(r.precomputed).toBeFalsy()
-    expect(r.plan.now).toBe('13:00')
+    // the recorded answer: planned from 11:15, so the 11:30 heat on B is the planner's to move, not done
+    expect(r.plan.now).toBe('11:15')
+    expect(r.plan.heats.filter((h) => h.status !== 'planned').every((h) => h.first_slot < 45)).toBe(true)
+    expect(r.plan.heats.some((h) => h.furnace === 'B' && h.start === '11:30' && h.status !== 'planned')).toBe(false)
+  })
+
+  it('a change already under way is sent with the screen\'s clock too, so the server cuts the running heat', async () => {
+    const calls = stub(async () => new Response(file(LIVE, 'kolhapur_medium.replan.json'), { status: 200 }))
+    const share = await api.share('demo-kolhapur_medium')
+    await api.replan(share.token, share.today!, '14:00', [{ kind: 'furnace_down', furnace: 'B', from: '13:45', until: '15:00' }])
+    expect(calls.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '14:00',
+      changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:45', until: '15:00' }] } })
   })
 
   it('a scripted fault falls back to its precomputed re-plan when the solver is late', async () => {

@@ -141,19 +141,36 @@ test('today: the demo clock\'s note opens inside the page on a phone, in a unit 
   }
 })
 
-test('something changed: a furnace trip at a chosen time is re-planned live, from that time', async () => {
+// The result chart's Now line, as a day slot: read back through the chart's own hour labels (07, 08, ...)
+async function nowLineSlot(): Promise<number> {
+  return page.locator('.sv-result svg:has(.sv-now)').first().evaluate((svg) => {
+    const ticks = [...svg.querySelectorAll('text.sv-axis')].map((e) => ({ slot: Number(e.textContent) * 4, x: Number(e.getAttribute('x')) }))
+    const [p, q] = [ticks[0], ticks[ticks.length - 1]]
+    const x = Number(svg.querySelector('.sv-now line')!.getAttribute('x1'))
+    return p.slot + (x - p.x) * (q.slot - p.slot) / (q.x - p.x)
+  })
+}
+const quality = (l: { proven_optimal: boolean; mip_gap: number | null }) => l.proven_optimal ? t('supervisor.solver.proven')
+  : l.mip_gap == null ? t('supervisor.solver.gapUnknown') : t('supervisor.solver.gap', { gap: HOLE })
+
+test('something changed: a furnace trip later in the day is re-planned live from the screen\'s clock, Now where it was', async () => {
   solver = 'live'
+  await go('/u/1/today')
   await go('/u/1/changed')
+  const now = (await page.locator('.sv-form .sv-s b').first().textContent())!
+  expect(now).toBe('11:15')
   await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()
   await page.getByRole('button', { name: 'B', exact: true }).click()
   await page.getByLabel(t('supervisor.changed.from')).fill('13:00')
   await page.getByLabel(t('supervisor.changed.until')).fill('14:00')
   await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
   const rec = JSON.parse(LIVE.replan)
-  await expect(page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))).toHaveText(
-    t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: t('supervisor.solver.proven') }))
-  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '13:00',
+  const badge = page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))
+  await expect(badge).toHaveText(pattern(t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: quality(rec.live) })))
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
+  expect(rec.plan.now).toBe('11:15')
+  expect(await nowLineSlot()).toBeCloseTo(45, 1)                 // 11:15, not the trip's 13:00
   await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim())).toHaveCount(0)
   await screenOk('re-plan, live')
 })
@@ -181,9 +198,10 @@ test('something changed: a typed sentence fills the form, asks for the furnace, 
   await page.getByRole('button', { name: 'B', exact: true }).click()
   await expect(submit).toBeEnabled()
   await submit.click()
-  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '13:00',
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
   await expect(page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))).toBeVisible()
+  expect(await nowLineSlot()).toBeCloseTo(45, 1)
 })
 
 test('something changed: a late solver says it is waking, then gives the precomputed re-plan with its label', async () => {

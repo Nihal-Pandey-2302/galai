@@ -540,8 +540,9 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed "
                        f"for the five demo units. Measured from India, a cold start took {secs(ls['cold_plan']['median'])} "
                        f"(p90 {secs(ls['cold_plan']['p90'])}, n={ls['cold_plan']['n']}) and a warm re-plan "
-                       f"{secs(ls['warm_replan']['median'])} (p90 {secs(ls['warm_replan']['p90'])}, n={ls['warm_replan']['n']}), "
-                       f"{ls['same']} of {ls['warm_replan']['n']} at the precomputed demo's cost.",
+                       f"{secs(ls['warm_replan']['median'])} (p90 {secs(ls['warm_replan']['p90'])}, n={ls['warm_replan']['n']}, the "
+                       f"three scripted faults re-planned at their scripted times), {ls['same']} of {ls['warm_replan']['n']} "
+                       "at the precomputed demo's cost.",
                  readme="phone", deck="", video="", code="`deploy/modal_app.py`, `sim/src/galai/live.py`, `web/src/views/supervisor/live.ts`",
                  test=f"`{T}test_live.py::test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, "
                       "`web/e2e/static.spec.ts` (Plan it live, late solver)",

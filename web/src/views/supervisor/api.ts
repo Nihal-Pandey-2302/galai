@@ -173,12 +173,11 @@ const mock: SupervisorApi = {
     const d = await demo(unitOf(token))
     let fallback = false
     if (d && LIVE_URL) {
-      // the hosted live solver re-plans from the moment the change starts (as the scripted faults do), from
-      // the demo's today plan; if it does not answer in time, the precomputed re-plan below, labelled
-      const slot = (t: string) => daySlot(plan.plan, t) ?? -1
-      const at = changes.map((c) => ('from' in c && c.from ? c.from : now)).reduce((a, b) => (slot(b) > slot(a) ? b : a), now)
+      // the hosted live solver re-plans the demo's today plan from the screen's clock, as the local system does:
+      // only heats begun by `now` are fixed, and a change that starts later is a window the plan keeps clear of.
+      // If it does not answer in time, the precomputed re-plan below, labelled with its own scripted time.
       try {
-        const { out, live } = await solveLive<PlanOut>('/replan', { unit: unitOf(token), now: at, changes }, opts)
+        const { out, live } = await solveLive<PlanOut>('/replan', { unit: unitOf(token), now, changes }, opts)
         return { ...toDay(out, plan.unit, plan.day), id: `${plan.id}-live-${Date.now()}`, live }
       } catch (e) {
         if (!(e instanceof LiveUnavailable)) throw e
