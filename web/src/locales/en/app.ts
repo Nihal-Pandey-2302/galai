@@ -11,7 +11,7 @@ export default {
   demoLabel: 'About this demo',
   demoHome: 'Demo home',
   demoLine: 'Demo: five synthetic units. Plans shown are precomputed by our model; Plan it live solves on a hosted server.',
-  demoLineShort: 'Synthetic demo · precomputed or live',
+  demoLineShort: 'Synthetic demo · partly live',
   nav: { units: 'Units', onboard: 'Add a unit', unit: 'Overview', bill: 'Add a bill', mv: 'Savings check', home: 'Home', billCheck: 'Bill check', how: 'How it works' },
   menuButton: 'Menu',
   group: { floor: 'Shop floor', owner: 'Owner', auditor: 'Auditor', setup: 'Setup' },
