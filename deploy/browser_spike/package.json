@@ -1,0 +1,14 @@
+{
+  "name": "galai-browser-spike",
+  "private": true,
+  "type": "module",
+  "description": "Backup route for the live solver: the planner in Pyodide, its MILPs solved by highs-js (deploy/README.md section 3)",
+  "scripts": {
+    "solve": "node solve_lp.mjs",
+    "planner": "node planner_in_pyodide.mjs"
+  },
+  "dependencies": {
+    "highs": "1.16.1",
+    "pyodide": "314.0.8"
+  }
+}

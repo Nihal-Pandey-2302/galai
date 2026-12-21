@@ -153,6 +153,15 @@ The image installs `deploy/modal_requirements.txt` (exported from `sim/uv.lock`;
 
 `deploy/live_latency.py` (run from `sim/` with `uv run python ../deploy/live_latency.py`) stops every container and times a first request (cold), then times the plan and the three scripted re-plans for each unit (warm), paced under the per-caller limit. It writes `data/live_latency.json`: n, median, p90 and max of the round trip from the client and of the call inside the server, the share proven, and how many answers have the precomputed demo's cost.
 
+### Backup route: the planner in the browser (spike, not wired in)
+
+If Modal's free credits run out, the same plans can be solved in the visitor's browser. `deploy/browser_spike/` proves the two halves in Node 24 (the engine a browser tab runs), measured on 22 Dec 2026:
+
+- `export_lp.py` writes the ten MILPs the live demo solves (each unit's plan for tomorrow and its scripted furnace-trip re-plan) as LP files; `solve_lp.mjs` solves them with highs-js 1.16.1 (HiGHS in WebAssembly). All ten are proven optimal; nine have native HiGHS's objective, and Rajkot's plan is Rs 1.09 apart, inside HiGHS's default MIP gap. WebAssembly took 0.4 to 1.9 times native's time.
+- `planner_in_pyodide.mjs` runs `sim/src/galai` unchanged in Pyodide 314.0.8 (PuLP from PyPI), with `milp._HiGHS` swapped for a solver that hands the LP text to highs-js. Plans for tomorrow on Kolhapur small, Kolhapur medium and Agra come out proven, at the demo file's exact cost, in 0.7 to 2.5 s each; loading Pyodide and PuLP took about 6 s.
+
+What wiring it in would still need: Pyodide, PuLP and highs-js in a web worker (a download of several MB on the first visit, not yet measured in a browser), the MIP start and node limit the native solver takes (`milp._HiGHS`), and the gap from HiGHS's info, which highs-js's result does not carry. Run: `cd sim && uv run python ../deploy/browser_spike/export_lp.py`, then `cd ../deploy/browser_spike && npm install && npm run solve && npm run planner`.
+
 ## Latency (container, measured 2026-11-11)
 
 Over HTTP against the container, the scripted rig running beside the API, 30 plans and 30 re-plans (5 fleet units x 6 dates, a furnace down from mid-day) and 5 calibrations (12 bills each). `--cpus` caps the CPU share; it does not slow a core, and this laptop's cores (i5-1235U) are likely faster than a cloud host's vCPU, so a real host will be somewhat slower.
