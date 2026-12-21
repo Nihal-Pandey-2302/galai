@@ -17,6 +17,22 @@ The five foundry units Galai runs on are synthetic, built from published cluster
 
 <!-- /numbers:top -->
 
+## For the judges
+
+<!-- numbers:rubric (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+How each judging criterion is met, with the strongest evidence first. The full map, with every claim, deck slide, code path and test: [docs/RUBRIC.md](docs/RUBRIC.md).
+
+| Criterion | The evidence | Read | Watch | Check |
+|---|---|---|---|---|
+| **Impact and measurability** (25) | The plan alone cuts energy charges per tonne by 3.6% on the model foundry, Rs 13.1 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](#results-in-detail) | [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor` |
+| **Problem** (20) | The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The tariff moved](#the-tariff-moved) | [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | `sim/tests/test_tariff.py::test_slot_prices_agree_with_the_bill` |
+| **Architecture and design** (20) | Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](#how-it-works) | [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | `sim/tests/test_rig.py::test_map_follows_the_list` |
+| **Feasibility and affordability** (20) | Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new sensors: given only a year of bills, calibration recovers the settings inside its stated range on 5 of 5 units. | [How it works](#how-it-works) | [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | `sim/tests/test_calibrate.py::test_recovers_known_settings` |
+| **Sustainability** (15) | With the retrofit package Galai ranks, energy and CO₂ per tonne fall 10.4% on the model foundry, and the package clears ADEETIE's 10% energy test on 5 of 5 units. | [Results in detail](#results-in-detail) | [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | `sim/tests/test_views.py::test_audit_package_and_adeetie` |
+
+<!-- /numbers:rubric -->
+
 **Try it in a minute.** Open the live demo and pick a seat: supervisor, owner or auditor. As the supervisor, open Tomorrow and tap a heat to see why it sits at that time, then open Meter to watch the demand alert and the furnace trip.
 
 Built by Nihal Pandey and Anshika Srivastava for Schneider Electric Yuva Yodha 2026, Challenge 4 (Smart Manufacturing). English, Hindi and Marathi throughout.
@@ -58,7 +74,7 @@ flowchart LR
 3. **Live meter and re-plan.** On the shop floor the plan follows the meter. Before a heat would lift the month's billed demand, the supervisor is told to wait; when a furnace trips or the power goes, the rest of the day is re-planned on the spot.
 4. **Proof and audit.** The saving is measured from later bills, and the auditor gets the retrofits, the bill fixes and a pre-DPR for the unit.
 
-Full diagram: [docs/architecture.mmd](docs/architecture.mmd). Read next: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (the model step by step), [docs/VALIDATION.md](docs/VALIDATION.md) (how each claim is checked, with the command to run), [docs/PRODUCT.md](docs/PRODUCT.md) (design notes and build log), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+In the three layers of Schneider Electric's EcoStruxure architecture (connected products, edge control, and apps, analytics and services), Galai sits in the apps and analytics layer: it reads an EM6400NG-class meter through a Modbus gateway on the shop floor, and it switches nothing; the supervisor starts every heat. Galai is not an EcoStruxure product and connects to no Schneider software. Full diagram in those layers, with sources: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How each judging criterion is met: [docs/RUBRIC.md](docs/RUBRIC.md). Read next: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) (the model step by step), [docs/VALIDATION.md](docs/VALIDATION.md) (how each claim is checked, with the command to run), [docs/PRODUCT.md](docs/PRODUCT.md) (design notes and build log).
 
 ## The tariff moved
 

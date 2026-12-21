@@ -6,7 +6,8 @@
     uv run python ../docs/readme_numbers.py --check    # exit 1 if README.md is out of date
 
 README.md holds several blocks, each between `<!-- numbers:NAME ... -->` and `<!-- /numbers:NAME -->`; text
-outside the blocks carries no figures. Every figure is a key in data/results.json, data/fleet.json,
+outside the blocks carries no figures. docs/RUBRIC.md, the map from each judging criterion to its evidence, holds
+one block written the same way; --write and --check cover both files. Every figure is a key in data/results.json, data/fleet.json,
 data/views.json, data/pilot.json (through the pilot summary) or the static demo's generated files in
 web/public/demo/ (the bill check, the meter rig's scripted day and the savings report); the list at the end of
 the results block names the keys. Nothing here computes a result: it picks, counts, rounds and formats.
@@ -378,30 +379,251 @@ def pilot_lines(d: D) -> list[str]:
     ]
 
 
-BLOCKS = {"top": top, "tariff": tariff, "rule": rule, "live": live, "evidence": evidence, "beyond": beyond,
-          "results": results}
+# ---------------------------------------------------------------- the rubric map
+VIDEO = "https://youtu.be/N5JG1GZEt2I"
+CRITERIA = [   # the judging criteria as published for the round, with their weights
+    ("impact", "Impact and measurability", 25),
+    ("problem", "Problem", 20),
+    ("architecture", "Architecture and design", 20),
+    ("feasibility", "Feasibility and affordability", 20),
+    ("sustainability", "Sustainability", 15),
+]
+SECTION = {   # README headings, as GitHub anchors
+    "how": ("How it works", "how-it-works"),
+    "tariff": ("The tariff moved", "the-tariff-moved"),
+    "phone": ("Tomorrow's plan on the supervisor's phone", "tomorrows-plan-on-the-supervisors-phone"),
+    "rule": ("Why the obvious rule falls short", "why-the-obvious-rule-falls-short"),
+    "live": ("A live day", "a-live-day-warn-first-re-plan-when-something-breaks"),
+    "evidence": ("The evidence", "the-evidence"),
+    "beyond": ("For the owner, the auditor and the cluster", "for-the-owner-the-auditor-and-the-cluster"),
+    "results": ("Results in detail", "results-in-detail"),
+    "local": ("Run it locally", "run-it-locally"),
+    "regen": ("Regenerate the numbers and run the tests", "regenerate-the-numbers-and-run-the-tests"),
+}
+
+
+def at(t: str) -> str:
+    """A chapter of the demo video, as a link that starts there."""
+    m, s = (int(x) for x in t.split(":"))
+    return f"[{t}]({VIDEO}?t={60 * m + s})"
+
+
+def rubric_rows(d: D) -> dict[str, list[dict]]:
+    """Each criterion's evidence: the claim with its figures, and where to read, watch and check it.
+
+    `deck` is the slide of the Phase 2 deck in the submission, `video` a chapter of the demo video; the claim text
+    is the only place a figure appears, and every figure comes from the data files like the rest of this script."""
+    from galai.rig import registers
+    i1, i3, r1, b1 = d.row["I1"], d.row["I3"], d.row["R1"], d.row["B1"]
+    lc = d.r["legacy_check"]
+    units = d.f["units"]
+    n = len(units)
+    energy = [u["benefit"]["energy_saving_pct"] for u in units.values()]
+    bill = [u["benefit"]["bill_saving_pct"] for u in units.values()]
+    inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
+    lines = [ln for b in d.bill["bills"] for ln in b["lines"]]
+    total = next(ln for ln in d.bill["bills"][0]["lines"] if ln["line"] == "total")
+    tot, truth, inv = d.mv["total"], d.mv["truth"], d.mv["invoice"]
+    falls, clear, npil = d.pilot_counts()
+    plans = [x for k in ("msedcl", "tnerc", "gerc", "uppcl", "kerc") for x in d.r[k] if x["group"].startswith("scheduler")]
+    proven = sum(bool(x["proven_optimal"]) for x in plans)
+    al = d.rig["md_alerts"][0]
+    rp = d.rig["frames"][-1]["state"]["replans"][0]
+    a = d.v["units"]["kolhapur_medium"]["audit"]
+    cd, pf = a["contract_demand"], a["apfc"]
+    passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
+    adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
+    c, g = d.v["cluster"], d.v["cluster"]["grid"]["rs_cr_yr_by_price_set"]["allowed"]
+    s = d.r["solar"]["msedcl"]
+    kwp = s["recommended_kwp"]["btm_zero_export"]
+    sr = next(x for x in s["rows"] if x["arrangement"] == "btm_zero_export" and x["kwp"] == kwp)
+    T = "sim/tests/"
+    return {
+        "impact": [
+            dict(claim=f"The plan alone cuts energy charges per tonne by {pct(i1['cost_t_vs_B2_pct'])} on the model "
+                       f"foundry, Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year, with no new equipment, against a usual "
+                       "day held to the same shop-floor rules.",
+                 readme="results", deck="5", video="0:00", code="`sim/src/galai/evaluate.py`, `sim/src/galai/baselines.py`",
+                 test=f"`{T}test_results.py::test_every_plan_in_results_obeys_the_shop_floor`", val="4, 6"),
+            dict(claim=f"It holds on bad days: over {d.f['n_days']:,} disturbed days per unit, re-planned as they happen, "
+                       f"energy charges per tonne fall {pct(min(energy))} to {pct(max(energy))} and the whole bill "
+                       f"{pct(min(bill))} to {pct(max(bill))} a month on all {word(n)} units.",
+                 readme="evidence", deck="9", video="2:05", code="`sim/src/galai/simulator.py`, `sim/src/galai/fleet.py`",
+                 test=f"`{T}test_simulator.py::test_disturbed_days_keep_the_floor`", val="7"),
+            dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
+                       f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium, {tot['confidence']:.0%} "
+                       f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
+                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it.",
+                 readme="evidence", deck="11", video="2:35", code="`sim/src/galai/mv.py`",
+                 test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
+            dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
+                       f"units" + (", every 95% interval clear of zero." if clear == falls else f", {clear} with the 95% interval clear of zero."),
+                 readme="results", deck="11", video="", code="`sim/src/galai/pilot.py`",
+                 test=f"`{T}test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`", val="18"),
+            dict(claim=f"The auditor's workbench finds money on the bill itself: a contract demand of "
+                       f"{cd['recommended_kva']:,} kVA ends the overrun charge, and a power factor of {pf['target_pf']:.2f} "
+                       f"costs Rs {pf['capex_lakh']:.1f} lakh once and saves Rs {pf['saving_lakh_yr']:.1f} lakh a year, "
+                       "each priced by re-billing the unit's own months.",
+                 readme="beyond", deck="12", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
+                 test=f"`{T}test_contract.py::test_year_is_the_bill_engine`, `{T}test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`",
+                 val="14, 15"),
+        ],
+        "problem": [
+            dict(claim=f"The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs "
+                       f"{inr(lc['B1_old_cost_t'])} a tonne against Rs {inr(lc['B2_old_cost_t'])} for a two-shift day; "
+                       f"under FY2026-27 it costs Rs {inr(lc['B1_new_cost_t'])} against Rs {inr(lc['B2_new_cost_t'])}, "
+                       f"{pct(-b1['cost_t_vs_B2_pct'])} dearer.",
+                 readme="tariff", deck="2", video="0:00", code="`sim/src/galai/tariffs/`, `sim/src/galai/tariff.py`",
+                 test=f"`{T}test_tariff.py::test_slot_prices_agree_with_the_bill`", val="2, 12"),
+            dict(claim=f"The tariff model is checked on a real public MSEDCL HT bill: Rs {inr(total['printed'], 2)} "
+                       f"rebuilt to the paisa, and {sum(x['verdict'] == 'match' for x in lines)} of {len(lines)} printed "
+                       f"lines across {word(len(d.bill['bills']))} public bills.",
+                 readme="evidence", deck="7", video="2:05", code="`sim/src/galai/bill.py`, `sim/src/galai/tariff.py`",
+                 test=f"`{T}test_tariff.py::test_msedcl_rebuilds_dec_2025_bill`, `{T}test_bill.py::test_parsed_bill_reconciles_to_the_paisa`",
+                 val="1"),
+            dict(claim=f"The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts "
+                       f"billed demand from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, nets Rs "
+                       f"{r1['net_saving_lakh_vs_B2']:.1f} lakh a year against Galai's Rs {i1['net_saving_lakh_vs_B2']:.1f} "
+                       "lakh, and breaks the moulding line.",
+                 readme="rule", deck="3", video="0:51", code="`sim/src/galai/baselines.py`, `sim/src/galai/rules.py`",
+                 test=f"`{T}test_results.py::test_baseline_obeys_the_shop_floor_in_every_sweep`", val="6"),
+        ],
+        "architecture": [
+            dict(claim=f"Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published "
+                       f"EM6400NG register list ({len(registers.MAP)} registers, each checked against the list), a Modbus "
+                       "gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated.",
+                 readme="how", deck="6", video="1:17", code="`sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`",
+                 test=f"`{T}test_rig.py::test_map_follows_the_list`, `{T}test_rig.py::test_gateway_reads_equal_simulator_truth`",
+                 val="11"),
+            dict(claim=f"A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by "
+                       f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal, and the "
+                       "solver's objective equals the evaluator's price.",
+                 readme="how", deck="6", video="0:25", code="`sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`",
+                 test=f"`{T}test_planning.py::test_solver_plans_pass_the_independent_rules`, `{T}test_planning.py::test_solver_objective_matches_the_evaluator`",
+                 val="2, 4, 5, 10"),
+            dict(claim=f"On a live day: at {al['now']} the demand alert prices a start at Rs {inr(al['rs_month'])} "
+                       f"this month and says wait {al['wait_min']} minutes; a furnace trip is re-planned, proven, and "
+                       f"{rp['heats'] - rp['shortfall']} of {rp['heats']} heats still tap.",
+                 readme="live", deck="8", video="1:17", code="`sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`",
+                 test=f"`{T}test_rig.py::test_fault_replans_within_3s`, `{T}test_rig.py::test_demo_scenario_alert_on_cue`",
+                 val="11, 13"),
+            dict(claim="One command rebuilds every data file, and the same inputs give the same files to the byte.",
+                 readme="regen", deck="13", video="", code="`scripts/reproduce.sh`",
+                 test=f"`{T}test_fleet.py::test_fleet_build_is_reproducible`", val="8"),
+            dict(claim="A live solver behind the public demo, so a visitor re-plans a day in the browser. (coming)",
+                 readme="", deck="", video="", code="", test="", val=""),
+        ],
+        "feasibility": [
+            dict(claim=f"Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new "
+                       f"sensors: given only a year of bills, calibration recovers the settings inside its stated range "
+                       f"on {inside} of {n} units.",
+                 readme="how", deck="7", video="2:05", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
+                 test=f"`{T}test_calibrate.py::test_recovers_known_settings`, `{T}test_fleet.py::test_year_and_calibration`",
+                 val="3"),
+            dict(claim="The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and "
+                       "Marathi, and print as a sheet for the shop floor.",
+                 readme="phone", deck="4", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",
+                 test="`web/e2e/static.spec.ts`", val="23, 24"),
+            dict(claim="Open source end to end, nothing paid: the public demo is a static site, and the live system runs "
+                       "from one Docker Compose file.",
+                 readme="local", deck="14", video="", code="`deploy/compose.yaml`",
+                 test=f"`{T}test_deploy.py::test_site_serves_web_and_api`", val=""),
+            dict(claim=f"The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the "
+                       f"interval: Rs {inr(inv['amount_due_rs'])} for the year on Kolhapur medium at a {inv['share']:.0%} share.",
+                 readme="", deck="14", video="", code="`sim/src/galai/mv.py`",
+                 test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
+            dict(claim="A bill reader for a photo or any PDF, accepted only when the bill engine reproduces it to the "
+                       "paisa. (coming)",
+                 readme="", deck="", video="", code="", test="", val=""),
+        ],
+        "sustainability": [
+            dict(claim=f"With the retrofit package Galai ranks, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])} "
+                       f"on the model foundry, and the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
+                 readme="results", deck="10", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
+                 test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val=""),
+            dict(claim=f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(-i1['kwh_t_vs_B2_pct'])}), "
+                       "so the energy and CO₂ cut is claimed for the retrofits only.",
+                 readme="results", deck="13", video="", code="`sim/src/galai/evaluate.py`",
+                 test=f"`{T}test_results.py::test_every_plan_in_results_obeys_the_shop_floor`", val="6"),
+            dict(claim=f"Kolhapur-Sangli, scaled bottom-up: {c['evening_peak_mw']['low']:.1f} to "
+                       f"{c['evening_peak_mw']['high']:.1f} MW moved out of the evening peak, worth Rs {g['low']:.1f} to "
+                       f"{g['high']:.1f} crore a year to the grid at the rates MERC allowed; not a cut in the state peak.",
+                 readme="beyond", deck="12", video="3:18", code="`sim/src/galai/grid.py`, `sim/src/galai/views.py`",
+                 test=f"`{T}test_grid.py::test_the_same_load_is_worth_nothing`", val="16"),
+            dict(claim=f"Rooftop solar is credited to the roof: {kwp:,} kWp saves Rs "
+                       f"{sr['attribution_lakh']['rooftop_pv']:.1f} lakh a year, and Galai credits itself "
+                       + ("nothing" if sr["attribution_lakh"]["galai_melts_into_sun"] == 0 else
+                          f"Rs {sr['attribution_lakh']['galai_melts_into_sun']:.1f} lakh") + " for melting into it.",
+                 readme="beyond", deck="", video="", code="`sim/src/galai/solar.py`",
+                 test=f"`{T}test_solar.py::test_attribution_adds_up_and_credits_the_sun`", val="19"),
+        ],
+    }
+
+
+def rubric(d: D) -> list[str]:
+    """README: one line per criterion, its first piece of evidence, and where to read, watch and check it."""
+    rows = rubric_rows(d)
+    out = ["| Criterion | The evidence | Read | Watch | Check |", "|---|---|---|---|---|"]
+    for key, name, w in CRITERIA:
+        r = rows[key][0]
+        title, anchor = SECTION[r["readme"]]
+        out.append(f"| **{name}** ({w}) | {r['claim']} | [{title}](#{anchor}) | {at(r['video'])} | {r['test'].split(', ')[0]} |")
+    return [
+        "How each judging criterion is met, with the strongest evidence first. The full map, with every claim, deck "
+        "slide, code path and test: [docs/RUBRIC.md](docs/RUBRIC.md).",
+        "",
+        *out,
+    ]
+
+
+def rubric_doc(d: D) -> list[str]:
+    """docs/RUBRIC.md: every claim, criterion by criterion."""
+    rows = rubric_rows(d)
+    out = []
+    for key, name, w in CRITERIA:
+        out += [f"## {name} ({w} points)", "",
+                "| Evidence | README | Deck | Video | Code | Test | VALIDATION |", "|---|---|---|---|---|---|---|"]
+        for r in rows[key]:
+            if not r["readme"] and not r["code"]:
+                out.append(f"| {r['claim']} | | | | | | |")
+                continue
+            readme = f"[{SECTION[r['readme']][0]}](../README.md#{SECTION[r['readme']][1]})" if r["readme"] else ""
+            out.append(f"| {r['claim']} | {readme} | {r['deck']} | {at(r['video']) if r['video'] else ''} "
+                       f"| {r['code']} | {r['test']} | {r['val']} |")
+        out.append("")
+    return out[:-1]
+
+
+BLOCKS = {"top": top, "rubric": rubric, "tariff": tariff, "rule": rule, "live": live, "evidence": evidence,
+          "beyond": beyond, "results": results}
+TARGETS = {ROOT / "README.md": BLOCKS, ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc}}
 
 
 def main() -> None:
     d = D()
-    texts = {k: "\n".join([marks(k)[0], "", *fn(d), "", marks(k)[1]]) for k, fn in BLOCKS.items()}
-    readme = ROOT / "README.md"
-    if "--write" in sys.argv or "--check" in sys.argv:
-        s = old = readme.read_text()
+    write, check = "--write" in sys.argv, "--check" in sys.argv
+    printed = []
+    for path, blocks in TARGETS.items():
+        texts = {k: "\n".join([marks(k)[0], "", *fn(d), "", marks(k)[1]]) for k, fn in blocks.items()}
+        name = path.relative_to(ROOT)
+        if not (write or check):
+            printed += texts.values()
+            continue
+        s = old = path.read_text()
         for k, text in texts.items():
             a, b = marks(k)
             if s.count(a) != 1 or s.count(b) != 1:
-                sys.exit(f"README.md needs exactly one '{a}' and one '{b}'")
+                sys.exit(f"{name} needs exactly one '{a}' and one '{b}'")
             s = s[:s.index(a)] + text + s[s.index(b) + len(b):]
-        if "--check" in sys.argv:
+        if check:
             if s != old:
-                sys.exit("README.md numbers are out of date: run docs/readme_numbers.py --write")
-            print(f"README.md numbers match the data files ({len(texts)} blocks)")
-            return
-        readme.write_text(s)
-        print(f"README.md numbers written ({len(texts)} blocks)")
-        return
-    print("\n\n".join(texts.values()))
+                sys.exit(f"{name} numbers are out of date: run docs/readme_numbers.py --write")
+            print(f"{name} numbers match the data files ({len(texts)} blocks)")
+        else:
+            path.write_text(s)
+            print(f"{name} numbers written ({len(texts)} blocks)")
+    if printed:
+        print("\n\n".join(printed))
 
 
 if __name__ == "__main__":
