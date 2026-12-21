@@ -111,8 +111,3 @@ flowchart TB
 - No physical meter has been read. The meter path is tested against the simulated meter only.
 - Galai does not connect to EcoStruxure Power Monitoring Expert or any other Schneider software.
 - No foundry's real bills or load data have been used; the five units are synthetic, built from published cluster audits.
-
-## Coming in the apps layer
-
-- A live solver behind the public demo, so a visitor can re-plan a day in the browser. (coming)
-- A bill reader for a photo or any PDF, accepted only when the bill engine reproduces it to the paisa. (coming)

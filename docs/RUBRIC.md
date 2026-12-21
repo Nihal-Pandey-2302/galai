@@ -2,7 +2,7 @@
 
 The round is judged on five criteria. For each one, this page lists the claims Galai makes and where each can be read, watched and checked: the README section, the slide of the Phase 2 deck, the chapter of the [demo video](https://youtu.be/N5JG1GZEt2I), the code, the test, and the section of [VALIDATION.md](VALIDATION.md) that gives the command to run it.
 
-Every figure below is read from the generated data files by `docs/readme_numbers.py`, the same script that writes the README's figures; none is typed by hand. The five units are synthetic, built from published cluster audits, and the meter is simulated. A row marked (coming) is being built and has no evidence yet.
+Every figure below is read from the generated data files by `docs/readme_numbers.py`, the same script that writes the README's figures; none is typed by hand. The five units are synthetic, built from published cluster audits, and the meter is simulated.
 
 <!-- numbers:rubric-map (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -32,7 +32,6 @@ Every figure below is read from the generated data files by `docs/readme_numbers
 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) | 6 | [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | `sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py` | `sim/tests/test_planning.py::test_solver_plans_pass_the_independent_rules`, `sim/tests/test_planning.py::test_solver_objective_matches_the_evaluator` | 2, 4, 5, 10 |
 | On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day-warn-first-re-plan-when-something-breaks) | 8 | [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py` | `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue` | 11, 13 |
 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers and run the tests](../README.md#regenerate-the-numbers-and-run-the-tests) | 13 |  | `scripts/reproduce.sh` | `sim/tests/test_fleet.py::test_fleet_build_is_reproducible` | 8 |
-| A live solver behind the public demo, so a visitor re-plans a day in the browser. (coming) | | | | | | |
 
 ## Feasibility and affordability (20 points)
 
@@ -42,7 +41,6 @@ Every figure below is read from the generated data files by `docs/readme_numbers
 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [Tomorrow's plan on the supervisor's phone](../README.md#tomorrows-plan-on-the-supervisors-phone) | 4 | [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | `web/src/views/supervisor/`, `web/src/locales/` | `web/e2e/static.spec.ts` | 23, 24 |
 | Open source end to end, nothing paid: the public demo is a static site, and the live system runs from one Docker Compose file. | [Run it locally](../README.md#run-it-locally) | 14 |  | `deploy/compose.yaml` | `sim/tests/test_deploy.py::test_site_serves_web_and_api` |  |
 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. |  | 14 |  | `sim/src/galai/mv.py` | `sim/tests/test_mv.py::test_invoice_at_any_share` | 20 |
-| A bill reader for a photo or any PDF, accepted only when the bill engine reproduces it to the paisa. (coming) | | | | | | |
 
 ## Sustainability (15 points)
 

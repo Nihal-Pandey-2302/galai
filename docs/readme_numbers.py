@@ -412,7 +412,12 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     """Each criterion's evidence: the claim with its figures, and where to read, watch and check it.
 
     `deck` is the slide of the Phase 2 deck in the submission, `video` a chapter of the demo video; the claim text
-    is the only place a figure appears, and every figure comes from the data files like the rest of this script."""
+    is the only place a figure appears, and every figure comes from the data files like the rest of this script.
+
+    To add evidence, append one dict to its criterion's list: claim (the sentence, figures read from a data file
+    loaded in D), readme (a key of SECTION, or "" for none), deck, video ("m:ss" or ""), code, test, val (the
+    VALIDATION.md section, or ""). Empty fields print as empty cells. The README's table shows the first row of each
+    criterion only, so a new row goes after the first."""
     from galai.rig import registers
     i1, i3, r1, b1 = d.row["I1"], d.row["I3"], d.row["R1"], d.row["B1"]
     lc = d.r["legacy_check"]
@@ -510,8 +515,6 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim="One command rebuilds every data file, and the same inputs give the same files to the byte.",
                  readme="regen", deck="13", video="", code="`scripts/reproduce.sh`",
                  test=f"`{T}test_fleet.py::test_fleet_build_is_reproducible`", val="8"),
-            dict(claim="A live solver behind the public demo, so a visitor re-plans a day in the browser. (coming)",
-                 readme="", deck="", video="", code="", test="", val=""),
         ],
         "feasibility": [
             dict(claim=f"Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new "
@@ -532,9 +535,6 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"interval: Rs {inr(inv['amount_due_rs'])} for the year on Kolhapur medium at a {inv['share']:.0%} share.",
                  readme="", deck="14", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
-            dict(claim="A bill reader for a photo or any PDF, accepted only when the bill engine reproduces it to the "
-                       "paisa. (coming)",
-                 readme="", deck="", video="", code="", test="", val=""),
         ],
         "sustainability": [
             dict(claim=f"With the retrofit package Galai ranks, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])} "
@@ -584,9 +584,6 @@ def rubric_doc(d: D) -> list[str]:
         out += [f"## {name} ({w} points)", "",
                 "| Evidence | README | Deck | Video | Code | Test | VALIDATION |", "|---|---|---|---|---|---|---|"]
         for r in rows[key]:
-            if not r["readme"] and not r["code"]:
-                out.append(f"| {r['claim']} | | | | | | |")
-                continue
             readme = f"[{SECTION[r['readme']][0]}](../README.md#{SECTION[r['readme']][1]})" if r["readme"] else ""
             out.append(f"| {r['claim']} | {readme} | {r['deck']} | {at(r['video']) if r['video'] else ''} "
                        f"| {r['code']} | {r['test']} | {r['val']} |")
