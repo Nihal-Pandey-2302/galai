@@ -22,7 +22,7 @@ describe('bill reader demo', () => {
     show()
     const beats = await screen.findAllByRole('article')
     expect(beats.map((b) => b.querySelector('h3')!.textContent)).toEqual([
-      'Accepted: a photo, every line to the paisa', 'Completed by the owner', 'Rejected: pages of two different bills'])
+      'Accepted: a simulated photo, every line to the paisa', 'Completed by the owner', 'Rejected: pages of two different bills'])
     expect(beats[0].textContent).toMatch(/Recorded response: Read by Superlinked SIE · LightOnOCR-3-4B · [\d,]+ ms · verified ✓/)
     expect(beats[0].textContent).toContain('a second look at that page read Zone A units, Zone B units, Zone C units, Zone D units')
     expect(beats[1].textContent).toContain('If the second look cannot read the chart either')

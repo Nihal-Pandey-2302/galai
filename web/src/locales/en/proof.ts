@@ -138,7 +138,7 @@ export default {
     lead: '{n} bills read through SIE: {ok} accepted to the paisa, {flagged} flagged. Median {ms} s and USD {usd} per bill.',
     recordedNote: 'Recorded responses: these reads were made with Superlinked SIE and saved; this page replays them with the model, the measured time and the verdict of each. Nothing here calls SIE live.',
     how: 'Each page image goes to an OCR model on Superlinked SIE, then an extraction model copies the printed figures into the same bill record the PDF reader makes. Our bill engine then rebuilds every printed line from the bill\'s own units, demand and rates. A bill is accepted only if every line matches to the paisa; otherwise it is flagged with the lines that disagree and the fields behind them. Inputs: MSEDCL\'s public sample bills, and inputs made only from their pages.',
-    beatAccepted: 'Accepted: a photo, every line to the paisa',
+    beatAccepted: 'Accepted: a simulated photo, every line to the paisa',
     beatCompleted: 'Completed by the owner',
     beatRejected: 'Rejected: pages of two different bills',
     ifNotRead: 'If the second look cannot read the chart either, the bill is flagged with exactly what is missing:',
