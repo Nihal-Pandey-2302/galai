@@ -112,7 +112,14 @@ export type Unit = { key: string; name: string; cluster: string; tariff_id: stri
 /** One plan as the supervisor sees it: the plan, its unit and its tariff bands. */
 export type DayPlan = { id: string; unit: Unit; day: 'today' | 'tomorrow'; tod: Tod; plan: Plan; synthetic: boolean; wall_s?: number
   /** the static demo only: the day is shown at a fixed clock (plan.now), a simulated day, not the device's time */
-  demo_clock?: boolean }
+  demo_clock?: boolean
+  /** the static demo only: solved just now by the hosted live solver (row X1); the times are measured, not typed */
+  live?: LiveSolve
+  /** the static demo only: the live solver did not answer in time, so this is the precomputed plan */
+  liveFallback?: boolean }
+
+/** What the hosted live solver says about an answer (galai.live `live` block), plus the round trip this page measured. */
+export type LiveSolve = { wall_ms: number; round_trip_ms: number; proven_optimal: boolean; mip_gap: number | null }
 
 export type Change =
   | { kind: 'furnace_down'; furnace: string; from?: string; until?: string }

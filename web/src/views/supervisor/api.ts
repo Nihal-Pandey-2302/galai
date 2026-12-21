@@ -6,6 +6,7 @@
 //    falling back to the fixtures in web/src/fixtures/supervisor (make.py there).
 // When the row 7 shell's useApi() lands, its client replaces this file's fetches.
 import type { Change, DayPlan, Heats, FaultKind, FaultResult, MdAlert, Plan, RawRegister, RigState, Tap, Tod, Unit } from './types'
+import { LIVE_URL, LiveUnavailable, solveLive, type LiveOptions } from './live'
 import { demoIndex, demoRig, demoUnit, demoWhatIf, frameIndex, rigRegisters as demoRegisters, rigState as demoState, type DemoRig, type DemoUnit } from '../../shell/demo'
 
 const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
@@ -16,13 +17,14 @@ export type Share = { token: string; unit: Unit; today: DayPlan | null; tomorrow
 /** The unit's plans if the recommended rooftop solar were installed (demo only, a labelled what-if). */
 export type SolarWhatIf = { kwp: number; arrangement: string; today: DayPlan | null; tomorrow: DayPlan | null; sample?: boolean }
 /** sample: a fixture; precomputed: from the static demo's files; needsLocal: this change is not in
- *  the precomputed demo and runs in the local version */
+ *  the precomputed demo and runs in the local version (and the hosted live solver did not answer) */
 export type ReplanResult = DayPlan & { sample?: boolean; precomputed?: boolean; needsLocal?: boolean }
 
 export interface SupervisorApi {
   share(token: string): Promise<Share>
   makePlan(token: string, share: Share, day: 'today' | 'tomorrow'): Promise<DayPlan>
-  replan(token: string, plan: DayPlan, now: string, changes: Change[]): Promise<ReplanResult>
+  /** opts: the static demo's hosted live solver only (onWaking while a container starts) */
+  replan(token: string, plan: DayPlan, now: string, changes: Change[], opts?: LiveOptions): Promise<ReplanResult>
   tap(token: string, plan: DayPlan, heatId: string, start: string): Promise<Tap>
   taps(token: string, plan: DayPlan): Promise<Tap[]>
   rigState(): Promise<{ state: RigState; live: boolean; precomputed?: boolean }>
@@ -166,15 +168,29 @@ const mock: SupervisorApi = {
     if (d) return d
     throw new Error(`no ${day} fixture for ${token}`)
   },
-  async replan(token, plan, _now, changes) {
+  async replan(token, plan, now, changes, opts) {
     const kind = [...changes].reverse().find((c) => c.kind !== 'actual')?.kind ?? 'actual'
-    await new Promise((r) => setTimeout(r, 400))
     const d = await demo(unitOf(token))
+    let fallback = false
+    if (d && LIVE_URL) {
+      // the hosted live solver re-plans from the moment the change starts (as the scripted faults do), from
+      // the demo's today plan; if it does not answer in time, the precomputed re-plan below, labelled
+      const slot = (t: string) => daySlot(plan.plan, t) ?? -1
+      const at = changes.map((c) => ('from' in c && c.from ? c.from : now)).reduce((a, b) => (slot(b) > slot(a) ? b : a), now)
+      try {
+        const { out, live } = await solveLive<PlanOut>('/replan', { unit: unitOf(token), now: at, changes }, opts)
+        return { ...toDay(out, plan.unit, plan.day), id: `${plan.id}-live-${Date.now()}`, live }
+      } catch (e) {
+        if (!(e instanceof LiveUnavailable)) throw e
+        fallback = true
+      }
+    }
+    if (!fallback) await new Promise((r) => setTimeout(r, 400))
     if (d) {
       // the demo holds one precomputed re-plan per scripted fault; anything else runs in the local version
       const r = d.replans.find((x) => x.fault === DEMO_FAULT[kind as Change['kind']] && x.plan)
-      if (!r) return { ...plan, needsLocal: true }
-      return { ...toDay(r.plan as PlanOut, plan.unit, plan.day), precomputed: true }
+      if (!r) return { ...plan, needsLocal: true, liveFallback: fallback }
+      return { ...toDay(r.plan as PlanOut, plan.unit, plan.day), precomputed: true, liveFallback: fallback }
     }
     // The fixtures hold one re-plan per kind of change, made at 11:20 (make.py).
     const f = kind === 'actual' ? null : await fixture(`${unitOf(token)}.changed.${kind}`)
@@ -323,4 +339,20 @@ const live: SupervisorApi = {
 }
 
 export const api: SupervisorApi = API ? live : mock
+
+/** The static demo only: the unit's plan for the demo's today or tomorrow from the hosted live solver,
+ *  or the precomputed plan, labelled, when it does not answer in time (live.ts). */
+export async function planLive(share: Share, day: 'today' | 'tomorrow', opts?: LiveOptions): Promise<DayPlan> {
+  const key = unitOf(share.token)
+  try {
+    const { out, live } = await solveLive<PlanOut>('/plan', { unit: key, day }, opts)
+    return { ...toDay(out, share.unit, day), id: `${share.token}-live-${day}-${Date.now()}`, live }
+  } catch (e) {
+    if (!(e instanceof LiveUnavailable)) throw e
+    // the demo's own file, not the share: the share may hold an earlier live answer by now
+    const d = await demo(key)
+    if (!d) throw e
+    return { ...fromDemo(d, key, day, null), liveFallback: true }
+  }
+}
 export const isMock = !API

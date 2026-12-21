@@ -396,3 +396,10 @@
 .sv-nums .sv-flags { align-self: start; align-content: flex-start; }
 /* the solver's chip in the Heats tile stays on one line on a phone (Hindi is the longest at 360 px) */
 @media (max-width: 420px) { .sv-tiles .k-tile-note .pill { font-size: 11px; padding-left: 6px; padding-right: 6px; letter-spacing: 0; } }
+
+/* the static demo's hosted live solver (row X1): "Plan it live", its badge, the fallback note */
+.sv-live-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+.sv-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sv-live p, .sv-live-note { margin: 0; }
+.sv-live-badge { font-weight: 700; }
+.sv-live-fallback { margin: 0; }

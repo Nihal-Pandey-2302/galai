@@ -3,7 +3,8 @@
 // precomputed demo and links to the live system's run instructions; steps that
 // need the solver say they run locally. Fails on console errors, exceptions and
 // pages wider than the window, like demo.spec.ts.
-import { expect, test as base, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { expect, test as base, type Page, type Route } from '@playwright/test'
 import { E2E } from './env'
 import { strings, type Lang } from './i18n'
 
@@ -15,10 +16,28 @@ let page: Page
 let t: Awaited<ReturnType<typeof strings>>
 let errors: string[] = []
 
+// The hosted live solver (row X1), as the static build sees it at E2E.liveSolver: 'live' answers with the
+// answers recorded from the deployed solver; 'late' never answers, so the page falls back after 20 s.
+const recorded = (name: string) => readFileSync(new URL(`../src/fixtures/live/${name}`, import.meta.url), 'utf8')
+const LIVE = { plan: recorded('kolhapur_medium.plan.json'), replan: recorded('kolhapur_medium.replan.json') }
+let solver: 'live' | 'late' = 'live'
+const asked: { path: string; body: Record<string, unknown> }[] = []
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST' }
+async function answerSolver(route: Route) {
+  const req = route.request()
+  if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+  const path = new URL(req.url()).pathname
+  asked.push({ path, body: req.postDataJSON() })
+  if (solver === 'late') return                       // never answered: the page gives up at 20 s
+  await route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
+                        body: path === '/plan' ? LIVE.plan : LIVE.replan })
+}
+
 test.beforeAll(async ({ browser, lang, viewport, isMobile, hasTouch }) => {
   t = await strings(lang)
   const ctx = await browser.newContext({ viewport, isMobile, hasTouch, baseURL: E2E.staticWeb })
   await ctx.addInitScript((l) => localStorage.setItem('galai.lang', l), lang)
+  await ctx.route(`${E2E.liveSolver}/**`, answerSolver)
   page = await ctx.newPage()
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`) })
   page.on('pageerror', (e) => errors.push(`exception: ${e.message}`))
@@ -75,6 +94,27 @@ test('tomorrow\'s plan, precomputed', async () => {
   await screenOk('plan tomorrow')
 })
 
+test('tomorrow: Plan it live shows the live answer with its measured time; a late solver gives the precomputed plan, labelled', async () => {
+  solver = 'live'
+  await go('/u/1/tomorrow')
+  await page.getByRole('button', { name: t('supervisor.liveSolve.planIt') }).click()
+  const rec = JSON.parse(LIVE.plan)
+  await expect(page.locator('.sv-live-badge')).toHaveText(
+    t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: t('supervisor.solver.proven') }))
+  expect(asked.at(-1)).toEqual({ path: '/plan', body: { unit: 'kolhapur_medium', day: 'tomorrow' } })
+  await screenOk('plan tomorrow, live')
+  solver = 'late'
+  try {
+    await page.getByRole('button', { name: t('supervisor.liveSolve.planIt') }).click()
+    await expect(page.getByRole('status').filter({ hasText: t('supervisor.liveSolve.waking') })).toBeVisible()
+    await expect(page.getByText(t('supervisor.liveSolve.fallback', { s: '20' }))).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('.sv-live-badge')).toHaveCount(0)
+    await screenOk('plan tomorrow, precomputed after a late solver')
+  } finally {
+    solver = 'live'
+  }
+})
+
 test('today: the demand alert of the scripted day', async () => {
   await go('/u/1/today')
   await expect(page.getByText(t('supervisor.md.title')).first()).toBeVisible()
@@ -101,19 +141,46 @@ test('today: the demo clock\'s note opens inside the page on a phone, in a unit 
   }
 })
 
-test('something changed: a furnace trip gets its precomputed re-plan; extra heats run locally', async () => {
+test('something changed: a furnace trip at a chosen time is re-planned live, from that time', async () => {
+  solver = 'live'
   await go('/u/1/changed')
   await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()
+  await page.getByRole('button', { name: 'B', exact: true }).click()
+  await page.getByLabel(t('supervisor.changed.from')).fill('13:00')
+  await page.getByLabel(t('supervisor.changed.until')).fill('14:00')
   await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
-  await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim())).toBeVisible()
-  await screenOk('re-plan, precomputed')
-  await page.getByRole('button', { name: t('supervisor.changed.again') }).click()
-  await page.getByRole('radio', { name: t('supervisor.changed.kind.extra_heats') }).click()
-  await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
-  const status = page.getByRole('status').filter({ hasText: t('supervisor.changed.needsLocal') })
-  await expect(status).toBeVisible()
-  await expect(status.getByRole('link', { name: t('common.runLocally') })).toBeVisible()
-  await screenOk('a change that runs locally')
+  const rec = JSON.parse(LIVE.replan)
+  await expect(page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))).toHaveText(
+    t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: t('supervisor.solver.proven') }))
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '13:00',
+    changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
+  await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim())).toHaveCount(0)
+  await screenOk('re-plan, live')
+})
+
+test('something changed: a late solver says it is waking, then gives the precomputed re-plan with its label', async () => {
+  solver = 'late'
+  try {
+    await go('/u/1/today')                 // away first: the same address again would keep the last result on screen
+    await go('/u/1/changed')
+    await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()
+    await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
+    await expect(page.getByRole('status').filter({ hasText: t('supervisor.liveSolve.waking') })).toBeVisible()
+    await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim()))
+      .toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(t('supervisor.liveSolve.fallback', { s: '20' }))).toBeVisible()
+    await screenOk('re-plan, precomputed after a late solver')
+    await page.getByRole('button', { name: t('supervisor.changed.again') }).click()
+    await page.getByRole('radio', { name: t('supervisor.changed.kind.extra_heats') }).click()
+    await page.getByRole('button', { name: t('supervisor.changed.submit') }).click()
+    const status = page.getByRole('status').filter({ hasText: t('supervisor.changed.needsLocal') })
+    await expect(status).toBeVisible({ timeout: 30_000 })
+    await expect(status.getByRole('link', { name: t('common.runLocally') })).toBeVisible()
+    await expect(page.getByText(t('supervisor.liveSolve.fallbackNone', { s: '20' }))).toBeVisible()
+    await screenOk('a change that runs locally, after a late solver')
+  } finally {
+    solver = 'live'
+  }
 })
 
 test('the meter: the scripted day plays back, with its demand alert', async () => {

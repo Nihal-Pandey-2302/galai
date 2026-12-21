@@ -5,6 +5,7 @@ import { hasNormal, Lanes, LanesLegend, span } from './Lanes'
 import { DayNumbers, DayTiles, HeatFold, MdAlertCard, NextCard, WhySheet, ZoneTag } from './parts'
 import { DayChart } from './DayChart'
 import { MeasuredHeats } from './heats'
+import { LiveNote, PlanItLive } from './liveSolve'
 import { ShareActions } from './share'
 import { api } from './api'
 import { nowSlot, setDay, useSolarWhatIf, useToken, useShare } from './store'
@@ -89,6 +90,12 @@ export function PlanScreen({ params, navigate, day }: ViewProps & { day: 'today'
             )}
             <span className="sv-dayline-act"><ShareActions share={share!} day={day} onPrint={() => navigate(printPath)} /></span>
           </div>
+          {!whatIf && (day === 'tomorrow' || d.live || d.liveFallback) && (
+            <div className="sv-live-row">
+              {day === 'tomorrow' && <PlanItLive share={share!} day={day} />}
+              <LiveNote day={d} />
+            </div>
+          )}
           <div className="sv-cols">
             <div className="sv-col">
               {day === 'today' && <div className="sv-o-next"><NextCard plan={d.plan} now={now} /></div>}

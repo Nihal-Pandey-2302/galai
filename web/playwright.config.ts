@@ -47,8 +47,9 @@ export default defineConfig<{ lang: Lang }>({
       url: E2E.web, timeout: 120_000, reuseExistingServer: false,
     },
     {
-      // as GitHub Pages serves it: the plain build (demo mode) under the repository's path
-      command: `npx vite build --outDir e2e/.dist-static --emptyOutDir && npx vite preview --outDir e2e/.dist-static --port ${E2E.staticPort} --strictPort --base /galai/`,
+      // as GitHub Pages serves it: the plain build (demo mode) under the repository's path, its live solver
+      // pointed at an address the tests answer (E2E.liveSolver), never the hosted one
+      command: `VITE_LIVE_URL=${E2E.liveSolver} npx vite build --outDir e2e/.dist-static --emptyOutDir && npx vite preview --outDir e2e/.dist-static --port ${E2E.staticPort} --strictPort --base /galai/`,
       url: E2E.staticWeb, timeout: 120_000, reuseExistingServer: false,
     },
   ],

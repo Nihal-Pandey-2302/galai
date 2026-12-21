@@ -129,6 +129,17 @@ export default {
     seconds: 'worked out in {s} s',
   },
 
+  liveSolve: {
+    planIt: 'Plan it live',
+    working: 'Planning live',
+    waking: 'Waking the solver: the first plan after a quiet spell takes a few seconds',
+    badge: 'Solved live · {ms} ms · {quality}',
+    roundTrip: 'The answer reached this page in {ms} ms',
+    note: 'Planned just now by the same model as the local system, on a hosted server.',
+    fallback: 'The live solver did not answer within {s} s, so this is the precomputed plan.',
+    fallbackNone: 'The live solver did not answer within {s} s.',
+  },
+
   numbers: {
     same: 'Same as the usual day',
     vsUsual: 'Against the usual day',

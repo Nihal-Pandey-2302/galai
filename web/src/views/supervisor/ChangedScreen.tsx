@@ -3,6 +3,8 @@ import { api, type ReplanResult } from './api'
 import { Frame, Status } from './Frame'
 import { baseOf, pathOf } from './paths'
 import { Lanes } from './Lanes'
+import { LiveNote } from './liveSolve'
+import { FALLBACK_MS } from './live'
 import { SolverPill } from './parts'
 import { clockNow, nowSlot, setToday, slotClock, useToken, useShare } from './store'
 import type { Change, ChangeKind, ViewProps } from './types'
@@ -26,8 +28,10 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   const [until, setUntil] = useState('')
   const [n, setN] = useState(1)
   const [busy, setBusy] = useState(false)
+  const [waking, setWaking] = useState(false)      // the hosted live solver is starting a container (static demo)
   const [res, setRes] = useState<ReplanResult | null>(null)
   const [local, setLocal] = useState(false)      // the change runs in the local version only
+  const [late, setLate] = useState(false)        // ... because the hosted live solver did not answer in time
   const [fail, setFail] = useState<string | null>(null)
   const now = planNow != null ? slotClock(Math.ceil(planNow)) : clockNow()
 
@@ -40,15 +44,15 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
   const submit = async () => {
     const c = change()
     if (!c || !today || !token) return
-    setBusy(true); setFail(null); setLocal(false)
+    setBusy(true); setWaking(false); setFail(null); setLocal(false)
     try {
-      const r = await api.replan(token, today, now, [c])
-      if (r.needsLocal) setLocal(true)          // not one of the precomputed demo's scripted faults
+      const r = await api.replan(token, today, now, [c], { onWaking: () => setWaking(true) })
+      if (r.needsLocal) { setLocal(true); setLate(!!r.liveFallback) }   // not one of the precomputed demo's scripted faults
       else setRes(r)
     } catch (e) {
       setFail((e as Error).message)
     } finally {
-      setBusy(false)
+      setBusy(false); setWaking(false)
     }
   }
   const accept = () => {
@@ -108,14 +112,17 @@ export function ChangedScreen({ params, navigate }: ViewProps) {
               {busy ? t('supervisor.changed.working') : t('supervisor.changed.submit')}
             </Button>
           )}
+          {busy && waking && <p className="sv-s" role="status">{t('supervisor.liveSolve.waking')}</p>}
           {fail && <p className="sv-error" role="alert">{t('supervisor.changed.failed', { msg: fail })}</p>}
+          {local && late && <p className="sv-s" role="status">{t('supervisor.liveSolve.fallbackNone', { s: fmt.num(FALLBACK_MS / 1000) })}</p>}
           {local && <p className="sv-s" role="status">{t('supervisor.changed.needsLocal')} <a href={RUN_LOCALLY} target="_blank" rel="noreferrer">{t('common.runLocally')}</a></p>}
         </section>
       )}
       {today && res && (
         <section className="card sv-card sv-result" aria-live="polite">
           <h1>{t('supervisor.changed.done')}</h1>
-          <div className="sv-flags"><SolverPill plan={res.plan} /></div>
+          {res.live ? <LiveNote day={res} /> : <div className="sv-flags"><SolverPill plan={res.plan} /></div>}
+          {res.liveFallback && <LiveNote day={res} />}
           <p className="sv-big-line">
             {(() => {
               const d = res.plan.vs_previous?.change_rs          // the planner's own comparison; never recomputed here
