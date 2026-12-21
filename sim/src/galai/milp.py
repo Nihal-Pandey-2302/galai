@@ -813,7 +813,8 @@ def solve_live(shop: Shop, window, tariff: dict, budget: float, objective: str =
                   deadline=None if node_limit else t0 + budget - LIVE_RESERVE_S, busy_margin=busy_margin,
                   node_limit=node_limit, **kw)
     except NoPlanInTime as e:
-        sched = greedy(shop, window, day)
+        # the same slack the solve was given, unless the greedy plan cannot keep it (as _solve_core falls back)
+        sched = greedy(shop, window, day, busy_margin) or (greedy(shop, window, day) if busy_margin else None)
         if sched is None:
             raise RuntimeError("scheduler: no plan found in the time limit") from e
         p = priced(sched, shop, window, tariff, day, e.terms)
@@ -867,24 +868,52 @@ def priced(schedule, shop: Shop, window, tariff: dict, day: Day, terms: dict) ->
                 tariff, day, terms), proven_optimal=False, mip_gap=None, short=short, bound=None)
 
 
-def greedy(shop: Shop, window, day: Day | None = None) -> list[Heat] | None:
+def greedy(shop: Shop, window, day: Day | None = None, busy_margin: dict | None = None) -> list[Heat] | None:
     """A plan the shop floor can run, built heat by heat: the shop's usual heat
     list, each heat on the furnace and at the earliest slot where every rule
     still holds (rules.violations on the plan so far), keeping the contract
-    demand's headroom if it can. None if it gets stuck."""
+    demand's headroom if it can. None if it gets stuck.
+
+    `busy_margin` {(furnace, grade): slots}: the slack solve() keeps, the same way: a heat not yet
+    started keeps its furnace that many slots past its recharge (row X6: a floor built without it is
+    a plan the solver may not make, and could be kept over the solver's proven plan)."""
     for keep in (True, False):
-        out = _greedy(shop, window, day, keep)
+        out = _greedy(shop, window, day, keep, busy_margin)
         if out is not None:
             return out
     return None
 
 
-def _greedy(shop: Shop, window, day: Day | None, keep: bool) -> list[Heat] | None:
+def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict) -> bool:
+    """Does `h`, beside the heats on its furnace in `sched`, keep the slack solve() keeps? The slot
+    after a heat's recharge stays free for busy_margin slots when that heat is not yet started."""
+    from .rules import span
+    from .evaluate import cold_starts
+    on_f = sorted([x for x in sched if x.furnace == h.furnace] + [h], key=lambda x: x.start)
+    if len(on_f) < 2:
+        return True
+    cold = set(cold_starts(on_f, shop))
+    for a, b in zip(on_f, on_f[1:]):
+        if h not in (a, b):
+            continue
+        mg = 0 if a in fixed else margin.get((a.furnace, a.grade), 0)
+        if mg and span(b, shop, b in cold)[0] < span(a, shop, a in cold)[3] + mg:
+            return False
+    return True
+
+
+def _greedy(shop: Shop, window, day: Day | None, keep: bool, busy_margin: dict | None = None) -> list[Heat] | None:
     from .rules import violations
     day = day or Day()
     window = sorted(tuple(w) for w in window)
     o, end = window[0][0], window[-1][1]
     sched = [h._replace(start=h.start % SLOTS + (SLOTS if h.start % SLOTS < o else 0)) for h in day.fixed]
+    fixed = set(sched)
+    margin = busy_margin if busy_margin and any(busy_margin.values()) else None
+    # with slack, solve()'s end slack too: a plan made ahead taps its last shift's heats that many slots early
+    replanning = bool(day.fixed or day.furnace_off or day.now)
+    last = window[-1]
+    end_cut = last[1] - day.end_slack_slots if margin and day.end_slack_slots and not replanning else None
     todo = list(shop.heat_list)
     for g in range(len(shop.melt_t)):          # heats already started count towards their grade
         for _ in range(sum(h.grade == g for h in sched)):
@@ -902,6 +931,10 @@ def _greedy(shop: Shop, window, day: Day | None, keep: bool) -> list[Heat] | Non
                 if shop.kinds[f][g] is None:
                     continue
                 h = Heat(f, t, g, 0)
+                if margin and not _slack_kept(sched, h, shop, fixed, margin):
+                    continue
+                if end_cut is not None and last[0] <= t < last[1] and t + shop.kinds[f][g].power_slots > end_cut:
+                    continue
                 if not violations(sched + [h], shop, window, day, first_only=True, cd_cap=keep):
                     placed = h
                     break

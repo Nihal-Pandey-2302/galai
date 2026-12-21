@@ -412,7 +412,12 @@ def _rule_ok(schedule, shop, window, day: Day) -> bool:
     return bool(schedule) and not violations(schedule, shop, window, day, first_only=True)
 
 
-def _usual_floors(shop: Shop, window, day: Day, targets) -> list:
+def _floor_margin(shop: Shop, inputs: dict) -> dict:
+    """The slack the solve keeps (_solve_core), for the greedy floor to keep too (row X6)."""
+    return busy_margin(shop, inputs.get("heat_time_p90")) if inputs.get("slack", True) else {}
+
+
+def _usual_floors(shop: Shop, window, day: Day, targets, margin: dict | None = None) -> list:
     """Candidates for a day plan's floor: the usual day (B2), if it keeps every
     rule under today's conditions and melts the heats wanted, and the greedy plan."""
     out = []
@@ -424,14 +429,20 @@ def _usual_floors(shop: Shop, window, day: Day, targets) -> list:
             usual = None
         if _rule_ok(usual, shop, window, day):
             out.append((usual, KEPT["usual"]))
-    return out + _greedy_floor(shop, window, day, targets)
+    return out + _greedy_floor(shop, window, day, targets, margin)
 
 
-def _greedy_floor(shop: Shop, window, day: Day, targets) -> list:
+def _greedy_floor(shop: Shop, window, day: Day, targets, margin: dict | None = None) -> list:
+    """The greedy plan as a floor candidate, with the solve's slack (margin); without it only when the
+    greedy plan cannot keep it, as _solve_core plans without slack only when the day is too tight."""
     from .milp import greedy
-    g = greedy(shop, window, replace(day, heats=tuple(targets) if targets else None))
-    g = [on_timeline(h, window) for h in g] if g else None
-    return [(g, KEPT["rules"])] if _rule_ok(g, shop, window, day) else []
+    d = replace(day, heats=tuple(targets) if targets else None)
+    for mg in ([margin, None] if margin and any(margin.values()) else [None]):
+        g = greedy(shop, window, d, mg)
+        g = [on_timeline(h, window) for h in g] if g else None
+        if _rule_ok(g, shop, window, day):
+            return [(g, KEPT["rules"])]
+    return []
 
 
 def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,
@@ -677,7 +688,7 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
         day = replace(day, pace=pace_of(shop, window, inputs.get("pace_k", PACE_K)))
     day = replace(day, end_slack_slots=int(inputs.get("end_slack_slots", END_SLACK_SLOTS)))
     p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, None, time_limit, t_request, node_limit,
-                           floors=_usual_floors(shop, window, day, targets))
+                           floors=_usual_floors(shop, window, day, targets, _floor_margin(shop, inputs)))
     out = _plan_dict(profile, tariff, date, month, inputs, changes, None, shop, window, p, d, sec, time_limit,
                      with_why=why, month_ctx=ctx)
     if targets is None and plain == Day() and p.short == [0] * len(p.short):
@@ -780,7 +791,7 @@ def replan(plan: dict, now, change, profile: ShopProfile | dict | None = None, t
     rest = [h for h, i in planned.items() if i not in begun and _first(h, shop, h in cold) >= now]
     remainder = sorted(kept + rest, key=lambda h: (h.start, h.furnace))
     floor = ([(remainder, KEPT["current"])] if _rule_ok(remainder, shop, window, day) else []) \
-        + _greedy_floor(shop, window, day, targets)
+        + _greedy_floor(shop, window, day, targets, _floor_margin(shop, inputs))
     p, d, sec = _solve_day(shop, window, tariff, month, day, targets, inputs, sched, time_limit, t_request, node_limit,
                            floors=floor)
     args = dict(lost=lost, ids={h: i for h, i in ids.items() if h in kept}, with_why=why, month_ctx=ctx,
