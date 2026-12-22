@@ -4,7 +4,7 @@
 
 **[Watch the demo video](https://youtu.be/N5JG1GZEt2I)** (3 min 41 s) · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
 
-[![Tomorrow's plan on the supervisor's phone, and the live demand alert](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
+[![Tomorrow's plan for the Kolhapur medium unit: each heat on furnaces A and B against the cheap and dear hours, the usual day's heats in a faint strip beneath, and the planned load. Opens the demo video.](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 

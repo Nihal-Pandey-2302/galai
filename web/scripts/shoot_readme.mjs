@@ -27,8 +27,7 @@ const DESK = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }
 // name -> panels; a panel is [language, size, route, optional action, optional clip height in CSS px]
 const SHOTS = {
   readme_hero: [
-    ['en', PHONE, `/s/${UNIT}/tomorrow`],
-    ['en', DESK, `/s/${UNIT}/live?at=alert`, async (p) => p.waitForTimeout(1500), 640],
+    ['en', { ...DESK, viewport: { width: 1366, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, 1215],
   ],
   readme_languages: [
     ['en', PHONE, `/s/${UNIT}/tomorrow`],
