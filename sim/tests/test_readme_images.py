@@ -18,7 +18,9 @@ from test_architecture import png_text
 ROOT = Path(__file__).resolve().parents[2]
 IMG = ROOT / "docs" / "img"
 PICS = json.loads((IMG / "pictures.json").read_text())
-NAMES = ["judges", "how", "live"]
+NAMES = ["judges", "how", "live", "pipeline"]
+WHERE = {"judges": ("README.md", "docs/img"), "how": ("README.md", "docs/img"), "live": ("README.md", "docs/img"),
+         "pipeline": ("docs/METHODOLOGY.md", "img")}
 
 
 def digest(part: dict) -> str:
@@ -36,11 +38,12 @@ def test_png_is_drawn_from_the_current_pictures_json(name, variant):
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_readme_shows_each_picture_with_its_alt_text(name):
-    readme = (ROOT / "README.md").read_text()
+def test_each_picture_is_shown_with_its_alt_text(name):
+    doc, img = WHERE[name]
+    readme = (ROOT / doc).read_text()
     alt = PICS[name]["alt"].replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
-    assert f'<source media="(max-width: 700px)" srcset="docs/img/{name}.phone.png">' in readme
-    assert f'<img alt="{alt}" src="docs/img/{name}.png" width="100%">' in readme
+    assert f'<source media="(max-width: 700px)" srcset="{img}/{name}.phone.png">' in readme
+    assert f'<img alt="{alt}" src="{img}/{name}.png" width="100%">' in readme
 
 
 def test_alt_text_carries_every_drawn_figure():
@@ -48,10 +51,13 @@ def test_alt_text_carries_every_drawn_figure():
     for c in PICS["judges"]["cards"]:
         for part in (c["name"], f"{c['points']} points", c["figure"], c["unit"], c["sentence"]):
             assert part in judges, part
-    how = PICS["how"]["alt"]
-    for st in PICS["how"]["steps"]:
-        for part in (st["title"], st["line"], st["note"], *(b["name"] for b in st["boxes"]), *(b["detail"] for b in st["boxes"])):
-            assert part in how, part
+    for name in ("how", "pipeline"):
+        alt = PICS[name]["alt"]
+        for st in PICS[name]["steps"]:
+            for part in (st["title"], st["line"], st["note"], *(b["name"] for b in st["boxes"]), *(b["detail"] for b in st["boxes"])):
+                assert part in alt, part
+        for part in PICS[name]["eco"]:
+            assert part in alt, part
     live = PICS["live"]["alt"]
     lg = PICS["live"]["legend"]
     for part in (lg["title"], lg["floor"], lg["md"], lg["start"], *lg["bands"].values(),

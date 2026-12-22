@@ -15,16 +15,14 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 
 ## 1. The pipeline
 
-```mermaid
-flowchart LR
-    BILL["bill PDF or manual entry"] --> BR["bill reader"]
-    BR --> CAL["calibration"] --> SHOP["shop model (ShopProfile)"]
-    TL["tariff library (orders, pages)"] --> BE["bill engine"] --> BR
-    SHOP --> PLAN["MILP planner"] --> EVAL["evaluator"]
-    EVAL --> OUT["every number shown"]
-    SIM["shop simulator (disturbed days)"] --> PLAN
-    SIM --> EVAL
-```
+<!-- numbers:pipeline (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+<picture>
+<source media="(max-width: 700px)" srcset="img/pipeline.phone.png">
+<img alt="The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up." src="img/pipeline.png" width="100%">
+</picture>
+
+<!-- /numbers:pipeline -->
 
 1. **Tariff library and bill engine** (`sim/src/galai/tariff.py`, `sim/src/galai/tariffs/`): the tariff orders as data, with a source and page on every value.
 2. **Bill reader** (`bill.py`): the MSEDCL HT bill PDF, or manual entry, into one bill record.

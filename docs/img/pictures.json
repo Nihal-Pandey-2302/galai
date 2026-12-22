@@ -146,6 +146,56 @@
   ],
   "alt": "How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, proven best), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
  },
+ "pipeline": {
+  "steps": [
+   {
+    "title": "Bill to model",
+    "line": "The shop's settings, each with a range",
+    "boxes": [
+     {
+      "name": "Bill",
+      "detail": "PDF or manual entry",
+      "style": ""
+     },
+     {
+      "name": "Bill reader",
+      "detail": "one bill record",
+      "style": ""
+     },
+     {
+      "name": "Calibration",
+      "detail": "the shop model (ShopProfile)",
+      "style": ""
+     }
+    ],
+    "note": "The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record."
+   },
+   {
+    "title": "Plan and price",
+    "line": "Heats placed, then priced",
+    "boxes": [
+     {
+      "name": "MILP planner",
+      "detail": "15-minute slots",
+      "style": "galai"
+     },
+     {
+      "name": "Evaluator",
+      "detail": "the single source",
+      "style": "ink"
+     },
+     {
+      "name": "Every number shown",
+      "detail": "rupees, kWh, CO₂",
+      "style": ""
+     }
+    ],
+    "note": "The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up."
+   }
+  ],
+  "eco": [],
+  "alt": "The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up."
+ },
  "live": {
   "day": {
    "date": "2026-11-12",

@@ -641,11 +641,12 @@ def rubric_doc(d: D) -> list[str]:
 PICTURES = ROOT / "docs" / "img" / "pictures.json"
 
 
-def picture(name: str, alt: str) -> list[str]:
-    """A README picture with a phone variant (GitHub keeps <picture> and its media query)."""
+def picture(name: str, alt: str, img: str = "docs/img") -> list[str]:
+    """A picture with a phone variant (GitHub keeps <picture> and its media query); img is the folder as seen
+    from the file the picture goes in."""
     a = alt.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
-    return ["<picture>", f'<source media="(max-width: 700px)" srcset="docs/img/{name}.phone.png">',
-            f'<img alt="{a}" src="docs/img/{name}.png" width="100%">', "</picture>"]
+    return ["<picture>", f'<source media="(max-width: 700px)" srcset="{img}/{name}.phone.png">',
+            f'<img alt="{a}" src="{img}/{name}.png" width="100%">', "</picture>"]
 
 
 def cards(d: D) -> list[dict]:
@@ -699,6 +700,31 @@ HOW = [
      [("Evaluator", "prices every plan", "ink"), ("Savings check", "from later bills", ""),
       ("Owner, auditor", "card, pre-DPR", "")], ""),
 ]
+# docs/METHODOLOGY.md section 1: the model's pipeline, in two rows; no figures
+PIPELINE = [
+    ("Bill to model", "The shop's settings, each with a range",
+     [("Bill", "PDF or manual entry", ""), ("Bill reader", "one bill record", ""),
+      ("Calibration", "the shop model (ShopProfile)", "")],
+     "The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record."),
+    ("Plan and price", "Heats placed, then priced",
+     [("MILP planner", "15-minute slots", "galai"), ("Evaluator", "the single source", "ink"),
+      ("Every number shown", "rupees, kWh, CO₂", "")],
+     "The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up."),
+]
+
+
+def steps_part(rows: list, eco: tuple | None, intro: str) -> dict:
+    return dict(steps=[dict(title=t, line=ln, boxes=[dict(name=a, detail=b, style=s) for a, b, s in bx], note=n)
+                       for t, ln, bx, n in rows], eco=list(eco) if eco else [],
+                alt=intro + " " + " ".join(
+                    f"{i}. {t}: {ln}. " + ", then ".join(f"{a} ({b})" for a, b, _ in bx) + "." + (f" {n}" if n else "")
+                    for i, (t, ln, bx, n) in enumerate(rows, 1)) + (" " + " ".join(eco) if eco else ""))
+
+
+def pipeline(d: D) -> list[str]:
+    return picture("pipeline", pictures(d)["pipeline"]["alt"], img="img")
+
+
 ECO = ("Where it sits in Schneider's EcoStruxure:",
        "the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics "
        "and services layer. Galai advises; the supervisor starts every heat.")
@@ -755,11 +781,8 @@ def pictures(d: D) -> dict:
     return {
         "judges": dict(cards=cs, alt="For the judges, one card per criterion. " + " ".join(
             f"{c['name']}, {c['points']} points: {c['figure']} {c['unit']}. {c['sentence']}" for c in cs)),
-        "how": dict(steps=[dict(title=t, line=ln, boxes=[dict(name=a, detail=b, style=s) for a, b, s in bx], note=n)
-                           for t, ln, bx, n in HOW], eco=list(ECO),
-                    alt="How Galai works, in four steps. " + " ".join(
-                        f"{i}. {t}: {ln}. " + ", then ".join(f"{a} ({b})" for a, b, _ in bx) + "." + (f" {n}" if n else "")
-                        for i, (t, ln, bx, n) in enumerate(HOW, 1)) + " " + " ".join(ECO)),
+        "how": steps_part(HOW, ECO, "How Galai works, in four steps."),
+        "pipeline": steps_part(PIPELINE, None, "The model's pipeline, in two rows."),
         "live": dict(day=day, legend=legend, events=events,
                      alt=f"Chart: {legend['title']}, 06:00 to midnight, with the {' and the '.join(legend['bands'].values())} "
                          f"shaded. Lines: {legend['floor']}; {legend['md']}; {legend['start']}. " + " ".join(
@@ -770,7 +793,8 @@ def pictures(d: D) -> dict:
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,
            ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
-           ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc}}
+           ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},
+           ROOT / "docs" / "METHODOLOGY.md": {"pipeline": pipeline}}
 
 
 def main() -> None:

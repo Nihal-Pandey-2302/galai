@@ -82,7 +82,7 @@ body{{font-family:'Galai Sans','Noto Sans',sans-serif;color:{t['ink']};-webkit-f
   display:flex;align-items:center;justify-content:center;margin-bottom:8px}}
 .bt{{font-size:24px;font-weight:700;line-height:1.15}}
 .bs{{font-size:16px;color:{t['ink-2']};margin-top:4px;line-height:1.35}}
-.row{{display:flex;align-items:center;gap:8px}}
+.row{{display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
 .box{{border:1.5px solid #c9c6bc;border-radius:12px;padding:9px 13px;font-size:19px;font-weight:700;
   background:{t['surface']};line-height:1.2}}
 .box small{{display:block;font-size:15px;font-weight:400;color:{t['ink-2']};margin-top:2px}}
@@ -125,7 +125,8 @@ def how(p: dict, t: dict, phone: bool) -> str:
         note = f'<p class="bs" style="margin-top:8px">{E(st["note"])}</p>' if st['note'] else ''
         out.append(f'<div class="band"><div><div class="n">{i}</div><p class="bt">{E(st["title"])}</p>'
                    f'<p class="bs">{E(st["line"])}</p></div><div><div class="row">{boxes}</div>{note}</div></div>')
-    out.append(f'<div class="eco"><b>{E(p["eco"][0])}</b> {E(p["eco"][1])}</div>')
+    if p['eco']:
+        out.append(f'<div class="eco"><b>{E(p["eco"][0])}</b> {E(p["eco"][1])}</div>')
     return f'<div class="grid{" phone" if phone else ""}" style="gap:14px">' + ''.join(out) + '</div>'
 
 
@@ -201,7 +202,7 @@ def live(p: dict, t: dict, phone: bool) -> str:
     return f'<div class="grid">{chart(p, t, 944, 400)}<div class="grid" style="grid-template-columns:1fr 1fr">{ev}</div></div>'
 
 
-DRAW = {'judges': judges, 'how': how, 'live': live}
+DRAW = {'judges': judges, 'how': how, 'live': live, 'pipeline': how}
 
 
 def digest(part: dict) -> str:
