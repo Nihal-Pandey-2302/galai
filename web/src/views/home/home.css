@@ -1,9 +1,23 @@
 /* The front door (views/home). Kit pieces do the work; this only lays them out. */
 .hm { display: grid; gap: var(--s4); }
-.hm-hero { display: grid; gap: var(--s5); align-items: center; }
-.hm-hero .k-h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.01em; }
-.hm-hero .k-sub { margin-top: 14px; }
-.hm-hero .k-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four figures as two by two beside the sentence */
+/* the hero: the sentence and the buttons, the demo unit's plan, then the lead. On a phone in that order, so the
+   plan's lanes are on the first screen; on a wide screen the plan sits beside the sentence. */
+.hm-hero { display: grid; gap: var(--s4); align-items: start; }
+.hm-hero .k-head { margin: 0; }
+.hm-hero .k-h1 { font-size: 26px; line-height: 1.15; letter-spacing: -.01em; }
+.hm-hero .k-eyebrow { display: none; }                    /* phones: the plan comes first */
+.hm-more .k-sub { margin: 0; font-size: var(--t-16); color: var(--ink-2); }
+.hm-more p { margin: 0 0 var(--s2); }
+.hm-video a { color: var(--ink-2); font-weight: 600; }
+.hm-plan { min-height: 120px; }
+.hm-plan-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s2); margin-bottom: var(--s2); }
+.hm-plan-head .k-h2 { margin: 0; }
+.hm-plan { --sv-band-cheap: var(--cheap); --sv-band-dear: var(--dear); }
+.hm-plan-chart svg { display: block; }
+.hm-plan-saving { margin: var(--s2) 0 0; }
+.hm-plan-saving b { color: var(--galai-ink); font-size: var(--t-20); }
+.hm-plan-saving span { display: block; color: var(--ink-2); font-size: var(--t-14); }
+.hm-figs .k-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hm-cta { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s4) 0 0; }
 .hm-sec { margin: var(--s4) 0 0; }
 .hm-sec-sub { font-size: var(--k-13); font-weight: 400; color: var(--ink-3); margin: 2px 0 0; }
@@ -16,7 +30,12 @@
 .hm-proof b { font-size: var(--k-16); }
 .hm-proof span { font-size: var(--k-13); color: var(--ink-2); }
 @media (min-width: 960px) {
-  .hm-hero { grid-template-columns: 1.1fr 1fr; }
-  .hm-hero .k-h1 { font-size: 40px; }
+  .hm-hero { grid-template-columns: 1fr 1.05fr; grid-template-areas: "intro plan" "more plan"; column-gap: var(--s6); align-items: center; }
+  .hm-intro { grid-area: intro; align-self: end; }
+  .hm-plan { grid-area: plan; }
+  .hm-more { grid-area: more; align-self: start; }
+  .hm-hero .k-h1 { font-size: var(--t-52); }
+  .hm-hero .k-eyebrow { display: block; }
+  .hm-figs .k-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hm-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

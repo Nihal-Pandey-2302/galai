@@ -3,7 +3,7 @@
 // and the ways to check the working. On the live system a signed-in user goes straight to Units.
 // Nothing is computed here: figures are read and formatted; the pilot's count is of units the file
 // marks as falling with an interval that clears zero.
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import {
   clusterName, ErrorBox, KCard, LinkButton, Loading, PageHeader, ProvChip, shortName, StatTile, Tiles, unitName, useApi, useI18n, useLoad, useSession,
   type ViewProps,
@@ -13,6 +13,8 @@ import { VIDEO } from '../../shell/demo'
 import { StartHere } from '../tour/StartHere'
 import { startTour } from '../tour/state'
 import './home.css'
+
+const HomePlan = lazy(() => import('./HomePlan'))
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>
@@ -48,33 +50,38 @@ export function Home({ navigate }: ViewProps) {
   return (
     <section className="hm">
       <div className="hm-hero">
-        <div>
-          <PageHeader title={t('home.title')} sub={t('home.lead')} chips={<><ProvChip kind="synthetic" /><ProvChip kind="model" /></>} />
+        <div className="hm-intro">
+          <PageHeader eyebrow={t('home.eyebrow')} title={t('home.title')} />
           {/* the demo leads with the guided tour, the live system with the signed-in user's plan */}
           <p className="hm-cta">
             {!live && <a className="g-btn g-btn-primary" href="#/" onClick={(e) => { e.preventDefault(); startTour() }}>{t('home.takeTour')}</a>}
             {live && <LinkButton href={seat(`/s/demo-${UNIT}`)}>{t('home.openToday')}</LinkButton>}
-            <a className="g-btn g-btn-quiet" href={VIDEO} target="_blank" rel="noopener noreferrer">{t('home.watchVideo')}</a>
-            {!live && <LinkButton href={seat(`/s/demo-${UNIT}`)} variant="quiet">{t('home.openToday')}</LinkButton>}
+            {!live && <LinkButton href={`/s/demo-${UNIT}/tomorrow`} variant="quiet">{t('home.openTomorrow')}</LinkButton>}
           </p>
         </div>
-        <div>
-          <h2 className="k-h2">{t('home.figsTitle')}</h2>
-          <Tiles>
-            {i1 && <StatTile tone="galai" label={t('home.costLabel')} value={t('home.costValue', { pct: fmt.pct(i1.cost_t_vs_B2_pct) })}
-              note={t('home.costNote', { lakh: fmt.lakh(i1.net_saving_lakh_vs_B2) })} />}
-            {i3 && <StatTile tone="galai" label={t('home.energyLabel')} value={t('home.costValue', { pct: fmt.pct(i3.kwh_t_vs_B2_pct) })} note={t('home.energyNote')} />}
-            {c && <StatTile label={t('home.clusterLabel', { cluster: clusterName(t, c.cluster) })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
-            {p && pUnits.length > 0 && (
-              <StatTile label={t('home.pilotLabel')} value={t('home.pilotValue', { n: fmt.num(falls), total: fmt.num(pUnits.length) })}
-                note={pUnits[0].headline.level === '0' ? levelName(t, fmt, pUnits[0].headline.level)
-                  : t('home.pilotNote', { pct: fmt.num(100 * Number(pUnits[0].headline.level)) })} />
-            )}
-          </Tiles>
+        {/* the demo's picture: the demo unit's precomputed plan for tomorrow (its own chunk) */}
+        {!live && <Suspense fallback={<div className="k-card hm-plan" />}><HomePlan unit={UNIT} name={unit} /></Suspense>}
+        <div className="hm-more">
+          <p className="k-sub">{t('home.lead')}</p>
+          <p className="hm-video"><a href={VIDEO} target="_blank" rel="noopener noreferrer">{t('home.watchVideo')}</a></p>
+          <p className="k-chips"><ProvChip kind="synthetic" /><ProvChip kind="model" /></p>
         </div>
       </div>
 
-      <div id="hm-tour"><StartHere /></div>
+      <div className="hm-figs">
+        <h2 className="k-h2">{t('home.figsTitle')}</h2>
+        <Tiles>
+          {i1 && <StatTile tone="galai" label={t('home.costLabel')} value={t('home.costValue', { pct: fmt.pct(i1.cost_t_vs_B2_pct) })}
+            note={t('home.costNote', { lakh: fmt.lakh(i1.net_saving_lakh_vs_B2) })} />}
+          {i3 && <StatTile label={t('home.energyLabel')} value={t('home.costValue', { pct: fmt.pct(i3.kwh_t_vs_B2_pct) })} note={t('home.energyNote')} />}
+          {c && <StatTile label={t('home.clusterLabel', { cluster: clusterName(t, c.cluster) })} value={range(fmt.crore(c.rs_cr_yr.low), fmt.crore(c.rs_cr_yr.high))} note={t('home.clusterNote')} />}
+          {p && pUnits.length > 0 && (
+            <StatTile label={t('home.pilotLabel')} value={t('home.pilotValue', { n: fmt.num(falls), total: fmt.num(pUnits.length) })}
+              note={pUnits[0].headline.level === '0' ? levelName(t, fmt, pUnits[0].headline.level)
+                : t('home.pilotNote', { pct: fmt.num(100 * Number(pUnits[0].headline.level)) })} />
+          )}
+        </Tiles>
+      </div>
 
       <h2 className="k-h2 hm-sec">{t('home.seatsTitle')}</h2>
       <p className="hm-sec-sub">{t('home.seatsSub', { unit })}</p>
@@ -83,6 +90,8 @@ export function Home({ navigate }: ViewProps) {
         <KCard title={t('home.owner')}><p className="hm-text">{t('home.ownerText')}</p><LinkButton href={seat(`/u/${UNIT}/card?as=owner`)} variant="quiet">{t('home.ownerOpen')}</LinkButton></KCard>
         <KCard title={t('home.auditor')}><p className="hm-text">{t('home.auditorText')}</p><LinkButton href={seat(`/u/${UNIT}/workbench?as=auditor`)} variant="quiet">{t('home.auditorOpen')}</LinkButton></KCard>
       </div>
+
+      <div id="hm-tour"><StartHere /></div>
 
       <h2 className="k-h2 hm-sec">{t('home.proofTitle')}</h2>
       <nav className="hm-proof" aria-label={t('home.proofTitle')}>
