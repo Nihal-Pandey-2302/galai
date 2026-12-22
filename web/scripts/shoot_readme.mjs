@@ -43,7 +43,7 @@ const SHOTS = {
     ['mr', TALL, '/demo/bill', null, from('#pf-reader-h', 765)],
   ],
   readme_bill_check: [
-    ['en', { ...DESK, viewport: { width: 1200, height: 1600 } }, '/demo/bill', null, around('h1', '.pf-bill >> nth=0 >> tbody tr >> nth=3', 16, 4, '.pf-bill')],
+    ['en', { ...DESK, viewport: { width: 900, height: 1600 } }, '/demo/bill', null, around('h1', '.pf-bill >> nth=0 >> tbody tr >> nth=3', 16, 4, '.pf-bill')],
   ],
 }
 

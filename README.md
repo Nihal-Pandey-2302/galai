@@ -70,7 +70,9 @@ The scripted demo day on the simulated meter: one costly start avoided, one furn
 
 ## See it
 
-Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)). Three things the demo does, in English, Hindi and Marathi:
+Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)).
+
+Three things the demo does, in English, Hindi and Marathi:
 
 ![Three phones. In English, Tomorrow after Plan it live: the plan solved on the hosted server, with its badge, Solved live and Best plan (proven). In Hindi, Something changed: a furnace stop typed in the Say it or type it box, read as a furnace down, with furnace B and the end time filled in. In Marathi, the bill check: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
 
