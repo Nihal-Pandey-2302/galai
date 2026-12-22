@@ -57,6 +57,7 @@ def font_faces() -> str:
 
 
 E = html.escape
+MUTED = '#a3a19a'                                # the highest-load line: lighter than the billed line
 
 
 def css(t: dict) -> str:
@@ -140,7 +141,7 @@ def chart(p: dict, t: dict, W: int, H: int) -> str:
     small = W < 600
     LS = 13 if small else 15
     items = ([('band', b, lg['bands'][b['kind']]) for b in day['bands']] +
-             [('line', (t['ink'], '7 5', 2), lg['floor']), ('line', (t['ink-3'], '2 4', 2), lg['md']),
+             [('line', (t['ink'], '8 5', 2.5), lg['floor']), ('line', (MUTED, '2 4', 1.5), lg['md']),
               ('line', (t['ink'], '', 4), lg['start'])])
     per_row = 1 if small else 2
     rows = [items[i:i + per_row] for i in range(0, len(items), per_row)]
@@ -182,12 +183,13 @@ def chart(p: dict, t: dict, W: int, H: int) -> str:
     path = 'M' + ' L'.join(f'{X(c):.1f},{Y(v):.1f} {X(pts[i + 1][0]) if i + 1 < len(pts) else X(c):.1f},{Y(v):.1f}'
                            for i, (c, v) in enumerate(pts))
     g.append(f'<path d="{path}" fill="none" stroke="#173b2c" stroke-width="2.5"/>')
-    g.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(al["floor_kva"]):.1f}" y2="{Y(al["floor_kva"]):.1f}" stroke="{t["ink"]}" stroke-dasharray="7 5" stroke-width="2"/>'
-             f'<line x1="{x0}" x2="{x1}" y1="{Y(al["md_so_far_kva"]):.1f}" y2="{Y(al["md_so_far_kva"]):.1f}" stroke="{t["ink-3"]}" stroke-dasharray="2 4" stroke-width="2"/>'
+    g.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(al["floor_kva"]):.1f}" y2="{Y(al["floor_kva"]):.1f}" stroke="{t["ink"]}" stroke-dasharray="8 5" stroke-width="2.5"/>'
+             f'<line x1="{x0}" x2="{x1}" y1="{Y(al["md_so_far_kva"]):.1f}" y2="{Y(al["md_so_far_kva"]):.1f}" stroke="{MUTED}" stroke-dasharray="2 4" stroke-width="1.5"/>'
              f'<line x1="{X(al["now"]) - 16:.1f}" x2="{X(al["now"]) + 16:.1f}" y1="{Y(al["start_now_kva"]):.1f}" y2="{Y(al["start_now_kva"]):.1f}" stroke="{t["ink"]}" stroke-width="4"/>')
-    for c, col, anc, dx in ((al['now'], t['ink'], 'end', -6), (fl['clock'], t['ink-2'], 'start', 6)):
+    for c, col, anc, dx in ((al['now'], t['ink'], 'end', -8), (fl['clock'], t['ink-2'], 'start', 8)):
         g.append(f'<line x1="{X(c):.1f}" x2="{X(c):.1f}" y1="{y0}" y2="{y1}" stroke="{col}" stroke-width="1.5" stroke-dasharray="3 4"/>'
-                 f'<text x="{X(c) + dx:.1f}" y="{y1 - 8}" font-size="{LS - 1}" font-weight="700" text-anchor="{anc}" fill="{col}">{c}</text>')
+                 f'<text x="{X(c) + dx:.1f}" y="{y0 + LS + 2}" font-size="{LS - 1}" font-weight="700" text-anchor="{anc}" fill="{col}" '
+                 f'stroke="#fff" stroke-width="5" paint-order="stroke" stroke-linejoin="round">{c}</text>')
     return f'<svg width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Galai Sans, Noto Sans, sans-serif">{"".join(g)}</svg>'
 
 
