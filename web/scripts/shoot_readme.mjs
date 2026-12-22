@@ -36,7 +36,7 @@ const SHOTS = {
   'readme_hero.phone': [
     ['en', { ...PHONE, viewport: { width: 360, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, around('.sv-o-tiles', '.sv-o-day .sv-legend', 12)],
   ],
-  // three phones, one live feature each, each in another language
+  // three phones, one feature each, each in another language
   readme_live_features: [
     ['en', TALL, `/s/${UNIT}/tomorrow`, planLive, from('.sv-dayline', 765)],
     ['hi', TALL, `/s/${UNIT}/changed`, readIt('फर्नेस बी बंद है दो बजे तक'), from('.sv-voice', 765)],
