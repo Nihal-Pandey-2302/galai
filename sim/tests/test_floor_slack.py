@@ -79,3 +79,35 @@ def test_a_greedy_plan_made_ahead_keeps_the_end_slack_and_the_margin():
     a, b = window[-1]
     assert all(span(h, shop, False)[2] <= b - 2 for h in tl if a <= h.start < b)
     assert _keeps_margin(tl, shop, set(), margin) == []
+
+
+def test_slack_never_costs_a_heat_the_slack_free_greedy_plan_melts(monkeypatch):
+    # When every plan that keeps the slack (the solver's and the greedy one) melts one heat fewer than the
+    # greedy plan without slack, the slack-free plan is kept, as kept_rule_plan_more_heats. Forced here on the
+    # demo case by dropping the last heat from both slack plans (on real data the slack greedy usually fits them)
+    from dataclasses import replace as dc_replace
+    from galai import milp
+    orig_core, orig_greedy = planning._solve_core, milp.greedy
+
+    def core(*a, **k):
+        p, d, sec = orig_core(*a, **k)
+        return dc_replace(p, schedule=sorted(p.schedule, key=lambda h: h.start)[:-1]), d, sec
+
+    def greedy(shop, window, day=None, busy_margin=None):
+        g = orig_greedy(shop, window, day, busy_margin)
+        return sorted(g, key=lambda h: h.start)[:-1] if g and busy_margin else g
+
+    monkeypatch.setattr(planning, "_solve_core", core)
+    monkeypatch.setattr(milp, "greedy", greedy)
+    today, t = _case()
+    out = planning.replan(today, NOW, CHANGE, tariff=t, time_limit=30.0)
+    assert out["solver"]["status"] == "kept_rule_plan_more_heats"
+    assert out["solver"]["proven_optimal"] is False
+    assert len(out["heats"]) == 15 and out.get("shortfall", 0) == 0
+
+
+def test_a_cheaper_slack_plan_with_every_heat_is_not_replaced_by_the_slack_free_one():
+    # the real case: the slack-free greedy plan is Rs 291.55 cheaper but melts no more heats, so it is not kept
+    today, t = _case()
+    out = planning.replan(today, NOW, CHANGE, tariff=t, time_limit=30.0)
+    assert out["solver"]["status"] == "Optimal" and len(out["heats"]) == 15
