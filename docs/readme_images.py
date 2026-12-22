@@ -65,7 +65,7 @@ def css(t: dict) -> str:
 {font_faces()}
 *{{box-sizing:border-box;margin:0}}
 html,body{{background:transparent}}
-body{{font-family:'Galai Sans','Noto Sans',sans-serif;color:{t['ink']};-webkit-font-smoothing:antialiased}}
+body{{font-family:'Galai Sans','Noto Sans',sans-serif;color:{t['ink']};-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}}
 .frame{{background:{t['bg']};padding:28px;border-radius:20px}}
 .grid{{display:grid;gap:16px}}
 .card{{background:#fff;border:1px solid {t['line']};border-radius:12px;padding:24px;height:100%}}

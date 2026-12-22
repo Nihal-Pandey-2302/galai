@@ -288,11 +288,12 @@ def diagram() -> str:
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Galai: solution architecture</title>
 <style>
+{fonts}
   @page {{ size: 1920px 1290px; margin: 0; }}
   * {{ box-sizing: border-box; }}
-  html, body {{ margin: 0; width: 1920px; height: 1290px; background: #f8f7f3; font-family: "Noto Sans", sans-serif; color: #1f2420; }}
+  html, body {{ margin: 0; width: 1920px; height: 1290px; background: #f6f5f2; font-family: "Noto Sans", sans-serif; color: #17181a; font-variant-numeric: tabular-nums; }}
   header {{ padding: 26px 64px 0; }}
-  h1 {{ margin: 0; font-size: 34px; color: #324934; }}
+  h1 {{ margin: 0; font-size: 34px; font-weight: 700; color: #17181a; }}
   header p {{ margin: 6px 0 0; font-size: 20px; color: #52514e; }}
   .d {{ padding: 14px 64px 0; }}
   .d svg {{ display: block; width: 1792px; height: auto; }}
@@ -308,11 +309,19 @@ PAGE = """<!doctype html>
 """
 
 
+def font_faces() -> str:
+    """The web app's self-hosted Noto Sans (web/src/fonts.css), when web/node_modules is installed; else the system's."""
+    pkg = DOCS.parent / 'web' / 'node_modules' / '@fontsource' / 'noto-sans' / 'files'
+    return '\n'.join(f"@font-face {{{{ font-family: 'Noto Sans'; font-weight: {w}; src: url('{f.as_uri()}') format('woff2'); }}}}"
+                     .replace('{{', '{').replace('}}', '}')
+                     for w in (400, 600, 700, 800) if (f := pkg / f'noto-sans-latin-{w}-normal.woff2').exists())
+
+
 def main():
     digest = hashlib.sha256(MMD.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / 'architecture.html'
-        out.write_text(PAGE.format(svg=diagram()))
+        out.write_text(PAGE.format(svg=diagram(), fonts=font_faces()))
         shot = Path(tmp) / 'shot.png'
         subprocess.run(['google-chrome', '--headless=new', '--disable-gpu', '--hide-scrollbars', '--window-size=1920,1290',
                         '--force-device-scale-factor=2', f'--screenshot={shot}', out.as_uri()], check=True, capture_output=True)
