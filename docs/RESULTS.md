@@ -128,7 +128,8 @@ uv run galai views           # data/views.json
 uv run galai heats-validate  # data/heats_validation.json
 uv run galai pilot           # data/pilot.json (about 1 h 15 min; run it last)
 uv run galai demo-data       # web/public/demo
-uv run python ../docs/readme_numbers.py --write
+uv run python ../docs/readme_numbers.py --write   # the README, RESULTS and RUBRIC blocks, docs/img/pictures.json
+cd .. && uv run docs/readme_images.py && cd sim  # docs/img/*.png, the README's pictures (needs google-chrome)
 cd .. && uv run docs/arch_layers.py && cd sim   # docs/architecture.png and .pdf (needs google-chrome)
 
 uv run pytest                # 520 tests

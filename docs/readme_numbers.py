@@ -87,6 +87,7 @@ class D:
         self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
         self.reader = load(ROOT / "data" / "bill_reader.json")
         self.voice = load(ROOT / "data" / "voice_parser.json")      # the voice parser's phrase table (web vitest)
+        self.timing = load(ROOT / "data" / "fleet_timing.json")    # wall-clock seconds of the fleet run
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
         if p.exists():
@@ -114,26 +115,9 @@ class D:
 
 # ---------------------------------------------------------------- the first screen
 def top(d: D) -> list[str]:
-    i1, i3 = d.row["I1"], d.row["I3"]
-    if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
-        sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the README's first screen")
-    adeetie = d.package(next(iter(d.f["units"])))["adeetie_energy_pct"]
-    total = next(ln for ln in d.bill["bills"][0]["lines"] if ln["line"] == "total")
-    falls, clear, n = d.pilot_counts()
-    pilot = (f"- **{falls} of {n} units** cut their cost per tonne in a simulated pilot"
-             + (", every 95% interval clear of zero." if clear == falls else f", {clear} with the 95% interval clear of zero."))
-    return [
-        f"- **{pct(i1['cost_t_vs_B2_pct'])} lower energy charges per tonne** from the plan alone, on the shop's own shifts "
-        f"and with no new equipment: Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year on our model foundry.",
-        f"- **{pct(i3['kwh_t_vs_B2_pct'])} less energy and CO₂ per tonne** once the plan runs with the retrofit "
-        f"package Galai ranks for the unit's auditor, clearing ADEETIE's {adeetie}% energy test.",
-        f"- **Rs {inr(total['printed'], 2)}**: a real public MSEDCL HT bill rebuilt by our bill engine, line by line, "
-        "to the paisa.",
-        pilot,
-        "",
-        f"The {word(len(d.f['units']))} units are synthetic, built from published cluster audits, and the meter is "
-        "simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.",
-    ]
+    """The line under the hero; the headline figures are on the judges' cards just below."""
+    return [f"The {word(len(d.f['units']))} units are synthetic, built from published cluster audits, and the meter is "
+            "simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real."]
 
 
 # ---------------------------------------------------------------- the story
@@ -154,34 +138,26 @@ def problem(d: D) -> list[str]:
     ]
 
 
+def replan_secs(d: D) -> tuple[float, float]:
+    """Re-plan time after a fault: the median on the shop's machine (the fleet's disturbed days, the demo unit's
+    headline guard) and the median round trip on the hosted demo."""
+    u = d.f["units"]["kolhapur_medium"]
+    local = d.timing["units"]["kolhapur_medium"]["disturbed_days"][u["headline_guard"]]["replan"]["replan_wall_s"]["p50"]
+    return local, d.live["summary"]["warm_replan"]["round_trip_ms"]["median"] / 1000
+
+
 def live(d: D) -> list[str]:
-    al = d.rig["md_alerts"][0]
-    st = d.rig["frames"][-1]["state"]
-    fl, rp = st["faults"][0], st["replans"][0]
-    if not (fl["proven"] and rp["proven"]) or rp["shortfall"]:
-        sys.exit("the demo day's re-plan is no longer proven or loses a heat; reword the README's live day")
-    tapped = rp["heats"] - rp["shortfall"]
+    day = live_day(d)
+    al, fl = day["alert"], day["trip"]
+    local, hosted = replan_secs(d)
     return [
-        f"At {al['now']}, starting furnace {al.get('furnace', 'B')} would lift the month's billed demand to "
+        f"At {al['now']}, starting furnace {al['furnace']} would lift the month's billed demand to "
         f"{al['start_now_kva']:,.0f} kVA and add Rs {inr(al['rs_month'])} to the bill, so Galai says wait "
         f"{al['wait_min']} minutes. When furnace {fl['furnace']} trips with a heat in it, Galai re-plans the rest of "
-        f"the day in under a second, proves the plan best, and {tapped} of {rp['heats']} heats still tap.",
+        f"the day in seconds (a median {local:.1f} s on the shop's machine, {hosted:.1f} s on the hosted demo), proves "
+        f"the plan best, and {fl['tapped']} of {fl['heats']} heats still tap.",
         "",
-        "```mermaid",
-        "sequenceDiagram",
-        "    participant M as Meter (simulated, Modbus)",
-        "    participant G as Galai",
-        "    participant S as Supervisor",
-        "    M->>G: Live kW and kVA",
-        f"    Note over G: {al['now']} starting furnace {al.get('furnace', 'B')} now would lift billed demand to "
-        f"{al['start_now_kva']:,.0f} kVA",
-        f"    G->>S: Wait {al['wait_min']} min, start {al['start_at']}, no extra cost. Start now, Rs {inr(al['rs_month'])} "
-        "more this month",
-        "    S->>G: Waits",
-        f"    M->>G: Furnace {fl['furnace']} trips with a heat in it",
-        "    G->>G: Re-plans the rest of the day and proves it best",
-        f"    G->>S: New plan, {tapped} of {rp['heats']} heats still tap, the day costs Rs {inr(fl['change_rs'])} more",
-        "```",
+        *picture("live", pictures(d)["live"]["alt"]),
     ]
 
 
@@ -622,28 +598,17 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
 
 
 def rubric(d: D) -> list[str]:
-    """README: one plain sentence and one figure per criterion; everything else is in docs/RUBRIC.md."""
-    from galai.rig import registers
-    i1, i3 = d.row["I1"], d.row["I3"]
-    units = d.f["units"]
-    inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
-    short = {
-        "impact": f"The plan alone cuts energy charges per tonne by {pct(i1['cost_t_vs_B2_pct'])}, with no new equipment.",
-        "problem": f"Under Maharashtra's new tariff, the old night melting pattern costs {pct(-d.row['B1']['cost_t_vs_B2_pct'])} "
-                   "more per tonne than a day shift.",
-        "architecture": f"Schneider's EM6400NG register map over Modbus, a gateway, then Galai: {len(registers.MAP)} "
-                        "registers checked against Schneider's list.",
-        "feasibility": f"Starts from the unit's bills, with no new sensors; calibration recovers known settings on "
-                       f"{inside} of {len(units)} units.",
-        "sustainability": f"With the ranked retrofit package, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])}.",
-    }
-    for k, t in short.items():
-        if len(t.split()) > 20:
-            sys.exit(f"the README's {k} sentence is over 20 words; shorten it")
-    out = ["| Criterion | Evidence | More |", "|---|---|---|"]
-    for key, name, w in CRITERIA:
-        out.append(f"| **{name}** ({w}) | {short[key]} | [Map](docs/RUBRIC.md#{rubric_anchor(name, w)}) |")
-    return out
+    """README: the five judging criteria as cards, one figure each; the evidence is in docs/RUBRIC.md."""
+    links = " · ".join(f"[{name.split(' and ')[0]}](docs/RUBRIC.md#{rubric_anchor(name, w)})" for _, name, w in CRITERIA)
+    return [*picture("judges", pictures(d)["judges"]["alt"]), "",
+            f"The evidence behind each card, with the video chapter, the code and the test: {links}."]
+
+
+def how(d: D) -> list[str]:
+    """README: the four steps as a picture; the full architecture is in docs/ARCHITECTURE.md."""
+    return [*picture("how", pictures(d)["how"]["alt"]), "",
+            "The full architecture, in the three layers of Schneider's EcoStruxure: "
+            "[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)."]
 
 
 def rubric_anchor(name: str, w: int) -> str:
@@ -670,7 +635,139 @@ def rubric_doc(d: D) -> list[str]:
     return out[:-1]
 
 
-BLOCKS = {"top": top, "rubric": rubric, "problem": problem, "live": live, "evidence": evidence}
+# ---------------------------------------------------------------- the README's pictures
+# docs/readme_images.py draws docs/img/*.png from docs/img/pictures.json, which --write writes from here; the alt
+# text below and the drawn text come from the same dicts, so the README, the picture and its alt cannot disagree.
+PICTURES = ROOT / "docs" / "img" / "pictures.json"
+
+
+def picture(name: str, alt: str) -> list[str]:
+    """A README picture with a phone variant (GitHub keeps <picture> and its media query)."""
+    a = alt.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    return ["<picture>", f'<source media="(max-width: 700px)" srcset="docs/img/{name}.phone.png">',
+            f'<img alt="{a}" src="docs/img/{name}.png" width="100%">', "</picture>"]
+
+
+def cards(d: D) -> list[dict]:
+    """One card per judging criterion: its points, one figure and a sentence. `galai` marks a figure that is
+    Galai's result (drawn in the plan colour); the problem's figure is drawn in ink."""
+    from galai.rig import registers
+    i1, i3 = d.row["I1"], d.row["I3"]
+    if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
+        sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the sustainability card")
+    units = d.f["units"]
+    inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
+    adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
+    if not all(d.package(k)["passes_adeetie_energy_test"] for k in units):
+        sys.exit("a unit's retrofit package no longer clears ADEETIE's energy test; reword the sustainability card")
+    c = {
+        "impact": (pct(i1["cost_t_vs_B2_pct"]), "lower energy charges per tonne",
+                   "From the plan alone, on the shop's own shifts, with no new equipment.", True),
+        "problem": (pct(-d.row["B1"]["cost_t_vs_B2_pct"]), "dearer per tonne",
+                    "The night melting pattern shops built for the old tariff, under Maharashtra's new one.", False),
+        "architecture": (str(len(registers.MAP)), "registers of Schneider's EM6400NG map",
+                         "Served over Modbus to a gateway, each checked against Schneider's published list.", True),
+        "feasibility": (f"{inside} of {len(units)}", "units where calibration recovers the known settings",
+                        "From a year of bills and no new sensors, on synthetic units with known true settings.",
+                        True),
+        "sustainability": (pct(i3["kwh_t_vs_B2_pct"]), "less energy and CO₂ per tonne",
+                           f"With the retrofit package Galai ranks, clearing ADEETIE's {adeetie}% energy test.", True),
+    }
+    out = []
+    for key, name, w in CRITERIA:
+        fig, unit, sentence, galai = c[key]
+        if len(f"{unit} {sentence}".split()) > 24:
+            sys.exit(f"the {key} card is over 24 words; shorten it")
+        out.append(dict(key=key, name=name, points=w, figure=fig, unit=unit, sentence=sentence, galai=galai))
+    return out
+
+
+# the four steps of "How it works": (title, line, boxes as (name, detail, style), note); no figures
+HOW = [
+    ("Bill to model", "Every line checked to the paisa",
+     [("Bill", "PDF, photo or typed", ""), ("Bill engine", "rebuilds every line", ""),
+      ("Shop model", "calibrated from bills", "")],
+     "Photos and scans are read by Superlinked SIE (optional)."),
+    ("Plan", "Tomorrow's heats, timed to the tariff",
+     [("Tariff library", "state orders, page cited", ""), ("MILP planner", "PuLP + HiGHS, proven best", "galai"),
+      ("Supervisor's phone", "English, Hindi, Marathi", "")], ""),
+    ("Live day", "Warn before a costly start, re-plan after a trip",
+     [("EM6400NG meter", "simulated in the demo", "schneider"), ("Modbus gateway", "on the shop floor", "schneider"),
+      ("Alert, re-plan", "change said or typed", "")],
+     "The public demo plans live on a hosted solver (Modal)."),
+    ("Proof", "One evaluator for every number",
+     [("Evaluator", "prices every plan", "ink"), ("Savings check", "from later bills", ""),
+      ("Owner, auditor", "card, pre-DPR", "")], ""),
+]
+ECO = ("Where it sits in Schneider's EcoStruxure:",
+       "the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics "
+       "and services layer. Galai advises; the supervisor starts every heat.")
+
+
+def live_day(d: D) -> dict:
+    """The scripted demo day on the simulated meter: kVA every frame, the tariff's cheap and dear hours, the
+    demand alert and the furnace trip."""
+    al = d.rig["md_alerts"][0]
+    st = d.rig["frames"][-1]["state"]
+    fl, rp = st["faults"][0], st["replans"][0]
+    if not (fl["proven"] and rp["proven"]) or rp["shortfall"]:
+        sys.exit("the demo day's re-plan is no longer proven or loses a heat; reword the README's live day")
+    tariff = load(ROOT / "sim" / "src" / "galai" / "tariffs" / (st["tariff_id"] + ".json"))
+    month = int(d.rig["date"][5:7])
+    season = next(x for x in tariff["tod"]["seasons"] if month in x["months"])
+    bands = [dict(start_h=b["start_h"], end_h=b["end_h"], kind="cheap" if b["value"] < 0 else "dear")
+             for b in season["bands"] if b["value"]]
+    return dict(
+        date=d.rig["date"], unit=d.rig["unit"], every_min=d.rig["frame_every_min"],
+        kva=[[f["state"]["clock"], round(f["state"]["meter"]["kva"], 1)] for f in d.rig["frames"]],
+        bands=bands,
+        alert=dict(now=al["now"], furnace=al["furnace"], start_now_kva=al["start_now_kva"],
+                   md_so_far_kva=al["md_so_far_kva"], floor_kva=al["floor_kva"], rs_month=al["rs_month"],
+                   wait_min=al["wait_min"], start_at=al["start_at"], wait_rs=al["wait_rs"]),
+        trip=dict(clock=fl["clock"], furnace=fl["furnace"], change_rs=fl["change_rs"], heats=rp["heats"],
+                  tapped=rp["heats"] - rp["shortfall"]),
+    )
+
+
+def pictures(d: D) -> dict:
+    """Everything the README's pictures draw, with the alt text that says the same."""
+    cs = cards(d)
+    day = live_day(d)
+    al, fl = day["alert"], day["trip"]
+    local, hosted = replan_secs(d)
+    if al["wait_rs"]:
+        sys.exit("waiting at the demo alert is no longer free; reword the live-day card")
+    hrs = lambda b: f"{b['start_h']:02d}:00 to " + ("midnight" if b["end_h"] == 24 else f"{b['end_h']:02d}:00")
+    events = [
+        dict(clock=al["now"], title="Demand alert",
+             text=f"Starting furnace {al['furnace']} now would add Rs {inr(al['rs_month'])} this month. Galai says "
+                  f"wait {al['wait_min']} minutes; it starts at {al['start_at']} at no extra cost."),
+        dict(clock=fl["clock"], title=f"Furnace {fl['furnace']} trips",
+             text=f"Galai re-plans the rest of the day and proves it best: {fl['tapped']} of {fl['heats']} heats still "
+                  f"tap, Rs {inr(fl['change_rs'])} more for the day. A re-plan takes a median {local:.1f} s, "
+                  f"{hosted:.1f} s on the hosted demo."),
+    ]
+    legend = dict(floor=f"billed on {al['floor_kva']:,.0f} kVA (contract demand floor)",
+                  md=f"highest load this month so far, {al['md_so_far_kva']:,.0f} kVA",
+                  start=f"start furnace {al['furnace']} at {al['now']}: {al['start_now_kva']:,.0f} kVA",
+                  bands={b["kind"]: f"{b['kind']} hours, {hrs(b)}" for b in day["bands"]},
+                  title="kVA on the scripted demo day (simulated meter)")
+    return {
+        "judges": dict(cards=cs, alt="For the judges, one card per criterion. " + " ".join(
+            f"{c['name']}, {c['points']} points: {c['figure']} {c['unit']}. {c['sentence']}" for c in cs)),
+        "how": dict(steps=[dict(title=t, line=ln, boxes=[dict(name=a, detail=b, style=s) for a, b, s in bx], note=n)
+                           for t, ln, bx, n in HOW], eco=list(ECO),
+                    alt="How Galai works, in four steps. " + " ".join(
+                        f"{i}. {t}: {ln}. " + ", then ".join(f"{a} ({b})" for a, b, _ in bx) + "." + (f" {n}" if n else "")
+                        for i, (t, ln, bx, n) in enumerate(HOW, 1)) + " " + " ".join(ECO)),
+        "live": dict(day=day, legend=legend, events=events,
+                     alt=f"Chart: {legend['title']}, 06:00 to midnight, with the {' and the '.join(legend['bands'].values())} "
+                         f"shaded. Lines: {legend['floor']}; {legend['md']}; {legend['start']}. " + " ".join(
+                         f"{e['clock']}, {e['title']}: {e['text']}" for e in events)),
+    }
+
+
+BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,
            ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc}}
@@ -699,6 +796,15 @@ def main() -> None:
         else:
             path.write_text(s)
             print(f"{name} numbers written ({len(texts)} blocks)")
+    pj = json.dumps(pictures(d), indent=1, ensure_ascii=False) + "\n"
+    if check:
+        if not PICTURES.exists() or PICTURES.read_text() != pj:
+            sys.exit("docs/img/pictures.json is out of date: run docs/readme_numbers.py --write, then docs/readme_images.py")
+        print("docs/img/pictures.json matches the data files")
+    elif write:
+        PICTURES.parent.mkdir(exist_ok=True)
+        PICTURES.write_text(pj)
+        print("docs/img/pictures.json written; redraw with docs/readme_images.py")
     if printed:
         print("\n\n".join(printed))
 

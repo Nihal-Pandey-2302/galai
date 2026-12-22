@@ -8,11 +8,6 @@
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-- **3.6% lower energy charges per tonne** from the plan alone, on the shop's own shifts and with no new equipment: Rs 13.1 lakh a year on our model foundry.
-- **10.4% less energy and CO₂ per tonne** once the plan runs with the retrofit package Galai ranks for the unit's auditor, clearing ADEETIE's 10% energy test.
-- **Rs 3,54,798.96**: a real public MSEDCL HT bill rebuilt by our bill engine, line by line, to the paisa.
-- **5 of 5 units** cut their cost per tonne in a simulated pilot, every 95% interval clear of zero.
-
 The five units are synthetic, built from published cluster audits, and the meter is simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.
 
 <!-- /numbers:top -->
@@ -21,35 +16,27 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <!-- numbers:rubric (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-| Criterion | Evidence | More |
-|---|---|---|
-| **Impact and measurability** (25) | The plan alone cuts energy charges per tonne by 3.6%, with no new equipment. | [Map](docs/RUBRIC.md#impact-and-measurability-25-points) |
-| **Problem** (20) | Under Maharashtra's new tariff, the old night melting pattern costs 4.2% more per tonne than a day shift. | [Map](docs/RUBRIC.md#problem-20-points) |
-| **Architecture and design** (20) | Schneider's EM6400NG register map over Modbus, a gateway, then Galai: 78 registers checked against Schneider's list. | [Map](docs/RUBRIC.md#architecture-and-design-20-points) |
-| **Feasibility and affordability** (20) | Starts from the unit's bills, with no new sensors; calibration recovers known settings on 5 of 5 units. | [Map](docs/RUBRIC.md#feasibility-and-affordability-20-points) |
-| **Sustainability** (15) | With the ranked retrofit package, energy and CO₂ per tonne fall 10.4%. | [Map](docs/RUBRIC.md#sustainability-15-points) |
+<picture>
+<source media="(max-width: 700px)" srcset="docs/img/judges.phone.png">
+<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 78 registers of Schneider's EM6400NG map. Served over Modbus to a gateway, each checked against Schneider's published list. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
+</picture>
+
+The evidence behind each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability-25-points) · [Problem](docs/RUBRIC.md#problem-20-points) · [Architecture](docs/RUBRIC.md#architecture-and-design-20-points) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability-20-points) · [Sustainability](docs/RUBRIC.md#sustainability-15-points).
 
 <!-- /numbers:rubric -->
 
 ## How it works
 
-```mermaid
-flowchart LR
-    BILL["Electricity bill<br/>(PDF or typed)"] --> MODEL["Shop model,<br/>calibrated from bills"]
-    MODEL --> PLAN["Planner<br/>MILP, HiGHS"]
-    TARIFF["Tariff library"] --> PLAN
-    PLAN --> EVAL["Evaluator<br/>prices every plan"]
-    EVAL --> APP["Supervisor, owner<br/>and auditor screens"]
-    METER["Meter, EM6400NG map<br/>(simulated in the demo)"] -->|Modbus| GW["Gateway"]
-    GW -->|live demand| PLAN
-```
+<!-- numbers:how (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-1. **Bill to model.** Galai reads the bill, checks every line, and calibrates a model of the shop.
-2. **Plan.** A mixed-integer planner places tomorrow's heats against the tariff, the contract demand and the moulding line.
-3. **Live day.** The meter drives a demand alert, and a furnace trip or power cut, said or typed in Hindi, Marathi or English, re-plans the rest of the day.
-4. **Proof.** A separate evaluator prices every plan, and the saving is measured from later bills.
+<picture>
+<source media="(max-width: 700px)" srcset="docs/img/how.phone.png">
+<img alt="How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, proven best), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat." src="docs/img/how.png" width="100%">
+</picture>
 
-Galai sits in the apps and analytics layer of Schneider's EcoStruxure architecture: [the architecture in three layers](docs/ARCHITECTURE.md).
+The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+<!-- /numbers:how -->
 
 ## The problem
 
@@ -65,21 +52,12 @@ Melting everything the moment the cheap band opens is no answer. Both furnaces r
 
 <!-- numbers:live (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA and add Rs 2,66,536 to the bill, so Galai says wait 15 minutes. When furnace A trips with a heat in it, Galai re-plans the rest of the day in under a second, proves the plan best, and 15 of 15 heats still tap.
+At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA and add Rs 2,66,536 to the bill, so Galai says wait 15 minutes. When furnace A trips with a heat in it, Galai re-plans the rest of the day in seconds (a median 0.3 s on the shop's machine, 1.3 s on the hosted demo), proves the plan best, and 15 of 15 heats still tap.
 
-```mermaid
-sequenceDiagram
-    participant M as Meter (simulated, Modbus)
-    participant G as Galai
-    participant S as Supervisor
-    M->>G: Live kW and kVA
-    Note over G: 11:30 starting furnace B now would lift billed demand to 1,619 kVA
-    G->>S: Wait 15 min, start 11:45, no extra cost. Start now, Rs 2,66,536 more this month
-    S->>G: Waits
-    M->>G: Furnace A trips with a heat in it
-    G->>G: Re-plans the rest of the day and proves it best
-    G->>S: New plan, 15 of 15 heats still tap, the day costs Rs 5,539 more
-```
+<picture>
+<source media="(max-width: 700px)" srcset="docs/img/live.phone.png">
+<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo." src="docs/img/live.png" width="100%">
+</picture>
 
 <!-- /numbers:live -->
 

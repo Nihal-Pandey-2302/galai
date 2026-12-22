@@ -1,0 +1,599 @@
+{
+ "judges": {
+  "cards": [
+   {
+    "key": "impact",
+    "name": "Impact and measurability",
+    "points": 25,
+    "figure": "3.6%",
+    "unit": "lower energy charges per tonne",
+    "sentence": "From the plan alone, on the shop's own shifts, with no new equipment.",
+    "galai": true
+   },
+   {
+    "key": "problem",
+    "name": "Problem",
+    "points": 20,
+    "figure": "4.2%",
+    "unit": "dearer per tonne",
+    "sentence": "The night melting pattern shops built for the old tariff, under Maharashtra's new one.",
+    "galai": false
+   },
+   {
+    "key": "architecture",
+    "name": "Architecture and design",
+    "points": 20,
+    "figure": "78",
+    "unit": "registers of Schneider's EM6400NG map",
+    "sentence": "Served over Modbus to a gateway, each checked against Schneider's published list.",
+    "galai": true
+   },
+   {
+    "key": "feasibility",
+    "name": "Feasibility and affordability",
+    "points": 20,
+    "figure": "5 of 5",
+    "unit": "units where calibration recovers the known settings",
+    "sentence": "From a year of bills and no new sensors, on synthetic units with known true settings.",
+    "galai": true
+   },
+   {
+    "key": "sustainability",
+    "name": "Sustainability",
+    "points": 15,
+    "figure": "10.4%",
+    "unit": "less energy and CO₂ per tonne",
+    "sentence": "With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test.",
+    "galai": true
+   }
+  ],
+  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 78 registers of Schneider's EM6400NG map. Served over Modbus to a gateway, each checked against Schneider's published list. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
+ },
+ "how": {
+  "steps": [
+   {
+    "title": "Bill to model",
+    "line": "Every line checked to the paisa",
+    "boxes": [
+     {
+      "name": "Bill",
+      "detail": "PDF, photo or typed",
+      "style": ""
+     },
+     {
+      "name": "Bill engine",
+      "detail": "rebuilds every line",
+      "style": ""
+     },
+     {
+      "name": "Shop model",
+      "detail": "calibrated from bills",
+      "style": ""
+     }
+    ],
+    "note": "Photos and scans are read by Superlinked SIE (optional)."
+   },
+   {
+    "title": "Plan",
+    "line": "Tomorrow's heats, timed to the tariff",
+    "boxes": [
+     {
+      "name": "Tariff library",
+      "detail": "state orders, page cited",
+      "style": ""
+     },
+     {
+      "name": "MILP planner",
+      "detail": "PuLP + HiGHS, proven best",
+      "style": "galai"
+     },
+     {
+      "name": "Supervisor's phone",
+      "detail": "English, Hindi, Marathi",
+      "style": ""
+     }
+    ],
+    "note": ""
+   },
+   {
+    "title": "Live day",
+    "line": "Warn before a costly start, re-plan after a trip",
+    "boxes": [
+     {
+      "name": "EM6400NG meter",
+      "detail": "simulated in the demo",
+      "style": "schneider"
+     },
+     {
+      "name": "Modbus gateway",
+      "detail": "on the shop floor",
+      "style": "schneider"
+     },
+     {
+      "name": "Alert, re-plan",
+      "detail": "change said or typed",
+      "style": ""
+     }
+    ],
+    "note": "The public demo plans live on a hosted solver (Modal)."
+   },
+   {
+    "title": "Proof",
+    "line": "One evaluator for every number",
+    "boxes": [
+     {
+      "name": "Evaluator",
+      "detail": "prices every plan",
+      "style": "ink"
+     },
+     {
+      "name": "Savings check",
+      "detail": "from later bills",
+      "style": ""
+     },
+     {
+      "name": "Owner, auditor",
+      "detail": "card, pre-DPR",
+      "style": ""
+     }
+    ],
+    "note": ""
+   }
+  ],
+  "eco": [
+   "Where it sits in Schneider's EcoStruxure:",
+   "the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
+  ],
+  "alt": "How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, proven best), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
+ },
+ "live": {
+  "day": {
+   "date": "2026-11-12",
+   "unit": "kolhapur_medium",
+   "every_min": 15,
+   "kva": [
+    [
+     "06:00",
+     0.0
+    ],
+    [
+     "06:15",
+     0.0
+    ],
+    [
+     "06:30",
+     0.0
+    ],
+    [
+     "06:45",
+     0.0
+    ],
+    [
+     "07:00",
+     650.5
+    ],
+    [
+     "07:15",
+     882.1
+    ],
+    [
+     "07:30",
+     882.1
+    ],
+    [
+     "07:45",
+     882.1
+    ],
+    [
+     "08:00",
+     966.3
+    ],
+    [
+     "08:15",
+     882.1
+    ],
+    [
+     "08:30",
+     882.1
+    ],
+    [
+     "08:45",
+     882.1
+    ],
+    [
+     "09:00",
+     1197.9
+    ],
+    [
+     "09:15",
+     882.1
+    ],
+    [
+     "09:30",
+     882.1
+    ],
+    [
+     "09:45",
+     461.1
+    ],
+    [
+     "10:00",
+     882.1
+    ],
+    [
+     "10:15",
+     882.1
+    ],
+    [
+     "10:30",
+     882.1
+    ],
+    [
+     "10:45",
+     1197.9
+    ],
+    [
+     "11:00",
+     882.1
+    ],
+    [
+     "11:15",
+     882.1
+    ],
+    [
+     "11:30",
+     882.1
+    ],
+    [
+     "11:45",
+     1218.9
+    ],
+    [
+     "12:00",
+     882.1
+    ],
+    [
+     "12:15",
+     882.1
+    ],
+    [
+     "12:30",
+     1197.9
+    ],
+    [
+     "12:45",
+     882.1
+    ],
+    [
+     "13:00",
+     882.1
+    ],
+    [
+     "13:15",
+     145.3
+    ],
+    [
+     "13:30",
+     882.1
+    ],
+    [
+     "13:45",
+     882.1
+    ],
+    [
+     "14:00",
+     882.1
+    ],
+    [
+     "14:15",
+     1197.9
+    ],
+    [
+     "14:30",
+     882.1
+    ],
+    [
+     "14:45",
+     882.1
+    ],
+    [
+     "15:00",
+     1197.9
+    ],
+    [
+     "15:15",
+     882.1
+    ],
+    [
+     "15:30",
+     882.1
+    ],
+    [
+     "15:45",
+     1197.9
+    ],
+    [
+     "16:00",
+     882.1
+    ],
+    [
+     "16:15",
+     882.1
+    ],
+    [
+     "16:30",
+     1197.9
+    ],
+    [
+     "16:45",
+     974.8
+    ],
+    [
+     "17:00",
+     882.1
+    ],
+    [
+     "17:15",
+     461.1
+    ],
+    [
+     "17:30",
+     237.9
+    ],
+    [
+     "17:45",
+     145.3
+    ],
+    [
+     "18:00",
+     145.3
+    ],
+    [
+     "18:15",
+     882.1
+    ],
+    [
+     "18:30",
+     882.1
+    ],
+    [
+     "18:45",
+     882.1
+    ],
+    [
+     "19:00",
+     1197.9
+    ],
+    [
+     "19:15",
+     882.1
+    ],
+    [
+     "19:30",
+     882.1
+    ],
+    [
+     "19:45",
+     1197.9
+    ],
+    [
+     "20:00",
+     882.1
+    ],
+    [
+     "20:15",
+     882.1
+    ],
+    [
+     "20:30",
+     461.1
+    ],
+    [
+     "20:45",
+     145.3
+    ],
+    [
+     "21:00",
+     145.3
+    ],
+    [
+     "21:15",
+     145.3
+    ],
+    [
+     "21:30",
+     145.3
+    ],
+    [
+     "21:45",
+     145.3
+    ],
+    [
+     "22:00",
+     882.1
+    ],
+    [
+     "22:15",
+     882.1
+    ],
+    [
+     "22:30",
+     882.1
+    ],
+    [
+     "22:45",
+     461.1
+    ],
+    [
+     "23:00",
+     0.0
+    ],
+    [
+     "23:15",
+     0.0
+    ],
+    [
+     "23:30",
+     0.0
+    ],
+    [
+     "23:45",
+     0.0
+    ],
+    [
+     "00:00",
+     0.0
+    ],
+    [
+     "00:15",
+     0.0
+    ],
+    [
+     "00:30",
+     0.0
+    ],
+    [
+     "00:45",
+     0.0
+    ],
+    [
+     "01:00",
+     0.0
+    ],
+    [
+     "01:15",
+     0.0
+    ],
+    [
+     "01:30",
+     0.0
+    ],
+    [
+     "01:45",
+     0.0
+    ],
+    [
+     "02:00",
+     0.0
+    ],
+    [
+     "02:15",
+     0.0
+    ],
+    [
+     "02:30",
+     0.0
+    ],
+    [
+     "02:45",
+     0.0
+    ],
+    [
+     "03:00",
+     0.0
+    ],
+    [
+     "03:15",
+     0.0
+    ],
+    [
+     "03:30",
+     0.0
+    ],
+    [
+     "03:45",
+     0.0
+    ],
+    [
+     "04:00",
+     0.0
+    ],
+    [
+     "04:15",
+     0.0
+    ],
+    [
+     "04:30",
+     0.0
+    ],
+    [
+     "04:45",
+     0.0
+    ],
+    [
+     "05:00",
+     0.0
+    ],
+    [
+     "05:15",
+     0.0
+    ],
+    [
+     "05:30",
+     0.0
+    ],
+    [
+     "05:45",
+     0.0
+    ],
+    [
+     "06:00",
+     0.0
+    ]
+   ],
+   "bands": [
+    {
+     "start_h": 9,
+     "end_h": 17,
+     "kind": "cheap"
+    },
+    {
+     "start_h": 17,
+     "end_h": 24,
+     "kind": "dear"
+    }
+   ],
+   "alert": {
+    "now": "11:30",
+    "furnace": "B",
+    "start_now_kva": 1618.9473684210527,
+    "md_so_far_kva": 1197.894736842105,
+    "floor_kva": 1237.5,
+    "rs_month": 266536.34868421056,
+    "wait_min": 15,
+    "start_at": "11:45",
+    "wait_rs": 0.0
+   },
+   "trip": {
+    "clock": "13:05",
+    "furnace": "A",
+    "change_rs": 5538.676880728846,
+    "heats": 15,
+    "tapped": 15
+   }
+  },
+  "legend": {
+   "floor": "billed on 1,238 kVA (contract demand floor)",
+   "md": "highest load this month so far, 1,198 kVA",
+   "start": "start furnace B at 11:30: 1,619 kVA",
+   "bands": {
+    "cheap": "cheap hours, 09:00 to 17:00",
+    "dear": "dear hours, 17:00 to midnight"
+   },
+   "title": "kVA on the scripted demo day (simulated meter)"
+  },
+  "events": [
+   {
+    "clock": "11:30",
+    "title": "Demand alert",
+    "text": "Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost."
+   },
+   {
+    "clock": "13:05",
+    "title": "Furnace A trips",
+    "text": "Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo."
+   }
+  ],
+  "alt": "Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo."
+ }
+}
