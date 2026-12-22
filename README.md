@@ -52,11 +52,11 @@ Melting everything the moment the cheap band opens is no answer. Both furnaces r
 
 <!-- numbers:live (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA and add Rs 2,66,536 to the bill, so Galai says wait 15 minutes. When furnace A trips with a heat in it, Galai re-plans the rest of the day in seconds (a median 0.3 s on the shop's machine, 1.3 s on the hosted demo), proves the plan best, and 15 of 15 heats still tap.
+At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA and add Rs 2,66,536 to the bill, so Galai says wait 15 minutes. When furnace A trips with a heat in it, Galai re-plans the rest of the day in seconds (a median 0.5 s on the shop's machine, 1.3 s on the hosted demo), proves the plan best, and 15 of 15 heats still tap.
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/live.phone.png">
-<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo." src="docs/img/live.png" width="100%">
+<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.3 s on the hosted demo." src="docs/img/live.png" width="100%">
 </picture>
 
 <!-- /numbers:live -->

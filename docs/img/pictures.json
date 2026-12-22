@@ -641,9 +641,9 @@
    {
     "clock": "13:05",
     "title": "Furnace A trips",
-    "text": "Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo."
+    "text": "Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.3 s on the hosted demo."
    }
   ],
-  "alt": "Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.3 s, 1.3 s on the hosted demo."
+  "alt": "Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.3 s on the hosted demo."
  }
 }
