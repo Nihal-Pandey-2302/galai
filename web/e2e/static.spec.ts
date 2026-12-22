@@ -172,7 +172,7 @@ test('something changed: a furnace trip later in the day is re-planned live from
   const rec = JSON.parse(LIVE.replan)
   const badge = page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))
   await expect(badge).toHaveText(pattern(t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: quality(rec) })))
-  expect(rec.plan.solver.status).toBe('kept_rule_plan')            // the recording this test replays: see quality()
+  expect(rec.plan.solver.status).toBe('Optimal')                   // the recording this test replays: see quality()
   expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
   expect(rec.plan.now).toBe('11:15')
