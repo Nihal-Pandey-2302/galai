@@ -11,7 +11,8 @@ Every word and figure in a picture is read from pictures.json, which docs/readme
 dicts as the README's alt text; nothing is typed here but layout and colour. Colours are the web app's tokens,
 read from web/src/index.css; the font is Noto Sans, from the web app's font package when it is installed.
 Each PNG carries the SHA-256 of this script and of its part of pictures.json (text chunk "galai:src-sha256");
-sim/tests/test_readme_images.py fails when either changed and the picture was not redrawn.
+sim/tests/test_readme_images.py fails when either changed and the picture was not redrawn; the colours drawn are
+stored too ("galai:tokens") and checked against web/src/index.css, so a new token value also asks for a redraw.
 """
 import hashlib
 import html
@@ -234,6 +235,7 @@ def main() -> None:
         for name, draw in DRAW.items():
             meta = PngInfo()
             meta.add_text(HASH_KEY, digest(pics[name]))
+            meta.add_text('galai:tokens', json.dumps(t, sort_keys=True))   # the colours drawn; the test compares them to index.css
             for variant, width in WIDTH.items():
                 body = draw(pics[name], t, variant == 'phone')
                 page = (f'<!doctype html><meta charset="utf-8"><style>{css(t)}</style>'
