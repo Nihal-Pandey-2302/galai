@@ -114,9 +114,27 @@ class D:
 
 
 # ---------------------------------------------------------------- the first screen
+def hero_caption(d: D) -> str:
+    """The hero's caption: tomorrow's plan on the demo unit against its usual day, from the demo file the hero is
+    shot from. It names the dear evening hours only if Galai's plan has fewer heats there than the usual day."""
+    u = load(DEMO / "units" / "kolhapur_medium.json")
+    p, bands = u["tomorrow"]["plan"], u["tomorrow"]["tod"]["bands"]
+    dear = {b["zone"] for b in bands if b["kind"] == "dear"}
+    if not dear or min(b["start_h"] for b in bands if b["kind"] == "dear") < 16:
+        sys.exit("the demo day's dear band is no longer the evening; reword the hero caption")
+    heats, usual = p["heats"], p["usual_heats"]
+    if len(heats) != len(usual):
+        sys.exit("the demo plan and its usual day no longer melt the same heats; reword the hero caption")
+    fewer = sum(h["zone"] in dear for h in usual) - sum(h["zone"] in dear for h in heats)
+    tail = f", with {word(fewer)} fewer in the dear evening hours" if fewer > 0 else ""
+    return (f"Tomorrow's plan for a synthetic {word(len({h['furnace'] for h in heats}))}-furnace foundry: orange is Galai's "
+            f"plan, blue the usual day. Same {len(heats)} heats, Rs {inr(p['vs_usual']['saving_rs'])} cheaper{tail}.")
+
+
 def top(d: D) -> list[str]:
-    """The line under the hero; the headline figures are on the judges' cards just below."""
-    return [f"The {word(len(d.f['units']))} units are synthetic, built from published cluster audits, and the meter is "
+    """The hero's caption and the line under it; the headline figures are on the judges' cards just below."""
+    return [hero_caption(d), "",
+            f"The {word(len(d.f['units']))} units are synthetic, built from published cluster audits, and the meter is "
             "simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real."]
 
 
@@ -147,15 +165,12 @@ def replan_secs(d: D) -> tuple[float, float]:
 
 
 def live(d: D) -> list[str]:
+    # one line; the chart's two cards carry the figures
     day = live_day(d)
-    al, fl = day["alert"], day["trip"]
-    local, hosted = replan_secs(d)
+    if day["alert"]["wait_rs"] != 0 or day["trip"]["tapped"] != day["trip"]["heats"]:
+        sys.exit("the demo day's wait now costs, or the trip loses a heat; reword the README's live day")
     return [
-        f"At {al['now']}, starting furnace {al['furnace']} would lift the month's billed demand to "
-        f"{al['start_now_kva']:,.0f} kVA and add Rs {inr(al['rs_month'])} to the bill, so Galai says wait "
-        f"{al['wait_min']} minutes. When furnace {fl['furnace']} trips with a heat in it, Galai re-plans the rest of "
-        f"the day in seconds (a median {local:.1f} s on the shop's machine, {hosted:.1f} s on the hosted demo), proves "
-        f"the plan best, and {fl['tapped']} of {fl['heats']} heats still tap.",
+        "The scripted demo day on the simulated meter: one costly start avoided, one furnace trip re-planned.",
         "",
         *picture("live", pictures(d)["live"]["alt"]),
     ]
@@ -652,8 +667,12 @@ def picture(name: str, alt: str, img: str = "docs/img") -> list[str]:
 def cards(d: D) -> list[dict]:
     """One card per judging criterion: its points, one figure and a sentence. `galai` marks a figure that is
     Galai's result (drawn in the plan colour); the problem's figure is drawn in ink."""
-    from galai.rig import registers
     i1, i3 = d.row["I1"], d.row["I3"]
+    wr = d.live["summary"]["warm_replan"]          # the hosted re-plans of the scripted faults
+    n, hosted = wr["round_trip_ms"]["n"], wr["round_trip_ms"]["median"] / 1000
+    proven = round(wr["proven_share"] * n)
+    if abs(proven - wr["proven_share"] * n) > 1e-6:
+        sys.exit("live_latency's proven share is not a whole number of re-plans; reword the architecture card")
     if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
         sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the sustainability card")
     units = d.f["units"]
@@ -666,8 +685,9 @@ def cards(d: D) -> list[dict]:
                    "From the plan alone, on the shop's own shifts, with no new equipment.", True),
         "problem": (pct(-d.row["B1"]["cost_t_vs_B2_pct"]), "dearer per tonne",
                     "The night melting pattern shops built for the old tariff, under Maharashtra's new one.", False),
-        "architecture": (str(len(registers.MAP)), "registers of Schneider's EM6400NG map",
-                         "Served over Modbus to a gateway, each checked against Schneider's published list.", True),
+        "architecture": (f"{hosted:.1f} s", "to re-plan a furnace trip on the hosted server",
+                         f"{proven} of {n} proven best; the simulated meter serves Schneider's EM6400NG map over Modbus.",
+                         True),
         "feasibility": (f"{inside} of {len(units)}", "units where calibration recovers the known settings",
                         "From a year of bills and no new sensors, on synthetic units with known true settings.",
                         True),

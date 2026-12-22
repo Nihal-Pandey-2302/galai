@@ -13,6 +13,8 @@
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
+Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,961 cheaper, with two fewer in the dear evening hours.
+
 The five units are synthetic, built from published cluster audits, and the meter is simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.
 
 <!-- /numbers:top -->
@@ -23,12 +25,22 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/judges.phone.png">
-<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 78 registers of Schneider's EM6400NG map. Served over Modbus to a gateway, each checked against Schneider's published list. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
+<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 1.3 s to re-plan a furnace trip on the hosted server. 27 of 30 proven best; the simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
 </picture>
 
 The evidence behind each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability-25-points) · [Problem](docs/RUBRIC.md#problem-20-points) · [Architecture](docs/RUBRIC.md#architecture-and-design-20-points) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability-20-points) · [Sustainability](docs/RUBRIC.md#sustainability-15-points).
 
 <!-- /numbers:rubric -->
+
+## The problem
+
+<!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer. Most shops still run it.
+
+Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 13.1 lakh a year.
+
+<!-- /numbers:problem -->
 
 ## How it works
 
@@ -43,21 +55,11 @@ The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARC
 
 <!-- /numbers:how -->
 
-## The problem
-
-<!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
-
-From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer. Most shops still run it.
-
-Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 13.1 lakh a year.
-
-<!-- /numbers:problem -->
-
 ## A live day
 
 <!-- numbers:live (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA and add Rs 2,66,536 to the bill, so Galai says wait 15 minutes. When furnace A trips with a heat in it, Galai re-plans the rest of the day in seconds (a median 0.5 s on the shop's machine, 1.3 s on the hosted demo), proves the plan best, and 15 of 15 heats still tap.
+The scripted demo day on the simulated meter: one costly start avoided, one furnace trip re-planned.
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/live.phone.png">
@@ -68,13 +70,13 @@ At 11:30, starting furnace B would lift the month's billed demand to 1,619 kVA a
 
 ## See it
 
-Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)). The same screens run in English, Hindi and Marathi:
+Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)). Three things the demo does, in English, Hindi and Marathi:
 
-![The same plan in English, Hindi and Marathi on a 360 px phone](docs/screenshots/readme_languages.png)
+![Three phones. In English, Tomorrow after Plan it live: the plan solved on the hosted server, with its badge, Solved live and Best plan (proven). In Hindi, Something changed: a furnace stop typed in the Say it or type it box, read as a furnace down, with furnace B and the end time filled in. In Marathi, the bill check: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
 
 A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
-![The bill check: every printed line of a public MSEDCL HT bill against Galai's bill engine](docs/screenshots/readme_bill_check.png)
+![The bill check: the summary across three public MSEDCL bills, and the first lines of the HT industrial bill, each printed figure beside Galai's bill engine with a tick](docs/screenshots/readme_bill_check.png)
 
 ## The evidence
 
