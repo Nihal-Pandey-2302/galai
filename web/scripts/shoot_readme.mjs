@@ -19,14 +19,17 @@ const PORT = 4371
 const BASE = `http://127.0.0.1:${PORT}/galai/`
 const UNIT = 'demo-kolhapur_medium'                       // the shared link's unit, as in the demo video
 const CLOCK = new Date('2026-11-12T11:00:00+05:30')      // the scripted demo day
-const BG = readFileSync(join(WEB, 'src', 'index.css'), 'utf8').match(/--bg:\s*(#[0-9a-fA-F]{3,8})/)[1]
+const CSS = readFileSync(join(WEB, 'src', 'index.css'), 'utf8')
+const token = (name) => CSS.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,8})`))[1]
+const [BG, INK, INK3] = [token('bg'), token('ink'), token('ink-3')]
+const FONT = (w) => pathToFileURL(join(WEB, 'node_modules', '@fontsource', 'noto-sans', 'files', `noto-sans-latin-${w}-normal.woff2`))
 
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 const DESK = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }
 const TALL = { ...PHONE, viewport: { width: 360, height: 2400 } }   // a phone with room below, cropped to one screen
 
 // name -> panels; a panel is [language, size, route, optional action, optional clip: a height in CSS px from the top,
-// or a function of the page that returns the rectangle to keep]
+// or a function of the page that returns the rectangle to keep, optional English label under it]
 const SHOTS = {
   // the 1366 layout keeps each heat's start time on the lanes; the shot keeps the tiles and the day's lanes down to the legend
   readme_hero: [
@@ -38,9 +41,12 @@ const SHOTS = {
   ],
   // three phones, one feature each, each in another language
   readme_live_features: [
-    ['en', TALL, `/s/${UNIT}/tomorrow`, planLive, from('.sv-dayline', 765)],
-    ['hi', TALL, `/s/${UNIT}/changed`, readIt('फर्नेस बी बंद है दो बजे तक'), from('.sv-voice', 765)],
-    ['mr', TALL, '/demo/bill', null, from('#pf-reader-h', 765)],
+    ['en', TALL, `/s/${UNIT}/tomorrow`, planLive, from('.sv-dayline', 765),
+      ['English', 'Plan it live: solved on the hosted server, proven best']],
+    ['hi', TALL, `/s/${UNIT}/changed`, readIt('फर्नेस बी बंद है दो बजे तक'), from('.sv-voice', 765),
+      ['Hindi', 'Said or typed: furnace B down until 14:00, read and filled in']],
+    ['mr', TALL, '/demo/bill', null, from('.pf-beat', 765),
+      ['Marathi', 'A bill photo read and accepted to the paisa (simulated photo, recorded read)']],
   ],
   readme_bill_check: [
     ['en', { ...DESK, viewport: { width: 900, height: 1600 } }, '/demo/bill', null, around('h1', '.pf-bill >> nth=0 >> tbody tr >> nth=3', 16, 4, '.pf-bill')],
@@ -89,7 +95,7 @@ const LIVE = {
 }
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST' }
 
-async function panel(browser, [lang, size, route, act, clip], tmp, i) {
+async function panel(browser, [lang, size, route, act, clip, label], tmp, i) {
   const ctx = await browser.newContext({ ...size, baseURL: BASE, locale: lang === 'en' ? 'en-IN' : `${lang}-IN`, timezoneId: 'Asia/Kolkata' })
   await ctx.addInitScript((l) => localStorage.setItem('galai.lang', l), lang)
   await ctx.clock.setFixedTime(CLOCK)
@@ -115,20 +121,31 @@ async function panel(browser, [lang, size, route, act, clip], tmp, i) {
   await page.screenshot({ path: file, clip: box })
   if (process.env.SHOTS_RAW) await page.screenshot({ path: join(OUT, `raw-${i}.png`), fullPage: true })   // a trial run: the whole page too
   await ctx.close()
-  return { file, width: box.width, height: box.height }
+  return { file, width: box.width, height: box.height, label }
 }
 
 async function compose(browser, panels, out) {
   // panels side by side at one height (the phone's), on the page colour, with a hairline frame each; one panel keeps its own size
   const h = panels.length === 1 ? panels[0].height : 560
-  const imgs = panels.map((p) => `<img src="${pathToFileURL(p.file)}" style="height:${h}px;width:${Math.round(p.width * h / p.height)}px">`)
-  const html = `<!doctype html><body style="margin:0"><div id="f" style="display:inline-flex;gap:20px;padding:20px;background:${BG}">
-    ${imgs.map((i) => `<div style="border:1px solid #dcdad3;border-radius:10px;overflow:hidden;background:#fff;line-height:0">${i}</div>`).join('')}</div>`
+  // an English label under each panel, if it has one, in the app's type
+  const fig = (p) => {
+    const w = Math.round(p.width * h / p.height)
+    const img = `<div style="border:1px solid #dcdad3;border-radius:10px;overflow:hidden;background:#fff;line-height:0">`
+      + `<img src="${pathToFileURL(p.file)}" style="height:${h}px;width:${w}px"></div>`
+    const cap = p.label ? `<div style="width:${w}px;padding:10px 2px 0"><div class="l">${p.label[0]}</div><div class="t">${p.label[1]}</div></div>` : ''
+    return `<div>${img}${cap}</div>`
+  }
+  const style = `@font-face{font-family:G;font-weight:600;src:url(${FONT(600)})}@font-face{font-family:G;font-weight:700;src:url(${FONT(700)})}
+    body{margin:0;font-family:G,sans-serif}.l{font:700 11px/1.3 G;letter-spacing:.08em;text-transform:uppercase;color:${INK3}}
+    .t{font:600 14px/1.35 G;color:${INK};margin-top:2px}`
+  const html = `<!doctype html><style>${style}</style><body><div id="f" style="display:inline-flex;align-items:flex-start;gap:20px;padding:20px;background:${BG}">
+    ${panels.map(fig).join('')}</div>`
   const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 2400, height: 900 } })
   const f = join(dirname(panels[0].file), 'compose.html')
   writeFileSync(f, html)
   await page.goto(pathToFileURL(f).href)
   await page.waitForLoadState('load')
+  await page.evaluate(() => document.fonts.ready)
   await page.locator('#f').screenshot({ path: out })
   await page.close()
 }

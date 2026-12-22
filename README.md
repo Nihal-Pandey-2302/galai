@@ -74,7 +74,7 @@ Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the super
 
 Three things the demo does, in English, Hindi and Marathi:
 
-![Three phones. In English, Tomorrow after Plan it live: the plan solved on the hosted server, with its badge, Solved live and Best plan (proven). In Hindi, Something changed: a furnace stop typed in the Say it or type it box, read as a furnace down, with furnace B and the end time filled in. In Marathi, the bill check: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
+![Three phones, each with an English label under it. In English, Tomorrow after Plan it live: the plan solved on the hosted server, with its badge, Solved live and Best plan (proven). In Hindi, Something changed: a furnace stop typed in the Say it or type it box, read as a furnace down, with furnace B and the end time filled in. In Marathi, the bill check: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
 
 A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
