@@ -13,7 +13,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "api:types": "npx --yes openapi-typescript@7.8.0 src/api/openapi.json -o src/api/schema.d.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "shots": "npm run data && node scripts/shoot_readme.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.3.1",
