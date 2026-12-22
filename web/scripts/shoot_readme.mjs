@@ -31,6 +31,10 @@ const SHOTS = {
   readme_hero: [
     ['en', { ...DESK, viewport: { width: 1366, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, around('.sv-o-tiles', '.sv-o-day .sv-legend')],
   ],
+  // the README shows this one below 700 px; the tall window keeps the phone's bottom bar below the legend
+  'readme_hero.phone': [
+    ['en', { ...PHONE, viewport: { width: 360, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, around('.sv-o-tiles', '.sv-o-day .sv-legend', 12)],
+  ],
   readme_languages: [
     ['en', PHONE, `/s/${UNIT}/tomorrow`],
     ['hi', PHONE, `/s/${UNIT}/tomorrow`],

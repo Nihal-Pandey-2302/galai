@@ -4,7 +4,10 @@
 
 **[Watch the demo video](https://youtu.be/N5JG1GZEt2I)** (3 min 41 s) · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
 
-[![Tomorrow's plan for the Kolhapur medium unit: the saving against the usual day, the day's electricity cost, the highest load and the heats, then each heat on furnaces A and B against the normal, cheap and dear hours, with the usual day's heats in a faint strip beneath. Opens the demo video.](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
+<a href="https://youtu.be/N5JG1GZEt2I"><picture>
+<source media="(max-width: 700px)" srcset="docs/screenshots/readme_hero.phone.png">
+<img alt="Tomorrow's plan for the Kolhapur medium unit: the saving against the usual day, the day's electricity cost, the highest load and the heats, then each heat on furnaces A and B against the normal, cheap and dear hours, with the usual day's heats in a faint strip beneath. Opens the demo video." src="docs/screenshots/readme_hero.png" width="100%">
+</picture></a>
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
