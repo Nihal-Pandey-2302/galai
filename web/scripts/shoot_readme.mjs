@@ -23,6 +23,7 @@ const BG = readFileSync(join(WEB, 'src', 'index.css'), 'utf8').match(/--bg:\s*(#
 
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 const DESK = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }
+const TALL = { ...PHONE, viewport: { width: 360, height: 2400 } }   // a phone with room below, cropped to one screen
 
 // name -> panels; a panel is [language, size, route, optional action, optional clip: a height in CSS px from the top,
 // or a function of the page that returns the rectangle to keep]
@@ -35,25 +36,50 @@ const SHOTS = {
   'readme_hero.phone': [
     ['en', { ...PHONE, viewport: { width: 360, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, around('.sv-o-tiles', '.sv-o-day .sv-legend', 12)],
   ],
-  readme_languages: [
-    ['en', PHONE, `/s/${UNIT}/tomorrow`],
-    ['hi', PHONE, `/s/${UNIT}/tomorrow`],
-    ['mr', PHONE, `/s/${UNIT}/tomorrow`],
+  // three phones, one live feature each, each in another language
+  readme_live_features: [
+    ['en', TALL, `/s/${UNIT}/tomorrow`, planLive, from('.sv-dayline', 765)],
+    ['hi', TALL, `/s/${UNIT}/changed`, readIt('फर्नेस बी बंद है दो बजे तक'), from('.sv-voice', 765)],
+    ['mr', TALL, '/demo/bill', null, from('#pf-reader-h', 765)],
   ],
   readme_bill_check: [
-    ['en', { ...DESK, viewport: { width: 1200, height: 800 } }, '/demo/bill', null, 760],
+    ['en', { ...DESK, viewport: { width: 1200, height: 1600 } }, '/demo/bill', null, around('h1', '.pf-bill >> nth=0 >> tbody tr >> nth=3', 16, 4, '.pf-bill')],
   ],
 }
 
-// the rectangle from the top left of `from` to the bottom right of `to`, the width of `from`, with a margin
-// (a small one below, so the next heading stays out)
-function around(from, to, pad = 16, below = 4) {
+// Tomorrow, then Plan it live, answered by the recorded hosted solve
+async function planLive(page) {
+  await page.getByRole('button', { name: /^Plan it live$/ }).click()
+  await page.getByText(/^Solved live · /).waitFor()
+}
+
+// Something changed: the sentence typed in the box, then Read it
+function readIt(said) {
   return async (page) => {
-    const a = await page.locator(from).first().boundingBox()
-    const b = await page.locator(to).first().boundingBox()
-    if (!a || !b) throw new Error(`no ${a ? to : from} on the page`)
-    const x = Math.max(0, a.x - pad), y = Math.max(0, a.y - pad)
-    return { x, y, width: a.width + 2 * pad, height: b.y + b.height + below - y }
+    await page.locator('.sv-voice input[type=text]').fill(said)
+    await page.locator('.sv-voice button[type=submit]').click()
+    await page.waitForTimeout(300)
+  }
+}
+
+// a window `height` tall, the page's width, from just above `sel`
+function from(sel, height, pad = 12) {
+  return async (page) => {
+    const a = await page.locator(sel).first().boundingBox()
+    if (!a) throw new Error(`no ${sel} on the page`)
+    return { x: 0, y: Math.max(0, a.y - pad), width: page.viewportSize().width, height }
+  }
+}
+
+// the rectangle around `from` and `to` (and `wide`, if given, for the width), from the top of `from` to the bottom
+// of `to`, with a margin (a small one below, so the next heading stays out)
+function around(from, to, pad = 16, below = 4, wide = null) {
+  return async (page) => {
+    const boxes = await Promise.all([from, to, wide].filter(Boolean).map((sel) => page.locator(sel).first().boundingBox()))
+    if (boxes.some((b) => !b)) throw new Error(`no ${from}, ${to} or ${wide} on the page`)
+    const [a, b] = boxes
+    const x = Math.max(0, Math.min(...boxes.map((r) => r.x)) - pad), y = Math.max(0, a.y - pad)
+    return { x, y, width: Math.max(...boxes.map((r) => r.x + r.width)) + pad - x, height: b.y + b.height + below - y }
   }
 }
 
@@ -87,6 +113,7 @@ async function panel(browser, [lang, size, route, act, clip], tmp, i) {
   const { width, height } = size.viewport
   const box = typeof clip === 'function' ? await clip(page) : { x: 0, y: 0, width, height: Math.min(clip ?? height, height) }
   await page.screenshot({ path: file, clip: box })
+  if (process.env.SHOTS_RAW) await page.screenshot({ path: join(OUT, `raw-${i}.png`), fullPage: true })   // a trial run: the whole page too
   await ctx.close()
   return { file, width: box.width, height: box.height }
 }
