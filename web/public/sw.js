@@ -7,7 +7,7 @@
 //
 // A response served from the saved copy carries its save time; the page is told, so a screen can
 // say "Offline: plan from 07:42". Bump VERSION to drop old caches.
-const VERSION = 'v1'
+const VERSION = 'v2'
 const SHELL = `galai-shell-${VERSION}`
 const DATA = `galai-data-${VERSION}`
 const NETWORK_WAIT_MS = 4000

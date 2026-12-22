@@ -17,7 +17,7 @@
 .pf-list { padding-left: var(--s4); font-size: var(--text-s); overflow-wrap: anywhere; }
 .pf-list code { font-size: var(--text-xs); }
 .pf-sample, .pf-label { color: var(--ink-2); }
-.pf-big { font-size: 1.75rem; font-weight: 700; margin: 0 0 var(--s2); }
+.pf-big { font-size: var(--t-26); font-weight: 700; margin: 0 0 var(--s2); }
 .pf-checks { list-style: none; padding: 0; margin: 0; }
 .pf-checks li { padding: var(--s2) 0; border-bottom: 1px solid var(--line); }
 .pf-fit { margin: 0; }
