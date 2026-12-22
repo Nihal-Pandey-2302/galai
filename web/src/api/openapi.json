@@ -4597,6 +4597,21 @@
       "title": "Vs Usual",
       "description": "Against the usual day (heats evenly spaced)"
      },
+     "usual_heats": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/HeatRow"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usual Heats",
+      "description": "The usual day's heats (the day vs_usual prices), as rows like heats; present whenever vs_usual is"
+     },
      "vs_previous": {
       "anyOf": [
        {

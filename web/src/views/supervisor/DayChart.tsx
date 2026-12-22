@@ -253,7 +253,7 @@ export function DayChart({ plan, tod, furnaces, now, onPick, alert, extra }: {
         {width > 0 && (
           <div ref={scroller} className={`sv-day-scroll${zoom ? ' zoomed' : ''}`}>
             <Lanes plan={plan} tod={tod} furnaces={furnaces} now={now} onPick={onPick} geom={geom} />
-            <div className="sv-pin" style={{ width }}><LanesLegend solar={!!plan.numbers.pv} normal={hasNormal(tod, a, b)} /></div>
+            <div className="sv-pin" style={{ width }}><LanesLegend solar={!!plan.numbers.pv} normal={hasNormal(tod, a, b)} usual={!!plan.usual_heats?.length} /></div>
             <PlanLoad plan={plan} alert={alert} geom={geom} now={now} />
           </div>
         )}

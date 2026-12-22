@@ -100,6 +100,8 @@ export type Plan = {
   numbers: Numbers
   solver: { proven_optimal: boolean; mip_gap: number | null; seconds: number | null; time_limit_s: number; status?: string | null }
   vs_usual?: { usual_total_rs: number; saving_rs: number; usual_peak_kva: number }
+  /** the usual day's heats (the day vs_usual prices), as served: drawn faint under the plan's heats */
+  usual_heats?: Heat[]
   vs_previous?: { previous_total_rs: number; change_rs: number; previous_heats: number; heats: number }
   md_alert?: MdAlert | null
 }

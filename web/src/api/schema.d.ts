@@ -1888,6 +1888,11 @@ export interface components {
                 [key: string]: number;
             } | null;
             /**
+             * Usual Heats
+             * @description The usual day's heats (the day vs_usual prices), as rows like heats; present whenever vs_usual is
+             */
+            usual_heats?: components["schemas"]["HeatRow"][] | null;
+            /**
              * Vs Previous
              * @description After a re-plan: against the plan before
              */

@@ -682,11 +682,15 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
                      with_why=why, month_ctx=ctx)
     if targets is None and plain == Day() and p.short == [0] * len(p.short):
         # the usual day (B2: heats spaced evenly through the shift), for the saving
-        base = _numbers(as_moulds_come(shop, window), shop, window, tariff, month, day)
+        usual = as_moulds_come(shop, window)
+        base = _numbers(usual, shop, window, tariff, month, day)
         out["vs_usual"] = {"usual_total_rs": base["total_rs"], "saving_rs": base["total_rs"] - out["numbers"]["total_rs"],
                            "usual_peak_kva": base["peak_kva"]}
         if "month_rs" in base:
             out["vs_usual"].update(usual_month_rs=base["month_rs"], saving_month_rs=base["month_rs"] - out["numbers"]["month_rs"])
+        # the same usual day's heats, row for row as the plan's, for the chart's faint lane under the plan
+        out["usual_heats"] = _heat_rows([on_timeline(h, window) for h in usual], shop, profile, window, tariff, month,
+                                        day, None)
     return out
 
 

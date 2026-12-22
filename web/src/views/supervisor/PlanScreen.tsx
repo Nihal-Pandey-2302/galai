@@ -149,7 +149,7 @@ export function PrintScreen({ params, query, day }: ViewProps & { day: 'today' |
         <div className="sv-print-meta">{t('supervisor.print.sheet')}<br />{d.tod.name}</div>
       </header>
       <Lanes plan={d.plan} tod={d.tod} furnaces={d.unit.furnaces} print />
-      <LanesLegend solar={!!d.plan.numbers.pv} normal={hasNormal(d.tod, ...span(d.plan))} />
+      <LanesLegend solar={!!d.plan.numbers.pv} normal={hasNormal(d.tod, ...span(d.plan))} usual={!!d.plan.usual_heats?.length} />
       <table className="sv-print-table">
         <thead>
           <tr>

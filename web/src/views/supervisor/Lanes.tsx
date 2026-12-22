@@ -111,7 +111,10 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
     return w > n * 7 + 4 ? 'on' : w > n * 5.6 + 2 ? 'small' : 'above'
   }
   const above = compact && plan.heats.some((h) => idFit(h) === 'above')
-  const laneH = compact ? (above ? 44 : 34) : geom ? 58 : LANE_H
+  // the usual day's heats (served with a fresh plan), a faint strip under each lane's own heats
+  const usual = plan.usual_heats ?? []
+  const usualH = usual.length ? (compact ? 5 : 6) : 0
+  const laneH = (compact ? (above ? 44 : 34) : geom ? 58 : LANE_H) + (usual.length ? usualH + 4 : 0)
   const barY = compact ? (above ? 16 : 6) : BAR_Y + (geom ? 4 : 0)
   const barH = compact ? 22 : geom ? 26 : BAR_H
   const W = labelW + (b - a) * px + 8
@@ -119,6 +122,9 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
   const axisH = compact ? 30 : AXIS_H
   const H = laneY(furnaces.length) + axisH
   const inShift = (s: number) => plan.window.some(([p, q]) => s >= p && s < q)
+  // the next heat to start: outlined (a plan with a "now" only)
+  const next = now == null ? undefined
+    : plan.heats.filter((h) => h.status === 'planned' && h.start_slot >= now).sort((p, q) => p.start_slot - q.start_slot)[0]?.id
   const hourStep = px * 4 < 18 ? 4 : px * 4 < 40 ? 2 : 1
 
   // open the day at "now" on a phone
@@ -215,6 +221,15 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
               <line x1={labelW} x2={W} y1={y + laneH - 2} y2={y + laneH - 2} stroke="var(--line)" />
               {fit && <text x={compact ? 4 : 4} y={y + barY + barH / 2 + (compact ? 5 : 6)} className={`sv-lane-label${compact ? ' compact' : ''}`}>{f}</text>}
 
+              {usual.length > 0 && (
+                <g className="sv-usual" aria-hidden="true">
+                  {usual.filter((h) => h.furnace === f).map((h) => (
+                    <rect key={h.id} x={x(h.first_slot)} y={y + barY + barH + 3} width={Math.max(x(h.tap_slot) - x(h.first_slot), 2)}
+                      height={usualH} rx={usualH / 2}><title>{t('supervisor.lanes.usualHeat', { start: h.cold ? h.first : h.start, tap: h.tap })}</title></rect>
+                  ))}
+                </g>
+              )}
+
               {lost(f).map((l) => (
                 <g key={`l${l.start_slot}`} className="sv-lost">
                   <rect x={x(l.start_slot)} y={y + barY} width={Math.max(x(l.stopped_slot) - x(l.start_slot), 4)} height={barH} rx={4} />
@@ -224,7 +239,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
 
               {plan.heats.filter((h) => h.furnace === f).map((h) => {
                 const me = meltEnd(h)
-                const cls = `sv-heat ${h.status}`
+                const cls = `sv-heat ${h.status}${h.id === next ? ' next' : ''}`
                 const label = h.cold ? h.first : h.start
                 const meltW = x(me) - x(h.start_slot)
                 const id = idOf(h)
@@ -284,7 +299,7 @@ export function Lanes({ plan, tod, furnaces, now, onPick, print = false, geom }:
 /** Does the day's span have a normal-rate band? (The legend names it: on a phone its strip has no room for a word.) */
 export const hasNormal = (tod: Tod, a: number, b: number) => bandPieces(tod.bands, a, b).some((p) => p.band.kind === 'normal')
 
-export function LanesLegend({ solar = false, normal = false }: { solar?: boolean; normal?: boolean }) {
+export function LanesLegend({ solar = false, normal = false, usual = false }: { solar?: boolean; normal?: boolean; usual?: boolean }) {
   const { t } = useI18n()
   return (
     <div className="sv-legend">
@@ -292,6 +307,7 @@ export function LanesLegend({ solar = false, normal = false }: { solar?: boolean
       <span><i className="sw melt" />{t('supervisor.lanes.legendMelt')}</span>
       <span><i className="sw hold" />{t('supervisor.lanes.legendHold')}</span>
       <span><i className="sw recharge" />{t('supervisor.lanes.legendTap')}</span>
+      {usual && <span><i className="sw usual" />{t('supervisor.lanes.legendUsual')}</span>}
       {normal && <span><i className="sw normal" />{t('supervisor.lanes.normal')}</span>}
       <span><i className="sw cheap" />{t('supervisor.lanes.cheap')}</span>
       <span><i className="sw dear" />{t('supervisor.lanes.dear')}</span>

@@ -19,6 +19,7 @@ from galai.planning import LIVE_LIMIT_S, clock, plan_for, to_slot
 from galai.profile import Supply, archetype
 from galai.rules import mould_infeasible, mould_schedule, on_timeline, violations
 from galai.scenarios import SG_MIX, TARIFFS
+from galai.baselines import as_moulds_come
 from galai.shop import WINDOWS, Day, Heat, from_profile
 from galai.tariff import SLOTS
 
@@ -97,6 +98,24 @@ def test_day_plan_is_valid_proven_and_priced_by_the_evaluator(day_plan):
     assert p["numbers"]["good_t"] == pytest.approx(shop.good_t_day)
     assert p["vs_usual"]["saving_rs"] > 0
     assert p["weekday"] == "Wed" and p["month"] == 11
+
+
+def test_day_plan_exports_the_usual_day_it_prices(day_plan):
+    """usual_heats (the chart's faint lane) is the day vs_usual prices: the
+    evaluator scores those heats to the same total and peak."""
+    p = day_plan
+    profile = archetype()
+    shop, win = from_profile(profile), WINDOWS["day_07_23"]
+    rows = p["usual_heats"]
+    usual = schedule_of({"heats": rows}, profile)
+    assert sorted(usual) == sorted(on_timeline(h, win) for h in as_moulds_come(shop, win))
+    assert violations(usual, shop, win) == []
+    priced = planning._numbers(usual, shop, win, MSEDCL, 11, Day())
+    assert priced["total_rs"] == pytest.approx(p["vs_usual"]["usual_total_rs"])
+    assert priced["peak_kva"] == pytest.approx(p["vs_usual"]["usual_peak_kva"])
+    assert [h["start_slot"] for h in rows] == sorted(h["start_slot"] for h in rows)
+    assert {h["status"] for h in rows} == {"planned"} and all(h["first_slot"] <= h["start_slot"] < h["tap_slot"] for h in rows)
+    assert len(rows) == len(p["heats"])
 
 
 def test_month_prices_the_season():

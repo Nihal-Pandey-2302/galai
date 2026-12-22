@@ -49,6 +49,8 @@ export default {
     dear: 'महाग',
     scroll: 'पूर्ण दिवस पाहण्यासाठी बाजूला सरकवा',
     legendSun: 'स्वतःचा सोलर (सरासरी दिवस)',
+    legendUsual: 'नेहमीचा दिवस, त्याच हीट',
+    usualHeat: 'नेहमीचा दिवस: {start} पासून टॅप {tap}',
   },
 
   list: {

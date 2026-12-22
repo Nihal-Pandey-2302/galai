@@ -50,6 +50,8 @@ export default {
     dear: 'Dear',
     scroll: 'Swipe sideways to see the whole day',
     legendSun: 'Own solar (expected day)',
+    legendUsual: 'The usual day, same heats',
+    usualHeat: 'The usual day: {start} to tap {tap}',
   },
 
   list: {

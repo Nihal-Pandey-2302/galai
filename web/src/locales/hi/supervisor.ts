@@ -49,6 +49,8 @@ export default {
     dear: 'महंगा',
     scroll: 'पूरा दिन देखने के लिए बगल में सरकाएं',
     legendSun: 'अपना सोलर (औसत दिन)',
+    legendUsual: 'सामान्य दिन, वही हीट',
+    usualHeat: 'सामान्य दिन: {start} से टैप {tap}',
   },
 
   list: {

@@ -306,6 +306,8 @@ class PlanBody(Open):
     solver: Solver
     changes: list[dict[str, Any]]
     vs_usual: dict[str, float] | None = Field(None, description="Against the usual day (heats evenly spaced)")
+    usual_heats: list[HeatRow] | None = Field(None, description="The usual day's heats (the day vs_usual prices), "
+                                              "as rows like heats; present whenever vs_usual is")
     vs_previous: dict[str, float] | None = Field(None, description="After a re-plan: against the plan before")
 
 

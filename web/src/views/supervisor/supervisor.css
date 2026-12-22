@@ -428,3 +428,17 @@
   animation: sv-wait 1.4s linear infinite; }
 @keyframes sv-wait { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .sv-loading { animation: none; } }
+
+/* the day's chart (X7 step 4): price bands in the cheap and dear tokens, the usual day under the plan,
+   the next heat outlined, done heats a lighter orange (done, not disabled) */
+.sv { --sv-band-cheap: var(--cheap); --sv-band-dear: var(--dear); }
+:root[data-theme='dark'] .sv { --sv-band-cheap: var(--cheap); --sv-band-dear: var(--dear); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .sv { --sv-band-cheap: var(--cheap); --sv-band-dear: var(--dear); } }
+.sw.cheap, .sw.dear { border: 0; }
+.sv-heat-labels.tapped .sv-heat-id:not(.above) { fill: var(--ink); }
+.sv-usual rect { fill: var(--base); opacity: .45; }
+.sw.usual { background: var(--base); opacity: .45; height: 6px !important; border-radius: 3px; }
+.sv-heat.next .melt { stroke: var(--ink); stroke-width: 2; }
+.sv-heat.tapped .melt, .sv-heat.tapped .hold { fill: color-mix(in srgb, var(--galai) 45%, var(--surface)); }
+.sv-heat.tapped .reheat { stroke: color-mix(in srgb, var(--galai) 45%, var(--surface)); fill: var(--surface-2); }
+.sv-legend { gap: 2px 12px; }
