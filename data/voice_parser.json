@@ -1,26 +1,26 @@
 {
  "what": "The voice parser (web/src/views/supervisor/voice/parse.ts) on the hand-written phrase table (web/src/fixtures/voice/phrases.json): sentences read into the change a supervisor means, with what to ask for; sentences that are not one clear change refused. Written by src/test/voice-parse.test.ts.",
- "phrases": 50,
- "phrases_passed": 50,
+ "phrases": 59,
+ "phrases_passed": 59,
  "asking": 10,
  "refusals": 9,
  "refusals_passed": 9,
  "by_language": {
   "en": {
-   "cases": 22,
-   "passed": 22
+   "cases": 24,
+   "passed": 24
   },
   "hinglish": {
    "cases": 16,
    "passed": 16
   },
   "hi": {
-   "cases": 10,
-   "passed": 10
+   "cases": 15,
+   "passed": 15
   },
   "mr": {
-   "cases": 11,
-   "passed": 11
+   "cases": 13,
+   "passed": 13
   }
  }
 }

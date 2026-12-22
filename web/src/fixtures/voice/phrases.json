@@ -57,6 +57,16 @@
   { "lang": "mr", "ctx": "kolhapur_medium", "text": "अर्ध्या तासानंतर वीज जाणार", "expect": { "kind": "power_cut", "from": "11:20", "missing": ["until"] }, "note": "अर्ध्या: oblique of अर्धा" },
   { "lang": "mr", "ctx": "kolhapur_small", "text": "फर्नेस बंद आहे एक वाजेपर्यंत", "expect": { "kind": "furnace_down", "furnace": "A", "from": "11:40", "until": "13:00" } },
 
+  { "lang": "en", "ctx": "kolhapur_medium", "text": "furnace beast is down until 2 pm", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "Chrome en-IN often writes B as beast" },
+  { "lang": "en", "ctx": "kolhapur_medium", "text": "furnace bee is down till 2", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "a bare 2 on a day shift is 2 pm" },
+  { "lang": "hi", "ctx": "kolhapur_medium", "text": "फर्नेस बीस्ट बंद है दो बजे तक", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "Chrome hi-IN writes B as बीस्ट" },
+  { "lang": "hi", "ctx": "kolhapur_medium", "text": "फर्नेस बीस बंद है दो बजे तक", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "बीस right after the furnace word, with no time word after it, is the letter: no furnace is called twenty, and twenty as a time comes with मिनट or बजे" },
+  { "lang": "hi", "ctx": "kolhapur_medium", "text": "फर्नेस बीस दो बजे तक बंद है", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "was read as 22:00: बीस दो is not a number in Hindi (22 is बाईस)" },
+  { "lang": "hi", "ctx": "kolhapur_medium", "text": "फर्नेस भी बंद है 2 बजे तक", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" }, "note": "Chrome hi-IN also writes B as भी; only right after the furnace word, since भी is also" },
+  { "lang": "hi", "ctx": "kolhapur_medium", "text": "भट्टी ए बंद है 3 तक", "expect": { "kind": "furnace_down", "furnace": "A", "from": "10:50", "until": "15:00" }, "note": "a bare hour on a day shift is pm in Hindi too" },
+  { "lang": "mr", "ctx": "kolhapur_medium", "text": "फर्नेस बीस्ट दोन वाजेपर्यंत बंद आहे", "expect": { "kind": "furnace_down", "furnace": "B", "from": "10:50", "until": "14:00" } },
+  { "lang": "mr", "ctx": "kolhapur_medium", "text": "भट्टी ऐ बंद आहे तीन पर्यंत", "expect": { "kind": "furnace_down", "furnace": "A", "from": "10:50", "until": "15:00" }, "note": "ऐ for A; a bare hour on a day shift is pm in Marathi too" },
+
   { "lang": "en", "ctx": "kolhapur_medium", "text": "furnace C is down", "expect": { "kind": "furnace_down", "from": "10:50", "missing": ["furnace", "until"] }, "note": "this unit has no furnace C" },
   { "lang": "en", "ctx": "kolhapur_medium", "text": "power cut until 5 am", "expect": { "kind": "power_cut", "from": "10:50", "missing": ["until"] }, "note": "5 am is outside the day" },
   { "lang": "hinglish", "ctx": "kolhapur_medium", "text": "das heat aur", "expect": { "kind": "extra_heats", "missing": ["n"] }, "note": "more than the screen's six" },

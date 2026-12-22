@@ -54,6 +54,13 @@ const HALVES: Record<string, number> = keyed({ dhai: 2.5, 'ढाई': 2.5, 'अ
 const PLUS: Record<string, number> = keyed({ saade: 0.5, sade: 0.5, saadhe: 0.5, 'साढ़े': 0.5, 'साढे': 0.5, 'साडे': 0.5, sawa: 0.25, sava: 0.25,
                                        'सवा': 0.25, 'सव्वा': 0.25, paune: -0.25, pone: -0.25, 'पौने': -0.25, 'पावणे': -0.25, pavne: -0.25 })
 const LETTER: Record<string, string> = keyed({ a: 'A', b: 'B', c: 'C', d: 'D', bee: 'B', 'ए': 'A', 'बी': 'B', 'सी': 'C', 'डी': 'D' })
+// How speech services write a furnace letter (Chrome hears "furnace B" as "furnace beast", "फर्नेस बीस्ट", "फर्नेस बीस").
+// A sound-alike names a furnace only right after the furnace word and only for a letter the unit has; a plain letter
+// the unit lacks is still asked for. "बीस"/"bees" is also twenty: followed by a time word ("बीस मिनट") it stays a number.
+const SOUNDS: Record<string, string> = keyed({ ay: 'A', ae: 'A', 'ऐ': 'A', 'एय': 'A', 'ऍ': 'A', 'ॲ': 'A',
+                                         be: 'B', bi: 'B', bea: 'B', beast: 'B', bees: 'B', bhi: 'B', bhee: 'B', 'भी': 'B', 'बि': 'B', 'बीस्ट': 'B', 'बीस': 'B',
+                                         see: 'C', sea: 'C', si: 'C', cee: 'C', 'सि': 'C', dee: 'D', 'डि': 'D' })
+const TWENTY = new Set(['bees', norm('बीस')])
 
 const CLOCK_UNIT = set('baje baj bje bajke बजे बज बजके वाजता वाजे वाजल्या am pm oclock clock')
 const HOUR_UNIT = set('ghante ghanta ghantey ghnte hour hours hr hrs घंटे घंटा घण्टे घंटों तास तासा तासां तासांनी तासानंतर तासाने तासभर')
@@ -93,7 +100,7 @@ type Item = { kind: 'clock'; h: number; m: number; ampm: 'am' | 'pm' | 'night' |
   | { kind: 'length'; minutes: number; role: 'offset' | null; at: number }
 
 /** The time items in the token list, each with what the words around it say it is (start, end, length). */
-function timeItems(tk: string[]): { items: Item[]; used: Set<number>; now: boolean } {
+function timeItems(tk: string[], letters: Set<number> = new Set()): { items: Item[]; used: Set<number>; now: boolean } {
   const items: Item[] = []
   const used = new Set<number>()
   let period: 'am' | 'pm' | 'night' | null = null
@@ -101,6 +108,7 @@ function timeItems(tk: string[]): { items: Item[]; used: Set<number>; now: boole
   let nowSaid = false
   for (let i = 0; i < tk.length; i++) {
     const w = tk[i]
+    if (letters.has(i)) continue                                            // "फर्नेस बीस": the furnace, not twenty
     if (PM_WORDS.has(w)) { period = 'pm'; continue }
     if (AM_WORDS.has(w)) { period = 'am'; continue }
     if (NIGHT_WORDS.has(w)) { period = 'night'; continue }
@@ -113,7 +121,8 @@ function timeItems(tk: string[]): { items: Item[]; used: Set<number>; now: boole
     const hm = /^(\d{1,2}):(\d{2})$/.exec(w)
     if (hm) { value = Number(hm[1]); minutes = Number(hm[2]) } else if (w in PLUS && num(tk[i + 1]) != null) { value = num(tk[i + 1])! + PLUS[w]; j = i + 1 } else if (w in HALVES) { value = HALVES[w]; if (tk[j + 1] === 'an' || tk[j + 1] === 'a') j++ } else if ((w === 'an' || w === 'a') && HOUR_UNIT.has(tk[i + 1])) { value = 1 } else {
       value = num(w)
-      if (value != null && value >= 20 && value % 10 === 0 && num(tk[i + 1]) != null && num(tk[i + 1])! < 10) { value += num(tk[i + 1])!; j = i + 1 }
+      // "twenty two" is 22 in English only: Hindi says बाईस, so "बीस दो" is never a number
+      if (value != null && /^[a-z]+$/.test(w) && value >= 20 && value % 10 === 0 && num(tk[i + 1]) != null && num(tk[i + 1])! < 10) { value += num(tk[i + 1])!; j = i + 1 }
     }
     if (value == null) continue
     const next = tk[j + 1]
@@ -212,20 +221,25 @@ export function parseChange(text: string, ctx: ParseContext): Parsed {
   }
 
   let furnace: string | undefined
+  const letters = new Set<number>()
   if (kind === 'furnace_down') {
     const named = new Set<string>()
-    tk.forEach((w, i) => {
-      if (!FURNACE.has(w)) return
+    const timeWord = (w: string | undefined) => w != null && (HOUR_UNIT.has(w) || MIN_UNIT.has(w) || CLOCK_UNIT.has(w))
+    const letter = (k: number, after: boolean) => {
+      const w = tk[k]
+      if (w == null) return
       // after the word, or before it ("B furnace"); never English's article ("a furnace tripped")
-      if (tk[i + 1] && LETTER[tk[i + 1]]) named.add(LETTER[tk[i + 1]])
-      if (tk[i - 1] && tk[i - 1] !== 'a' && LETTER[tk[i - 1]]) named.add(LETTER[tk[i - 1]])
-    })
+      if (LETTER[w] && (after || w !== 'a')) { named.add(LETTER[w]); letters.add(k); return }
+      const s = SOUNDS[w]
+      if (after && s && ctx.furnaces.includes(s) && !(TWENTY.has(w) && timeWord(tk[k + 1]))) { named.add(s); letters.add(k) }
+    }
+    tk.forEach((w, i) => { if (FURNACE.has(w)) { letter(i + 1, true); letter(i - 1, false) } })
     if (named.size === 1 && ctx.furnaces.includes([...named][0])) furnace = [...named][0]
     else if (named.size === 0 && ctx.furnaces.length === 1) furnace = ctx.furnaces[0]       // the unit's only furnace
     else missing.push('furnace')
   }
 
-  const { items } = timeItems(tk)
+  const { items } = timeItems(tk, letters)
   const clocks = items.filter((x): x is Extract<Item, { kind: 'clock' }> => x.kind === 'clock')
   const lengths = items.filter((x): x is Extract<Item, { kind: 'length' }> => x.kind === 'length')
   const offset = lengths.find((x) => x.role === 'offset')
@@ -247,4 +261,15 @@ export function parseChange(text: string, ctx: ParseContext): Parsed {
   if (until == null) missing.push('until')
   return { ok: true, kind, ...(furnace ? { furnace } : {}), ...(from != null ? { from: hhmm(from) } : {}),
            ...(until != null ? { until: hhmm(until) } : {}), missing }
+}
+
+/** Chrome's n-best list (maxAlternatives): its second or third guess often has the furnace letter right when the
+ *  first heard "beast". The first alternative that reads as a change with nothing to ask for wins; failing that, the
+ *  change with the fewest fields to ask for, the earlier guess winning ties; when none is a change, the first guess
+ *  and its refusal. The screen shows the transcript it used. */
+export function pickAlternative(alts: string[], ctx: ParseContext): { text: string; parsed: Parsed; index: number } {
+  const read = alts.map((text, index) => ({ text, index, parsed: parseChange(text, ctx) }))
+  const rank = (p: Parsed) => (p.ok ? p.missing.length : Infinity)
+  const best = read.reduce<(typeof read)[number] | null>((b, x) => (b == null || rank(x.parsed) < rank(b.parsed) ? x : b), null)
+  return best && rank(best.parsed) < Infinity ? best : read[0] ?? { text: '', index: 0, parsed: parseChange('', ctx) }
 }

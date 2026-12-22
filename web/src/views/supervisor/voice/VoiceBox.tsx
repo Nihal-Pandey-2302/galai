@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, useI18n } from '../../../shell'
-import { parseChange, type ParseContext, type Parsed } from './parse'
+import { parseChange, pickAlternative, type ParseContext, type Parsed } from './parse'
 
 // The browser's speech recognition (Chrome: webkitSpeechRecognition, which sends the audio to Google's speech
 // service). Typed into a minimal shape: only what this box uses.
@@ -36,12 +36,13 @@ export function VoiceBox({ ctx, onParsed }: { ctx: ParseContext; onParsed: (p: P
     const r = new Ctor()
     r.lang = SPEECH_LANG[lang]
     r.interimResults = false
-    r.maxAlternatives = 1
+    r.maxAlternatives = 5                     // n-best: see pickAlternative
     r.continuous = false
     r.onresult = (e) => {
-      const said = e.results[0]?.[0]?.transcript ?? ''
-      setText(said)
-      read(said)
+      const alts = Array.from(e.results[0] ?? [], (a) => a.transcript)
+      const { text: said, parsed } = pickAlternative(alts, ctx)
+      setText(said)                           // the transcript the change was read from
+      onParsed(parsed, said)
     }
     r.onerror = (e) => { if (e.error !== 'aborted') setMicError(e.error) }
     r.onend = () => setListening(false)
