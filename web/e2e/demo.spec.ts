@@ -109,7 +109,7 @@ test('plan tomorrow for the demo unit', async () => {
   await expect(planned).toBeVisible({ timeout: 30_000 })
   // proven, within a gap, not yet checked, or a kept plan: whichever the solver reached, it is said
   const solver = [t('supervisor.solver.proven'), t('supervisor.solver.gapUnknown'), t('supervisor.solver.gap', { gap: '\u0000' }),
-    ...['rules', 'current', 'usual'].map((k) => t(`supervisor.solver.kept.${k}`))]
+    ...['rules', 'rulesMoreHeats', 'current', 'usual'].map((k) => t(`supervisor.solver.kept.${k}`))]
     .map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\u0000', '.+')).join('|')
   await expect(page.getByText(new RegExp(solver)).first()).toBeVisible()
   await screenOk('plan tomorrow')

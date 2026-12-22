@@ -306,7 +306,12 @@ def busy_margin(shop: Shop, heat_time_p90: float | None = None) -> dict[tuple[in
 # the floor, unproven, with the floor's reason as solver.status. So is a plan
 # that is the floor itself, unproven, and the case of no plan at all.
 SEED_MAX_S = 10.0
-KEPT = {"usual": "kept_usual_day", "current": "kept_current_plan", "rules": "kept_rule_plan"}
+KEPT = {"usual": "kept_usual_day", "current": "kept_current_plan", "rules": "kept_rule_plan",
+        "rules_more_heats": "kept_rule_plan_more_heats"}
+# The greedy floor keeps the solver's slack (busy_margin, row X6), so the solver's answer is held to a plan
+# it could have made. Slack never costs a heat: the greedy plan without slack is kept instead of the day's
+# plan when it melts more heats and ranks better the way the floor ranks plans (_score), as
+# kept_rule_plan_more_heats.
 
 
 # Throughput first on a disturbed day (fleet diagnosis, docs/PRODUCT.md 7.4): a plan that leaves a
@@ -370,6 +375,8 @@ def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, ti
     objective = inputs.get("objective", "cost")
     d0 = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=inputs.get("shortfall_rs_per_heat"))
     terms = _floor_terms(d0, shop, objective, month)
+    loose = next((s for s, r in floors if s and r == KEPT["rules_more_heats"]), None)
+    floors = [(s, r) for s, r in floors if r != KEPT["rules_more_heats"]]
     ranked = sorted(((_score(s, shop, window, tariff, d0, terms), k, s, r) for k, (s, r) in enumerate(floors) if s),
                     key=lambda x: (x[0], x[1]))
     sched, reason = (ranked[0][2], ranked[0][3]) if ranked else (None, None)
@@ -382,13 +389,18 @@ def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, ti
     except RuntimeError:
         if not sched:
             raise
-        return _kept(sched, reason, shop, window, tariff, month, d0, inputs), d0, 0.0
-    if sched:
+        p, d, sec = _kept(sched, reason, shop, window, tariff, month, d0, inputs), d0, 0.0
+    else:
+        if sched:
+            terms = _floor_terms(d, shop, objective, month)
+            mine, base = (_score(s, shop, window, tariff, d, terms) for s in (p.schedule, sched))
+            same = {on_timeline(h, window) for h in p.schedule} == set(sched)
+            if _better(base, mine) or (same and not p.proven_optimal):
+                p = _kept(sched, reason, shop, window, tariff, month, d, inputs)
+    if loose and _short(loose, d, shop) < _short(p.schedule, d, shop):
         terms = _floor_terms(d, shop, objective, month)
-        mine, base = (_score(s, shop, window, tariff, d, terms) for s in (p.schedule, sched))
-        same = {on_timeline(h, window) for h in p.schedule} == set(sched)
-        if _better(base, mine) or (same and not p.proven_optimal):
-            p = _kept(sched, reason, shop, window, tariff, month, d, inputs)
+        if _better(_score(loose, shop, window, tariff, d, terms), _score(p.schedule, shop, window, tariff, d, terms)):
+            p = _kept(loose, KEPT["rules_more_heats"], shop, window, tariff, month, d, inputs)
     return p, d, sec
 
 
@@ -433,16 +445,23 @@ def _usual_floors(shop: Shop, window, day: Day, targets, margin: dict | None = N
 
 
 def _greedy_floor(shop: Shop, window, day: Day, targets, margin: dict | None = None) -> list:
-    """The greedy plan as a floor candidate, with the solve's slack (margin); without it only when the
-    greedy plan cannot keep it, as _solve_core plans without slack only when the day is too tight."""
+    """The greedy plan as a floor candidate, with the solve's slack (margin); without it when the greedy
+    plan cannot keep it, as _solve_core plans without slack only when the day is too tight. With slack,
+    the slack-free greedy plan comes too, as KEPT["rules_more_heats"]: _solve_day keeps it only when it
+    melts more heats than the day's plan (slack never costs a heat)."""
     from .milp import greedy
     d = replace(day, heats=tuple(targets) if targets else None)
-    for mg in ([margin, None] if margin and any(margin.values()) else [None]):
+
+    def plan(mg):
         g = greedy(shop, window, d, mg)
         g = [on_timeline(h, window) for h in g] if g else None
-        if _rule_ok(g, shop, window, day):
-            return [(g, KEPT["rules"])]
-    return []
+        return g if _rule_ok(g, shop, window, day) else None
+    loose = plan(None)
+    tight = plan(margin) if margin and any(margin.values()) else None
+    if tight is None:                    # no slack, or the greedy plan cannot keep it: as before
+        return [(loose, KEPT["rules"])] if loose else []
+    # the slack-free plan rides along, kept only if it melts more heats than the day's plan (_solve_day)
+    return [(tight, KEPT["rules"])] + ([(loose, KEPT["rules_more_heats"])] if loose and loose != tight else [])
 
 
 def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, time_limit, t_request=None,

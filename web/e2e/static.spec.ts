@@ -151,7 +151,8 @@ async function nowLineSlot(): Promise<number> {
   })
 }
 // the badge's quality, from the recorded answer: a plan the planner kept says which one (planning.KEPT)
-const KEPT: Record<string, string> = { kept_rule_plan: 'rules', kept_current_plan: 'current', kept_usual_day: 'usual' }
+const KEPT: Record<string, string> = { kept_rule_plan: 'rules', kept_rule_plan_more_heats: 'rulesMoreHeats',
+  kept_current_plan: 'current', kept_usual_day: 'usual' }
 const quality = (rec: { live: { proven_optimal: boolean; mip_gap: number | null }; plan: { solver: { status?: string } } }) =>
   KEPT[rec.plan.solver.status ?? ''] ? t(`supervisor.solver.kept.${KEPT[rec.plan.solver.status!]}`)
   : rec.live.proven_optimal ? t('supervisor.solver.proven')

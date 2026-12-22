@@ -130,6 +130,7 @@ export default {
     gapUnknown: 'Quick plan, not yet checked against the best',
     kept: {
       rules: 'Rule plan kept: the solver found none cheaper',
+      rulesMoreHeats: 'Rule plan kept: it melts more heats',
       current: 'Current plan kept: the solver found none cheaper',
       usual: 'Usual day kept: the solver found none cheaper',
     },

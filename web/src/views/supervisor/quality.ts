@@ -5,9 +5,10 @@ export type SolverState = { proven_optimal: boolean; mip_gap: number | null; sta
 export type Quality =
   | { key: 'supervisor.solver.proven' | 'supervisor.solver.gapUnknown'; ok: boolean }
   | { key: 'supervisor.solver.gap'; gap: number; ok: false }
-  | { key: `supervisor.solver.kept.${'rules' | 'current' | 'usual'}`; ok: false }
+  | { key: `supervisor.solver.kept.${'rules' | 'rulesMoreHeats' | 'current' | 'usual'}`; ok: false }
 
-const KEPT = { kept_rule_plan: 'rules', kept_current_plan: 'current', kept_usual_day: 'usual' } as const
+const KEPT = { kept_rule_plan: 'rules', kept_rule_plan_more_heats: 'rulesMoreHeats', kept_current_plan: 'current',
+               kept_usual_day: 'usual' } as const
 
 export function quality(s: SolverState): Quality {
   const kept = s.status ? KEPT[s.status as keyof typeof KEPT] : undefined
