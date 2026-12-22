@@ -132,9 +132,9 @@ uv run python ../docs/readme_numbers.py --write   # the README, RESULTS and RUBR
 cd .. && uv run docs/readme_images.py && cd sim  # docs/img/*.png, the README's pictures (needs google-chrome)
 cd .. && uv run docs/arch_layers.py && cd sim   # docs/architecture.png and .pdf (needs google-chrome)
 
-uv run pytest                # 520 tests
-cd ../web && npm test        # 139 tests, and 5 more against the live API
-npm run e2e                  # 105 checks
+uv run pytest                # 597 tests
+cd ../web && npm test        # 245 tests, and 5 more against the live API
+npm run e2e                  # 124 checks
 ```
 
 What each step writes:
