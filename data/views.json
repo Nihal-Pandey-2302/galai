@@ -1868,14 +1868,14 @@
         "energy_pct": 3.41,
         "bill_pct": 2.85,
         "reading": "guard",
-        "other_bill_pct": 3.67,
+        "other_bill_pct": 3.65,
         "other_reading": "no_guard"
        },
-       "text": "energy lines 3.4% a day; whole bill 2.9% a month (guard reading; 3.7% with no guard)"
+       "text": "energy lines 3.4% a day; whole bill 2.9% a month (guard reading; 3.6% with no guard)"
       }
      ],
-     "bill_saving_pct": 2.8531123308295774,
-     "energy_saving_pct": 3.4092948731515382
+     "bill_saving_pct": 2.851828987412309,
+     "energy_saving_pct": 3.40772784815208
     },
     "bill": {
      "month": "2026-04",
@@ -3363,8 +3363,8 @@
        "text": "energy lines 1.2% a day; whole bill 1.1% a month (guard reading; 3.4% with no guard)"
       }
      ],
-     "bill_saving_pct": 1.0996332090022385,
-     "energy_saving_pct": 1.2161026776736616
+     "bill_saving_pct": 1.0997851965766965,
+     "energy_saving_pct": 1.2162812767621467
     },
     "bill": {
      "month": "2026-04",
