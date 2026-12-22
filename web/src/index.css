@@ -509,3 +509,52 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 .g-reader-fix-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .g-reader-fix-row label { display: grid; gap: 2px; font-size: var(--text-s); }
 .g-reader-fix-row input { width: 8rem; min-height: var(--touch); }
+
+/* ---------------------------------------------------------------- components (X7 step 2)
+   One look for every label, three kinds of button, quieter tiles, a demo strip that is not the usual day's
+   blue. Later rules here win over the first definitions above; class names are unchanged (the e2e reads them). */
+
+/* Labels: where a figure comes from and what state a thing is in. A soft pill with a dot; the tone shows in the
+   dot and a light tint, the words are unchanged. Text colours are mixed towards the ink for 4.5:1 on the tint. */
+.k-chip, .pill, .g-marker { border: 0; background: var(--surface-2); color: var(--ink-2); padding: 2px 9px 2px 8px; line-height: 1.35; font-weight: 600; }
+.g-marker { display: inline-flex; align-items: center; gap: 5px; }
+.k-chip, .pill, .g-marker { gap: 0; }
+.k-chip::before, .pill::before, .g-marker::before {   /* inline-block with its own margin: also right where a pill is not a flex row */
+  content: ''; flex: none; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.k-prov-model, .g-marker-model {
+  color: color-mix(in srgb, var(--base) 85%, var(--ink)); background: color-mix(in srgb, var(--base) 10%, var(--surface)); }
+.k-prov-measured, .g-marker-measured, .k-state-ok, .pill.ok {
+  color: color-mix(in srgb, var(--ok) 80%, var(--ink)); background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border: 0; }
+.k-prov-assumption, .g-marker-assumption, .k-state-warn, .pill.warn {
+  color: color-mix(in srgb, var(--warn) 85%, var(--ink)); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); border: 0; }
+.k-chip-prov.k-prov-synthetic, .g-marker-synthetic { color: var(--ink-2); background: var(--surface-2); }
+.k-state-galai { background: var(--galai-fill); color: #fff; }
+
+/* Buttons: primary (orange, one per screen), secondary (outlined), disabled (grey, not a faded orange). */
+.g-btn, .btn { transition: background-color .12s, border-color .12s; }
+.g-btn:not(.g-btn-primary):hover, .btn:hover { background: var(--surface-2); border-color: var(--ink-3); }
+.g-btn-primary:hover { background: var(--galai-ink); border-color: var(--galai-ink); }
+.g-btn:disabled, .g-btn[aria-disabled='true'], .btn:disabled {
+  opacity: 1; background: var(--surface-2); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+
+/* Tiles: the label, then the figure at the section size; only Galai's figure is orange, with no coloured rule. */
+.k-tile { padding: var(--s3) var(--s4); }
+.k-tile-galai, .k-tile-base { border-top: 1px solid var(--line); }
+.k-tile { container-type: inline-size; }
+.k-tile-value { font-size: clamp(var(--t-20), 11cqi, var(--t-26)); line-height: 1.15; margin-top: var(--s1); }   /* as large as the tile allows */
+@media (max-width: 719px) { .k-tile { padding: var(--s3); } }
+
+/* When something fails or is empty: a card that says so. */
+.g-error { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s3); align-items: start; border: 1px solid var(--line);
+  border-left: 4px solid var(--warn); border-radius: var(--radius); padding: var(--s4); background: var(--surface); }
+.g-error::before { content: '!'; grid-row: span 3; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: color-mix(in srgb, var(--warn) 85%, var(--ink)); font-weight: 800; }
+.g-error > * { grid-column: 2; }
+.g-error .g-btn { justify-self: start; margin-top: var(--s2); }
+.g-empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: var(--s5) var(--s4); text-align: center; background: var(--surface); }
+
+/* The demo strip: charcoal with a yellow dot, so the light blue keeps meaning the usual day. Same words. */
+.k-demo { background: #2b2a27; color: #f3f1ea; font-size: var(--t-12); padding: 6px var(--s4); }
+.k-demo::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--sun); margin-right: 6px; vertical-align: 0; }
+.k-demo a, .k-demo summary { color: #fff; }
+.k-demo summary:focus-visible { outline-color: var(--sun); }
