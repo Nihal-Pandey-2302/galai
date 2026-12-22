@@ -24,10 +24,12 @@ const BG = readFileSync(join(WEB, 'src', 'index.css'), 'utf8').match(/--bg:\s*(#
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 const DESK = { viewport: { width: 1366, height: 768 }, deviceScaleFactor: 2 }
 
-// name -> panels; a panel is [language, size, route, optional action, optional clip height in CSS px]
+// name -> panels; a panel is [language, size, route, optional action, optional clip: a height in CSS px from the top,
+// or a function of the page that returns the rectangle to keep]
 const SHOTS = {
+  // the 1366 layout keeps each heat's start time on the lanes; the shot keeps the tiles and the day's lanes down to the legend
   readme_hero: [
-    ['en', { ...DESK, viewport: { width: 1366, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, 1215],
+    ['en', { ...DESK, viewport: { width: 1366, height: 1400 } }, `/s/${UNIT}/tomorrow`, null, around('.sv-o-tiles', '.sv-o-day .sv-legend')],
   ],
   readme_languages: [
     ['en', PHONE, `/s/${UNIT}/tomorrow`],
@@ -37,6 +39,18 @@ const SHOTS = {
   readme_bill_check: [
     ['en', { ...DESK, viewport: { width: 1200, height: 800 } }, '/demo/bill', null, 760],
   ],
+}
+
+// the rectangle from the top left of `from` to the bottom right of `to`, the width of `from`, with a margin
+// (a small one below, so the next heading stays out)
+function around(from, to, pad = 16, below = 4) {
+  return async (page) => {
+    const a = await page.locator(from).first().boundingBox()
+    const b = await page.locator(to).first().boundingBox()
+    if (!a || !b) throw new Error(`no ${a ? to : from} on the page`)
+    const x = Math.max(0, a.x - pad), y = Math.max(0, a.y - pad)
+    return { x, y, width: a.width + 2 * pad, height: b.y + b.height + below - y }
+  }
 }
 
 const LIVE = {
@@ -67,14 +81,15 @@ async function panel(browser, [lang, size, route, act, clip], tmp, i) {
   if (errors.length) throw new Error(`${route} (${lang}): ${errors[0]}`)
   const file = join(tmp, `panel${i}.png`)
   const { width, height } = size.viewport
-  await page.screenshot({ path: file, clip: { x: 0, y: 0, width, height: Math.min(clip ?? height, height) } })
+  const box = typeof clip === 'function' ? await clip(page) : { x: 0, y: 0, width, height: Math.min(clip ?? height, height) }
+  await page.screenshot({ path: file, clip: box })
   await ctx.close()
-  return { file, width, height: Math.min(clip ?? height, height) }
+  return { file, width: box.width, height: box.height }
 }
 
 async function compose(browser, panels, out) {
-  // panels side by side at one height (the phone's), on the page colour, with a hairline frame each
-  const h = 560
+  // panels side by side at one height (the phone's), on the page colour, with a hairline frame each; one panel keeps its own size
+  const h = panels.length === 1 ? panels[0].height : 560
   const imgs = panels.map((p) => `<img src="${pathToFileURL(p.file)}" style="height:${h}px;width:${Math.round(p.width * h / p.height)}px">`)
   const html = `<!doctype html><body style="margin:0"><div id="f" style="display:inline-flex;gap:20px;padding:20px;background:${BG}">
     ${imgs.map((i) => `<div style="border:1px solid #dcdad3;border-radius:10px;overflow:hidden;background:#fff;line-height:0">${i}</div>`).join('')}</div>`

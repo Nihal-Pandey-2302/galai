@@ -4,7 +4,7 @@
 
 **[Watch the demo video](https://youtu.be/N5JG1GZEt2I)** (3 min 41 s) · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
 
-[![Tomorrow's plan for the Kolhapur medium unit: each heat on furnaces A and B against the cheap and dear hours, the usual day's heats in a faint strip beneath, and the planned load. Opens the demo video.](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
+[![Tomorrow's plan for the Kolhapur medium unit: the saving against the usual day, the day's electricity cost, the highest load and the heats, then each heat on furnaces A and B against the normal, cheap and dear hours, with the usual day's heats in a faint strip beneath. Opens the demo video.](docs/screenshots/readme_hero.png)](https://youtu.be/N5JG1GZEt2I)
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -87,7 +87,7 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
 ## Run it locally
 
-The live demo is the static build, with every plan worked out beforehand. The live system solves in the request:
+The live demo is the static build: its plans are precomputed, and Plan it live solves on a hosted server. The full system runs locally and solves every request:
 
 ```bash
 docker compose -f deploy/compose.yaml up --build   # then open http://localhost:7860
