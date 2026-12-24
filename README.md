@@ -59,13 +59,15 @@ The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARC
 
 ### Schneider Electric in Galai
 
-| What | Where to see it | Code and test |
-|---|---|---|
-| The meter path follows Schneider's published EM6400NG register list. The demo's simulated meter serves it over Modbus TCP, and the gateway refuses a meter whose Product ID is not an EM6400NG's. A real EM6400NG speaks Modbus RTU on RS485 and connects through an RS485 gateway (EGX300 class) | Supervisor's seat, Live | [registers.py](sim/src/galai/rig/registers.py), `test_map_follows_the_list`, `test_gateway_refuses_another_map` |
-| A demand alert from the meter's readings when a heat overruns and the next one would lift the billed kVA | Supervisor's seat, Live | [driver.py](sim/src/galai/rig/driver.py), `test_md_alert_when_a_heat_overruns_beside_the_other_crucible` |
-| Audit findings named by the Schneider product class a shop would buy: a VarSet-class detuned capacitor bank, an Altivar-class compressor drive | Auditor's seat, Workbench | [schneider_classes.json](docs/schneider_classes.json), with a public source for each class |
+| Schneider product | What Galai does with it |
+|---|---|
+| EM6400NG meter | Reads its published register map; refuses a meter whose Product ID is not an EM6400NG's ([map](sim/src/galai/rig/registers.py), [check](sim/src/galai/rig/gateway.py), [test](sim/tests/test_rig.py)) |
+| EM6400NG readings, live | Warns before an overrunning heat would lift the billed kVA ([code](sim/src/galai/rig/driver.py), [test](sim/tests/test_rig.py)) |
+| VarSet-class APFC bank, Altivar-class drive | Named in the auditor's findings, each with a public source ([sources](docs/schneider_classes.json), [test](web/src/test/schneider-class.test.tsx)) |
 
-What Schneider sells because Galai exists: meters on a shop's feeders, a detuned APFC bank and compressor drives, and later EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; each name above is a product class.
+In the demo the meter is simulated over Modbus TCP; a real EM6400NG speaks Modbus RTU on RS485 through an EGX300-class gateway.
+
+What a shop buys next because of Galai: meters on its feeders, a detuned APFC bank and compressor drives, then EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; the bank and the drive are named as product classes.
 
 ## A live day
 
@@ -99,8 +101,9 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
 - **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 1.1% to 3.5%, and no unit melts fewer heats.
-- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium, of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak, plus Rs 1.2 lakh from volume, against bills with no demand guard. The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start. The simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
+- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium, of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak (furnaces kept apart, and an alert before a costly start), plus Rs 1.2 lakh from volume, against bills with no demand guard. The simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
 - **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on 5 of 5 units, every interval clear of zero.
+- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 5.7 to 22.9 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
 - **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.
 
 <!-- /numbers:evidence -->

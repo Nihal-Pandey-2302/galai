@@ -137,7 +137,7 @@ def test_mv_split_adds_up_and_is_quoted_with_the_figure(data):
     assert sp["timing_rs"] + sp["demand_rs"] + sp["volume_rs"] == pytest.approx(sp["total_rs"], abs=1)
     ev = text(rn.evidence(data))
     assert f"Rs {sp['total_rs'] / 1e5:.1f} lakh avoided" in ev and "lakh from timing heats" in ev
-    assert "from a lower monthly peak" in text(rn.rubric_doc(data)) and "from the demand alert" not in ev and rn.PEAK_WHY in ev
+    assert "from a lower monthly peak" in text(rn.rubric_doc(data)) and "from the demand alert" not in ev and "furnaces kept apart" in ev
     # the parts as printed add up to the total as printed
     words = rn.split_words(data.mv)
     nums = [float(x) for x in re.findall(r"Rs (-?[0-9.]+) lakh", words)]
@@ -195,3 +195,16 @@ def test_hero_screenshots_show_the_figures_the_data_gives(data):
         missing = want - set(shots[name]["figures"])
         assert not missing, f"{name} (shot at {shots[name]['commit']}) lacks {missing}; retake it"
     assert f"Rs {rn.inr(plan['vs_usual']['saving_rs'])} cheaper" in rn.hero_caption(data)   # the caption under them
+
+
+def test_readme_shows_the_cluster_scale_from_views_and_never_a_negative_range(data):
+    c = data.v["cluster"]
+    line = rn.cluster_bullet(data)
+    assert f"Rs {c['rs_cr_yr']['low']:.1f} to {c['rs_cr_yr']['high']:.1f} crore" in line
+    assert f"{c['evening_peak_mw']['low']:.1f} to {c['evening_peak_mw']['high']:.1f} MW moved out of the evening peak" in line
+    assert line in text(rn.evidence(data))
+    e = copy.copy(data)
+    e.v = copy.deepcopy(data.v)
+    e.v["cluster"]["evening_peak_mw"]["low"] = -7.4
+    with pytest.raises(SystemExit):
+        rn.cluster_bullet(e)

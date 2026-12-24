@@ -92,13 +92,15 @@ def split_parts(mv: dict) -> tuple[float, float, float, float]:
     return timing + 0.0, demand + 0.0, volume + 0.0, total + 0.0     # + 0.0: no "-0.0"
 
 
-def split_words(mv: dict) -> str:
-    """The clause that goes with every avoided-rupees figure from a savings report, from split_parts."""
+def split_words(mv: dict, why: bool = False) -> str:
+    """The clause that goes with every avoided-rupees figure from a savings report, from split_parts. why: name the
+    peak's reason in a bracket (PEAK_WHY in a few words), for a place with no room for the sentence."""
     timing, demand, volume, _ = split_parts(mv)
     vol = f", plus Rs {volume:.1f} lakh from volume" if volume > 0 else (
         f", less Rs {-volume:.1f} lakh from volume" if volume < 0 else "")
-    return (f"of which Rs {timing:.1f} lakh from timing heats and Rs {demand:.1f} lakh from a lower monthly peak{vol}, "
-            "against bills with no demand guard")
+    peak = " (furnaces kept apart, and an alert before a costly start)" if why else ""
+    return (f"of which Rs {timing:.1f} lakh from timing heats and Rs {demand:.1f} lakh from a lower monthly peak{peak}"
+            f"{vol}, against bills with no demand guard")
 
 
 PEAK_WHY = "The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start."
@@ -281,13 +283,27 @@ def evidence(d: D) -> list[str]:
         f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
         f"{pct(min(energy))} to {pct(max(energy))}, and no unit melts fewer heats.",
         f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
-        f"Kolhapur medium, {split_words(d.mv)}. {PEAK_WHY} The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
+        f"Kolhapur medium, {split_words(d.mv, why=True)}. The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
         f"sits inside the {tot['confidence']:.0%} interval.",
         f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
         + (", every interval clear of zero." if clear == falls else "."),
+        cluster_bullet(d),
         "- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; "
         f"the package clears ADEETIE's energy test on {passes} of {len(units)} units.",
     ]
+
+
+def cluster_bullet(d: D) -> str:
+    """The README's scale line: Kolhapur-Sangli from views.json cluster (Methodology 9). The evening-peak MW, not the
+    reserve window, whose low end can be below zero."""
+    c = d.v["cluster"]
+    rs, mw = c["rs_cr_yr"], c["evening_peak_mw"]
+    if not 0 < mw["low"] <= mw["high"] or not 0 < rs["low"] <= rs["high"]:
+        sys.exit("the cluster's evening-peak MW or crore range is no longer positive; reword the README's cluster line")
+    return (f"- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: "
+            f"Rs {rs['low']:.1f} to {rs['high']:.1f} crore a year off energy charges, and {mw['low']:.1f} to "
+            f"{mw['high']:.1f} MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-"
+            "scaled-from-two-units)).")
 
 
 def beyond(d: D) -> list[str]:
