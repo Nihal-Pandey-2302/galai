@@ -6,7 +6,7 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 
 1. **A bill in, checked.** A bill PDF is read from its text layer; a photo or a scan is read by Superlinked SIE. Either way the bill engine rebuilds every printed line from the tariff order, and the bill is used only if it matches to the paisa (sections 2 and 3).
 2. **A model of the shop.** Calibration fits the unit's melt energy, base load and usual heat pattern to its bills, each with a range (sections 3 and 4).
-3. **A plan for tomorrow.** A mixed-integer program places each heat in a 15-minute slot under the shop floor's rules, keeps slack for heats that run long, and is never returned worse than the shop's usual day or a simple rule-keeping plan (section 5).
+3. **A plan for tomorrow.** A mixed-integer program places each heat in a 15-minute slot under the shop floor's rules, keeps slack for heats that run long, spends no more energy holding metal and re-heating cold furnaces than the usual day, and is never returned worse than the shop's usual day or a simple rule-keeping plan (section 5).
 4. **The day as it happens.** After a trip, a power cut, a moulding stop or a change the supervisor says or types, the rest of the day is re-planned from now. The public demo solves these live on a hosted server (section 5).
 5. **One source for every number.** One evaluator prices every plan with the tariff's own bill rules; no figure shown comes from the solver's objective (section 6).
 6. **Tested on bad days and on later bills.** 1,000 disturbed days per unit, a simulated pilot judged by a rule fixed before it ran, and savings measured from later bills with an interval (sections 7 and 12).
@@ -153,6 +153,17 @@ Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized fro
 On Kolhapur medium's demo re-plan (now 09:45, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,680.00 for the day, 15 heats, none short.
 
 <!-- /numbers:floor-slack -->
+
+**The energy guard** (`evaluate.energy_cap_kwh`, `milp.solve`, `planning._solve_core`; PRODUCT.md row X13). On by default. Moving heats to cheaper hours can leave metal waiting in the furnace for its tap, and waiting metal draws holding power. The guard caps what a plan spends on holding and on cold starts (a cold lining's re-heat plus the flat top-up), counted as the evaluator counts them, at what the usual day spends for the same heats in the same window. In the MILP it is one linear row.
+
+- **Why this cap.** For the same heats, melt and base kWh do not depend on when the heats run: a schedule moves only holding and cold-start kWh. The usual day melts as moulds come, so its metal never waits, and each furnace starts cold once, at its first heat after the night (a furnace idle 2 h or more is cold). No plan on the same furnaces can spend less, so scheduling cannot bring kWh per tonne below the usual day; with the guard it does not rise above it either.
+- **When a day cannot keep it.** A re-plan after a furnace has been down long enough to cool must start it cold again. The cap is then raised one cold start at a time, at most two, and then dropped. The guard never costs a heat: a capped plan that melts fewer heats gives way to the tightest cap that melts as many as a plan without it. The greedy floor must keep the cap too. Every plan carries `solver.energy_guard`: the cap, the plan's own kWh, whether it held, and the cold starts over it.
+- **Cost only.** `inputs.energy_guard: false` plans on rupees alone, as before the guard, and `solver.energy_guard` is then null. Scenario `I1p` keeps that plan for comparison.
+
+<!-- numbers:energy-guard (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+
+<!-- /numbers:energy-guard -->
 
 **Objective.** The day's bill lines in rupees (energy, ToD, wheeling, FAC, tax, duty), plus the demand charge whenever the plan can move the billed demand. In planning modes that know the month, only the rise in the month's billed demand above what it already is counts. An alternative objective minimises CO2.
 

@@ -957,6 +957,90 @@ def retrofit_lines(d: D) -> list[str]:
     ]
 
 
+# ---------------------------------------------------------------- the energy guard (row X13)
+GUARDED = ("I1", "I2", "I2c")          # the guarded plans without the retrofit, each against the usual day (B2)
+SCHED = ("scheduler", "scheduler+ecm")
+
+
+def _guard_in_data(d: D) -> bool:
+    """The guard's figures are in the data once results.json has the price-only row (I1p). Until the data is
+    regenerated on the guard's code, its blocks are empty, so the docs can merge before or after the regen."""
+    return "I1p" in d.row
+
+
+def _guard_fleet(d: D) -> tuple[list, dict] | None:
+    """Fleet standing plans' guard records and each unit's re-planned disturbed days (headline reading), or None
+    while fleet.json predates the guard."""
+    us = d.f["units"]
+    ks = [k for k in UNIT_ORDER if k in us]
+    plans = [pl["solver"].get("energy_guard") for k in ks for pl in us[k]["standing_plans"].values()]
+    days = {k: us[k]["disturbed_days"][us[k]["headline_guard"]]["policies"]["replan"] for k in ks}
+    if not all(plans) or not all("energy_guard_over_share_pct" in r for r in days.values()):
+        return None
+    return plans, days
+
+
+def energy_guard_lines(d: D) -> list[str]:
+    """Methodology 5: the energy guard on the model foundry and the fleet (results.json, fleet.json)."""
+    if not _guard_in_data(d):
+        return []
+    b2, i1, i1p, i2 = (d.row[c] for c in ("B2", "I1", "I1p", "I2"))
+    cap = b2["kwh_holding"] + b2["kwh_cold_start"]
+    if b2["kwh_holding"] > 1e-6 or b2["cold_starts"] != len({h[0] for h in b2["heats"]}):
+        sys.exit("the usual day now holds metal or starts a furnace cold more than once; reword the energy-guard block")
+    for c in GUARDED:
+        r = d.row[c]
+        if r["kwh_t_vs_B2_pct"] < -1e-9 or len(r["heats"]) != len(b2["heats"]):
+            sys.exit(f"guarded {c} now uses more kWh per tonne than the usual day, or melts other heats; reword the block")
+    if i1["kwh_holding"] + i1["kwh_cold_start"] > cap + 1e-6 or i1p["kwh_t_vs_B2_pct"] >= 0:
+        sys.exit("guarded I1 is over its cap, or price only no longer uses more energy; reword the energy-guard block")
+    given = i1p["cost_t_vs_B2_pct"] - i1["cost_t_vs_B2_pct"]          # saving the guard gives up, in points
+    if given < -1e-9:
+        sys.exit("the guarded plan is now cheaper than price only; reword the energy-guard block")
+    # kWh per tonne, and price only's own saving, are worded in Methodology 14 (scheduling-energy); not repeated here
+    out = [
+        f"On the model foundry (`results.json` `msedcl`), the cap is the usual day's {cap:.0f} kWh: "
+        f"{word(b2['cold_starts'])} cold starts, one per furnace, and no holding (`B2.kwh_cold_start`, `.kwh_holding`). "
+        f"With the guard, the plan on existing shifts (`I1`) cuts energy charges per tonne by "
+        f"{pct(i1['cost_t_vs_B2_pct'])}, "
+        + (f"{given:.1f} points less than the same plan on cost alone (`I1p`), which spends "
+           f"{i1p['kwh_holding']:.0f} kWh a day holding metal for cheaper hours" if round(given, 1) > 0 else
+           "as much as the same plan on cost alone (`I1p`)")
+        + f"; with the shift moved an hour earlier (`I2`), by {pct(i2['cost_t_vs_B2_pct'])}. What this does to kWh "
+        "per tonne is in section 14.",
+    ]
+    fl = _guard_fleet(d)
+    if fl:
+        plans, days = fl
+        out += ["", f"On the fleet (`fleet.json`): {sum(g['held'] for g in plans)} of {len(plans)} standing plans keep the "
+                "cap (`units.<unit>.standing_plans.<month>.solver.energy_guard.held`). On the re-planned disturbed days "
+                "(headline reading), the share of re-plans over the cap, with the cold starts over it a day in brackets: "
+                + ", ".join(f"{UNIT_NAME[k]} {pct(r['energy_guard_over_share_pct'])} ({r['energy_guard_cold_over_per_day']:.2f})"
+                            for k, r in days.items())
+                + " (`disturbed_days.<headline_guard>.policies.replan.energy_guard_over_share_pct`, "
+                "`.energy_guard_cold_over_per_day`)."]
+    return out
+
+
+def energy_guard_check(d: D) -> list[str]:
+    """Validation 30: how many plans the guard test checks, and the cost-only reproduction (results.json, fleet.json)."""
+    if not _guard_in_data(d):
+        return []
+    codes = sorted({r["code"] for k in STATE for r in d.r[k] if r["group"] in SCHED and r["code"] != "I1p"})
+    n = sum(1 for k in STATE for r in d.r[k] if r["group"] in SCHED and r["code"] != "I1p")
+    i1p = d.row["I1p"]
+    if i1p["kwh_t_vs_B2_pct"] >= 0:
+        sys.exit("price only no longer uses more energy than the usual day; reword Validation 30")
+    fl = _guard_fleet(d)
+    return [
+        f"- **Every plan within its cap:** {n} guarded scenario plans in `results.json` ({', '.join(codes)} on "
+        f"{word(len(STATE))} tariffs)" + (f" and {len(fl[0])} fleet standing plans in `fleet.json`" if fl else "") + ".",
+        f"- **Cost only is the plan before the guard:** `msedcl[I1p]` is {i1p['cost_t_vs_B2_pct']:.4f}% lower energy "
+        f"cost per tonne and {-i1p['kwh_t_vs_B2_pct']:.4f}% more kWh per tonne than the usual day; the test holds both to "
+        "the unguarded I1 of `results.json` at 4a07315 within 1e-9.",
+    ]
+
+
 UNIT_ORDER = ["kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night"]
 UNIT_NAME = {"kolhapur_medium": "Kolhapur medium", "kolhapur_small": "Kolhapur small", "rajkot_shared3": "Rajkot shared",
              "belagavi_changeover": "Belagavi changeover", "agra_night": "Agra night"}
@@ -1224,10 +1308,10 @@ def scheduling_energy(d: D) -> list[str]:
 
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
-                 "scheduling-energy": scheduling_energy}
+                 "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines}
 VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
                      "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
-                     "floor-slack": floor_slack_lines}
+                     "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check}
 
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,

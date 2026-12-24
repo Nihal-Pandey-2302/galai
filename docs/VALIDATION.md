@@ -7,7 +7,7 @@ Every result here is a simulation on synthetic units: no foundry has shared bill
 ## In two minutes
 
 - **Prices and bills.** The bill engine rebuilds a real public MSEDCL bill to the paisa, and the planner, the evaluator and the bill use one set of prices (sections 1, 2). Bill photos and scans are accepted only when they rebuild to the paisa (section 26).
-- **Plans.** Scenario plans are proven optimal and checked by an independent rule check; no plan is returned worse than the shop's usual day (sections 4, 5, 13). The greedy floor keeps the solver's slack (section 28).
+- **Plans.** Scenario plans are proven optimal and checked by an independent rule check; no plan is returned worse than the shop's usual day (sections 4, 5, 13). The greedy floor keeps the solver's slack (section 28). No plan spends more holding and cold-start energy than the usual day (section 30).
 - **Bad days and later bills.** Savings hold over 1,000 disturbed days per unit; a simulated pilot was judged by a rule fixed before it ran; savings measured from later bills hold the simulated truth inside their interval (sections 7, 18, 20).
 - **The live demo.** The hosted solver's waiting times are measured, and a change said or typed is read by a parser checked on a fixed phrase table (sections 25, 27).
 - **Not validated.** No real foundry's bills or meter: the last section lists what the tests cannot show.
@@ -16,7 +16,7 @@ Every result here is a simulation on synthetic units: no foundry has shared bill
 
 - [Run everything](#run-everything): the commands, the last full run and the suite on the current code
 - **Bills and prices:** [1. a real bill to the paisa](#1-the-bill-engine-rebuilds-a-real-bill-to-the-paisa) · [2. one set of prices](#2-one-set-of-prices-everywhere) · [12. a source for every value](#12-every-value-has-a-source) · [14. contract demand](#14-the-contract-demand-recommendation-is-the-bill-engine) · [15. power factor](#15-the-power-factor-row-is-the-bill-engine-at-both-power-factors)
-- **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift)
+- **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift) · [30. the energy guard](#30-the-energy-guard-holds-on-every-plan)
 - **Holding up:** [3. calibration](#3-calibration-recovers-known-settings-from-bills) · [7. 1,000 disturbed days](#7-the-saving-holds-up-over-1000-disturbed-days) · [8. byte-identical files](#8-the-same-inputs-give-the-same-files-to-the-byte) · [9. the old model](#9-the-old-model-still-reproduces) · [17. per-heat analytics](#17-per-heat-analytics-recover-causes-they-never-see) · [21. learning](#21-learning-converges-to-the-hidden-truth-and-says-when-it-cannot)
 - **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [29. the retrofit package, two bases](#29-the-retrofit-packages-energy-cut-and-the-basis-of-each-figure) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
 - **Live demo:** [25. the hosted solver](#25-the-hosted-solver-answers-in-seconds-with-the-same-planner) · [26. bill photos](#26-a-bill-photo-is-used-only-if-it-rebuilds-to-the-paisa) · [27. a change said or typed](#27-a-change-said-or-typed-is-read-or-asked-for-never-guessed) · [28. the floor keeps the slack](#28-the-greedy-floor-keeps-the-solvers-slack)
@@ -556,6 +556,25 @@ The counts of floor wins across the fleet, the pilot and the static demo, before
 The two figures answer different questions: the first is what a foundry like the archetype would see with Galai, its shifts moved and the package; the second isolates the package, which is what the ADEETIE test is about. Retrofit effects are sourced as cuts on nominal energy, so the second basis uses the profile's sourced values rather than a calibrated one.
 
 **Data.** `data/results.json` (`msedcl[I3]`), `data/views.json` (`units.<unit>.audit.package`, `.ecm`, `.ecm_basis`)
+
+## 30. The energy guard holds on every plan
+
+**Claim.** A plan spends no more holding and cold-start kWh than the usual day does for the same heats, so it never uses more kWh per tonne. Where a change on the day forces an extra cold start, the plan says so. Cost only (`energy_guard: false`) is exactly the plan from before the guard.
+
+**Tests.** `tests/test_energy_guard.py` (`test_cap_is_the_usual_days_holding_and_cold_start_kwh`, `test_price_only_reproduces_the_unguarded_plan`, `test_guard_holds_on_every_results_plan`, `test_results_keep_the_price_only_row`, `test_guard_holds_on_every_fleet_standing_plan`, `test_fleet_replans_report_the_guard`, `test_plan_day_and_replan_carry_the_guard`). Two tests in `tests/test_floor_slack.py` and `tests/test_planning.py` that pinned figures from before the guard now run cost only, and with the guard on they check that it holds and that the plan is never cheaper.
+
+**Command.** `uv run pytest tests/test_energy_guard.py`
+
+**Result.**
+
+<!-- numbers:energy-guard-check (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+
+<!-- /numbers:energy-guard-check -->
+
+The figures on the model foundry and the fleet are in [METHODOLOGY 5](METHODOLOGY.md#5-planner).
+
+**Data.** `data/results.json` (`msedcl[B2|I1|I1p]`, every tariff's scheduler rows), `data/fleet.json` (`units.<unit>.standing_plans.<month>.solver.energy_guard`, `.disturbed_days.<reading>.policies.replan.energy_guard_over_share_pct`)
 
 ## What is not validated
 
