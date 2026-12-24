@@ -9,11 +9,11 @@ Every figure here is written from the data files by `docs/readme_numbers.py`; no
 
 ## In two minutes
 
-- **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.2% on the shop's own shifts, Rs 11.7 lakh a year, with no new equipment and no extra energy per tonne. With the retrofit package Galai ranks, energy per tonne falls 10.8%.
+- **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.2% on the shop's own shifts, Rs 11.7 lakh a year, with no new equipment and no extra energy per tonne. With a furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback, energy per tonne falls 10.8%.
 - **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.7% to 3.0% a month against each unit's usual day.
 - **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.9% to 6.2%, clear of zero on 5 of 5 units.
 - **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.6 lakh of it from timing heats.
-- **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or below 40% melt-capacity utilisation every sweep point saved 2.8% or more. Above it, with one crucible at a time or a near-rigid moulding line, the saving can fall under 1.5%; Galai says so on the unit's card, and the audit is the place to start ([who Galai pays for](#who-galai-pays-for)).
+- **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or below 40% melt-capacity utilisation every sweep point saved 2.8% or more. Above it, with one crucible at a time or a near-rigid moulding line, the saving can fall under 1.5%; Galai says so on the unit's card, and the docs suggest starting with the auditor's checks ([who Galai pays for](#who-galai-pays-for)).
 - **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
 - **Limits:** synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
 
@@ -133,7 +133,7 @@ Every figure comes from the model, built on published sources, with every assump
 
 <!-- numbers:who-pays (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-**Who Galai pays for:** a shop with spare melt capacity and a moulding line that can change its pace. Above 40% melt-capacity utilisation, with one crucible at a time or with a near-rigid moulding line, the plan's saving can fall under 1.5% (5 of 8 such cases in the sweeps did). Galai says so on each unit's benefit card (`benefit` in `fleet.json`: the level and its reason, such as high melt use or one crucible at a time); for such a shop the auditor's checks (contract demand, power factor, retrofits), which do not depend on moving heats, are the place to start.
+**Who Galai pays for:** a shop with spare melt capacity and a moulding line that can change its pace. Above 40% melt-capacity utilisation, with one crucible at a time or with a near-rigid moulding line, the plan's saving can fall under 1.5% (5 of 8 such cases in the sweeps did). Galai says so on each unit's benefit card (`benefit` in `fleet.json`: the level and its reason, such as high melt use or one crucible at a time); for such a shop the docs suggest starting with the auditor's checks (contract demand, power factor, retrofits), which do not depend on moving heats.
 
 The rule, from the sweeps (`results.json`; Galai's plan on existing shifts against the usual day, energy cost per tonne). The thresholds, 2% and 1.5%, are the energy-lines levels of the unit benefit card (`fleet.json` `benefit_rule`, ASSUMPTION).
 
@@ -164,7 +164,7 @@ What moves the plan's saving most, from the sweeps already run (`results.json` `
 <!-- numbers:beyond (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 - **The owner** gets a monthly card measured from the bill: what the plan saved, kWh per tonne, and one action.
-- **The auditor** gets a workbench (here, Kolhapur medium). Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract demand from 1,650 to 1,720 kVA ends Rs 23,978 of overrun charges but costs Rs 2,575 a year more net, after 3 overruns that let the utility revise it anyway; a power factor of 0.99 prices at Rs 21.8 lakh a year for Rs 5.6 lakh, on synthetic power factors, so it shows the method, not a measured gain. Retrofits are ranked by payback (a furnace lid 0.4 yr, a VFD compressor 1.9 yr, an IGBT furnace supply 4.1 yr), the package clears ADEETIE's energy test on 5 of 5 units, and a printable pre-DPR goes to the auditor.
+- **The auditor** gets a workbench (here, Kolhapur medium). Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract demand from 1,650 to 1,720 kVA ends Rs 23,978 of overrun charges but costs Rs 2,575 a year more net, after 3 overruns that let the utility revise it anyway; a power factor of 0.99 prices at Rs 21.8 lakh a year for Rs 5.6 lakh, on synthetic power factors, so it shows the method, not a measured gain. Retrofits are ranked by payback (a furnace lid 0.4 yr, a compressor drive 1.9 yr, an IGBT furnace supply 4.1 yr), the package clears ADEETIE's energy test on 5 of 5 units, and a printable pre-DPR goes to the auditor.
 - **The cluster.** Kolhapur-Sangli, scaled bottom-up: Rs 5.7 to 22.9 crore a year on the energy lines, and 5.8 to 33.3 MW moved out of the evening peak, worth Rs 1.2 to 7.0 crore a year to the grid at the rates MERC allowed. It is not a cut in the state peak, which falls in the solar hours.
 - **Bill photos.** A photo or a scanned PDF is read by Superlinked SIE into the same bill as a PDF, and is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, the bill with a wrong page flagged at the line that differs (1 of 1), in a median 41 s and USD 0.014 a bill. A PDF with a text layer needs no call.
 - **Rooftop solar.** On the model foundry, 288 kWp (the best size that fits the roof) saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it.

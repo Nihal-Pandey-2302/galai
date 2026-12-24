@@ -332,7 +332,7 @@ def cluster_bullet(d: D) -> str:
 
 def beyond(d: D) -> list[str]:
     checks = auditor_checks(d)["claim"]      # the same wording as the rubric's Feasibility row
-    label = {"furnace_lid": "a furnace lid", "base_factor": "a VFD compressor", "furnace_type": "an IGBT furnace supply"}
+    label = RETROFITS
     ecm = ", ".join(f"{label[next(iter(e['effect']))]} {e['payback_yr']:.1f} yr" for e in d.r["ecm_ranking"])
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in d.f["units"])
     c, g = d.v["cluster"], d.v["cluster"]["grid"]["rs_cr_yr_by_price_set"]["allowed"]
@@ -632,8 +632,8 @@ def who_pays_lines(d: D) -> list[str]:
         f"{w['u_ok']:.0f}% melt-capacity utilisation, with one crucible at a time or with a near-rigid moulding line, "
         f"the plan's saving can fall under {m:g}% ({w['weak_under']} of {w['weak_n']} such cases in the sweeps did). "
         "Galai says so on each unit's benefit card (`benefit` in `fleet.json`: the level and its reason, such as high "
-        "melt use or one crucible at a time); for such a shop the auditor's checks (contract demand, power factor, "
-        "retrofits), which do not depend on moving heats, are the place to start.",
+        "melt use or one crucible at a time); for such a shop the docs suggest starting with the auditor's checks "
+        "(contract demand, power factor, retrofits), which do not depend on moving heats.",
         "",
         f"The rule, from the sweeps (`results.json`; Galai's plan on existing shifts against the usual day, energy cost "
         f"per tonne). The thresholds, {g:g}% and {m:g}%, are the energy-lines levels of the unit benefit card "
@@ -673,7 +673,7 @@ def who_pays_brief(d: D) -> str:
     return (f"- **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or "
             f"below {w['u_ok']:.0f}% melt-capacity utilisation every sweep point saved {min(w['ok']):.1f}% or more. Above "
             f"it, with one crucible at a time or a near-rigid moulding line, the saving can fall under "
-            f"{w['moderate']:g}%; Galai says so on the unit's card, and the audit is the place to start "
+            f"{w['moderate']:g}%; Galai says so on the unit's card, and the docs suggest starting with the auditor's checks "
             "([who Galai pays for](#who-galai-pays-for)).")
 
 
@@ -688,7 +688,8 @@ def results_brief(d: D) -> list[str]:
         "",
         f"- **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by "
         f"{pct(i1['cost_t_vs_B2_pct'])} on the shop's own shifts, Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year, with no "
-        f"new equipment{kwh}. With the retrofit package Galai ranks, energy per tonne falls "
+        f"new equipment{kwh}. With a furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback, "
+        "energy per tonne falls "
         f"{pct(i3['kwh_t_vs_B2_pct'])}.",
         f"- **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls {min(bill):.1f}% to "
         f"{max(bill):.1f}% a month against each unit's usual day.",

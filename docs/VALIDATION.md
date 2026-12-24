@@ -586,7 +586,7 @@ The counts of floor wins across the fleet, the pilot and the static demo, before
 
 ## 29. The retrofit package clears ADEETIE's energy test on every unit, on the basis the test uses
 
-**Claim.** The retrofit package Galai ranks (IGBT furnace supply, a furnace lid, a VFD compressor) cuts energy per tonne by at least ADEETIE's threshold on every unit. Two figures are quoted, on two bases, and each says which.
+**Claim.** The retrofit package (a furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback) cuts energy per tonne by at least ADEETIE's threshold on every unit. Two figures are quoted, on two bases, and each says which.
 
 **Tests.** `tests/test_views.py::test_audit_package_and_adeetie` (the pass flag is the cut against the threshold, and the package's capital cost is the sum of its rows); the scenario row is checked with every plan in `tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor`
 
