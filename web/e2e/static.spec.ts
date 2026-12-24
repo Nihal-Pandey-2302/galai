@@ -95,6 +95,8 @@ test('tomorrow\'s plan, precomputed', async () => {
   await go('/u/1/tomorrow')
   await expect(page.getByRole('heading', { level: 1 }).filter({ hasText: t('supervisor.day.tomorrow') })).toBeVisible()
   await expect(page.getByText(t('supervisor.solver.proven')).first()).toBeVisible()
+  // the guarded plan uses what the usual day uses per tonne (vs_usual.usual_kwh_t in the demo file)
+  await expect(page.getByText(t('supervisor.numbers.energySame'))).toBeVisible()
   await screenOk('plan tomorrow')
 })
 

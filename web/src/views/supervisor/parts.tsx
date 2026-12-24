@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { DayPlan, Heat, MdAlert, MdEvent, Move, Plan, Pv, Tod } from './types'
+import { energyVsUsual } from './energy'
 import { Button, gradeName, HowWeKnow, Marker, MeterBar, ProvChip, StatTile, Tiles, useI18n, zoneName } from '../../shell'
 import { quality, qualityText } from './quality'
 
@@ -175,6 +176,7 @@ export function DayTiles({ day }: { day: DayPlan }) {
   const p = day.plan
   const n = p.numbers
   const s = p.vs_usual?.saving_rs
+  const energy = energyVsUsual(p)
   return (
     <div className="sv-tiles">
       <Tiles>
@@ -194,6 +196,10 @@ export function DayTiles({ day }: { day: DayPlan }) {
           {p.shortfall > 0 && <span className="pill warn">{t('supervisor.numbers.short', { n: p.shortfall })}</span>}
           {p.lost.length > 0 && <span className="pill warn">{t('supervisor.numbers.lost', { n: p.lost.length })}</span>}
         </div>
+      )}
+      {energy && (
+        // shown, not folded: the plan's kWh per tonne against the usual day's (energyVsUsual)
+        <p className="sv-s sv-energy">{t(energy === 'same' ? 'supervisor.numbers.energySame' : 'supervisor.numbers.energyLower')} <ProvChip kind="model" /></p>
       )}
       {n.energy_rs_t != null && (
         <HowWeKnow><p>{t('supervisor.numbers.perTonneEnergy', { v: fmt.rs(n.energy_rs_t) })} <ProvChip kind="model" /></p></HowWeKnow>

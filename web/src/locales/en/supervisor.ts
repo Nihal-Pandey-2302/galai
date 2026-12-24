@@ -176,6 +176,8 @@ export default {
     cost: 'Electricity cost of the day',
     perTonne: '{v} per tonne, incl. demand charge share',
     perTonneEnergy: '{v} per tonne, energy charges',
+    energySame: 'Energy per tonne: same as the usual day',
+    energyLower: 'Energy per tonne: lower than the usual day',
     peak: 'Highest load',
     saving: '{v} less than the usual day',
     short: '{n} heats short of the target',
