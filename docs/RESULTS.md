@@ -12,7 +12,7 @@ Every figure here is written from the data files by `docs/readme_numbers.py`; no
 - **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.2% on the shop's own shifts, Rs 11.7 lakh a year, with no new equipment and no extra energy per tonne. With a furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback, energy per tonne falls 10.8%.
 - **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.7% to 3.0% a month against each unit's usual day.
 - **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.9% to 6.2%, clear of zero on 5 of 5 units.
-- **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.6 lakh of it from timing heats.
+- **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.5 lakh of it from timing heats.
 - **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or below 40% melt-capacity utilisation every sweep point saved 2.8% or more. Above it, with one crucible at a time or a near-rigid moulding line, the saving can fall under 1.5%; Galai says so on the unit's card, and the docs suggest starting with the auditor's checks ([who Galai pays for](#who-galai-pays-for)).
 - **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
 - **Limits:** synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
@@ -84,7 +84,7 @@ At 500 kW per tonne the contract demand, less its headroom, leaves no room to ru
 |---|---|---|---|
 | Kolhapur medium unit, 2 x 1 t on a shared supply | good | −3.0% | −2.9% |
 | Kolhapur small unit, one 500 kg furnace | good | −2.2% | −2.9% |
-| Rajkot unit, 3 x 500 kg on one shared supply | good | −2.9% | −3.5% |
+| Rajkot unit, 3 x 500 kg on one shared supply | good | −2.9% | −3.4% |
 | Belagavi unit, 2 x 500 kg on a changeover supply | moderate | −0.9% | −1.1% |
 | Agra unit, 2 x 1 t on a shared supply, night and morning shifts | moderate | −0.7% | −1.2% |
 

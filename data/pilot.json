@@ -1,7 +1,7 @@
 {
  "design": {
   "bootstrap": 2000,
-  "code": "df7e540",
+  "code": "40e35f7",
   "configs": [
    "mid|0.4",
    "mid|0.6",
@@ -62,7 +62,7 @@
    219,
    220
   ],
-  "source_sha256": "8efbcf0629f4ae318ed531cfaca12182b03bb47c4de2b18316fe6dd6e7909e5f",
+  "source_sha256": "456eeacce2be3ac47bf83458b41d07f1602aed845f7158f1fcf37ce78c984675",
   "standing_node_limit": 20000,
   "units": [
    "kolhapur_medium",
@@ -7163,18 +7163,18 @@
     "30": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1270.394,
+       "after": 1270.327,
        "before": 1268.903,
        "ci95": [
-        -3.392,
-        6.061
+        -3.485,
+        5.935
        ],
-       "effect": 1.491,
+       "effect": 1.424,
        "excludes_zero": false,
-       "pct": 0.12,
+       "pct": 0.11,
        "pct_ci95": [
         -0.27,
-        0.48
+        0.47
        ]
       },
       "replans_ok_share": 1.0,
@@ -7182,33 +7182,33 @@
       "replans_proven_share": 0.993,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 9810.3,
+       "after": 9809.8,
        "before": 9872.2,
        "ci95": [
-        -103.2,
-        -28.6
+        -104.9,
+        -29.6
        ],
-       "effect": -61.9,
+       "effect": -62.4,
        "excludes_zero": true,
        "pct": -0.63,
        "pct_ci95": [
-        -1.05,
-        -0.29
+        -1.06,
+        -0.3
        ]
       },
       "tco2_t": {
-       "after": 0.85752,
+       "after": 0.85747,
        "before": 0.85651,
        "ci95": [
-        -0.00221,
-        0.00418
+        -0.00224,
+        0.00414
        ],
-       "effect": 0.00101,
+       "effect": 0.00096,
        "excludes_zero": false,
-       "pct": 0.12,
+       "pct": 0.11,
        "pct_ci95": [
         -0.26,
-        0.49
+        0.48
        ]
       },
       "throughput": {
@@ -7288,13 +7288,13 @@
     "60": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1271.02,
+       "after": 1271.007,
        "before": 1269.316,
        "ci95": [
-        -3.023,
-        5.972
+        -3.057,
+        5.961
        ],
-       "effect": 1.704,
+       "effect": 1.691,
        "excludes_zero": false,
        "pct": 0.13,
        "pct_ci95": [
@@ -7307,28 +7307,28 @@
       "replans_proven_share": 0.993,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 9847.3,
+       "after": 9847.2,
        "before": 9887.5,
        "ci95": [
-        -79.2,
-        -4.4
+        -78.9,
+        -5.2
        ],
        "effect": -40.3,
        "excludes_zero": true,
        "pct": -0.41,
        "pct_ci95": [
         -0.8,
-        -0.04
+        -0.05
        ]
       },
       "tco2_t": {
-       "after": 0.85794,
+       "after": 0.85793,
        "before": 0.85679,
        "ci95": [
         -0.00189,
         0.00441
        ],
-       "effect": 0.00115,
+       "effect": 0.00114,
        "excludes_zero": false,
        "pct": 0.13,
        "pct_ci95": [
@@ -7416,18 +7416,18 @@
     "guard_wait": 60,
     "high|0.6": {
      "kwh_t": {
-      "after": 1261.572,
+      "after": 1261.479,
       "before": 1269.316,
       "ci95": [
-       -12.098,
-       -3.303
+       -12.184,
+       -3.425
       ],
-      "effect": -7.744,
+      "effect": -7.837,
       "excludes_zero": true,
-      "pct": -0.61,
+      "pct": -0.62,
       "pct_ci95": [
-       -0.95,
-       -0.26
+       -0.96,
+       -0.27
       ]
      },
      "replans_ok_share": 1.0,
@@ -7435,80 +7435,80 @@
      "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 9774.6,
+      "after": 9774.0,
       "before": 9887.5,
       "ci95": [
-       -146.9,
-       -80.4
+       -147.3,
+       -80.8
       ],
-      "effect": -112.9,
+      "effect": -113.5,
       "excludes_zero": true,
-      "pct": -1.14,
+      "pct": -1.15,
       "pct_ci95": [
        -1.49,
-       -0.81
+       -0.82
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.732,
+      "analytics_view_prompted_causes": -4.745,
       "simulator": {
-       "planning": 1.704,
-       "prompts": -9.448
+       "planning": 1.691,
+       "prompts": -9.528
       },
       "switchback": {
        "days_with_prompts": 136,
        "days_without": 164,
-       "planning": 1.02,
+       "planning": 1.101,
        "planning_ci95": [
-        -4.384,
-        6.069
+        -4.346,
+        6.24
        ],
-       "prompts": -8.667,
+       "prompts": -8.776,
        "prompts_ci95": [
-        -14.572,
-        -2.468
+        -14.725,
+        -2.66
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85156,
+      "after": 0.8515,
       "before": 0.85679,
       "ci95": [
-       -0.00815,
-       -0.00218
+       -0.00828,
+       -0.00227
       ],
-      "effect": -0.00523,
+      "effect": -0.00529,
       "excludes_zero": true,
-      "pct": -0.61,
+      "pct": -0.62,
       "pct_ci95": [
-       -0.95,
-       -0.25
+       -0.97,
+       -0.26
       ]
      },
      "throughput": {
-      "change_pct": 0.32,
-      "good_t_day": 10.348,
+      "change_pct": 0.36,
+      "good_t_day": 10.352,
       "observe_good_t_day": 10.316,
       "observe_planned": 4800,
       "observe_tapped": 4761,
       "planned": 4800,
-      "tapped": 4776
+      "tapped": 4778
      }
     },
     "low|0.6": {
      "kwh_t": {
-      "after": 1266.751,
+      "after": 1266.721,
       "before": 1269.316,
       "ci95": [
-       -6.993,
-       2.003
+       -7.006,
+       1.955
       ],
-      "effect": -2.565,
+      "effect": -2.596,
       "excludes_zero": false,
       "pct": -0.2,
       "pct_ci95": [
        -0.55,
-       0.16
+       0.15
       ]
      },
      "replans_ok_share": 1.0,
@@ -7516,54 +7516,54 @@
      "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 9813.8,
+      "after": 9813.6,
       "before": 9887.5,
       "ci95": [
-       -110.6,
-       -40.2
+       -110.3,
+       -41.3
       ],
-      "effect": -73.7,
+      "effect": -74.0,
       "excludes_zero": true,
       "pct": -0.75,
       "pct_ci95": [
        -1.12,
-       -0.41
+       -0.42
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -2.874,
+      "analytics_view_prompted_causes": -2.879,
       "simulator": {
-       "planning": 1.704,
-       "prompts": -4.269
+       "planning": 1.691,
+       "prompts": -4.286
       },
       "switchback": {
        "days_with_prompts": 136,
        "days_without": 164,
-       "planning": 1.02,
+       "planning": 1.101,
        "planning_ci95": [
-        -4.071,
-        5.943
+        -4.017,
+        5.986
        ],
-       "prompts": -3.197,
+       "prompts": -3.302,
        "prompts_ci95": [
-        -9.343,
-        3.466
+        -9.411,
+        3.352
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85506,
+      "after": 0.85504,
       "before": 0.85679,
       "ci95": [
-       -0.00477,
-       0.00152
+       -0.00481,
+       0.00147
       ],
-      "effect": -0.00173,
+      "effect": -0.00175,
       "excludes_zero": false,
       "pct": -0.2,
       "pct_ci95": [
        -0.56,
-       0.18
+       0.17
       ]
      },
      "throughput": {
@@ -7578,18 +7578,18 @@
     },
     "mid|0.4": {
      "kwh_t": {
-      "after": 1266.673,
+      "after": 1266.616,
       "before": 1269.316,
       "ci95": [
-       -7.106,
-       1.737
+       -7.167,
+       1.632
       ],
-      "effect": -2.643,
+      "effect": -2.7,
       "excludes_zero": false,
       "pct": -0.21,
       "pct_ci95": [
        -0.56,
-       0.14
+       0.13
       ]
      },
      "replans_ok_share": 1.0,
@@ -7597,77 +7597,77 @@
      "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 9813.6,
+      "after": 9813.2,
       "before": 9887.5,
       "ci95": [
-       -107.3,
-       -42.1
+       -107.4,
+       -42.0
       ],
-      "effect": -73.9,
+      "effect": -74.3,
       "excludes_zero": true,
       "pct": -0.75,
       "pct_ci95": [
        -1.09,
-       -0.43
+       -0.42
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -3.124,
+      "analytics_view_prompted_causes": -3.128,
       "simulator": {
-       "planning": 1.704,
-       "prompts": -4.347
+       "planning": 1.691,
+       "prompts": -4.391
       },
       "switchback": {
        "days_with_prompts": 136,
        "days_without": 164,
-       "planning": 1.02,
+       "planning": 1.101,
        "planning_ci95": [
-        -4.013,
-        6.365
+        -3.941,
+        6.496
        ],
-       "prompts": -2.852,
+       "prompts": -3.059,
        "prompts_ci95": [
-        -9.271,
-        3.519
+        -9.428,
+        3.329
        ]
       }
      },
      "tco2_t": {
-      "after": 0.855,
+      "after": 0.85497,
       "before": 0.85679,
       "ci95": [
-       -0.00462,
-       0.00122
+       -0.00467,
+       0.00116
       ],
-      "effect": -0.00178,
+      "effect": -0.00182,
       "excludes_zero": false,
       "pct": -0.21,
       "pct_ci95": [
-       -0.54,
+       -0.55,
        0.14
       ]
      },
      "throughput": {
-      "change_pct": 0.23,
-      "good_t_day": 10.339,
+      "change_pct": 0.25,
+      "good_t_day": 10.342,
       "observe_good_t_day": 10.316,
       "observe_planned": 4800,
       "observe_tapped": 4761,
       "planned": 4800,
-      "tapped": 4772
+      "tapped": 4773
      }
     },
     "mid|0.6": {
      "kwh_t": {
-      "after": 1264.18,
+      "after": 1264.169,
       "before": 1269.316,
       "ci95": [
-       -9.792,
-       -0.473
+       -9.799,
+       -0.482
       ],
-      "effect": -5.136,
+      "effect": -5.148,
       "excludes_zero": true,
-      "pct": -0.4,
+      "pct": -0.41,
       "pct_ci95": [
        -0.77,
        -0.04
@@ -7678,51 +7678,51 @@
      "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 9794.4,
+      "after": 9794.3,
       "before": 9887.5,
       "ci95": [
        -126.7,
-       -60.9
+       -60.8
       ],
-      "effect": -93.2,
+      "effect": -93.3,
       "excludes_zero": true,
       "pct": -0.94,
       "pct_ci95": [
        -1.28,
-       -0.62
+       -0.61
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -3.767,
+      "analytics_view_prompted_causes": -3.766,
       "simulator": {
-       "planning": 1.704,
-       "prompts": -6.84
+       "planning": 1.691,
+       "prompts": -6.838
       },
       "switchback": {
        "days_with_prompts": 136,
        "days_without": 164,
-       "planning": 1.02,
+       "planning": 1.101,
        "planning_ci95": [
-        -4.372,
-        6.423
+        -4.306,
+        6.507
        ],
-       "prompts": -5.548,
+       "prompts": -5.648,
        "prompts_ci95": [
-        -12.106,
-        0.628
+        -12.196,
+        0.618
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85332,
+      "after": 0.85331,
       "before": 0.85679,
       "ci95": [
-       -0.00651,
-       -0.00043
+       -0.00653,
+       -0.00046
       ],
       "effect": -0.00347,
       "excludes_zero": true,
-      "pct": -0.4,
+      "pct": -0.41,
       "pct_ci95": [
        -0.76,
        -0.05
@@ -7740,18 +7740,18 @@
     },
     "mid|0.8": {
      "kwh_t": {
-      "after": 1261.748,
+      "after": 1261.735,
       "before": 1269.316,
       "ci95": [
-       -11.864,
-       -3.095
+       -11.882,
+       -3.121
       ],
-      "effect": -7.568,
+      "effect": -7.582,
       "excludes_zero": true,
       "pct": -0.6,
       "pct_ci95": [
-       -0.93,
-       -0.24
+       -0.94,
+       -0.25
       ]
      },
      "replans_ok_share": 1.0,
@@ -7759,54 +7759,54 @@
      "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 9775.7,
+      "after": 9775.6,
       "before": 9887.5,
       "ci95": [
-       -145.2,
-       -81.6
+       -145.5,
+       -81.3
       ],
-      "effect": -111.8,
+      "effect": -111.9,
       "excludes_zero": true,
       "pct": -1.13,
       "pct_ci95": [
        -1.47,
-       -0.83
+       -0.82
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.281,
+      "analytics_view_prompted_causes": -4.297,
       "simulator": {
-       "planning": 1.704,
+       "planning": 1.691,
        "prompts": -9.272
       },
       "switchback": {
        "days_with_prompts": 136,
        "days_without": 164,
-       "planning": 1.02,
+       "planning": 1.101,
        "planning_ci95": [
-        -3.936,
-        6.176
+        -3.831,
+        6.24
        ],
-       "prompts": -8.13,
+       "prompts": -8.233,
        "prompts_ci95": [
-        -14.487,
-        -1.861
+        -14.614,
+        -1.947
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85168,
+      "after": 0.85167,
       "before": 0.85679,
       "ci95": [
-       -0.00814,
-       -0.00193
+       -0.00812,
+       -0.00194
       ],
-      "effect": -0.00511,
+      "effect": -0.00512,
       "excludes_zero": true,
       "pct": -0.6,
       "pct_ci95": [
        -0.95,
-       -0.22
+       -0.23
       ]
      },
      "throughput": {
@@ -8623,52 +8623,52 @@
     "30": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1272.479,
+       "after": 1272.629,
        "before": 1270.786,
        "ci95": [
-        -2.884,
-        6.349
+        -2.863,
+        6.428
        ],
-       "effect": 1.693,
+       "effect": 1.843,
        "excludes_zero": false,
-       "pct": 0.13,
+       "pct": 0.15,
        "pct_ci95": [
         -0.23,
-        0.5
+        0.51
        ]
       },
       "replans_ok_share": 1.0,
       "replans_per_day": 0.47,
-      "replans_proven_share": 1.0,
+      "replans_proven_share": 0.993,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 11885.3,
+       "after": 11888.5,
        "before": 12166.6,
        "ci95": [
-        -338.9,
-        -232.0
+        -339.2,
+        -229.1
        ],
-       "effect": -281.3,
+       "effect": -278.2,
        "excludes_zero": true,
-       "pct": -2.31,
+       "pct": -2.29,
        "pct_ci95": [
         -2.79,
-        -1.91
+        -1.88
        ]
       },
       "tco2_t": {
-       "after": 0.85892,
+       "after": 0.85902,
        "before": 0.85778,
        "ci95": [
-        -0.00178,
-        0.00419
+        -0.0017,
+        0.00432
        ],
-       "effect": 0.00114,
+       "effect": 0.00124,
        "excludes_zero": false,
-       "pct": 0.13,
+       "pct": 0.15,
        "pct_ci95": [
-        -0.21,
-        0.49
+        -0.2,
+        0.5
        ]
       },
       "throughput": {
@@ -8748,18 +8748,18 @@
     "60": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1272.975,
+       "after": 1272.711,
        "before": 1271.384,
        "ci95": [
-        -2.768,
-        6.08
+        -2.998,
+        5.939
        ],
-       "effect": 1.591,
+       "effect": 1.327,
        "excludes_zero": false,
-       "pct": 0.13,
+       "pct": 0.1,
        "pct_ci95": [
-        -0.22,
-        0.48
+        -0.24,
+        0.47
        ]
       },
       "replans_ok_share": 1.0,
@@ -8767,43 +8767,43 @@
       "replans_proven_share": 0.993,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 12016.0,
+       "after": 12014.8,
        "before": 12210.8,
        "ci95": [
-        -247.9,
-        -139.9
+        -250.0,
+        -139.7
        ],
-       "effect": -194.8,
+       "effect": -195.9,
        "excludes_zero": true,
        "pct": -1.6,
        "pct_ci95": [
-        -2.03,
-        -1.15
+        -2.05,
+        -1.14
        ]
       },
       "tco2_t": {
-       "after": 0.85926,
+       "after": 0.85908,
        "before": 0.85818,
        "ci95": [
-        -0.00203,
-        0.00423
+        -0.0022,
+        0.00403
        ],
-       "effect": 0.00107,
+       "effect": 0.0009,
        "excludes_zero": false,
-       "pct": 0.13,
+       "pct": 0.1,
        "pct_ci95": [
-        -0.24,
-        0.49
+        -0.26,
+        0.47
        ]
       },
       "throughput": {
-       "change_pct": 0.63,
-       "good_t_day": 9.735,
+       "change_pct": 0.65,
+       "good_t_day": 9.737,
        "observe_good_t_day": 9.674,
        "observe_planned": 4500,
        "observe_tapped": 4465,
        "planned": 4500,
-       "tapped": 4493
+       "tapped": 4494
       }
      },
      "observe": {
@@ -8876,18 +8876,99 @@
     "guard_wait": 60,
     "high|0.6": {
      "kwh_t": {
-      "after": 1262.325,
+      "after": 1261.944,
       "before": 1271.384,
       "ci95": [
-       -13.887,
-       -4.256
+       -14.073,
+       -4.608
       ],
-      "effect": -9.059,
+      "effect": -9.439,
       "excludes_zero": true,
-      "pct": -0.71,
+      "pct": -0.74,
       "pct_ci95": [
-       -1.09,
-       -0.33
+       -1.11,
+       -0.36
+      ]
+     },
+     "replans_ok_share": 1.0,
+     "replans_per_day": 0.47,
+     "replans_proven_share": 0.993,
+     "replans_rejected_share": 0.0,
+     "rs_t": {
+      "after": 11895.2,
+      "before": 12210.8,
+      "ci95": [
+       -374.6,
+       -260.8
+      ],
+      "effect": -315.6,
+      "excludes_zero": true,
+      "pct": -2.58,
+      "pct_ci95": [
+       -3.07,
+       -2.14
+      ]
+     },
+     "split_kwh_t": {
+      "analytics_view_prompted_causes": -4.859,
+      "simulator": {
+       "planning": 1.327,
+       "prompts": -10.767
+      },
+      "switchback": {
+       "days_with_prompts": 152,
+       "days_without": 148,
+       "planning": 3.315,
+       "planning_ci95": [
+        -2.194,
+        9.217
+       ],
+       "prompts": -13.476,
+       "prompts_ci95": [
+        -20.047,
+        -6.93
+       ]
+      }
+     },
+     "tco2_t": {
+      "after": 0.85181,
+      "before": 0.85818,
+      "ci95": [
+       -0.0094,
+       -0.00332
+      ],
+      "effect": -0.00637,
+      "excludes_zero": true,
+      "pct": -0.74,
+      "pct_ci95": [
+       -1.1,
+       -0.39
+      ]
+     },
+     "throughput": {
+      "change_pct": 0.72,
+      "good_t_day": 9.744,
+      "observe_good_t_day": 9.674,
+      "observe_planned": 4500,
+      "observe_tapped": 4465,
+      "planned": 4500,
+      "tapped": 4497
+     }
+    },
+    "low|0.6": {
+     "kwh_t": {
+      "after": 1267.121,
+      "before": 1271.384,
+      "ci95": [
+       -9.133,
+       0.427
+      ],
+      "effect": -4.263,
+      "excludes_zero": false,
+      "pct": -0.34,
+      "pct_ci95": [
+       -0.72,
+       0.03
       ]
      },
      "replans_ok_share": 1.0,
@@ -8895,54 +8976,54 @@
      "replans_proven_share": 1.0,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 11896.5,
+      "after": 11949.3,
       "before": 12210.8,
       "ci95": [
-       -372.5,
-       -257.1
+       -315.2,
+       -218.5
       ],
-      "effect": -314.3,
+      "effect": -261.5,
       "excludes_zero": true,
-      "pct": -2.57,
+      "pct": -2.14,
       "pct_ci95": [
-       -3.05,
-       -2.11
+       -2.58,
+       -1.79
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.635,
+      "analytics_view_prompted_causes": -2.734,
       "simulator": {
-       "planning": 1.591,
-       "prompts": -10.65
+       "planning": 1.327,
+       "prompts": -5.59
       },
       "switchback": {
        "days_with_prompts": 152,
        "days_without": 148,
-       "planning": 3.078,
+       "planning": 3.315,
        "planning_ci95": [
-        -2.481,
-        8.917
+        -2.143,
+        8.938
        ],
-       "prompts": -12.641,
+       "prompts": -8.363,
        "prompts_ci95": [
-        -19.266,
-        -6.065
+        -14.798,
+        -1.982
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85207,
+      "after": 0.85531,
       "before": 0.85818,
       "ci95": [
-       -0.00919,
-       -0.00307
+       -0.00595,
+       0.00025
       ],
-      "effect": -0.00611,
-      "excludes_zero": true,
-      "pct": -0.71,
+      "effect": -0.00288,
+      "excludes_zero": false,
+      "pct": -0.34,
       "pct_ci95": [
-       -1.07,
-       -0.36
+       -0.69,
+       0.03
       ]
      },
      "throughput": {
@@ -8955,101 +9036,20 @@
       "tapped": 4495
      }
     },
-    "low|0.6": {
-     "kwh_t": {
-      "after": 1267.683,
-      "before": 1271.384,
-      "ci95": [
-       -8.616,
-       1.075
-      ],
-      "effect": -3.701,
-      "excludes_zero": false,
-      "pct": -0.29,
-      "pct_ci95": [
-       -0.68,
-       0.08
-      ]
-     },
-     "replans_ok_share": 1.0,
-     "replans_per_day": 0.47,
-     "replans_proven_share": 1.0,
-     "replans_rejected_share": 0.0,
-     "rs_t": {
-      "after": 11953.3,
-      "before": 12210.8,
-      "ci95": [
-       -313.6,
-       -214.1
-      ],
-      "effect": -257.5,
-      "excludes_zero": true,
-      "pct": -2.11,
-      "pct_ci95": [
-       -2.57,
-       -1.75
-      ]
-     },
-     "split_kwh_t": {
-      "analytics_view_prompted_causes": -2.743,
-      "simulator": {
-       "planning": 1.591,
-       "prompts": -5.292
-      },
-      "switchback": {
-       "days_with_prompts": 152,
-       "days_without": 148,
-       "planning": 3.078,
-       "planning_ci95": [
-        -2.381,
-        8.799
-       ],
-       "prompts": -7.455,
-       "prompts_ci95": [
-        -13.925,
-        -0.927
-       ]
-      }
-     },
-     "tco2_t": {
-      "after": 0.85569,
-      "before": 0.85818,
-      "ci95": [
-       -0.00563,
-       0.00066
-      ],
-      "effect": -0.0025,
-      "excludes_zero": false,
-      "pct": -0.29,
-      "pct_ci95": [
-       -0.66,
-       0.08
-      ]
-     },
-     "throughput": {
-      "change_pct": 0.63,
-      "good_t_day": 9.735,
-      "observe_good_t_day": 9.674,
-      "observe_planned": 4500,
-      "observe_tapped": 4465,
-      "planned": 4500,
-      "tapped": 4493
-     }
-    },
     "mid|0.4": {
      "kwh_t": {
-      "after": 1267.805,
+      "after": 1267.728,
       "before": 1271.384,
       "ci95": [
-       -7.999,
-       1.063
+       -8.059,
+       0.92
       ],
-      "effect": -3.579,
+      "effect": -3.656,
       "excludes_zero": false,
-      "pct": -0.28,
+      "pct": -0.29,
       "pct_ci95": [
        -0.63,
-       0.08
+       0.07
       ]
      },
      "replans_ok_share": 1.0,
@@ -9057,54 +9057,54 @@
      "replans_proven_share": 1.0,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 11957.8,
+      "after": 11958.5,
       "before": 12210.8,
       "ci95": [
-       -311.1,
-       -205.1
+       -308.2,
+       -203.9
       ],
-      "effect": -252.9,
+      "effect": -252.3,
       "excludes_zero": true,
       "pct": -2.07,
       "pct_ci95": [
-       -2.55,
-       -1.68
+       -2.52,
+       -1.67
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -2.747,
+      "analytics_view_prompted_causes": -2.506,
       "simulator": {
-       "planning": 1.591,
-       "prompts": -5.17
+       "planning": 1.327,
+       "prompts": -4.983
       },
       "switchback": {
        "days_with_prompts": 152,
        "days_without": 148,
-       "planning": 3.078,
+       "planning": 3.315,
        "planning_ci95": [
-        -2.612,
-        8.865
+        -2.419,
+        9.075
        ],
-       "prompts": -7.38,
+       "prompts": -8.26,
        "prompts_ci95": [
-        -14.035,
-        -0.948
+        -14.662,
+        -1.777
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85577,
+      "after": 0.85572,
       "before": 0.85818,
       "ci95": [
-       -0.00556,
-       0.0006
+       -0.00561,
+       0.00052
       ],
-      "effect": -0.00242,
+      "effect": -0.00247,
       "excludes_zero": false,
-      "pct": -0.28,
+      "pct": -0.29,
       "pct_ci95": [
        -0.65,
-       0.07
+       0.06
       ]
      },
      "throughput": {
@@ -9119,99 +9119,99 @@
     },
     "mid|0.6": {
      "kwh_t": {
-      "after": 1265.164,
+      "after": 1264.734,
       "before": 1271.384,
       "ci95": [
-       -10.864,
-       -1.807
+       -11.167,
+       -2.318
       ],
-      "effect": -6.22,
+      "effect": -6.65,
       "excludes_zero": true,
-      "pct": -0.49,
+      "pct": -0.52,
       "pct_ci95": [
-       -0.85,
-       -0.14
+       -0.88,
+       -0.18
       ]
      },
      "replans_ok_share": 1.0,
      "replans_per_day": 0.47,
-     "replans_proven_share": 1.0,
+     "replans_proven_share": 0.993,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 11927.3,
+      "after": 11925.3,
       "before": 12210.8,
       "ci95": [
-       -335.4,
-       -225.6
+       -337.5,
+       -229.2
       ],
-      "effect": -283.5,
+      "effect": -285.4,
       "excludes_zero": true,
-      "pct": -2.32,
+      "pct": -2.34,
       "pct_ci95": [
-       -2.75,
-       -1.85
+       -2.76,
+       -1.88
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -3.828,
+      "analytics_view_prompted_causes": -3.863,
       "simulator": {
-       "planning": 1.591,
-       "prompts": -7.811
+       "planning": 1.327,
+       "prompts": -7.977
       },
       "switchback": {
        "days_with_prompts": 152,
        "days_without": 148,
-       "planning": 3.078,
+       "planning": 3.315,
        "planning_ci95": [
-        -2.551,
-        8.792
+        -2.426,
+        9.083
        ],
-       "prompts": -9.936,
+       "prompts": -10.701,
        "prompts_ci95": [
-        -16.489,
-        -3.373
+        -17.259,
+        -4.255
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85399,
+      "after": 0.8537,
       "before": 0.85818,
       "ci95": [
-       -0.00714,
-       -0.00116
+       -0.00743,
+       -0.00144
       ],
-      "effect": -0.0042,
+      "effect": -0.00449,
       "excludes_zero": true,
-      "pct": -0.49,
+      "pct": -0.52,
       "pct_ci95": [
-       -0.83,
-       -0.13
+       -0.87,
+       -0.17
       ]
      },
      "throughput": {
-      "change_pct": 0.65,
-      "good_t_day": 9.737,
+      "change_pct": 0.69,
+      "good_t_day": 9.741,
       "observe_good_t_day": 9.674,
       "observe_planned": 4500,
       "observe_tapped": 4465,
       "planned": 4500,
-      "tapped": 4494
+      "tapped": 4496
      }
     },
     "mid|0.8": {
      "kwh_t": {
-      "after": 1262.484,
+      "after": 1262.307,
       "before": 1271.384,
       "ci95": [
-       -13.597,
-       -4.105
+       -13.762,
+       -4.402
       ],
-      "effect": -8.899,
+      "effect": -9.077,
       "excludes_zero": true,
-      "pct": -0.7,
+      "pct": -0.71,
       "pct_ci95": [
-       -1.07,
-       -0.32
+       -1.08,
+       -0.35
       ]
      },
      "replans_ok_share": 1.0,
@@ -9219,64 +9219,64 @@
      "replans_proven_share": 1.0,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 11898.4,
+      "after": 11898.6,
       "before": 12210.8,
       "ci95": [
        -365.4,
-       -250.6
+       -248.8
       ],
-      "effect": -312.4,
+      "effect": -312.2,
       "excludes_zero": true,
       "pct": -2.56,
       "pct_ci95": [
        -2.99,
-       -2.05
+       -2.04
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.549,
+      "analytics_view_prompted_causes": -4.71,
       "simulator": {
-       "planning": 1.591,
-       "prompts": -10.491
+       "planning": 1.327,
+       "prompts": -10.404
       },
       "switchback": {
        "days_with_prompts": 152,
        "days_without": 148,
-       "planning": 3.078,
+       "planning": 3.315,
        "planning_ci95": [
-        -2.486,
-        9.175
+        -2.254,
+        9.321
        ],
-       "prompts": -12.991,
+       "prompts": -13.249,
        "prompts_ci95": [
-        -20.066,
-        -6.436
+        -20.287,
+        -6.727
        ]
       }
      },
      "tco2_t": {
-      "after": 0.85218,
+      "after": 0.85206,
       "before": 0.85818,
       "ci95": [
-       -0.00915,
-       -0.00276
+       -0.00924,
+       -0.00287
       ],
-      "effect": -0.00601,
+      "effect": -0.00613,
       "excludes_zero": true,
-      "pct": -0.7,
+      "pct": -0.71,
       "pct_ci95": [
-       -1.07,
-       -0.32
+       -1.08,
+       -0.33
       ]
      },
      "throughput": {
-      "change_pct": 0.67,
-      "good_t_day": 9.739,
+      "change_pct": 0.69,
+      "good_t_day": 9.741,
       "observe_good_t_day": 9.674,
       "observe_planned": 4500,
       "observe_tapped": 4465,
       "planned": 4500,
-      "tapped": 4495
+      "tapped": 4496
      }
     },
     "prompted": {
@@ -10084,18 +10084,18 @@
     "30": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1310.175,
+       "after": 1310.271,
        "before": 1324.499,
        "ci95": [
-        -19.093,
-        -9.938
+        -18.973,
+        -9.828
        ],
-       "effect": -14.324,
+       "effect": -14.228,
        "excludes_zero": true,
-       "pct": -1.08,
+       "pct": -1.07,
        "pct_ci95": [
-        -1.44,
-        -0.75
+        -1.43,
+        -0.74
        ]
       },
       "replans_ok_share": 1.0,
@@ -10103,33 +10103,33 @@
       "replans_proven_share": 0.934,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 6586.0,
+       "after": 6586.6,
        "before": 6863.3,
        "ci95": [
-        -302.0,
-        -238.3
+        -300.6,
+        -237.2
        ],
-       "effect": -277.2,
+       "effect": -276.7,
        "excludes_zero": true,
-       "pct": -4.04,
+       "pct": -4.03,
        "pct_ci95": [
-        -4.4,
-        -3.47
+        -4.38,
+        -3.46
        ]
       },
       "tco2_t": {
-       "after": 0.88437,
+       "after": 0.88443,
        "before": 0.89404,
        "ci95": [
-        -0.01265,
-        -0.00669
+        -0.01258,
+        -0.00662
        ],
-       "effect": -0.00967,
+       "effect": -0.0096,
        "excludes_zero": true,
-       "pct": -1.08,
+       "pct": -1.07,
        "pct_ci95": [
         -1.41,
-        -0.75
+        -0.74
        ]
       },
       "throughput": {
@@ -10209,18 +10209,18 @@
     "60": {
      "level0_plan_and_replan": {
       "kwh_t": {
-       "after": 1310.175,
+       "after": 1310.271,
        "before": 1335.449,
        "ci95": [
-        -29.711,
-        -20.797
+        -29.641,
+        -20.721
        ],
-       "effect": -25.274,
+       "effect": -25.178,
        "excludes_zero": true,
        "pct": -1.89,
        "pct_ci95": [
         -2.22,
-        -1.56
+        -1.55
        ]
       },
       "replans_ok_share": 1.0,
@@ -10228,33 +10228,33 @@
       "replans_proven_share": 0.934,
       "replans_rejected_share": 0.0,
       "rs_t": {
-       "after": 6586.0,
+       "after": 6586.6,
        "before": 6891.8,
        "ci95": [
-        -324.9,
-        -262.6
+        -324.7,
+        -262.7
        ],
-       "effect": -305.8,
+       "effect": -305.2,
        "excludes_zero": true,
-       "pct": -4.44,
+       "pct": -4.43,
        "pct_ci95": [
         -4.71,
         -3.81
        ]
       },
       "tco2_t": {
-       "after": 0.88437,
+       "after": 0.88443,
        "before": 0.90143,
        "ci95": [
-        -0.02016,
-        -0.01402
+        -0.0201,
+        -0.01397
        ],
-       "effect": -0.01706,
+       "effect": -0.017,
        "excludes_zero": true,
        "pct": -1.89,
        "pct_ci95": [
-        -2.24,
-        -1.56
+        -2.23,
+        -1.55
        ]
       },
       "throughput": {
@@ -10337,73 +10337,73 @@
     "guard_wait": 60,
     "high|0.6": {
      "kwh_t": {
-      "after": 1299.137,
+      "after": 1298.965,
       "before": 1335.449,
       "ci95": [
-       -40.762,
-       -31.82
+       -40.983,
+       -32.082
       ],
-      "effect": -36.312,
+      "effect": -36.483,
       "excludes_zero": true,
-      "pct": -2.72,
+      "pct": -2.73,
       "pct_ci95": [
-       -3.05,
-       -2.38
+       -3.07,
+       -2.4
       ]
      },
      "replans_ok_share": 1.0,
      "replans_per_day": 0.51,
-     "replans_proven_share": 0.934,
+     "replans_proven_share": 0.921,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 6530.4,
+      "after": 6530.2,
       "before": 6891.8,
       "ci95": [
-       -380.6,
-       -320.8
+       -381.6,
+       -320.7
       ],
-      "effect": -361.4,
+      "effect": -361.6,
       "excludes_zero": true,
-      "pct": -5.24,
+      "pct": -5.25,
       "pct_ci95": [
-       -5.52,
+       -5.54,
        -4.65
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.755,
+      "analytics_view_prompted_causes": -4.756,
       "simulator": {
-       "planning": -25.274,
-       "prompts": -11.038
+       "planning": -25.178,
+       "prompts": -11.306
       },
       "switchback": {
        "days_with_prompts": 156,
        "days_without": 144,
-       "planning": -23.909,
+       "planning": -23.797,
        "planning_ci95": [
-        -29.197,
-        -18.374
+        -28.965,
+        -18.148
        ],
-       "prompts": -13.022,
+       "prompts": -13.002,
        "prompts_ci95": [
-        -18.824,
-        -7.374
+        -18.89,
+        -7.284
        ]
       }
      },
      "tco2_t": {
-      "after": 0.87692,
+      "after": 0.8768,
       "before": 0.90143,
       "ci95": [
-       -0.02758,
-       -0.02149
+       -0.02765,
+       -0.02161
       ],
-      "effect": -0.02451,
+      "effect": -0.02463,
       "excludes_zero": true,
-      "pct": -2.72,
+      "pct": -2.73,
       "pct_ci95": [
-       -3.06,
-       -2.38
+       -3.07,
+       -2.4
       ]
      },
      "throughput": {
@@ -10418,13 +10418,13 @@
     },
     "low|0.6": {
      "kwh_t": {
-      "after": 1304.884,
+      "after": 1304.921,
       "before": 1335.449,
       "ci95": [
-       -35.291,
-       -26.19
+       -35.23,
+       -26.171
       ],
-      "effect": -30.565,
+      "effect": -30.528,
       "excludes_zero": true,
       "pct": -2.29,
       "pct_ci95": [
@@ -10434,52 +10434,52 @@
      },
      "replans_ok_share": 1.0,
      "replans_per_day": 0.51,
-     "replans_proven_share": 0.934,
+     "replans_proven_share": 0.928,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 6559.6,
+      "after": 6559.7,
       "before": 6891.8,
       "ci95": [
-       -358.9,
-       -286.5
+       -359.7,
+       -287.4
       ],
-      "effect": -332.2,
+      "effect": -332.1,
       "excludes_zero": true,
       "pct": -4.82,
       "pct_ci95": [
-       -5.21,
-       -4.16
+       -5.22,
+       -4.17
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -1.926,
+      "analytics_view_prompted_causes": -1.967,
       "simulator": {
-       "planning": -25.274,
-       "prompts": -5.292
+       "planning": -25.178,
+       "prompts": -5.35
       },
       "switchback": {
        "days_with_prompts": 156,
        "days_without": 144,
-       "planning": -23.909,
+       "planning": -23.797,
        "planning_ci95": [
-        -29.521,
-        -18.355
+        -29.263,
+        -18.399
        ],
-       "prompts": -7.533,
+       "prompts": -7.563,
        "prompts_ci95": [
-        -13.322,
-        -1.668
+        -13.34,
+        -1.74
        ]
       }
      },
      "tco2_t": {
-      "after": 0.8808,
+      "after": 0.88082,
       "before": 0.90143,
       "ci95": [
-       -0.02362,
-       -0.01748
+       -0.02359,
+       -0.01746
       ],
-      "effect": -0.02063,
+      "effect": -0.02061,
       "excludes_zero": true,
       "pct": -2.29,
       "pct_ci95": [
@@ -10499,18 +10499,18 @@
     },
     "mid|0.4": {
      "kwh_t": {
-      "after": 1304.851,
+      "after": 1304.924,
       "before": 1335.449,
       "ci95": [
-       -35.029,
-       -26.047
+       -34.909,
+       -25.93
       ],
-      "effect": -30.598,
+      "effect": -30.525,
       "excludes_zero": true,
       "pct": -2.29,
       "pct_ci95": [
-       -2.62,
-       -1.95
+       -2.61,
+       -1.94
       ]
      },
      "replans_ok_share": 1.0,
@@ -10518,54 +10518,54 @@
      "replans_proven_share": 0.934,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 6559.0,
+      "after": 6560.0,
       "before": 6891.8,
       "ci95": [
-       -350.0,
-       -290.2
+       -349.2,
+       -287.8
       ],
-      "effect": -332.8,
+      "effect": -331.8,
       "excludes_zero": true,
-      "pct": -4.83,
+      "pct": -4.81,
       "pct_ci95": [
-       -5.08,
-       -4.21
+       -5.07,
+       -4.18
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -1.672,
+      "analytics_view_prompted_causes": -1.634,
       "simulator": {
-       "planning": -25.274,
-       "prompts": -5.324
+       "planning": -25.178,
+       "prompts": -5.347
       },
       "switchback": {
        "days_with_prompts": 156,
        "days_without": 144,
-       "planning": -23.909,
+       "planning": -23.797,
        "planning_ci95": [
-        -29.11,
-        -18.551
+        -29.001,
+        -18.24
        ],
-       "prompts": -7.54,
+       "prompts": -7.51,
        "prompts_ci95": [
-        -13.262,
-        -1.891
+        -13.421,
+        -2.042
        ]
       }
      },
      "tco2_t": {
-      "after": 0.88077,
+      "after": 0.88082,
       "before": 0.90143,
       "ci95": [
-       -0.02357,
-       -0.01754
+       -0.02358,
+       -0.01751
       ],
-      "effect": -0.02065,
+      "effect": -0.0206,
       "excludes_zero": true,
       "pct": -2.29,
       "pct_ci95": [
-       -2.61,
-       -1.95
+       -2.62,
+       -1.94
       ]
      },
      "throughput": {
@@ -10580,32 +10580,32 @@
     },
     "mid|0.6": {
      "kwh_t": {
-      "after": 1302.174,
+      "after": 1302.11,
       "before": 1335.449,
       "ci95": [
-       -37.872,
-       -28.966
+       -37.862,
+       -29.128
       ],
-      "effect": -33.275,
+      "effect": -33.339,
       "excludes_zero": true,
-      "pct": -2.49,
+      "pct": -2.5,
       "pct_ci95": [
        -2.84,
-       -2.17
+       -2.18
       ]
      },
      "replans_ok_share": 1.0,
      "replans_per_day": 0.51,
-     "replans_proven_share": 0.928,
+     "replans_proven_share": 0.921,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 6545.7,
+      "after": 6546.1,
       "before": 6891.8,
       "ci95": [
-       -366.6,
-       -300.3
+       -366.4,
+       -300.2
       ],
-      "effect": -346.1,
+      "effect": -345.7,
       "excludes_zero": true,
       "pct": -5.02,
       "pct_ci95": [
@@ -10614,39 +10614,39 @@
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -3.361,
+      "analytics_view_prompted_causes": -3.396,
       "simulator": {
-       "planning": -25.274,
-       "prompts": -8.001
+       "planning": -25.178,
+       "prompts": -8.161
       },
       "switchback": {
        "days_with_prompts": 156,
        "days_without": 144,
-       "planning": -23.909,
+       "planning": -23.797,
        "planning_ci95": [
-        -29.131,
-        -18.702
+        -29.076,
+        -18.587
        ],
-       "prompts": -10.06,
+       "prompts": -10.035,
        "prompts_ci95": [
-        -15.714,
-        -4.396
+        -15.849,
+        -4.383
        ]
       }
      },
      "tco2_t": {
-      "after": 0.87897,
+      "after": 0.87892,
       "before": 0.90143,
       "ci95": [
-       -0.02541,
-       -0.01947
+       -0.0255,
+       -0.01952
       ],
-      "effect": -0.02246,
+      "effect": -0.0225,
       "excludes_zero": true,
-      "pct": -2.49,
+      "pct": -2.5,
       "pct_ci95": [
-       -2.82,
-       -2.16
+       -2.83,
+       -2.17
       ]
      },
      "throughput": {
@@ -10661,72 +10661,72 @@
     },
     "mid|0.8": {
      "kwh_t": {
-      "after": 1299.289,
+      "after": 1299.352,
       "before": 1335.449,
       "ci95": [
-       -40.591,
-       -31.731
+       -40.498,
+       -31.727
       ],
-      "effect": -36.159,
+      "effect": -36.097,
       "excludes_zero": true,
-      "pct": -2.71,
+      "pct": -2.7,
       "pct_ci95": [
-       -3.04,
+       -3.03,
        -2.38
       ]
      },
      "replans_ok_share": 1.0,
      "replans_per_day": 0.51,
-     "replans_proven_share": 0.928,
+     "replans_proven_share": 0.921,
      "replans_rejected_share": 0.0,
      "rs_t": {
-      "after": 6531.2,
+      "after": 6532.3,
       "before": 6891.8,
       "ci95": [
-       -383.7,
-       -317.4
+       -382.8,
+       -316.9
       ],
-      "effect": -360.6,
+      "effect": -359.5,
       "excludes_zero": true,
-      "pct": -5.23,
+      "pct": -5.22,
       "pct_ci95": [
-       -5.57,
-       -4.61
+       -5.55,
+       -4.6
       ]
      },
      "split_kwh_t": {
-      "analytics_view_prompted_causes": -4.917,
+      "analytics_view_prompted_causes": -4.851,
       "simulator": {
-       "planning": -25.274,
-       "prompts": -10.886
+       "planning": -25.178,
+       "prompts": -10.919
       },
       "switchback": {
        "days_with_prompts": 156,
        "days_without": 144,
-       "planning": -23.909,
+       "planning": -23.797,
        "planning_ci95": [
-        -29.375,
-        -18.455
+        -29.182,
+        -18.376
        ],
-       "prompts": -12.747,
+       "prompts": -12.73,
        "prompts_ci95": [
-        -18.557,
-        -6.963
+        -18.336,
+        -6.988
        ]
       }
      },
      "tco2_t": {
-      "after": 0.87702,
+      "after": 0.87706,
       "before": 0.90143,
       "ci95": [
-       -0.02742,
+       -0.02735,
        -0.02125
       ],
-      "effect": -0.02441,
+      "effect": -0.02437,
       "excludes_zero": true,
-      "pct": -2.71,
+      "pct": -2.7,
       "pct_ci95": [
-       -3.04,
+       -3.03,
        -2.36
       ]
      },

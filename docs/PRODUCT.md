@@ -540,7 +540,7 @@ Each tariff file carries `contract_demand_change` (fee, lock-in, when a change t
 
 <!-- numbers:product-grid (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.2 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 4.3 to 31.8 crore (`.mcp`); 12,109 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); in 18:30-20:15, from 7.4 MW more to 116.7 MW less than the usual day draws then (21% more to 71% less) (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 100% (Kolhapur medium) and 67% (Kolhapur small) of the typical day's saving per tonne.
+**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.2 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 4.3 to 31.8 crore (`.mcp`); 12,109 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); in 18:30-20:15, from 7.4 MW more to 116.7 MW less than the usual day draws then (21% more to 71% less) (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 99% (Kolhapur medium) and 67% (Kolhapur small) of the typical day's saving per tonne.
 
 For scale, the foundries' energy-line saving on the same cluster is Rs 5.7 to 22.9 crore a year (disturbed days, re-planned; `cluster.rs_cr_yr`).
 
