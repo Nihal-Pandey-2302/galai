@@ -86,11 +86,25 @@ describe('value to the grid', () => {
     expect(items).toHaveLength(4)
     expect(items[0]).toContain('30,307 MW at 15:45 on 2025-04-24')
     expect(items[0]).toContain('src-state_peak')
-    expect(items[3]).toContain('No CO₂ by time of day')
+    // CO2 by time of day: pointed at the hourly sensitivity, the claim kept on the flat factor
+    expect(items[3]).toContain('only as a sensitivity')
+    expect(items[3]).toContain('METHODOLOGY section 10')
+    expect(items[3]).toContain("CEA's yearly grid average")
     document.body.innerHTML = ''
     await show('hi')
     expect(await screen.findByText('ग्रिड के लिए मूल्य')).toBeTruthy()
     expect(within((await screen.findByText(translate('hi', 'cluster.grid.notTitle'))).closest('details')!).getAllByRole('listitem')[0].textContent).toContain('30,307 MW')
+  })
+
+  it('words CO2 by time of day as a sensitivity in Hindi and Marathi, never as a claim', async () => {
+    for (const lang of ['hi', 'mr'] as Lang[]) {
+      await loadLang(lang)
+      const s = translate(lang, 'cluster.grid.not.co2_by_time')
+      expect(s).toContain('METHODOLOGY')
+      expect(s).toContain('CEA')
+      expect(s).toContain('संवेदनशीलता')
+      expect(s).not.toMatch(/[\u093C\u0901—]/)            // no nukta, chandrabindu or em dash
+    }
   })
 
   for (const lang of ['en', 'hi', 'mr'] as Lang[]) {

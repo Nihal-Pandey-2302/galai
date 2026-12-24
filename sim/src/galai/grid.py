@@ -73,9 +73,9 @@ NOT_CLAIMED = [
     {"code": "net_to_msedcl", "source": "MERC_F p.75 para 18.9; tariff ToD rates",
      "text": "Not a net gain to MSEDCL: its ToD rates pay the foundry for the same move, and that payment can "
              "exceed this value."},
-    {"code": "co2_by_time", "source": "CEA_V22 (annual factors only)",
-     "text": "No CO2 by time of day: CEA publishes annual grid factors; no official hourly or marginal factor "
-             "for India was found, so none is used here."},
+    {"code": "co2_by_time", "source": "CEA_V22 (annual factors only); data/co2_hourly.json",
+     "text": "CO2 by time of day is shown only as a sensitivity (three public hourly shapes, METHODOLOGY section "
+             "10); the claim stays CEA's flat factor."},
 ]
 
 

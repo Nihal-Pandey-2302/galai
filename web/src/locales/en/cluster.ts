@@ -73,7 +73,7 @@ export default {
       state_peak: "Not a cut in Maharashtra's peak demand. The state peak is in solar hours ({mw} MW at {time} on {date}), when the plans add load.",
       dfpo: "Not counted toward MSEDCL's demand flexibility target, which is measured at the state peak.",
       net_to_msedcl: 'Not a net gain to MSEDCL: its time-of-day rates pay the foundry for the same move, and that can exceed this value.',
-      co2_by_time: 'No CO₂ by time of day: CEA publishes yearly grid factors only, and no official hourly factor was found.',
+      co2_by_time: "CO₂ by time of day is shown only as a sensitivity (three public hourly shapes, METHODOLOGY section 10); the claim stays CEA's yearly grid average.",
     },
   },
   defsTitle: 'Definitions',
