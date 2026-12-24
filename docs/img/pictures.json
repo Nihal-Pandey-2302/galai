@@ -154,7 +154,7 @@
     "boxes": [
      {
       "name": "Bill",
-      "detail": "PDF or manual entry",
+      "detail": "PDF, photo or manual entry",
       "style": ""
      },
      {
@@ -194,7 +194,7 @@
    }
   ],
   "eco": [],
-  "alt": "The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up."
+  "alt": "The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF, photo or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up."
  },
  "live": {
   "day": {

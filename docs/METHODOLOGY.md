@@ -29,7 +29,7 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 
 <picture>
 <source media="(max-width: 700px)" srcset="img/pipeline.phone.png">
-<img alt="The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up." src="img/pipeline.png" width="100%">
+<img alt="The model's pipeline, in two rows. 1. Bill to model: The shop's settings, each with a range. Bill (PDF, photo or manual entry), then Bill reader (one bill record), then Calibration (the shop model (ShopProfile)). The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record. 2. Plan and price: Heats placed, then priced. MILP planner (15-minute slots), then Evaluator (the single source), then Every number shown (rupees, kWh, CO₂). The shop simulator's disturbed days feed both the planner and the evaluator, to judge how plans and re-plans hold up." src="img/pipeline.png" width="100%">
 </picture>
 
 <!-- /numbers:pipeline -->

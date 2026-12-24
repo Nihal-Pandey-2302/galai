@@ -734,7 +734,7 @@ HOW = [
 # docs/METHODOLOGY.md section 1: the model's pipeline, in two rows; no figures
 PIPELINE = [
     ("Bill to model", "The shop's settings, each with a range",
-     [("Bill", "PDF or manual entry", ""), ("Bill reader", "one bill record", ""),
+     [("Bill", "PDF, photo or manual entry", ""), ("Bill reader", "one bill record", ""),
       ("Calibration", "the shop model (ShopProfile)", "")],
      "The bill engine rebuilds each bill from the tariff library (orders, page cited) and checks the reader's record."),
     ("Plan and price", "Heats placed, then priced",
