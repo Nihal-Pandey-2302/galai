@@ -2,12 +2,22 @@
 
 How Galai's model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. It is written for a reviewer who wants to check the model step by step: each step names the code that does it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
+**In two minutes.**
+
+1. **A bill in, checked.** A bill PDF is read from its text layer; a photo or a scan is read by Superlinked SIE. Either way the bill engine rebuilds every printed line from the tariff order, and the bill is used only if it matches to the paisa (sections 2 and 3).
+2. **A model of the shop.** Calibration fits the unit's melt energy, base load and usual heat pattern to its bills, each with a range (sections 3 and 4).
+3. **A plan for tomorrow.** A mixed-integer program places each heat in a 15-minute slot under the shop floor's rules, keeps slack for heats that run long, and is never returned worse than the shop's usual day or a simple rule-keeping plan (section 5).
+4. **The day as it happens.** After a trip, a power cut, a moulding stop or a change the supervisor says or types, the rest of the day is re-planned from now. The public demo solves these live on a hosted server (section 5).
+5. **One source for every number.** One evaluator prices every plan with the tariff's own bill rules; no figure shown comes from the solver's objective (section 6).
+6. **Tested on bad days and on later bills.** 1,000 disturbed days per unit, a simulated pilot judged by a rule fixed before it ran, and savings measured from later bills with an interval (sections 7 and 12).
+7. **What it is not.** Synthetic units and a simulated meter; the limits are in section 14.
+
 **Read this first.**
 
 - No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears.
 - The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved.
 - Every result is a simulation. Section 14 lists the limits plainly.
-- Figures here were read from the data files at main @ 7f8dcfd (14 Nov 2026); each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
+- Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026); each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
 
 ## Contents
 
@@ -25,7 +35,7 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 <!-- /numbers:pipeline -->
 
 1. **Tariff library and bill engine** (`sim/src/galai/tariff.py`, `sim/src/galai/tariffs/`): the tariff orders as data, with a source and page on every value.
-2. **Bill reader** (`bill.py`): the MSEDCL HT bill PDF, or manual entry, into one bill record.
+2. **Bill reader** (`bill.py`; photos and scans in `bill_reader.py` and `sie.py`): the MSEDCL HT bill PDF, a photo or scan, or manual entry, into one bill record.
 3. **Calibration** (`calibrate.py`): from one or more bills and the monthly tonnage, the unit's melt energy, base load and usual heat pattern, each with a range.
 4. **Shop model** (`profile.py`, `shop.py`): furnaces, supplies, grades, shifts, moulding line, contract demand.
 5. **Planner** (`milp.py`, `planning.py`): a mixed-integer program that places each heat in 15-minute slots.
@@ -56,6 +66,26 @@ Billing demand is computed by the order's rule: for MSEDCL, the highest maximum 
 ## 3. Bill reader and calibration
 
 **Bill reader.** `pdftotext -layout` plus word positions for the zone maximum-demand bar chart. The public Dec 2025 sample is a scan with an OCR text layer, so some figures print cut short; each is recovered from a second printed figure (zone C and D units from their ToD charges, zones A and B from their printed shares). The parsed record is then rebuilt by the bill engine and compared line by line with the printed bill. Manual entry produces the same record.
+
+**Bill photos and scans (Superlinked SIE)** (`bill_reader.py`, `sie.py`, `api/scan_api.py`; PRODUCT.md 7.14). The one paid service in the build, optional: the demo and the tests replay recorded calls with no key.
+
+- **Path.** A PDF with a text layer goes to the reader above and costs nothing. A photo or an image-only PDF is rendered at 150 dpi (first 3 pages); each page goes to SIE's OCR model (LightOnOCR-3-4B), and the pages' text to one extraction call (Gemma 4 31B) with a fixed schema and the instruction to copy each figure as printed, never compute. The answer becomes the same bill record.
+- **Verdict.** `bill.reconcile` rebuilds the bill from the figures read. It is accepted only if every printed line matches to the paisa; otherwise it is flagged with the lines that differ and the fields behind them, or the fields it could not read. A flagged bill is kept but never used by calibration or the savings check.
+- **One repair, shown.** OCR can print "4,692" as "4.692". A zone's units are multiplied by 1,000 only when the bill's own total then adds up; the screen says so, and the bill must still reconcile.
+- **Second look.** The ToD units print as a pie chart that OCR leaves as a picture. When zone units are unread, that page goes once to the extraction model's image input, which fills only the unread zones; if it cannot, the owner types the four figures from the chart and the bill is reconciled again.
+- **Cost guard.** Every call is logged with its time and credits, and spending stops at a set limit (`SIE_STOP_USD`).
+- **Inputs.** Only MSEDCL's public sample bills: three PDFs, the same bills as page images, a phone photo simulated from the public PDF by a script (tilt, shadow, blur, JPEG; consumer number and name blanked), and a deliberate mistake: pages from two different bills.
+
+<!-- numbers:bill-reader (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On 4 bills read through SIE (12 pages, 17 calls, replayed from the recording in `sim/tests/fixtures/sie/`; `data/bill_reader.json`):
+
+- **Good bills**: 3 of 3 accepted to the paisa (1 after the one repair, a thousands comma read as a point; 1 after the second look at the ToD chart).
+- **The deliberate mistake** (pages from two different bills): 1 of 1 flagged, with the lines that differ named; its energy charge prints Rs 40,717.88 and rebuilds to Rs 1,83,330.28.
+- **PDFs with a text layer**: 3 of 3 accepted with no SIE call.
+- **Time and cost**: a median 41 s a bill (OCR 18.8 s a page, extraction 11.2 s) and USD 0.014 a bill (USD 0.0037 a page), as the gateway recorded them.
+
+<!-- /numbers:bill-reader -->
 
 **Calibration.** Known from the bill: kVAh and kWh per ToD zone, power factor, zone maximum demand. Known from the owner: tonnage, operating days, furnaces, shift times. Unknown: melt energy per tonne, base load, standby load outside the shifts, and how heats are spread over the day today. Each zone's energy is linear in these unknowns (base load in that zone's shift hours, standby in its other hours, furnace energy per tonne in each clock block), so the fit is linear algebra and small LPs (HiGHS):
 
@@ -112,15 +142,43 @@ Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized fro
 
 - **Slack.** A planned heat keeps its furnace for the extra slots a heat at the 90th percentile of the heat-time spread takes, and in the last hour of the shift the demand charge counts each heat as if it started that much later, so the day's last heats keep apart. Not applied where one crucible draws at a time.
 - **The usual day's pace.** A plan made ahead (standing or day plan, never a re-plan) must have started, by each hour of the shift, at least as many heats as the usual day had (k = 0; each heat behind costs a tenth of a lost heat, an ASSUMPTION). Chosen on 400 paired development days per unit against a rule fixed before: no more heats lost than the usual day on any unit, then the highest whole-bill saving; k = 0 passed, and so did k = 0 with one slot of end-of-day slack, within 0.1 point (1.80% against 1.81% whole bill), so the simpler k = 0 was kept; k = 1, slack alone and k = 1 with slack failed on Agra. These development-run figures are recorded in PRODUCT.md 7.3, not in a data file.
-- **Never worse than what the shop already does.** Every plan is compared on the day's own objective with the usual day (for a re-plan, the current plan's remainder) and a greedy rule-keeping plan; if the solver's plan is worse, the better of the two is returned, labelled.
+- **Never worse than what the shop already does.** Every plan is compared on the day's own objective with the usual day (for a re-plan, the current plan's remainder) and a greedy rule-keeping plan; if the solver's plan is worse, the better of the two is returned, labelled. The greedy plan keeps the same slack as the solver, so it wins only where it is truly better; a greedy plan without slack is kept only when it melts more heats (`kept_rule_plan_more_heats`), so slack never costs a heat.
 - **Moulds made before now.** A re-plan counts the moulds already waiting (the supervisor's figure, or the last plan's moulding pace less what was poured) and credits only the moulds that keep a heat still melting able to tap; the rest count as finished at `now` (ASSUMPTION: their real age is unknown). Before this, a re-plan with nothing changed could price the day below the plan it replaced; now none does (tested every 15 minutes across the demo day).
 - **Overtime.** A re-plan that would drop a heat or lift the month's billed demand is solved again with its last heats allowed to tap up to 1 h after the shift (ASSUMPTION; crew overtime pay not priced), and the one losing fewer heats is kept.
+
+**The floor keeps the slack** (`milp.greedy`, `planning._floor_margin`; PRODUCT.md 7.3, row X6). Before this rule, the greedy plan could beat the solver's proven plan on rupees only by packing heats closer than the slack allows. The floor counts across the fleet, the pilot and the static demo were measured when the data was regenerated and are recorded in PRODUCT.md 7.3, not in a data file.
+
+<!-- numbers:floor-slack (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On Kolhapur medium's demo re-plan (now 11:15, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,553.71 for the day, 15 heats, none short.
+
+<!-- /numbers:floor-slack -->
 
 **Objective.** The day's bill lines in rupees (energy, ToD, wheeling, FAC, tax, duty), plus the demand charge whenever the plan can move the billed demand. In planning modes that know the month, only the rise in the month's billed demand above what it already is counts. An alternative objective minimises CO2.
 
 **Solver.** PuLP builds the model; HiGHS solves it on one thread. Optimality is read from the solver's own status: PuLP labels a time-limit stop "Optimal", so we never trust that label. Every plan carries `proven_optimal` and the MIP gap. The data files hold only proven plans (scenarios) or plans solved to a fixed node limit (disturbed days), so they do not depend on machine load. The live API answers within 2.8 s for the whole call, under a 3-second target (`api/routes.py` `LIVE_BUDGET_S`); the solver gets what is left after the call's own work, and the plan shows whether it is proven, with its gap.
 
+**The hosted solver** (`sim/src/galai/live.py`, `deploy/modal_app.py`). The public demo is a static site, so its "Plan it live" and "Something changed" buttons call the same `planning.plan_day` and `replan` on Modal, for the demo's five units, from the demo's own files, under the same 2.8 s budget. There is no database or login; every request is checked before any solve (a known unit, times inside its day, a furnace it has, at most three changes, a small body) and rate limited. The screen shows the solver's own time and whether the plan is proven. While a stopped container starts it says the solver is waking, and with no answer in 20 s it shows the precomputed plan, labelled. A backup route runs the same planner in the browser (Pyodide with highs-js); it is a tested spike, not wired into the app.
+
+<!-- numbers:live-solver (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+Measured on 22 Dec 2026 by `deploy/live_latency.py` from a laptop in India on a home connection, against the hosted solver (Modal, us-east, running code aead9ff): 5 cold starts, 10 warm plans and 30 warm re-plans (the demo's scripted faults at their scripted times), 0 errors (`data/live_latency.json`).
+
+- **Wait seen by the client**, median (p90): cold start and plan 4.6 s (5.3 s), warm plan 1.9 s (2.6 s), warm re-plan 1.2 s (2.7 s).
+- **Time inside the server** (the 2.8 s budget for the whole call), median: cold 1.0 s, warm plan 0.9 s, warm re-plan 0.2 s. The rest of the wait is the network and, on a cold start, the container starting.
+- **Proven optimal**: 4 of 5 cold plans, 8 of 10 warm plans and 27 of 30 warm re-plans; the rest are the best plan found inside the budget, labelled so on screen. At the precomputed demo's cost: 8 of 10 warm plans and 30 of 30 warm re-plans.
+
+<!-- /numbers:live-solver -->
+
 **Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand or the load would pass the headroom cap. Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's "something changed"), not on drift: a heat running late starts when its furnace is free, as on the floor.
+
+**A change said or typed** (`web/src/views/supervisor/voice/parse.ts`). On "Something changed" the supervisor can say the change (Chrome's speech recognition in the screen's language) or type it. A fixed parser in the page, with no language model and no network of its own, reads Hindi, Marathi, English and Hinglish into one of the four changes and fills the form; it asks for any field it could not fill and refuses a sentence that is not one clear change. Nothing is sent until the supervisor presses the plan button, and only the parsed change reaches the solver.
+
+<!-- numbers:voice (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On the phrase table written alongside the parser (`web/src/fixtures/voice/phrases.json`; `data/voice_parser.json`): 59 of 59 sentences read into the change meant, 10 of them by asking for the field the sentence leaves out, and 9 of 9 sentences that are not one clear change refused. By language, refusals included: English 24 of 24, Hinglish 16 of 16, Hindi 15 of 15, Marathi 13 of 13.
+
+<!-- /numbers:voice -->
 
 **Independent rule check.** `rules.violations` re-reads the shop-floor rules from scratch, apart from the MILP's rows. Every plan is checked before it is returned.
 
@@ -310,6 +368,9 @@ Report against card, per unit: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74%
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That can cost money only where the contract demand sits within 2.6% of the full draw (in `results.json`'s furnace-size sweep, the 400 and 500 kW/t cases; at 500 kW/t it stops both crucibles running at full power together); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-disturbed-days-rows-3-and-5).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
+- **The bill reader is tested on few bills.** Four bills through SIE, all MSEDCL HT samples from public sources, plus one simulated photo; other DISCOMs' layouts and real phone photos are untested. SIE is a paid service (the build used free credits); a bill that does not rebuild to the paisa is flagged, never used.
+- **The hosted solver's times are one measurement.** One client, one connection and one region, on one day; a cold start adds several seconds. A plan not proven inside the budget is labelled, and with no answer in 20 s the demo shows the precomputed plan.
+- **Voice goes through the browser's speech service.** Chrome sends the audio to Google; only the parsed change reaches Galai. The parser is checked on a table written alongside it, not on recordings of supervisors.
 
 ## 15. Source documents
 

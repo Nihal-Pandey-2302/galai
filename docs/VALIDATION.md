@@ -4,13 +4,22 @@ Each claim Galai makes, the test or file that backs it, the command to check it,
 
 Every result here is a simulation on synthetic units: no foundry has shared bills or load data with us, and the demo meter is simulated. Numbers in the "Result" lines come from the data files the code generates (`data/results.json`, `data/fleet.json`, `data/views.json`) or from the test's own assertion; none is typed in by hand.
 
+## In two minutes
+
+- **Prices and bills.** The bill engine rebuilds a real public MSEDCL bill to the paisa, and the planner, the evaluator and the bill use one set of prices (sections 1, 2). Bill photos and scans are accepted only when they rebuild to the paisa (section 26).
+- **Plans.** Scenario plans are proven optimal and checked by an independent rule check; no plan is returned worse than the shop's usual day (sections 4, 5, 13). The greedy floor keeps the solver's slack (section 28).
+- **Bad days and later bills.** Savings hold over 1,000 disturbed days per unit; a simulated pilot was judged by a rule fixed before it ran; savings measured from later bills hold the simulated truth inside their interval (sections 7, 18, 20).
+- **The live demo.** The hosted solver's waiting times are measured, and a change said or typed is read by a parser checked on a fixed phrase table (sections 25, 27).
+- **Not validated.** No real foundry's bills or meter: the last section lists what the tests cannot show.
+
 ## Contents
 
-- [Run everything](#run-everything): the commands and the full run on the final code
+- [Run everything](#run-everything): the commands, the last full run and the suite on the current code
 - **Bills and prices:** [1. a real bill to the paisa](#1-the-bill-engine-rebuilds-a-real-bill-to-the-paisa) · [2. one set of prices](#2-one-set-of-prices-everywhere) · [12. a source for every value](#12-every-value-has-a-source) · [14. contract demand](#14-the-contract-demand-recommendation-is-the-bill-engine) · [15. power factor](#15-the-power-factor-row-is-the-bill-engine-at-both-power-factors)
 - **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift)
 - **Holding up:** [3. calibration](#3-calibration-recovers-known-settings-from-bills) · [7. 1,000 disturbed days](#7-the-saving-holds-up-over-1000-disturbed-days) · [8. byte-identical files](#8-the-same-inputs-give-the-same-files-to-the-byte) · [9. the old model](#9-the-old-model-still-reproduces) · [17. per-heat analytics](#17-per-heat-analytics-recover-causes-they-never-see) · [21. learning](#21-learning-converges-to-the-hidden-truth-and-says-when-it-cannot)
 - **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
+- **Live demo:** [25. the hosted solver](#25-the-hosted-solver-answers-in-seconds-with-the-same-planner) · [26. bill photos](#26-a-bill-photo-is-used-only-if-it-rebuilds-to-the-paisa) · [27. a change said or typed](#27-a-change-said-or-typed-is-read-or-asked-for-never-guessed) · [28. the floor keeps the slack](#28-the-greedy-floor-keeps-the-solvers-slack)
 - **Meter and screens:** [11. the meter path](#11-the-meter-path-reads-what-was-drawn) · [22. every figure kept](#22-the-screens-show-every-figure-they-showed-before-the-redesign) · [23. accessibility](#23-accessibility) · [24. on paper](#24-on-paper)
 - [What is not validated](#what-is-not-validated)
 
@@ -20,7 +29,7 @@ Every result here is a simulation on synthetic units: no foundry has shared bill
 
 Where each file last changed: `results.json`, `fleet.json` and `views.json` at fdd7493 (13 Nov), `heats_validation.json` at a30f577 (12 Nov), `pilot.json` at 7d52b11 (13 Nov; re-stamped at 8f06b72 after a comment-only change, every result identical), and the static demo (`web/public/demo/`) at 5963449 (18 Nov: since 7f8dcfd it gained the pilot's code stamp and the planned kVA per 15 minutes, `load_kva`, in every plan, and no other value).
 
-The full run on the final code (below, "Run everything") regenerated every data and demo file identical to the committed one; the 12-month M&V figures come from `web/public/demo/units/<unit>.mv.json` in the same commit.
+The last full run (below, "Run everything") regenerated every data and demo file identical to the committed one; the 12-month M&V figures come from `web/public/demo/units/<unit>.mv.json` in the same commit.
 
 ```bash
 cd sim
@@ -36,7 +45,7 @@ sha256sum /tmp/results.json ../data/results.json   # and the same for fleet and 
 
 Commands below run from `sim/`. `-k` picks one test by name.
 
-**Full run on the final code:** `scripts/reproduce.sh --e2e` on commit 3b377b1, 2026-11-25 20:07:32 to 23:29:42 (12,130 s, 3 h 22 min), on the 12-thread laptop (Intel i5-1235U) with 6 workers, nice 10, pinned to 8 cores. pytest: 520 passed, 0 failed, 0 skipped (the two wall-clock tests of the live API included).
+**Last full run:** `scripts/reproduce.sh --e2e` on commit 3b377b1 (the last app commit before the hosted solver, bill photos, voice and the floor's slack), 2026-11-25 20:07:32 to 23:29:42 (12,130 s, 3 h 22 min), on the 12-thread laptop (Intel i5-1235U) with 6 workers, nice 10, pinned to 8 cores. pytest: 520 passed, 0 failed, 0 skipped (the two wall-clock tests of the live API included).
 
 Web unit tests (vitest): 139 passed, 5 skipped: they need the live API and run only when its address is set. End-to-end (Playwright): 105 passed, 3 skipped: the small-phone test runs only in the `static-en-360` project, so it is skipped in the other three static projects.
 
@@ -45,6 +54,8 @@ Every data and demo file regenerated identical to the committed one, and identic
 Step times: 653 s for pytest; 5,567 s for the data step (results 986 s, fleet 2,199 s, views 129 s, static demo 2,210 s); 406 s for `npm ci`, the web build, lint, unit tests and end-to-end tests (381 s of it end-to-end); 5,502 s for the second data run.
 
 The commits after 3b377b1 add the two timing files from this run and change docs, a comment in `scripts/reproduce.sh` and the figure-check scripts (`web/scripts/figures/`).
+
+**The suite on the current code** (c2fe897, 24 Dec 2026), counted by `pytest --collect-only`, `vitest list` and `playwright test --list`: 597 model tests, 245 web unit tests (and 5 more that run only against the live API) and 124 end-to-end checks. The tests added since the last full run were run by the change that added them; the whole suite has not been run again in one pass since 3b377b1. The data files the later changes regenerated are named in sections 25 to 28.
 
 **Earlier full run, at dev freeze:** the same command on 7d52b11 (2026-11-13 21:05 to 2026-11-14 00:22, 3 h 17 min): pytest 513 passed, vitest 90 passed and 5 skipped, end-to-end 76 passed, every data file identical in a second run. Its summary block is in the message of commit 7f8dcfd.
 
@@ -164,7 +175,7 @@ The plan followed as written, with no re-plan, loses more than the usual day on 
 
 **How.** Scenario plans are solved to proven optimality; disturbed-day re-plans stop after a fixed number of branch-and-bound nodes (100 per re-plan, 20,000 per standing plan), never at a time limit; random draws use a fixed seed (0). Wall-clock times go to `data/fleet_timing.json` and `data/results_timing.json`, outside the compared files.
 
-**Result.** Holds on the final code: in the full run ("Run everything") the second data pass was identical to the first, and the first changed no committed data or demo file but the two timing files.
+**Result.** Holds on 3b377b1, the last full run: in the full run ("Run everything") the second data pass was identical to the first, and the first changed no committed data or demo file but the two timing files.
 
 At dev freeze, `scripts/reproduce.sh` on 7d52b11 ran the data step twice and compared every file byte for byte: `results.json`, `fleet.json`, `views.json`, `heats_validation.json`, the per-unit `data/fleet/*.csv` and every file of the static demo (`web/public/demo/`) were identical.
 
@@ -341,7 +352,7 @@ Avoided as % of the baseline bill (point estimate) against the owner card, which
 
 **Claim.** The web app's redesign removed no figure and changed none without a reason; every figure it added is read from the data files.
 
-**What is compared.** Every number on every route of the static demo (186 routes: public, auditor and owner), in English, Hindi and Marathi, at 390 and 1440 px, with every folded box open: the build of a567745 (before the redesign) against the build of 3b377b1, the final app commit (the commits after it change the two timing files, docs, a comment in `scripts/reproduce.sh` and the figure scripts only).
+**What is compared.** Every number on every route of the static demo (186 routes: public, auditor and owner), in English, Hindi and Marathi, at 390 and 1440 px, with every folded box open: the build of a567745 (before the redesign) against the build of 3b377b1, the last app commit before the extension rows of December (the commits after it change the two timing files, docs, a comment in `scripts/reproduce.sh` and the figure scripts only).
 
 **Command.** `web/scripts/figures/` (`crawl.cjs` on each build, then `diff.cjs`); `web/scripts/figures/README.md` gives the steps. Not part of the test suite.
 
@@ -365,7 +376,7 @@ The rest are mostly the unit line's "2 x 1 t", "500 kg" and tariff date, which n
 
 The end-to-end tests find controls by their accessible role and name (Playwright's `getByRole`), so each control a test uses must carry an accessible role and name, or that test fails (for example `something changed: a furnace trip gets its precomputed re-plan; extra heats run locally` in `web/e2e/static.spec.ts`), and every end-to-end page fails on a page wider than the window.
 
-**One-off check.** axe-core 4.10.2 (`axe.run`, violations only), run once on 3b377b1, the final app commit, on its static build in Google Chrome through Playwright: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs.
+**One-off check.** axe-core 4.10.2 (`axe.run`, violations only), run once on 3b377b1 (before the December changes, which add the live answer, the photo tab and the voice field; those screens are not in this check), on its static build in Google Chrome through Playwright: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs.
 
 **Result.** 0 violations on all 112 runs. The check is a one-off and is not part of the test suite; it is not repeated by `scripts/reproduce.sh`.
 
@@ -379,10 +390,98 @@ The end-to-end tests find controls by their accessible role and name (Playwright
 
 **Result.** On the pre-DPR (`/u/1/dpr`), the printed day plan (`/u/1/today/print`) and the workbench (`/u/1/workbench`), under print media: the demo strip, the top bar, the unit bar and header, the tab bar and the tour bar are hidden; the page still names the unit; every folded box opens on `beforeprint` and closes again on `afterprint`. Passed in the full run ("Run everything").
 
+## 25. The hosted solver answers in seconds with the same planner
+
+**Claim.** The public demo's "Plan it live" and "Something changed" are solved on a hosted server by the same planner as the local system; a plan not proven inside the budget says so, and a solver that does not answer in time is replaced by the precomputed plan, labelled.
+
+**Tests.** `tests/test_live.py` (`test_live_plan_is_the_demos_plan_when_proven`, `test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, `test_a_trip_at_a_chosen_time_replans`, `test_a_change_that_starts_later_freezes_only_what_has_begun_by_now`, `test_bad_replans_are_400_before_any_solve`, `test_rate_limit_per_caller_and_in_total`, `test_cors_allows_the_pages_origin_only`, `test_modal_requirements_match_the_lock`); `web/e2e/static.spec.ts` (`tomorrow: Plan it live shows the live answer with its measured time; a late solver gives the precomputed plan, labelled`, `something changed: a late solver says it is waking, then gives the precomputed re-plan with its label`)
+
+**Command.** `uv run pytest tests/test_live.py`; the latency run: `python deploy/live_latency.py` against the deployed URL (`deploy/README.md` section 3)
+
+**Result.**
+
+<!-- numbers:live-solver (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+Measured on 22 Dec 2026 by `deploy/live_latency.py` from a laptop in India on a home connection, against the hosted solver (Modal, us-east, running code aead9ff): 5 cold starts, 10 warm plans and 30 warm re-plans (the demo's scripted faults at their scripted times), 0 errors (`data/live_latency.json`).
+
+- **Wait seen by the client**, median (p90): cold start and plan 4.6 s (5.3 s), warm plan 1.9 s (2.6 s), warm re-plan 1.2 s (2.7 s).
+- **Time inside the server** (the 2.8 s budget for the whole call), median: cold 1.0 s, warm plan 0.9 s, warm re-plan 0.2 s. The rest of the wait is the network and, on a cold start, the container starting.
+- **Proven optimal**: 4 of 5 cold plans, 8 of 10 warm plans and 27 of 30 warm re-plans; the rest are the best plan found inside the budget, labelled so on screen. At the precomputed demo's cost: 8 of 10 warm plans and 30 of 30 warm re-plans.
+
+<!-- /numbers:live-solver -->
+
+**Data.** `data/live_latency.json` (`summary.<cold_plan, warm_plan, warm_replan>`, and one row per call)
+
+## 26. A bill photo is used only if it rebuilds to the paisa
+
+**Claim.** Photos and scans read by Superlinked SIE become the same bill record as a PDF, are accepted only on a paisa match on every line, and a wrong bill is flagged at the lines that differ, never used.
+
+**Tests.** `tests/test_bill_reader.py` (`test_sie_input_verdict`, `test_sie_dec_2025_reads_the_same_bill_as_the_text_layer`, `test_bad_input_names_the_lines_and_fields`, `test_simulated_photo_second_look_and_owner_completion`, `test_completion_with_a_wrong_typed_figure_is_still_flagged`, `test_thousands_comma_read_as_point_is_repaired_only_when_zones_then_add_up`, `test_unread_fields_are_flagged_not_guessed`, `test_data_file_is_what_the_fixture_gives`); `tests/test_scan_api.py`; `web/e2e/static.spec.ts` (`the bill check: recorded SIE reads, one photo accepted to the paisa and one mixed-pages bill rejected`)
+
+**Command.** `uv run pytest tests/test_bill_reader.py tests/test_scan_api.py` (replays the recorded calls, no key); `uv run galai bill-reader` writes the data file from the same recording
+
+**Result.**
+
+<!-- numbers:bill-reader (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On 4 bills read through SIE (12 pages, 17 calls, replayed from the recording in `sim/tests/fixtures/sie/`; `data/bill_reader.json`):
+
+- **Good bills**: 3 of 3 accepted to the paisa (1 after the one repair, a thousands comma read as a point; 1 after the second look at the ToD chart).
+- **The deliberate mistake** (pages from two different bills): 1 of 1 flagged, with the lines that differ named; its energy charge prints Rs 40,717.88 and rebuilds to Rs 1,83,330.28.
+- **PDFs with a text layer**: 3 of 3 accepted with no SIE call.
+- **Time and cost**: a median 41 s a bill (OCR 18.8 s a page, extraction 11.2 s) and USD 0.014 a bill (USD 0.0037 a page), as the gateway recorded them.
+
+<!-- /numbers:bill-reader -->
+
+**Data.** `data/bill_reader.json` (`summary.sie`, `summary.text_layer`, `inputs`); the recorded calls in `sim/tests/fixtures/sie/bill_reader.json`
+
+## 27. A change said or typed is read or asked for, never guessed
+
+**Claim.** The parser reads a supervisor's sentence in Hindi, Marathi, English or Hinglish into the change meant, asks for any field it cannot fill (a furnace the unit lacks, a time outside the day), and refuses a sentence that is not one clear change.
+
+**Tests.** `web/src/test/voice-parse.test.ts` (every case of the phrase table; `its pass counts are the ones in data/voice_parser.json`; `never guesses`; `furnace letters as speech services write them`; `Chrome's n-best list`); `web/e2e/static.spec.ts` (`something changed: a typed sentence fills the form, asks for the furnace, then re-plans live`)
+
+**Command.** `cd web && npx vitest run src/test/voice-parse.test.ts`
+
+**Result.**
+
+<!-- numbers:voice (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On the phrase table written alongside the parser (`web/src/fixtures/voice/phrases.json`; `data/voice_parser.json`): 59 of 59 sentences read into the change meant, 10 of them by asking for the field the sentence leaves out, and 9 of 9 sentences that are not one clear change refused. By language, refusals included: English 24 of 24, Hinglish 16 of 16, Hindi 15 of 15, Marathi 13 of 13.
+
+<!-- /numbers:voice -->
+
+The table was written by hand with the parser: the expectations are what a supervisor means, not what the parser returned. Recognition of speech itself is Chrome's and is not tested here.
+
+**Data.** `data/voice_parser.json`, written by the test; the table in `web/src/fixtures/voice/phrases.json`
+
+## 28. The greedy floor keeps the solver's slack
+
+**Claim.** The greedy plan the floor compares against keeps the same slack as the solver, so it can no longer beat a proven plan by packing heats closer; and slack never costs a heat, because a greedy plan without slack is kept when it melts more heats.
+
+**Tests.** `tests/test_floor_slack.py` (`test_the_greedy_floor_in_a_replan_keeps_the_solvers_slack`, `test_the_solvers_proven_replan_is_kept_when_the_floor_plays_by_the_same_slack`, `test_a_greedy_plan_made_ahead_keeps_the_end_slack_and_the_margin`, `test_slack_never_costs_a_heat_the_slack_free_greedy_plan_melts`, `test_a_cheaper_slack_plan_with_every_heat_is_not_replaced_by_the_slack_free_one`)
+
+**Command.** `uv run pytest tests/test_floor_slack.py`
+
+**Result.**
+
+<!-- numbers:floor-slack (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+On Kolhapur medium's demo re-plan (now 11:15, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,553.71 for the day, 15 heats, none short.
+
+<!-- /numbers:floor-slack -->
+
+The counts of floor wins across the fleet, the pilot and the static demo, before and after this rule, were measured when the data was regenerated and are recorded in PRODUCT.md 7.3 (row X6), not in a data file. `data/fleet.json`, `data/views.json`, `data/pilot.json` and the static demo were regenerated on this code; `results.json` did not move (its scenarios call the solver only).
+
+**Data.** `web/src/fixtures/live/kolhapur_medium.replan.json` (the recorded answer)
+
 ## What is not validated
 
 - No test uses a real foundry's bills or load data: we have none.
 - No physical meter has been read.
+- The bill reader has read four bills through SIE, all public MSEDCL samples, and one simulated photo; no real phone photo or other DISCOM's bill.
+- The hosted solver's times come from one client, one region and one day.
+- The voice parser is checked on a table written alongside it, not on recordings of supervisors; speech recognition is the browser's.
 - The pilot is simulated on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept.
 - The fleet's power factors are drawn around an assumed 0.95, so the power-factor row shows the method, not a measured gain.
 - The moulding line's flexibility and the supervisor's behaviour with late heats are modelled, not observed; both are swept or reported both ways.

@@ -1,4 +1,5 @@
-"""Every figure in README.md, docs/RESULTS.md and docs/RUBRIC.md, written from the generated data files only.
+"""Every figure in README.md, docs/RESULTS.md, docs/RUBRIC.md and the blocks of docs/METHODOLOGY.md and
+docs/VALIDATION.md, written from the generated data files only.
 
     cd sim
     uv run python ../docs/readme_numbers.py            # print the blocks
@@ -7,9 +8,12 @@
 
 README.md holds several blocks, each between `<!-- numbers:NAME ... -->` and `<!-- /numbers:NAME -->`; text
 outside the blocks carries no figures. docs/RESULTS.md (the results in detail) and docs/RUBRIC.md (the map from
-each judging criterion to its evidence) hold blocks written the same way; --write and --check cover all three files. Every figure is a key in data/results.json, data/fleet.json,
+each judging criterion to its evidence) hold blocks written the same way, and so do docs/METHODOLOGY.md and
+docs/VALIDATION.md, where one block is written into both so the method and its check quote the same figures;
+--write and --check cover all five files. Every figure is a key in data/results.json, data/fleet.json,
 data/views.json, data/pilot.json (through the pilot summary) or the static demo's generated files in
-web/public/demo/ (the bill check, the meter rig's scripted day and the savings report); the list at the end of
+web/public/demo/ (the bill check, the meter rig's scripted day and the savings report), the latency, bill-reader and
+voice files in data/, and the hosted solver's recorded re-plan in web/src/fixtures/live/; the list at the end of
 the results block names the keys. Nothing here computes a result: it picks, counts, rounds and formats.
 Run it again whenever `galai simulate`, `galai fleet`, `galai views`, `galai pilot` or `galai demo-data`
 regenerates the data.
@@ -87,6 +91,8 @@ class D:
         self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
         self.reader = load(ROOT / "data" / "bill_reader.json")
         self.voice = load(ROOT / "data" / "voice_parser.json")      # the voice parser's phrase table (web vitest)
+        # the hosted solver's recorded re-plan of the demo fault, which the static demo and its tests replay
+        self.live_replan = load(ROOT / "web" / "src" / "fixtures" / "live" / "kolhapur_medium.replan.json")
         self.timing = load(ROOT / "data" / "fleet_timing.json")    # wall-clock seconds of the fleet run
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
@@ -810,11 +816,108 @@ def pictures(d: D) -> dict:
     }
 
 
+# ---------------------------------------------------------------- METHODOLOGY.md and VALIDATION.md
+# Each block below is written into both files, so the method and its check can never quote different figures.
+def of(share: float, n: int, what: str) -> int:
+    """A share of n as a whole count; stop if it is not one (the data file's rounding hides a case)."""
+    k = round(share * n)
+    if abs(k - share * n) > 0.01:
+        sys.exit(f"{what}: {share} of {n} is not a whole number; reword the block")
+    return k
+
+
+def live_solver(d: D) -> list[str]:
+    """The hosted live solver as measured by deploy/live_latency.py (data/live_latency.json)."""
+    lv, s = d.live, d.live["summary"]
+    c, w, r = s["cold_plan"], s["warm_plan"], s["warm_replan"]
+    n = lambda k: k["round_trip_ms"]["n"]
+    rt = lambda k: f"{secs(k['round_trip_ms']['median'])} ({secs(k['round_trip_ms']['p90'])})"
+    sv = lambda k: secs(k["server_ms"]["median"])
+    pv = lambda k, what: f"{of(k['proven_share'], n(k), what)} of {n(k)}"
+    day = lv["measured_at"][:10]
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    when = f"{int(day[8:10])} {months[int(day[5:7]) - 1]} {day[:4]}"
+    return [
+        f"Measured on {when} by `deploy/live_latency.py` from {lv['client']}, against the hosted solver "
+        f"(Modal, {lv['region'].split(' (')[0]}, running code {lv['code']}): {n(c)} cold starts, {n(w)} warm plans and {n(r)} warm re-plans "
+        f"(the demo's scripted faults at their scripted times), {lv['errors']} errors "
+        "(`data/live_latency.json`).",
+        "",
+        f"- **Wait seen by the client**, median (p90): cold start and plan {rt(c)}, warm plan {rt(w)}, warm re-plan {rt(r)}.",
+        f"- **Time inside the server** (the {lv['budget_s']:.1f} s budget for the whole call), median: cold {sv(c)}, "
+        f"warm plan {sv(w)}, warm re-plan {sv(r)}. The rest of the wait is the network and, on a cold start, the "
+        "container starting.",
+        f"- **Proven optimal**: {pv(c, 'cold plans')} cold plans, {pv(w, 'warm plans')} warm plans and "
+        f"{pv(r, 'warm re-plans')} warm re-plans; the rest are the best plan found inside the budget, labelled so on "
+        f"screen. At the precomputed demo's cost: {w['same_cost_as_precomputed']} of {n(w)} warm plans and "
+        f"{r['same_cost_as_precomputed']} of {n(r)} warm re-plans.",
+    ]
+
+
+def bill_reader_lines(d: D) -> list[str]:
+    """The bill reader on the public sample bills (data/bill_reader.json, from the recorded SIE calls)."""
+    rc, s = d.reader_counts(), d.reader["summary"]
+    sie, tl = s["sie"], s["text_layer"]
+    bad = next(x for x in d.reader["inputs"] if x["reader"] == "sie" and x["expect"] == "flagged")
+    en = next(ln for ln in bad["verdict"]["lines"] if ln["line"] == "energy")
+    if tl["sie_calls"] or tl["accepted"] != tl["read"] or rc["accepted"] != rc["good"] or rc["flagged"] != rc["bad"]:
+        sys.exit("the bill reader no longer accepts every good bill and flags every bad one; reword the block")
+    return [
+        f"On {sie['read']} bills read through SIE ({sie['pages']} pages, {sie['calls']} calls, replayed from the "
+        "recording in `sim/tests/fixtures/sie/`; `data/bill_reader.json`):",
+        "",
+        f"- **Good bills**: {rc['accepted']} of {rc['good']} accepted to the paisa ({sie['repaired_accepted']} after the "
+        f"one repair, a thousands comma read as a point; {sie['second_look_accepted']} after the second look at the "
+        "ToD chart).",
+        f"- **The deliberate mistake** (pages from two different bills): {rc['flagged']} of {rc['bad']} flagged, with "
+        f"the lines that differ named; its energy charge prints Rs {inr(en['printed'], 2)} and rebuilds to Rs "
+        f"{inr(en['model'], 2)}.",
+        f"- **PDFs with a text layer**: {tl['accepted']} of {tl['read']} accepted with no SIE call.",
+        f"- **Time and cost**: a median {sie['median_ms_per_bill'] / 1000:.0f} s a bill (OCR "
+        f"{sie['median_ms_ocr_page'] / 1000:.1f} s a page, extraction {sie['median_ms_extract'] / 1000:.1f} s) and USD "
+        f"{sie['usd_per_bill']:.3f} a bill (USD {sie['usd_per_page']:.4f} a page), as the gateway recorded them.",
+    ]
+
+
+def voice_lines(d: D) -> list[str]:
+    """The voice parser on its phrase table (data/voice_parser.json, written by the web unit test)."""
+    v = d.voice
+    name = {"en": "English", "hinglish": "Hinglish", "hi": "Hindi", "mr": "Marathi"}
+    by = ", ".join(f"{name[k]} {x['passed']} of {x['cases']}" for k, x in v["by_language"].items())
+    return [
+        f"On the phrase table written alongside the parser (`web/src/fixtures/voice/phrases.json`; "
+        f"`data/voice_parser.json`): {v['phrases_passed']} of {v['phrases']} sentences read into the change meant, "
+        f"{v['asking']} of them by asking for the field the sentence leaves out, and {v['refusals_passed']} of "
+        f"{v['refusals']} sentences that are not one clear change refused. By language, refusals included: {by}.",
+    ]
+
+
+def floor_slack_lines(d: D) -> list[str]:
+    """The recorded hosted re-plan the static demo replays (web/src/fixtures/live/kolhapur_medium.replan.json)."""
+    rp = d.live_replan
+    p, sv = rp["plan"], rp["plan"]["solver"]
+    ch = p["changes"][0]
+    if not sv["proven_optimal"] or p["shortfall"]:
+        sys.exit("the recorded live re-plan is no longer proven, or loses a heat; reword the block")
+    return [
+        f"On Kolhapur medium's demo re-plan (now {p['now']}, furnace {ch['furnace']} down {ch['from']} to "
+        f"{ch['until']}), recorded from the hosted solver and replayed by the static demo "
+        "(`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap "
+        f"{sv['mip_gap']:.0f}), Rs {inr(p['numbers']['total_rs'], 2)} for the day, {len(p['heats'])} heats, none short.",
+    ]
+
+
+METHOD_BLOCKS = {"pipeline": pipeline, "live-solver": live_solver, "bill-reader": bill_reader_lines,
+                 "voice": voice_lines, "floor-slack": floor_slack_lines}
+VALIDATION_BLOCKS = {"live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
+                     "floor-slack": floor_slack_lines}
+
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,
            ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},
-           ROOT / "docs" / "METHODOLOGY.md": {"pipeline": pipeline}}
+           ROOT / "docs" / "METHODOLOGY.md": METHOD_BLOCKS,
+           ROOT / "docs" / "VALIDATION.md": VALIDATION_BLOCKS}
 
 
 def main() -> None:
