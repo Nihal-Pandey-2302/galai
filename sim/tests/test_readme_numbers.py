@@ -256,3 +256,10 @@ def test_co2_timing_is_a_sensitivity_beside_the_flat_claim(data):
     assert rn.co2_span(data.co2h["change_pct"]["I1"]) in row["claim"]
     assert "sensitivity" in row["claim"] and "The claim stays on CEA's flat factor" in row["claim"]
     assert "not marginal" in row["claim"] and "no peak benefit" in row["claim"]
+
+
+def test_fee_basis_multiplies_out_at_the_printed_precision(data):
+    import re
+    row = next(r for r in rn.rubric_rows(data)["feasibility"] if "lower bound" in r["claim"])
+    fee, share, low = re.search(r"so Rs ([\d,]+) .*\((\d+)% of Rs ([\d.]+) lakh\)", row["claim"]).groups()
+    assert abs(int(share) / 100 * float(low) * 1e5 - int(fee.replace(",", ""))) < 500

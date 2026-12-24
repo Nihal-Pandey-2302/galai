@@ -1113,7 +1113,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  check="`test_deploy.py` (the Compose site serves the web app and the API)"),
             dict(claim=f"The foundry pays only from the saving measured on its bills: {inv['share']:.0%} of the lower bound "
                        f"of the {tot['confidence']:.0%} interval, not of the point estimate, so Rs {inr(inv['amount_due_rs'])} "
-                       f"for the year on Kolhapur medium ({inv['share']:.0%} of Rs {tot['avoided_rs_low'] / 1e5:.1f} lakh).",
+                       f"for the year on Kolhapur medium ({inv['share']:.0%} of Rs {tot['avoided_rs_low'] / 1e5:.2f} lakh).",
                  readme="", doc="m-mv", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
             auditor_checks(d),
