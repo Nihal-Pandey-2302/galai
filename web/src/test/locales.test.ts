@@ -1,5 +1,5 @@
 // Every screen's strings: Hindi and Marathi carry every English key, no string
-// has an em dash or a banned word (galai_designer_pack/submission_pack.md 2),
+// has an em dash or a banned word (the project writing rules),
 // and every key the code asks for exists.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'

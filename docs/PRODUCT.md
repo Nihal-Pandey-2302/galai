@@ -602,7 +602,7 @@ No foundry will share bills or load data, so we do not plan on any. Instead:
 - Free hosting only (frontend on Cloudflare Pages or Vercel; backend on a free container host; free Postgres). No paid APIs, except Superlinked SIE on prepaid credits for the bill reader (7.14), with an offline fixture path.
 - Python with uv for the model and backend; Node 24 for the web app.
 - `data/results.json` is generated, never edited by hand.
-- User-facing text follows the writing rules in `galai_designer_pack/submission_pack.md` section 2 (no em dashes, no banned words).
+- User-facing text follows the project writing rules (no em dashes, no banned words).
 
 ## 12. Build plan
 

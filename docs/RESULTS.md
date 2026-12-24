@@ -171,7 +171,6 @@ Development servers, settings and hosting: [deploy/README.md](../deploy/README.m
 | `data/` | Generated model outputs, never edited by hand; `results_v1_reference.json` keeps the first-draft numbers, reproduced by `sim/tests/test_v1_fixture.py` |
 | `deploy/` | The container and the hosting notes |
 | `docs/` | The spec, methodology, validation, the architecture diagram, sample heat plans and a sample pre-DPR |
-| `galai_designer_pack/` | Deck brief, source notes and the parameter sheet |
 
 ## Words used here
 
