@@ -238,3 +238,13 @@ def test_who_pays_is_a_feasibility_limit(data):
     assert f"Above {w['u_ok']:.0f}%" in claim and f"({w['weak_under']} of {w['weak_n']} such cases" in claim
     assert "the docs suggest" in claim and "start with the audit" not in claim
     assert "#who-galai-pays-for" in text(rn.rubric_doc(data))
+
+
+def test_published_outputs_say_untested_with_pme(data):
+    from galai.rig import outputs
+    row = rn.published_outputs()
+    assert row["claim"] in [r["claim"] for r in rn.rubric_rows(data)["architecture"]]
+    n = outputs.OUTPUTS[-1].register
+    assert f"({n} registers" in row["claim"] and "Untested with Power Monitoring Expert" in row["claim"]
+    readme = (rn.ROOT / "README.md").read_text()
+    assert "untested with PME" in readme and "connects to no Schneider software" not in readme

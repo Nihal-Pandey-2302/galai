@@ -810,6 +810,21 @@ def at(t: str) -> str:
     return f"[{t}]({VIDEO}?t={60 * m + s})"
 
 
+def published_outputs() -> dict:
+    """Architecture: the gateway publishes Galai's outputs as a read-only Modbus TCP device (rig/outputs.py OUTPUTS,
+    docs/galai_registers.md). Untested with Power Monitoring Expert: the row says so."""
+    from galai.rig import outputs
+    n = sum(2 if o.dtype == "INT32U" else 1 for o in outputs.OUTPUTS)
+    return dict(claim=f"The gateway also publishes Galai's outputs as a read-only Modbus TCP device ({n} registers: the "
+                      "next heat to switch on, the demand alert, the rupees at risk this month and the planned kVA), so "
+                      "monitoring software that reads a generic Modbus device, such as EcoStruxure Power Monitoring "
+                      "Expert, can show them beside the meter. Untested with Power Monitoring Expert.",
+                readme="", doc="", video="",
+                code="`sim/src/galai/rig/outputs.py`, [galai_registers.md](galai_registers.md)",
+                test="`sim/tests/test_rig_outputs.py::test_a_modbus_client_reads_the_planned_values_and_cannot_write`, "
+                     "`sim/tests/test_rig_outputs.py::test_the_document_lists_every_register`", val="")
+
+
 def who_pays_row(d: D) -> dict:
     """Feasibility: who Galai pays for, from RESULTS' who-pays facts (who_pays). The app shows each unit's level on its
     benefit card; the suggestion to start with the auditor's checks is the docs', not the app's."""
@@ -959,6 +974,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim="One command rebuilds every data file, and the same inputs give the same files to the byte.",
                  readme="regen", video="", code="`scripts/reproduce.sh`",
                  test=f"`{T}test_fleet.py::test_fleet_build_is_reproducible`", val="8"),
+            published_outputs(),
         ],
         "feasibility": [
             dict(claim=f"Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new "

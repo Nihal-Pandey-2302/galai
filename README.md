@@ -63,11 +63,12 @@ The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARC
 |---|---|
 | EM6400NG meter | Reads its published register map; refuses a meter whose Product ID is not an EM6400NG's ([map](sim/src/galai/rig/registers.py), [check](sim/src/galai/rig/gateway.py), [test](sim/tests/test_rig.py)) |
 | EM6400NG readings, live | Prices a start that would lift the month's billed kVA, then re-plans the rest of the day ([code](sim/src/galai/rig/driver.py), [test](sim/tests/test_rig.py)) |
+| Monitoring software such as Power Monitoring Expert | Can read Galai's next heat, demand alert and rupees at risk as a generic Modbus device; untested with PME ([registers](docs/galai_registers.md), [test](sim/tests/test_rig_outputs.py)) |
 | VarSet-class APFC bank, Altivar-class drive | Named in the auditor's findings, each with a public source ([sources](docs/schneider_classes.json), [test](web/src/test/schneider-class.test.tsx)) |
 
 In the demo the meter is simulated over Modbus TCP; a real EM6400NG speaks Modbus RTU on RS485 through an EGX300-class gateway.
 
-What a shop buys next because of Galai: meters on its feeders, a detuned APFC bank and compressor drives, then EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; the bank and the drive are named as product classes.
+What a shop buys next because of Galai: PowerTag-class energy sensors on its furnace feeders, a detuned APFC bank and compressor drives, then EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and has not been tested with any Schneider software; the sensors, the bank and the drive are named as product classes.
 
 ## A live day
 
