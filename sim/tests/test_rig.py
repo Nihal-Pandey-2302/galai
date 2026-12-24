@@ -793,3 +793,26 @@ def test_a_replan_with_nothing_changed_keeps_the_mornings_cost():
     assert d.day.result.replans == 0                          # nothing re-planned the live day itself
     assert len(rows) == 61
     assert all(abs(c) < 1.0 and n == len(morning["heats"]) and s == 0 for _, c, n, s in rows), rows
+
+
+def test_a_proven_replan_with_nothing_changed_is_never_cheaper_than_the_morning():
+    """A re-plan keeps the morning plan's slack for the heats still to come, so with nothing changed it
+    cannot price the day below the proven morning plan. Each re-plan here is solved to proof, so the
+    check does not depend on how far a 3 s solve gets on a given CPU: at 08:07, just after furnace A's
+    first heat tapped, a re-plan that dropped that heat's slack started A's next heat a slot sooner and
+    came out Rs 286.52 cheaper, but a slow core never found that plan inside the live budget."""
+    u = unit("kolhapur_medium")
+    d = Driver(u["profile"], u["tariff_id"], "2026-11-12", unit="kolhapur_medium", disturb="none", dist=u["disturbances"],
+               standby_kw=u["standby_kw"], start="06:00", scenario="demo", trip_at=None, md_response="wait",
+               live_limit=120.0)
+    morning = d.day.plan
+    assert morning["solver"]["proven_optimal"]
+    rows = []
+    for hhmm in ("07:07", "07:37", "08:07", "09:22", "12:07", "16:22"):
+        h, m = map(int, hhmm.split(":"))
+        d.advance((h * 60 + m) * 60)
+        new = _noop_replan(d, d.slot + 1)
+        rows.append((hhmm, new["solver"]["proven_optimal"],
+                     round(new["numbers"]["energy_rs"] - morning["numbers"]["energy_rs"], 2)))
+    assert all(p for _, p, _ in rows), rows
+    assert all(c > -1.0 for _, _, c in rows), rows

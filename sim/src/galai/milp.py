@@ -321,6 +321,7 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
     off = {f: {s - o for s in day.off(f)} for f in F}
     cut = {s - o for s in day.no_power}
     fixed = {(h.furnace, h.grade, rel(h.start), h.hold) for h in day.fixed}
+    followed = {j for j in fixed if any(o_[0] == j[0] and o_[2] > j[2] for o_ in fixed)}   # a later started heat on its furnace
     # a started heat that ran faster (Heat.run, planning.replan's tap-log rebuild) keeps its clipped draw
     run = {(h.furnace, h.grade, rel(h.start), h.hold): h.run for h in day.fixed if h.run}
     m = pulp.LpProblem("galai_heats", pulp.LpMinimize)
@@ -332,9 +333,12 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         f, g, i, d = j
         k = shop.kind(Heat(f, 0, g, 0, run.get(j, 0)))
         cold_ok = i - k.cold_extra >= first                   # the lining re-heat happens inside the shift
-        # slack after a heat, started or not, until it has tapped: a heat already melting can still run long
-        # (a started heat that kept none let a re-plan follow it a slot sooner than any plan made ahead could)
-        mg = 0 if j in fixed and i + k.power_slots + d <= now else (busy_margin or {}).get((f, g), 0)
+        # slack after every heat, started or tapped, until the next heat on its furnace has started: a re-plan
+        # keeps the plan's own slack for the heats still to come (a started heat that kept none, or a tapped
+        # one that dropped it, let a re-plan follow it a slot sooner than any plan made ahead could, and price
+        # a day with nothing changed below the morning's proven plan). Between two started heats the floor's
+        # own record stands
+        mg = 0 if j in fixed and j in followed else (busy_margin or {}).get((f, g), 0)
         warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok, mg)
         if j not in fixed:
             if off[f] & set(warm.busy[:len(warm.busy) - mg]) or cut & set(warm.load):
@@ -904,7 +908,8 @@ def greedy(shop: Shop, window, day: Day | None = None, busy_margin: dict | None 
 
 def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict, now: int | None = None) -> bool:
     """Does `h`, beside the heats on its furnace in `sched`, keep the slack solve() keeps? The slot
-    after a heat's recharge stays free for busy_margin slots until that heat has tapped (before `now`)."""
+    after a heat's recharge stays free for busy_margin slots, whether that heat is planned, melting or
+    tapped (`now` is kept for callers; it no longer changes the rule)."""
     from .rules import span
     from .evaluate import cold_starts
     on_f = sorted([x for x in sched if x.furnace == h.furnace] + [h], key=lambda x: x.start)
@@ -914,8 +919,7 @@ def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict
     for a, b in zip(on_f, on_f[1:]):
         if h not in (a, b):
             continue
-        done = a in fixed and now is not None and span(a, shop, a in cold)[2] <= now
-        mg = 0 if done else margin.get((a.furnace, a.grade), 0)
+        mg = margin.get((a.furnace, a.grade), 0)
         if mg and span(b, shop, b in cold)[0] < span(a, shop, a in cold)[3] + mg:
             return False
     return True
