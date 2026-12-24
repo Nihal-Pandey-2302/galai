@@ -336,7 +336,11 @@ On the fleet (its power factors are synthetic, section 14): Kolhapur medium Rs 2
 
 The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent.
 
-Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): on the low end the Kolhapur medium plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
+<!-- numbers:cluster (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): Kolhapur medium's plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
+
+<!-- /numbers:cluster -->
 
 ## 10. Value to the grid uses MERC's published prices and claims no peak cut
 
@@ -355,7 +359,12 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 
 </details>
 
-- **Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
+<!-- numbers:grid-value (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
+
+<!-- /numbers:grid-value -->
+
 - **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: CEA publishes annual factors only, and no official hourly or marginal factor was found. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
 
 ## 11. Solar is credited to the roof, not to Galai
@@ -371,9 +380,13 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 
 </details>
 
-- **Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`).
+<!-- numbers:solar-split (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that load: Rs 0.15 lakh at 750 kWp, 0.88 at 1,000, 2.37 at 1,500 (zero export).
+**Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`). Every plan behind these figures is proven (`plans_proven`).
+
+At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that size: Rs 0.15 lakh at 750 kWp, Rs 0.88 lakh at 1,000 kWp, Rs 2.37 lakh at 1,500 kWp (zero export).
+
+<!-- /numbers:solar-split -->
 
 ## 12. Savings are measured from later bills, with an interval
 

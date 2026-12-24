@@ -1306,6 +1306,111 @@ def scheduling_energy(d: D) -> list[str]:
             + f"; any extra is holding metal on open baths ({src}, `.kwh_holding`); {tail}"]
 
 
+# ---------------------------------------------------------------- METHODOLOGY 9-11, VALIDATION 4, 16, 19
+SCHED_TARIFFS = ("msedcl", "tnerc", "gerc", "uppcl", "kerc")
+
+
+def proven_plans(d: D) -> list[str]:
+    """Validation 4: every optimised scenario plan in results.json is proven, and the largest gap left."""
+    rows = [r for k in SCHED_TARIFFS for r in d.r[k] if r["group"].startswith("scheduler")]
+    codes = sorted({r["code"] for r in rows}, key=lambda c: (c.rstrip("cp"), c))
+    proven = sum(r["proven_optimal"] for r in rows)
+    if proven != len(rows):
+        sys.exit("a scenario plan in results.json is no longer proven; reword Validation 4")
+    gap = max(r["mip_gap"] or 0 for r in rows) * 100
+    return [f"All {len(rows)} optimised scenario plans in `results.json` ({', '.join(codes)} under {word(len(SCHED_TARIFFS))} "
+            f"tariffs) are proven; the largest final gap is {gap:.3f}%. Optimality is read from HiGHS's status, because "
+            "PuLP labels a time-limit stop \"Optimal\"."]
+
+
+def cluster_lines(d: D) -> list[str]:
+    """Methodology 9: Kolhapur-Sangli scaled up (views.json cluster)."""
+    c = d.v["cluster"]
+    rs, mw, co2 = c["rs_cr_yr"], c["evening_peak_mw"], c["tco2_yr_flat"]
+
+    def t(v):
+        return f"{abs(v):,.0f} t a year {'less' if v >= 0 else 'more'}"
+    more = [(k, u["kwh_t_saving"]) for k, u in c["units"].items() if round(u["kwh_t_saving"], 1) < 0]
+    why = ("; ".join(f"{UNIT_NAME.get(k, k)}'s plan uses {-v:.1f} kWh per tonne more than its usual day "
+                     f"(`cluster.units.{k}.kwh_t_saving`)" for k, v in more))
+    return [f"Result: Rs {rs['low']:.1f} to {rs['high']:.1f} crore a year off energy charges (disturbed days, re-planned) and "
+            f"{mw['low']:.1f} to {mw['high']:.1f} MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, "
+            f"`cluster.evening_peak_mw`). At the flat CO2 factor the range runs from {t(co2['low'])} to {t(co2['high'])} "
+            "(`cluster.tco2_yr_flat`)" + (f": {why}." if more and co2["low"] < 0 else ".")]
+
+
+def grid_lines(d: D) -> list[str]:
+    """Methodology 10 and Validation 16: the energy a plan moves, priced at MERC's figures (views.json cluster.grid)."""
+    g = d.v["cluster"]["grid"]
+    al, mcp = g["rs_cr_yr_by_price_set"]["allowed"], g["rs_cr_yr_by_price_set"]["mcp"]
+    ev, rw, bc = g["evening_mwh_yr"], g["reserve_window_mw"], g["basis_check"]
+
+    def h(x):
+        return f"{int(x):02d}:{int(round(x % 1 * 60)):02d}"
+    return [f"**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs {al['low']:.1f} to "
+            f"{al['high']:.1f} crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs "
+            f"{mcp['low']:.1f} to {mcp['high']:.1f} crore (`.mcp`); {ev['low']:,.0f} to {ev['high']:,.0f} MWh a year moved "
+            f"out of {h(ev['start_h'])}-{h(ev['end_h'])} (`evening_mwh_yr`); {rw['low']:.1f} to {rw['high']:.1f} MW out of "
+            f"{h(rw['start_h'])}-{h(rw['end_h'])}, {rw['share_of_usual_pct']['low']:.0f}% to "
+            f"{rw['share_of_usual_pct']['high']:.0f}% of what the usual day draws then (`reserve_window_mw`). Basis check "
+            "(`basis_check`): the disturbed days keep "
+            + " and ".join(f"{b['ratio']:.0%} ({UNIT_NAME.get(k, k)})" for k, b in bc.items())
+            + " of the typical day's saving per tonne."]
+
+
+def solar_split(d: D) -> list[str]:
+    """Methodology 11 and Validation 19: rooftop PV alone and Galai on top (results.json solar.msedcl)."""
+    s = d.r["solar"]["msedcl"]
+    kwp = s["recommended_kwp"]["btm_zero_export"]
+    z, n = _solar_row(s, kwp), _solar_row(s, kwp, "net_metering")
+    u = s["base"]["usual"]
+    mid = sorted({x["kwp"] for x in s["rows"] if x["kwp"] > kwp})[0]
+    m = _solar_row(s, mid)
+    same = all(abs(m["pv_aware"][k] - m["pv_blind"][k]) < 1e-6 for k in ("grid_mwh", "curtailed_mwh"))
+    sun = [(x["kwp"], x["attribution_lakh"]["galai_melts_into_sun"]) for x in sorted(s["rows"], key=lambda x: x["kwp"])
+           if x["arrangement"] == "btm_zero_export" and x["kwp"] > mid]
+    if not s["plans_proven"]:
+        sys.exit("a solar plan is no longer proven; reword Methodology 11 and Validation 19")
+    za, ma = z["attribution_lakh"], m["attribution_lakh"]
+    return [
+        f"**Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds {kwp:,} kWp. "
+        f"Rooftop PV alone, zero export: Rs {za['rooftop_pv']:.1f} lakh a year, payback {z['invest']['payback_yr']:.2f} years, "
+        f"NPV Rs {z['invest']['npv_lakh']:.1f} lakh; grid kWh/t {z['pv_usual']['grid_kwh_t']:,.0f} and tCO2/t "
+        f"{z['pv_usual']['tco2_t']:.3f} against the usual day's {u['kwh_t']:,.1f} and {u['tco2_t']:.3f}. Net metering: Rs "
+        f"{n['attribution_lakh']['rooftop_pv']:.1f} lakh a year after Rs {n['pv_usual']['gsc_rs'] / 1e5:.1f} lakh of grid "
+        f"support charge, payback {n['invest']['payback_yr']:.2f} years. Galai on top: Rs {za['galai_scheduling']:.1f} lakh of "
+        f"scheduling and Rs {za['galai_melts_into_sun']:.1f} lakh of melting into the sun "
+        "(`attribution_lakh.galai_melts_into_sun`). Every plan behind these figures is proven (`plans_proven`).",
+        "",
+        f"At {mid:,} kWp the same split is Rs {ma['galai_scheduling']:.1f} lakh and Rs {ma['galai_melts_into_sun']:.1f} lakh."
+        + (f" The reason: up to {mid:,} kWp the plan made with PV is the plan made without it (the same import and the same "
+           "curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, "
+           "so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain."
+           if same else "")
+        + (" Melting into the sun starts to count only past that size: "
+           + ", ".join(f"Rs {v:.2f} lakh at {k:,} kWp" for k, v in sun) + " (zero export)." if sun else ""),
+    ]
+
+
+def heading_claims(d: D) -> None:
+    """Stop the build if the data no longer supports a heading that states a finding (the headings are typed)."""
+    us = d.f["units"]
+    bill = {k: us[k]["benefit"]["bill_saving_pct"] for k in us}
+    replan = {k: us[k]["disturbed_days"][us[k]["headline_guard"]]["policies"]["replan"]["energy_rs_t_saving_pct"]["mean"]
+              for k in us}
+    if min(bill.values()) <= 0:
+        sys.exit("RESULTS heading 'The plan lowers the bill on every unit, and the pilot agrees': a unit's bill no "
+                 f"longer falls ({bill}); reword it")
+    if min(replan.values()) <= 0:
+        sys.exit("METHODOLOGY 7 heading 'The saving holds on bad days and in a simulated pilot': a unit's re-planned "
+                 f"saving is no longer above zero ({replan}); reword it")
+    if d.pilot:
+        down, clear, n = d.pilot_counts()
+        if down != n or clear != n:
+            sys.exit("the RESULTS and METHODOLOGY 7 headings say the pilot agrees, but its saving no longer falls clear of "
+                     "zero on every unit; reword them")
+
+
 # ---------------------------------------------------------------- PRODUCT.md, the current claims
 def _clock(slot: int) -> str:
     return f"{slot // 4:02d}:{slot % 4 * 15:02d}"
@@ -1465,10 +1570,12 @@ PRODUCT_BLOCKS = {"product-result": product_result, "product-story": product_sto
 
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
-                 "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines}
+                 "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines,
+                 "cluster": cluster_lines, "grid-value": grid_lines, "solar-split": solar_split}
 VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
                      "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
-                     "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check}
+                     "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check,
+                     "proven-plans": proven_plans, "grid-value": grid_lines, "solar-split": solar_split}
 
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,
@@ -1481,6 +1588,7 @@ TARGETS = {ROOT / "README.md": BLOCKS,
 
 def main() -> None:
     d = D()
+    heading_claims(d)
     write, check = "--write" in sys.argv, "--check" in sys.argv
     printed = []
     for path, blocks in TARGETS.items():

@@ -131,7 +131,13 @@ Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 thre
 
 **Command.** `uv run pytest tests/test_planning.py tests/test_milp.py`
 
-**Result.** All 20 optimised scenario plans in `results.json` (I1, I2, I2c, I3 under five tariffs) are proven; the largest final gap is 0.010%. Optimality is read from HiGHS's status, because PuLP labels a time-limit stop "Optimal".
+**Result.**
+
+<!-- numbers:proven-plans (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+All 20 optimised scenario plans in `results.json` (I1, I2, I2c, I3 under five tariffs) are proven; the largest final gap is 0.010%. Optimality is read from HiGHS's status, because PuLP labels a time-limit stop "Optimal".
+
+<!-- /numbers:proven-plans -->
 
 **Data.** `data/results.json`: `<tariff>[*].proven_optimal`, `.mip_gap`
 
@@ -291,7 +297,11 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 **Command.** `uv run pytest tests/test_grid.py`
 
-**Result.** Kolhapur-Sangli: Rs 1.3 to 7.0 crore a year at MERC's allowed rates (headline), Rs 6.1 to 31.8 crore at exchange prices (sensitivity); 18,062 to 70,000 MWh a year out of 17:00-24:00. Basis check: the disturbed days keep 87% and 68% of the typical day's saving per tonne on the two Kolhapur units.
+<!-- numbers:grid-value (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
+
+<!-- /numbers:grid-value -->
 
 **Data.** `data/views.json`: `cluster.grid` (`rs_cr_yr_by_price_set`, `evening_mwh_yr`, `reserve_window_mw`, `basis_check`, `not_claimed`)
 
@@ -373,7 +383,13 @@ The re-run found one defect: a logged heat that ran fast overlapped the next log
 
 **Command.** `uv run pytest tests/test_solar.py`
 
-**Result.** Kolhapur archetype, 288 kWp (the roof), zero export: rooftop PV alone Rs 30.8 lakh a year (payback 3.96 years); Galai on top Rs 13.3 lakh, of which Rs 0.0 lakh is melting into the sun. At 500 kWp: Rs 14.0 lakh and Rs 0.0 lakh, because the plan made with PV equals the plan made without it. Every plan behind these figures is proven (`plans_proven`).
+<!-- numbers:solar-split (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`). Every plan behind these figures is proven (`plans_proven`).
+
+At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that size: Rs 0.15 lakh at 750 kWp, Rs 0.88 lakh at 1,000 kWp, Rs 2.37 lakh at 1,500 kWp (zero export).
+
+<!-- /numbers:solar-split -->
 
 **Data.** `data/results.json`: `solar.msedcl.rows[].attribution_lakh`, `.invest`, `.pv_usual`, `.pv_blind`, `.pv_aware`; `solar.msedcl.plans_proven`
 
