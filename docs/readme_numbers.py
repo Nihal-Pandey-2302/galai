@@ -81,15 +81,21 @@ def mv_split(mv: dict) -> dict:
 
 
 def split_parts(mv: dict) -> tuple[float, float, float, float]:
-    """A savings report's avoided rupees as printed, in lakh rounded to 0.1: (timing, demand, volume, total). Timing
-    takes the rounding so the three parts add up to the total as printed; the build stops if that moves it over 0.1
-    lakh. split_words, the deck and the handout all print from this."""
+    """A savings report's avoided rupees as printed, in lakh rounded to 0.1: (timing, demand, volume, total). One
+    part takes the rounding so the three add up to the total as printed: timing, or, where that would move timing
+    more than 0.1 lakh from its own value, volume, then demand; the build stops if none can. split_words, the deck
+    and the handout all print from this."""
     sp = mv_split(mv)
-    total, demand, volume = (round(sp[k] / 1e5, 1) for k in ("total_rs", "demand_rs", "volume_rs"))
-    timing = round(total - demand - volume, 1)
-    if abs(timing - sp["timing_rs"] / 1e5) > 0.1 + 1e-9:
+    true = {k: sp[f"{k}_rs"] / 1e5 for k in ("timing", "demand", "volume")}
+    total = round(sp["total_rs"] / 1e5, 1)
+    for absorb in ("timing", "volume", "demand"):
+        part = {k: round(v, 1) for k, v in true.items()}
+        part[absorb] = round(total - sum(v for k, v in part.items() if k != absorb), 1)
+        if abs(part[absorb] - true[absorb]) <= 0.1 + 1e-9:
+            break
+    else:
         sys.exit("a savings report's parts no longer round to its total; check split_parts")
-    return timing + 0.0, demand + 0.0, volume + 0.0, total + 0.0     # + 0.0: no "-0.0"
+    return part["timing"] + 0.0, part["demand"] + 0.0, part["volume"] + 0.0, total + 0.0     # + 0.0: no "-0.0"
 
 
 def split_words(mv: dict, why: bool = False) -> str:
