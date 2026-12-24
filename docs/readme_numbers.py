@@ -1306,6 +1306,163 @@ def scheduling_energy(d: D) -> list[str]:
             + f"; any extra is holding metal on open baths ({src}, `.kwh_holding`); {tail}"]
 
 
+# ---------------------------------------------------------------- PRODUCT.md, the current claims
+def _clock(slot: int) -> str:
+    return f"{slot // 4:02d}:{slot % 4 * 15:02d}"
+
+
+def product_result(d: D) -> list[str]:
+    """PRODUCT 7.1, the current figures that close the result paragraph (results.json msedcl, utilisation_power)."""
+    b2, i1, i2, i3 = (d.row[c] for c in ("B2", "I1", "I2", "I3"))
+    po = d.row.get("I1p")                     # cost only, beside the guarded plan; absent before the energy guard
+    if b2["kwh_holding"] > 1e-6:
+        sys.exit("the usual day now holds metal; reword PRODUCT 7.1's result")
+    hold = (f"the plans hold metal for {i1['hold_slots']} and {i2['hold_slots']} slots"
+            if i1["hold_slots"] or i2["hold_slots"] else "neither plan holds metal")
+    if adds_energy(i1) or adds_energy(i2):
+        kwh = f"kWh/t {chg(kwh_change(i1))} and {chg(kwh_change(i2))} against the usual day ({hold})"
+    else:
+        kwh = (f"kWh/t no higher than the usual day ({chg(kwh_change(i1))} and {chg(kwh_change(i2))}; {hold}, as the "
+               "energy guard of 7.3 allows)")
+    util = sorted((u for u in d.r["utilisation_power"] if u["feasible"]), key=lambda u: u["util_pct"])
+    return [
+        f"Current figures (`results.json` `msedcl`), with holding without a lid costed with the open bath's radiation "
+        f"({d.r['shop']['hold_kw']:.1f} kW, 7.3): scheduling saves {pct(i1['cost_t_vs_B2_pct'])} of energy cost "
+        f"(Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh/yr) with existing shifts and {pct(i2['cost_t_vs_B2_pct'])} (Rs "
+        f"{i2['net_saving_lakh_vs_B2']:.1f} lakh/yr) with the shift one hour earlier, {kwh}"
+        + (f"; on cost alone, without the guard (`I1p`), existing shifts would save {pct(po['cost_t_vs_B2_pct'])} (Rs "
+           f"{po['net_saving_lakh_vs_B2']:.1f} lakh/yr) at kWh/t {chg(kwh_change(po))}" if po else "")
+        + f". The retrofit package cuts kWh/t by {pct(i3['kwh_t_vs_B2_pct'])} at a {i3['payback_yr']:.1f}-year payback; "
+        "B2 holds no metal. Across furnace sizes (`results.json` `utilisation_power`, existing shifts), saving at "
+        "melt-capacity utilisation: " + ", ".join(f"{pct(u['I1_cost_pct'])} at {u['util_pct']:.0f}%" for u in util) + ".",
+    ]
+
+
+def product_story(d: D) -> list[str]:
+    """PRODUCT 7.1, "How we tell it" (results.json msedcl)."""
+    r1, i1, i2, i3 = (d.row[c] for c in ("R1", "I1", "I2", "I3"))
+    first = min(s for _f, s in r1["starts"])
+    if sum(1 for _f, s in r1["starts"] if s == first) < 2:
+        sys.exit("the naive rule no longer starts both furnaces together; reword PRODUCT's How we tell it")
+    if i1["co2_t_vs_B2_pct"] <= 0:
+        sys.exit("the plan's hourly CO2 is no longer lower than the usual day's; reword PRODUCT's How we tell it")
+    return [
+        f"**How we tell it:** the scheduler cuts energy cost by {pct(i1['cost_t_vs_B2_pct'])} with today's shifts and "
+        f"{pct(i2['cost_t_vs_B2_pct'])} with the shift an hour earlier, with no capital"
+        + ("" if adds_energy(i1) or adds_energy(i2) else " and no extra energy per tonne")
+        + f"; the retrofit plan cuts energy per tonne by about {i3['kwh_t_vs_B2_pct']:.0f}%; Galai measures both from "
+        f"the bill. Show the naive rule next to Galai: \"melt from {_clock(first)}\" saves "
+        f"{pct(r1['cost_t_vs_B2_pct'])} on energy but runs both furnaces together and lifts billed demand to "
+        f"{r1['billing_demand_kva']:,.0f} kVA, netting Rs {r1['net_saving_lakh_vs_B2']:.1f} lakh/yr against Galai's "
+        f"Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh, and it ignores the moulding line, so the shop could not run it. "
+        f"Hourly CO2 ({pct(i1['co2_t_vs_B2_pct'])} lower for scheduling, `results.json` `msedcl[I1].co2_t_vs_B2_pct`) "
+        "is upside, never the claim; the claim uses the CEA flat factor. It is also not unique: several plans tie on "
+        "cost and kWh, and their hourly CO2 differs by up to 0.5 points (row 3 measured 2.8% and 2.4% for two "
+        "equal-cost I1 plans against the old baseline). The decisive uncertainty is moulding-line flexibility under a "
+        "1 h mould wait: ask the Challenge 4 expert at the webinar.",
+    ]
+
+
+def _solar_row(s: dict, kwp: int, arr: str = "btm_zero_export") -> dict:
+    return next(x for x in s["rows"] if x["kwp"] == kwp and x["arrangement"] == arr)
+
+
+def product_solar(d: D) -> list[str]:
+    """PRODUCT 7.8, rooftop solar on the archetype: the result line, the table and how to read it (results.json solar)."""
+    s = d.r["solar"]["msedcl"]
+    kwp = s["recommended_kwp"]["btm_zero_export"]
+    if s["recommended_kwp"]["net_metering"] != kwp or not s["plans_proven"]:
+        sys.exit("the two arrangements' recommended sizes differ, or a solar plan is not proven; reword PRODUCT 7.8")
+    u, z, n = s["base"]["usual"], _solar_row(s, kwp), _solar_row(s, kwp, "net_metering")
+    big = max(x["kwp"] for x in s["rows"])
+    zb, nb = _solar_row(s, big), _solar_row(s, big, "net_metering")
+    mid = sorted({x["kwp"] for x in s["rows"] if x["kwp"] > kwp})[0]
+    sun = [(x["kwp"], x["attribution_lakh"]["galai_melts_into_sun"]) for x in sorted(s["rows"], key=lambda x: x["kwp"])
+           if x["arrangement"] == "btm_zero_export" and round(x["attribution_lakh"]["galai_melts_into_sun"], 1) > 0]
+    a = z["attribution_lakh"]
+
+    def line(label, x, extra=""):
+        at, inv, pu = x["attribution_lakh"], x["invest"], x["pv_usual"]
+        return (f"| {label} | Rs {at['rooftop_pv']:.1f} L/yr{extra} | {inv['payback_yr']:.2f} yr | Rs {inv['npv_lakh']:.1f} L "
+                f"| {pu['grid_kwh_t']:,.0f} | {pu['tco2_t']:.3f} | Rs {at['galai_scheduling']:.1f} L + "
+                f"{at['galai_melts_into_sun']:.1f} L |")
+    out = [
+        "**Results (results.json `solar`; the archetype, a year of twelve proven monthly plans per case).** Kolhapur, "
+        f"MSEDCL HT-I(A): the usual day costs Rs {u['annual_rs'] / 1e5:.1f} L a year at {u['kwh_t']:,.0f} kWh/t and "
+        f"{u['tco2_t']:.3f} tCO2/t; Galai's plan alone saves Rs {a['galai_without_pv']:.1f} L. The roof holds "
+        f"{s['roof']['kwp']:,.0f} kWp ({s['roof']['m2']:,.0f} m2).",
+        "",
+        f"| {kwp:,} kWp, Kolhapur | Rooftop PV alone (ECM) | Payback | NPV, 25 yr | Grid kWh/t | tCO2/t | Galai on top: "
+        "scheduling + melting into the sun |",
+        "|---|---|---|---|---|---|---|",
+        line("Zero export", z),
+        line("Net metering", n, f" (after Rs {n['pv_usual']['gsc_rs'] / 1e5:.1f} L GSC)"),
+        "",
+        "How to read it:",
+        f"- Total kWh/t stays {u['kwh_t']:,.0f} (Challenge 4's SEC); grid kWh/t and CO2 fall by the solar used on site. "
+        f"Under zero export {z['pv_usual']['curtailed_mwh']:.0f} of {z['pv_usual']['pv_mwh']:.0f} MWh a year are "
+        f"curtailed ({z['pv_aware']['curtailed_mwh']:.0f} under Galai's plan), mostly on days off, when the plant draws "
+        "only standby.",
+        (f"- Under MSEDCL, Galai gains nothing from melting into its own sun: the solar hours (zone C) are already the "
+         f"cheapest, so the plan made without PV already melts there. The {a['galai_scheduling']:.1f} L is about the "
+         f"scheduling saving without PV ({a['galai_without_pv']:.1f} L)."
+         if round(a["galai_melts_into_sun"], 1) == 0 else
+         f"- Under MSEDCL, melting into its own sun adds Rs {a['galai_melts_into_sun']:.1f} L to Galai's "
+         f"{a['galai_scheduling']:.1f} L of scheduling at {kwp:,} kWp (without PV: {a['galai_without_pv']:.1f} L)."),
+        f"- Bigger systems pay more in total ({big:,} kWp, the largest size run: NPV Rs {zb['invest']['npv_lakh']:.1f} L "
+        f"zero export, Rs {nb['invest']['npv_lakh']:.1f} L net metering) but do not fit on the roof; the open-access "
+        "route is named instead. "
+        + ("As PV grows past the midday load, melting into the sun starts to count under zero export: "
+           + ", ".join(f"Rs {v:.1f} L at {k:,} kWp" for k, v in sun) + ". " if sun else
+           "Melting into the sun counts for nothing under zero export at any size run. ")
+        + f"At {mid:,} kWp grid kWh/t is {_solar_row(s, mid)['pv_usual']['grid_kwh_t']:,.0f} and tCO2/t "
+        f"{_solar_row(s, mid)['pv_usual']['tco2_t']:.3f}.",
+    ]
+    return out
+
+
+TARIFF_SITE = [("gerc", "GERC"), ("kerc", "KERC"), ("tnerc", "TNERC"), ("uppcl", "UPPCL")]
+
+
+def product_solar_tariffs(d: D) -> list[str]:
+    """PRODUCT 7.8, rooftop solar under the other four tariffs (results.json solar.other_tariffs)."""
+    o = d.r["solar"]["other_tariffs"]
+    kwp = d.r["solar"]["msedcl"]["recommended_kwp"]["btm_zero_export"]
+    at = {k: _solar_row(o[k], kwp) for k, _ in TARIFF_SITE}
+    top = max(x["kwp"] for x in o["gerc"]["rows"])
+    big = {k: _solar_row(o[k], top)["attribution_lakh"]["galai_melts_into_sun"] for k, _ in TARIFF_SITE}
+    lab = dict(TARIFF_SITE)
+    slow = max(at, key=lambda k: at[k]["invest"]["payback_yr"])
+    each = []
+    for i, (k, L) in enumerate(TARIFF_SITE):
+        x = at[k]
+        site = o[k]["site"].capitalize()
+        if i == 0:
+            each.append(f"{L} {site} Rs {x['attribution_lakh']['rooftop_pv']:.1f} L/yr, payback "
+                        f"{x['invest']['payback_yr']:.1f} yr" + (f" (cheap {L} energy)" if k == slow else ""))
+        else:
+            each.append(f"{L} {site} {x['attribution_lakh']['rooftop_pv']:.1f} L, {x['invest']['payback_yr']:.1f} yr"
+                        + (f" (cheap {L} energy)" if k == slow else ""))
+    neg = [(lab[k], x["attribution_lakh"]["galai_melts_into_sun"]) for k, x in at.items()
+           if round(x["attribution_lakh"]["galai_melts_into_sun"], 2) < 0]
+    order = sorted(big, key=lambda k: -big[k])
+    roofmax = max(x["attribution_lakh"]["galai_melts_into_sun"] for x in at.values())
+    return [
+        f"- Other tariffs, {kwp:,} kWp, zero export (each at its own site's yield): " + "; ".join(each) + ". "
+        f"Melting into the sun is worth at most Rs {roofmax:.2f} L at roof size; at {top:,} kWp it is worth "
+        + ", ".join(f"{'Rs ' if j == 0 else ''}{big[k]:.1f} L ({lab[k]})" for j, k in enumerate(order[:-1]))
+        + f" and {big[order[-1]]:.1f} L ({lab[order[-1]]}). "
+        + (f"It can be slightly negative ({' and '.join(n for n, _ in neg)} at {kwp:,} kWp, Rs "
+           + " and ".join(f"{v:.2f}" for _, v in neg) + " L): plans are made on the cloudy p10 day and priced on the "
+           "mean day, so a heat kept out of an uncertain sun costs a little on an average day. " if neg else "")
+        + f"Galai's increment at {kwp:,} kWp: "
+        + ", ".join(f"{L} {at[k]['attribution_lakh']['galai_increment']:.1f} L" for k, L in TARIFF_SITE) + ".",
+    ]
+
+
+PRODUCT_BLOCKS = {"product-result": product_result, "product-story": product_story, "product-solar": product_solar,
+                  "product-solar-tariffs": product_solar_tariffs}
+
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
                  "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines}
@@ -1318,7 +1475,8 @@ TARGETS = {ROOT / "README.md": BLOCKS,
            ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},
            ROOT / "docs" / "METHODOLOGY.md": METHOD_BLOCKS,
-           ROOT / "docs" / "VALIDATION.md": VALIDATION_BLOCKS}
+           ROOT / "docs" / "VALIDATION.md": VALIDATION_BLOCKS,
+           ROOT / "docs" / "PRODUCT.md": PRODUCT_BLOCKS}
 
 
 def main() -> None:
