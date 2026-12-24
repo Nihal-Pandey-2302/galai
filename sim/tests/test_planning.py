@@ -113,6 +113,9 @@ def test_day_plan_exports_the_usual_day_it_prices(day_plan):
     priced = planning._numbers(usual, shop, win, MSEDCL, 11, Day())
     assert priced["total_rs"] == pytest.approx(p["vs_usual"]["usual_total_rs"])
     assert priced["peak_kva"] == pytest.approx(p["vs_usual"]["usual_peak_kva"])
+    assert priced["kwh_t"] == pytest.approx(p["vs_usual"]["usual_kwh_t"])
+    # the energy guard (on by default): the plan's kWh per tonne is no more than the usual day's
+    assert p["numbers"]["kwh_t"] <= p["vs_usual"]["usual_kwh_t"] * (1 + 1e-9)
     assert [h["start_slot"] for h in rows] == sorted(h["start_slot"] for h in rows)
     assert {h["status"] for h in rows} == {"planned"} and all(h["first_slot"] <= h["start_slot"] < h["tap_slot"] for h in rows)
     assert len(rows) == len(p["heats"])

@@ -784,7 +784,9 @@ def plan_day(profile: ShopProfile | dict, tariff: dict | str, date: dt.date | st
         usual = as_moulds_come(shop, window)
         base = _numbers(usual, shop, window, tariff, month, day)
         out["vs_usual"] = {"usual_total_rs": base["total_rs"], "saving_rs": base["total_rs"] - out["numbers"]["total_rs"],
-                           "usual_peak_kva": base["peak_kva"]}
+                           "usual_peak_kva": base["peak_kva"],
+                           # the usual day's kWh per tonne, beside the plan's numbers.kwh_t (same evaluator)
+                           "usual_kwh_t": base["kwh_t"]}
         if "month_rs" in base:
             out["vs_usual"].update(usual_month_rs=base["month_rs"], saving_month_rs=base["month_rs"] - out["numbers"]["month_rs"])
         # the same usual day's heats, row for row as the plan's, for the chart's faint lane under the plan
