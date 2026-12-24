@@ -264,6 +264,7 @@ def main() -> None:
     ch = sub.add_parser("co2-hourly", help="CO2 per tonne under three public hourly grid shapes (sensitivity, no "
                                            "solving); writes co2_hourly.json")
     ch.add_argument("-o", "--out", default=str(ROOT / "data" / "co2_hourly.json"))
+    ch.add_argument("--results", default=str(ROOT / "data" / "results.json"), help="the results.json to re-price")
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
     hv.add_argument("-o", "--out", default=str(ROOT / "data" / "heats_validation.json"))
     hv.add_argument("--days", type=int, default=22)
@@ -306,7 +307,7 @@ def main() -> None:
 
     if args.cmd == "co2-hourly":
         from .co2_hourly import SWEPT, build as co2_build
-        res = co2_build(json.loads((ROOT / "data" / "results.json").read_text()))
+        res = co2_build(json.loads(Path(args.results).read_text()))
         Path(args.out).write_text(json.dumps(res, indent=1) + "\n")
         for code, c in res["change_pct"].items():
             print(f"{code:4} flat {c['flat']:+.2f}%  " + "  ".join(f"{k} {c[k]:+.2f}%" for k in SWEPT)

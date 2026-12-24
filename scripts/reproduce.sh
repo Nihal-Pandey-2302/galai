@@ -5,7 +5,7 @@
 #
 # Steps, in order, stopping at the first failure:
 #   1. Python environment (uv sync, from sim/uv.lock) and the test suite (pytest)
-#   2. every data file: galai simulate, fleet, views, heats-validate, the simulated pilot
+#   2. every data file: galai simulate, co2-hourly, fleet, views, heats-validate, the simulated pilot
 #      (--pilot: the registered re-run, about 1 h 15 min; default: the committed data/pilot.json is
 #      kept and checked against the code it depends on), then the static demo (demo-data)
 #   3. the web app's copy of the data (web/src/data)
@@ -101,6 +101,7 @@ $newer"
 data_run() {                   # data_run OUT_DIR DEMO_DIR: every data file into OUT_DIR, the demo into DEMO_DIR
   local out="$1" demo="$2"
   galai simulate -o "$out/results.json"
+  galai co2-hourly --results "$out/results.json" -o "$out/co2_hourly.json"
   galai fleet --workers "$GALAI_WORKERS" -o "$out/fleet.json"
   galai views --fleet "$out/fleet.json" -o "$out/views.json"
   galai heats-validate -o "$out/heats_validation.json"
@@ -121,7 +122,7 @@ step "pytest" bash -c "cd '$ROOT/sim' && $N uv run --frozen pytest -q"
 
 # 2. data, written where the repository keeps it
 [ "$PILOT" = 1 ] || step "pilot file check" check_pilot
-step "data (simulate, fleet, views, heats-validate$( [ "$PILOT" = 1 ] && echo ', pilot'), demo-data)" data_run "$DATA" "$DEMO"
+step "data (simulate, co2-hourly, fleet, views, heats-validate$( [ "$PILOT" = 1 ] && echo ', pilot'), demo-data)" data_run "$DATA" "$DEMO"
 REGEN_DIFF=$(git -C "$ROOT" status --porcelain -- data web/public/demo 2>/dev/null | grep -v -E "$(IFS='|'; echo "${TIMING[*]}")" || true)
 
 # 3. the web app's copy

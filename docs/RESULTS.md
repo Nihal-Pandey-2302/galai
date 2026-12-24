@@ -176,6 +176,7 @@ What moves the plan's saving most, from the sweeps already run (`results.json` `
 ```bash
 cd sim
 uv run galai simulate        # data/results.json
+uv run galai co2-hourly      # data/co2_hourly.json (seconds; re-prices results.json's plans)
 uv run galai fleet           # data/fleet.json
 uv run galai views           # data/views.json
 uv run galai heats-validate  # data/heats_validation.json
@@ -195,6 +196,7 @@ npm run e2e                  # 124 checks
 What each step writes:
 
 - `galai simulate`: the model foundry's scenarios, sweeps and sensitivity.
+- `galai co2-hourly`: the model foundry's plans re-priced under three public hourly CO2 shapes (`sim/src/galai/co2_shapes.json`; `scripts/build_co2_shapes.py` rebuilds that file from the raw reports, which are not in the repository).
 - `galai fleet`: five synthetic units, a year of bills each, 1,000 disturbed days per unit.
 - `galai views`: owner cards, audits, the cluster.
 - `galai heats-validate`: per-heat analytics against the simulator's hidden causes.
