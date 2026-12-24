@@ -2136,8 +2136,28 @@ def product_grid(d: D) -> list[str]:
                                 f"{c['high']:.1f} crore a year (disturbed days, re-planned; `cluster.rs_cr_yr`)."]
 
 
+def short_s(v: float) -> str:
+    """Seconds, short: two decimals under 0.1 s, one above (0.052 -> "0.05", 0.371 -> "0.4")."""
+    return f"{v:.2f}" if v < 0.1 else f"{v:.1f}"
+
+
+def product_node_limit(d: D) -> list[str]:
+    """PRODUCT 7.3: offline runs stop on a node count; the re-plan medians print from `fleet_timing.json`."""
+    med = [g["replan"]["replan_wall_s"]["p50"] for u in d.timing["units"].values() for g in u["disturbed_days"].values()]
+    return [
+        "- **Reproducible offline runs.** `plan_day`/`replan(node_limit=)`, `run_day`/`disturbed_days(replan_node_limit=)`, "
+        "`fleet.build` and `galai fleet --replan-node-limit`: HiGHS stops after a number of branch-and-bound nodes, not at "
+        "a time limit, so a run gives the same plans on any machine load (PuLP's HiGHS status table has no entry for that "
+        "stop; `milp._HiGHS` reports it as an iteration-limit stop). "
+        f"`galai fleet` uses {d.f['replan_node_limit']:,} nodes per re-plan (median {short_s(min(med))} to {short_s(max(med))} s "
+        "per unit and guard setting, `fleet_timing.json`; 500 and 2,000 nodes prove no more) and "
+        f"{d.f['standing_node_limit']:,} per standing plan. Wall-clock times leave `fleet.json` for `fleet_timing.json`; "
+        "two full runs give byte-identical `fleet.json` (7.7). The live API keeps its 3 s wall-clock budget."]
+
+
 PRODUCT_BLOCKS = {"product-result": product_result, "product-story": product_story, "product-solar": product_solar,
-                  "product-solar-tariffs": product_solar_tariffs, "product-grid": product_grid}
+                  "product-solar-tariffs": product_solar_tariffs, "product-grid": product_grid,
+                  "product-node-limit": product_node_limit}
 
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
