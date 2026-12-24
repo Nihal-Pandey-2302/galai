@@ -244,6 +244,7 @@ class Driver:
             t = self.next_slot
             if self.o <= t < self.day.horizon:
                 self._check_md(t)
+                self._write_alert(t)
                 self.day.step(t)
                 self._sync_plan()
                 self._track_md(t)
@@ -411,6 +412,39 @@ class Driver:
                                        "pf": self.pf, "month": self.month, "original": _plan_view(self.plan0),
                                        "current": _plan_view(self.day.plan), "replans": len(self.replans)}))
             tmp.replace(self.out / "plan.json")
+
+    def published_alert(self, t: int) -> dict | None:
+        """The demand alert a monitoring system sees at slot t (outputs.py, alert.json): the live alert
+        while its decision is open (as /state shows it), else an alert that fired at t and was answered by
+        starting at once, for that quarter hour. planning.md_alert's own numbers, with the heat's furnace
+        and the slot the heat may start at without the extra charge (None if no wait does)."""
+        if self.alert and self.alert_slot == t:
+            hid, until = self.alert["heat_id"], self.hold["until"] if self.hold else None
+            a = self.alert
+        else:
+            ev = next((e for e in reversed(self.md_events) if e["slot"] == t), None)
+            if ev is None:
+                return None
+            hid, until, a = ev["heat_id"], None, ev["alert"]
+        p = next((p for p in self.day.pending if p.id == hid), None) or next((r for r in self.day.ran if r.id == hid), None)
+        fid = self.profile.furnaces[p.furnace].id if p is not None else None
+        return {"slot": t, "clock": hhmm(t), "heat_id": hid, "furnace": fid, "start_at_slot": until,
+                "alert": {k: a.get(k) for k in ("rs_month", "start_now_kva", "threshold_kva", "wait_min", "start_at",
+                                                 "wait_blocked")}}
+
+    def _write_alert(self, t: int) -> None:
+        """alert.json for the gateway's Modbus outputs: rewritten when the published alert changes."""
+        if not self.out:
+            return
+        a = self.published_alert(t)
+        key = json.dumps({k: v for k, v in (a or {}).items() if k not in ("slot", "clock")}, sort_keys=True, default=str)
+        if key == getattr(self, "_alert_key", None):
+            return
+        self._alert_key = key
+        self.out.mkdir(parents=True, exist_ok=True)
+        tmp = self.out / "alert.json.tmp"
+        tmp.write_text(json.dumps({"alert": a}, default=str))
+        tmp.replace(self.out / "alert.json")
 
     def heats_actual(self) -> list[dict]:
         p = self.profile

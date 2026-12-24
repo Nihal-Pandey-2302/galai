@@ -16,6 +16,10 @@ itself; if it misses one, the boundary value is interpolated between the two
 polls around it (flagged), and if those are more than 5 minutes apart the
 intervals touching it are left as gaps, never guessed.
 
+With --publish-port it also serves Galai's outputs (outputs.py: next heat, demand alert, rupees at
+risk, planned kVA) as a read-only Modbus TCP device, from plan.json and alert.json in --out and the
+meter's clock; register list in docs/galai_registers.md.
+
 Output (in --out): meter.csv (a MeterSeries in meter.py's CSV format,
 interval end stamps), series.json and gateway.json (live readings, raw
 registers of the last read, plan vs metered Rs so far priced with the real
@@ -32,6 +36,7 @@ from pathlib import Path
 
 from .. import tariff as tariffs
 from ..tariff import SLOT_H, SLOTS, zones
+from . import outputs as go
 from . import registers as rg
 from .meter import LABEL, LABEL_RTU
 
@@ -67,6 +72,7 @@ class Gateway:
         self.snapshot_s = 0.0
         self._tariffs: dict = {}
         self.log: list[str] = []
+        self.outputs: go.OutputServer | None = None    # Galai's outputs on Modbus TCP (--publish-port)
 
     # ---- Modbus
     def connect(self) -> dict:
@@ -283,6 +289,20 @@ class Gateway:
                 return
 
     # ---- the loop
+    def publish(self, plan: dict | None, alert_path: Path, clock: dt.datetime) -> dict | None:
+        """Set the output registers from the plan, alert.json and the meter clock (no-op without a server)."""
+        if self.outputs is None:
+            return None
+        alert = None
+        if alert_path.exists():
+            try:
+                alert = json.loads(alert_path.read_text()).get("alert")
+            except json.JSONDecodeError:
+                alert = None
+        v = go.values(plan, alert, clock)
+        self.outputs.update(v)
+        return v
+
     def run(self, out: Path, speed: float, poll_s: float = 2.0, stop=None, plan_path: Path | None = None,
             step_s: float = METER_STEP_S) -> None:
         """Poll until stopped. The reads are scheduled on the meter's own clock: whenever the next
@@ -319,6 +339,7 @@ class Gateway:
                     plan = json.loads(plan_path.read_text())
                 except json.JSONDecodeError:
                     pass
+            self.publish(plan, out / "alert.json", c)
             _write(out / "gateway.json", {**self.state(plan), "online": True, "speed": speed,
                                           "snapshot_ms": self.snapshot_s * 1e3, "max_speed": self.max_speed(step_s)})
             (out / "meter.csv").write_text(self.csv())
@@ -365,8 +386,14 @@ def main(argv=None) -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--speed", type=float, default=60.0, help="meter clock speed vs real time (60 in the rig)")
     ap.add_argument("--poll", type=float, default=2.0, help="seconds between polls")
+    ap.add_argument("--publish-port", type=int, default=0,
+                    help="also serve Galai's outputs as a read-only Modbus TCP device on this port (0: off)")
+    ap.add_argument("--publish-host", default="127.0.0.1")
     a = ap.parse_args(argv)
     g = Gateway(a.host, a.port, a.unit, rtu=a.rtu, parity=a.parity, baudrate=a.baud)
+    if a.publish_port:
+        g.outputs = go.OutputServer()
+        g.outputs.serve_tcp(a.publish_host, a.publish_port)
     try:
         g.run(Path(a.out), a.speed, a.poll)
     except KeyboardInterrupt:
@@ -376,6 +403,8 @@ def main(argv=None) -> None:
         return 2
     finally:
         g.close()
+        if g.outputs:
+            g.outputs.stop()
 
 
 if __name__ == "__main__":

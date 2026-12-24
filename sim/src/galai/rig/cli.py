@@ -245,7 +245,8 @@ def run(a) -> None:
             d.meter.serve_rtu(a.rtu, parity=a.parity or "E")
     planned = d.schedule_faults(a.faults or "none", a.seed)
     gw = subprocess.Popen([sys.executable, "-m", "galai.rig.gateway", *link,
-                           "--unit", str(d.meter.cfg.unit_id), "--out", str(out), "--speed", str(a.speed)])
+                           "--unit", str(d.meter.cfg.unit_id), "--out", str(out), "--speed", str(a.speed),
+                           *(["--publish-port", str(a.publish_port)] if a.publish_port else [])])
     _Handler.rig = (d, out)
     http = ThreadingHTTPServer((a.host, a.http), _Handler)
     threading.Thread(target=http.serve_forever, daemon=True).start()
@@ -375,6 +376,9 @@ def add_parser(sub) -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=5020, help="Modbus TCP port")
     p.add_argument("--http", type=int, default=8765, help="state/fault HTTP port")
+    p.add_argument("--publish-port", type=int, default=0,
+                   help="the gateway also serves Galai's outputs as a read-only Modbus TCP device here (0: off; "
+                        "docs/galai_registers.md)")
     p.add_argument("--rtu", help="also serve Modbus RTU: 'auto' joins two ptys (38400 baud) and the gateway "
                                  "reads over RTU (with --check too); or a serial port path (one end of a socat "
                                  "pair, a USB-RS485 adapter), the gateway then still reads TCP")

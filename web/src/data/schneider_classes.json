@@ -49,6 +49,17 @@
       ]
     },
     {
+      "id": "feeder_meter",
+      "feature": "Feeder metering per furnace panel: today the rig meters the incomer only; a meter per furnace panel would show each furnace's draw beside its planned heats",
+      "galai_source": "sim/src/galai/rig/ (one meter on the incomer); docs/galai_registers.md",
+      "schneider_class": "PowerLogic PowerTag Energy sensor",
+      "names_note": "Schneider describes PowerTag Energy as a Class 1 wireless energy sensor that measures current, voltage, power, power factor and energy and sends them through a gateway. Which PowerTag model matches a furnace panel's feeder rating was not checked; a large furnace feeder may need an EM6400NG-class panel meter instead.",
+      "wording": "PowerTag-class energy sensors, one per furnace panel feeder",
+      "citations": [
+        {"what": "PowerLogic PowerTag Energy Sensors, Schneider Electric India (read 25 Dec 2026)", "url": "https://www.se.com/in/en/product-range/63626"}
+      ]
+    },
+    {
       "id": "upgrade_path",
       "feature": "Upgrade path once a shop meters every feeder",
       "galai_source": "docs/ARCHITECTURE.md",
