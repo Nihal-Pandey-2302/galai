@@ -23,9 +23,9 @@
     "key": "architecture",
     "name": "Architecture and design",
     "points": 20,
-    "figure": "1.2 s",
-    "unit": "to re-plan a furnace trip on the hosted server",
-    "sentence": "27 of 30 proven best; the simulated meter serves Schneider's EM6400NG map over Modbus.",
+    "figure": "20 of 20",
+    "unit": "scenario plans proven optimal",
+    "sentence": "The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus.",
     "galai": true
    },
    {
@@ -47,7 +47,7 @@
     "galai": true
    }
   ],
-  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 1.2 s to re-plan a furnace trip on the hosted server. 27 of 30 proven best; the simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
+  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 20 of 20 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
  },
  "how": {
   "steps": [

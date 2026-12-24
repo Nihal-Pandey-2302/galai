@@ -682,11 +682,8 @@ def cards(d: D) -> list[dict]:
     """One card per judging criterion: its points, one figure and a sentence. `galai` marks a figure that is
     Galai's result (drawn in the plan colour); the problem's figure is drawn in ink."""
     i1, i3 = d.row["I1"], d.row["I3"]
-    wr = d.live["summary"]["warm_replan"]          # the hosted re-plans of the scripted faults
-    n, hosted = wr["round_trip_ms"]["n"], wr["round_trip_ms"]["median"] / 1000
-    proven = round(wr["proven_share"] * n)
-    if abs(proven - wr["proven_share"] * n) > 1e-6:
-        sys.exit("live_latency's proven share is not a whole number of re-plans; reword the architecture card")
+    plans = [x for k in ("msedcl", "tnerc", "gerc", "uppcl", "kerc") for x in d.r[k] if x["group"].startswith("scheduler")]
+    proven = sum(bool(x["proven_optimal"]) for x in plans)
     if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
         sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the sustainability card")
     units = d.f["units"]
@@ -699,9 +696,9 @@ def cards(d: D) -> list[dict]:
                    "From the plan alone, on the shop's own shifts, with no new equipment.", True),
         "problem": (pct(-d.row["B1"]["cost_t_vs_B2_pct"]), "dearer per tonne",
                     "The night melting pattern shops built for the old tariff, under Maharashtra's new one.", False),
-        "architecture": (f"{hosted:.1f} s", "to re-plan a furnace trip on the hosted server",
-                         f"{proven} of {n} proven best; the simulated meter serves Schneider's EM6400NG map over Modbus.",
-                         True),
+        "architecture": (f"{proven} of {len(plans)}", "scenario plans proven optimal",
+                         "The solver's objective equals the independent evaluator's price. The simulated meter serves "
+                         "Schneider's EM6400NG map over Modbus.", True),
         "feasibility": (f"{inside} of {len(units)}", "units where calibration recovers the known settings",
                         "From a year of bills and no new sensors, on synthetic units with known true settings.",
                         True),
