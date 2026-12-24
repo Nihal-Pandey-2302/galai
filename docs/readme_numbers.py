@@ -37,6 +37,16 @@ def load(p: Path) -> dict:
     return json.loads(p.read_text())
 
 
+def public_commit(h: str) -> tuple[str, bool]:
+    """The public hash for a commit a data file quotes: docs/COMMIT_MAP.md maps hashes from before the history was
+    rewritten. Returns (hash, True) when the quoted one is from before the rewrite."""
+    for line in (ROOT / "docs" / "COMMIT_MAP.md").read_text().splitlines():
+        c = [x.strip() for x in line.split("|")]
+        if len(c) > 3 and c[1] == h:
+            return c[2], True
+    return h, False
+
+
 def secs(ms: float) -> str:
     """Milliseconds as seconds to one decimal: 5368 -> "5.4 s"."""
     return f"{ms / 1000:.1f} s"
@@ -1149,6 +1159,9 @@ def pilot_results(d: D) -> list[str]:
     """Methodology 7 and Validation 18: the simulated pilot's re-run (data/pilot.json), by the rule fixed before it."""
     p = d.raw_pilot
     ds, reg = p["design"], p["registered_run"]
+    code, _ = public_commit(ds["code"])
+    rcode, old = public_commit(reg["design"]["code"])
+    rnote = ", recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md)" if old else ""
     ks = [k for k in UNIT_ORDER if k in p["units"]]
     head = {k: p["units"][k]["level1_prompts"]["mid|0.6"] for k in ks}
     hreg = {k: reg["units"][k]["level1_prompts"]["mid|0.6"] for k in ks}
@@ -1159,11 +1172,11 @@ def pilot_results(d: D) -> list[str]:
     days = len(seeds) * ds["days_per_period"]
     row = lambda *c: "| " + " | ".join(c) + " |"
     out = [
-        f"Results of the re-run (`data/pilot.json`, `design.code` {ds['code']}; seeds {seeds[0]}-{seeds[-1]}, {days:,} "
+        f"Results of the re-run (`data/pilot.json`, `design.code` {code}; seeds {seeds[0]}-{seeds[-1]}, {days:,} "
         "observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% "
         "interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. "
-        f"The registered column is the same seeds on the code as registered ({reg['design']['code']}, kept under "
-        "`registered_run`): the difference between the two Rs/t columns is what the later code changes moved, among "
+        f"The registered column is the same seeds on the code as registered ({rcode}, kept under "
+        f"`registered_run`{rnote}): the difference between the two Rs/t columns is what the later code changes moved, among "
         "them the fast-heat fix below and the floor's slack (section 5).",
         "",
         row("Unit", "Rs/t, Level 1 (headline)", "Rs/t, registered run", "Heats tapped, Level 1 (observed)"),

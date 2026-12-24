@@ -29,7 +29,7 @@ Every result here is a simulation on synthetic units; the limits are stated once
 
 <details><summary>Where each data file last changed</summary>
 
-Where each file last changed: `results.json` at fdd7493 (13 Nov) and `heats_validation.json` at a30f577 (12 Nov); `fleet.json`, `views.json`, `pilot.json` and the static demo (`web/public/demo/`) at e9d23af (22 Dec 2026), regenerated for the floor that keeps the slack (section 28). That change moved no figure quoted outside a block; the ones it moved (a whole-bill saving with no guard, an invoice on a point estimate, the pilot's code stamp) are now in blocks. `live_latency.json`, `bill_reader.json` and `voice_parser.json` belong to sections 25 to 27.
+Where each file last changed: `results.json` at 33ac58d (13 Nov) and `heats_validation.json` at 6bccbaa (12 Nov); `fleet.json`, `views.json`, `pilot.json` and the static demo (`web/public/demo/`) at e9d23af (22 Dec 2026), regenerated for the floor that keeps the slack (section 28). That change moved no figure quoted outside a block; the ones it moved (a whole-bill saving with no guard, an invoice on a point estimate, the pilot's code stamp) are now in blocks. `live_latency.json`, `bill_reader.json` and `voice_parser.json` belong to sections 25 to 27.
 
 </details>
 
@@ -49,7 +49,7 @@ sha256sum /tmp/results.json ../data/results.json   # and the same for fleet and 
 
 Commands below run from `sim/`. `-k` picks one test by name.
 
-**Last full run:** `scripts/reproduce.sh --e2e` on commit 3b377b1 (the last app commit before the hosted solver, bill photos, voice and the floor's slack), 2026-11-25 20:07:32 to 23:29:42 (12,130 s, 3 h 22 min), on the 12-thread laptop (Intel i5-1235U) with 6 workers, nice 10, pinned to 8 cores. pytest: 520 passed, 0 failed, 0 skipped (the two wall-clock tests of the live API included).
+**Last full run:** `scripts/reproduce.sh --e2e` on commit 3f7172a (the last app commit before the hosted solver, bill photos, voice and the floor's slack), 2026-11-25 20:07:32 to 23:29:42 (12,130 s, 3 h 22 min), on the 12-thread laptop (Intel i5-1235U) with 6 workers, nice 10, pinned to 8 cores. pytest: 520 passed, 0 failed, 0 skipped (the two wall-clock tests of the live API included).
 
 <details><summary>The last full run in detail</summary>
 
@@ -59,17 +59,17 @@ Every data and demo file regenerated identical to the committed one, and identic
 
 Step times: 653 s for pytest; 5,567 s for the data step (results 986 s, fleet 2,199 s, views 129 s, static demo 2,210 s); 406 s for `npm ci`, the web build, lint, unit tests and end-to-end tests (381 s of it end-to-end); 5,502 s for the second data run.
 
-The commits after 3b377b1 add the two timing files from this run and change docs, a comment in `scripts/reproduce.sh` and the figure-check scripts (`web/scripts/figures/`).
+The commits after 3f7172a add the two timing files from this run and change docs, a comment in `scripts/reproduce.sh` and the figure-check scripts (`web/scripts/figures/`).
 
 </details>
 
-**The suite on the current code** (c2fe897, 24 Dec 2026), counted by `pytest --collect-only`, `vitest list` and `playwright test --list`: 597 model tests, 245 web unit tests (and 5 more that run only against the live API) and 124 end-to-end checks. The tests added since the last full run were run by the change that added them; the whole suite has not been run again in one pass since 3b377b1. The data files the later changes regenerated are named in sections 25 to 28.
+**The suite on the current code** (c2fe897, 24 Dec 2026), counted by `pytest --collect-only`, `vitest list` and `playwright test --list`: 597 model tests, 245 web unit tests (and 5 more that run only against the live API) and 124 end-to-end checks. The tests added since the last full run were run by the change that added them; the whole suite has not been run again in one pass since 3f7172a. The data files the later changes regenerated are named in sections 25 to 28.
 
 <details><summary>Earlier runs</summary>
 
-**Earlier full run, at dev freeze:** the same command on 7d52b11 (2026-11-13 21:05 to 2026-11-14 00:22, 3 h 17 min): pytest 513 passed, vitest 90 passed and 5 skipped, end-to-end 76 passed, every data file identical in a second run. Its summary block is in the message of commit 7f8dcfd.
+**Earlier full run, at dev freeze:** the same command on 16503ba (2026-11-13 21:05 to 2026-11-14 00:22, 3 h 17 min): pytest 513 passed, vitest 90 passed and 5 skipped, end-to-end 76 passed, every data file identical in a second run. Its summary block is in the message of commit 739b093.
 
-Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 threads): two wall-clock tests of the live API failed under that load and passed when run again alone. One test, the re-plan speed claim, runs only on an idle machine and is skipped otherwise. In both full runs above neither failed nor was skipped.
+Note from an earlier run (main @ 53beff0, 2026-11-12, load average 21 on 12 threads): two wall-clock tests of the live API failed under that load and passed when run again alone. One test, the re-plan speed claim, runs only on an idle machine and is skipped otherwise. In both full runs above neither failed nor was skipped.
 
 </details>
 
@@ -199,13 +199,13 @@ The plan followed as written, with no re-plan, loses more than the usual day on 
 
 **How.** Scenario plans are solved to proven optimality; disturbed-day re-plans stop after a fixed number of branch-and-bound nodes (100 per re-plan, 20,000 per standing plan), never at a time limit; random draws use a fixed seed (0). Wall-clock times go to `data/fleet_timing.json` and `data/results_timing.json`, outside the compared files.
 
-**Result.** Holds on 3b377b1, the last full run: in the full run ("Run everything") the second data pass was identical to the first, and the first changed no committed data or demo file but the two timing files.
+**Result.** Holds on 3f7172a, the last full run: in the full run ("Run everything") the second data pass was identical to the first, and the first changed no committed data or demo file but the two timing files.
 
 <details><summary>The dev-freeze run, and the two files left out</summary>
 
-At dev freeze, `scripts/reproduce.sh` on 7d52b11 ran the data step twice and compared every file byte for byte: `results.json`, `fleet.json`, `views.json`, `heats_validation.json`, the per-unit `data/fleet/*.csv` and every file of the static demo (`web/public/demo/`) were identical.
+At dev freeze, `scripts/reproduce.sh` on 16503ba ran the data step twice and compared every file byte for byte: `results.json`, `fleet.json`, `views.json`, `heats_validation.json`, the per-unit `data/fleet/*.csv` and every file of the static demo (`web/public/demo/`) were identical.
 
-Two files are excluded by name because they hold the run's wall-clock seconds: `data/results_timing.json` and `data/fleet_timing.json`. Against the committed files, the first run changed only those two in `data/` (the static demo, last regenerated on 11 Nov, was brought up to date in 7f8dcfd), so `results.json`, `fleet.json`, `views.json`, `heats_validation.json` and `pilot.json` on main are the files the final code writes. `data/pilot.json` is not regenerated in this run (a 1 h 15 min re-run, `--pilot`); its source digest was checked against the code (re-stamped on d7a80f0, digest bddf699e0829, after a comment-only change; every result identical), and its repeatability is `tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split` (section 18).
+Two files are excluded by name because they hold the run's wall-clock seconds: `data/results_timing.json` and `data/fleet_timing.json`. Against the committed files, the first run changed only those two in `data/` (the static demo, last regenerated on 11 Nov, was brought up to date in 739b093), so `results.json`, `fleet.json`, `views.json`, `heats_validation.json` and `pilot.json` on main are the files the final code writes. `data/pilot.json` is not regenerated in this run (a 1 h 15 min re-run, `--pilot`); its source digest was checked against the code (re-stamped on c317398, digest bddf699e0829, after a comment-only change; every result identical), and its repeatability is `tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split` (section 18).
 
 </details>
 
@@ -258,7 +258,7 @@ Two files are excluded by name because they hold the run's wall-clock seconds: `
 
 **Command.** `uv run pytest tests/test_planning.py tests/test_rig.py -k "floor or pace or slack or overtime or moulds or nothing_changed"`
 
-**Result.** On Kolhapur medium's demo day, a re-plan with nothing changed, pressed every 15 minutes from 07:07 to 22:07, keeps the morning's cost on all 61 presses, measured on 7f8dcfd (change Rs 0.00 at every press, 15 heats, no shortfall; with only the moulds estimate reverted to before its fix, a run that cannot be regenerated from main (the `tests/test_rig.py` docstring records its 28 of 61 and up to Rs 1,314), 28 of 61, from 08:07 to 16:22, priced the day Rs 292 to Rs 1,314 below the plan they replaced).
+**Result.** On Kolhapur medium's demo day, a re-plan with nothing changed, pressed every 15 minutes from 07:07 to 22:07, keeps the morning's cost on all 61 presses, measured on 739b093 (change Rs 0.00 at every press, 15 heats, no shortfall; with only the moulds estimate reverted to before its fix, a run that cannot be regenerated from main (the `tests/test_rig.py` docstring records its 28 of 61 and up to Rs 1,314), 28 of 61, from 08:07 to 16:22, priced the day Rs 292 to Rs 1,314 below the plan they replaced).
 
 The pace rule (k = 0) was chosen on development days against a rule fixed before; section 7's 1,000 days are out of sample.
 
@@ -326,7 +326,7 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 - `tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`, `test_pilot_source_hash_moves_with_the_pilots_code_only`
 - the defect the re-run found: `tests/test_pilot.py::test_a_fast_heat_on_one_furnace_does_not_reject_the_next_re_plan`, `tests/test_planning.py::test_a_tap_log_after_a_fast_heat_on_one_furnace_still_re_plans`, `test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_slot_still_clash`, `test_an_unclipped_heat_serializes_as_before_and_a_clipped_one_round_trips`
 
-**Command.** `uv run galai pilot --rerun -o /tmp/pilot.json` (about 1 h 15 min with 6 workers; the re-run, seeds 211-220; the first run is kept under `first_run` and the registered re-run on 610e1c8 under `registered_run`)
+**Command.** `uv run galai pilot --rerun -o /tmp/pilot.json` (about 1 h 15 min with 6 workers; the re-run, seeds 211-220; the first run is kept under `first_run` and the registered re-run on 5a9adff under `registered_run`, recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md))
 
 **Result.** Holds on every unit.
 
@@ -452,7 +452,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 **Claim.** The web app's redesign removed no figure and changed none without a reason; every figure it added is read from the data files.
 
-**What is compared.** Every number on every route of the static demo (186 routes: public, auditor and owner), in English, Hindi and Marathi, at 390 and 1440 px, with every folded box open: the build of a567745 (before the redesign) against the build of 3b377b1, the last app commit before the extension rows of December (the commits after it change the two timing files, docs, a comment in `scripts/reproduce.sh` and the figure scripts only).
+**What is compared.** Every number on every route of the static demo (186 routes: public, auditor and owner), in English, Hindi and Marathi, at 390 and 1440 px, with every folded box open: the build of 1c39829 (before the redesign) against the build of 3f7172a, the last app commit before the extension rows of December (the commits after it change the two timing files, docs, a comment in `scripts/reproduce.sh` and the figure scripts only).
 
 **Command.** `web/scripts/figures/` (`crawl.cjs` on each build, then `diff.cjs`); `web/scripts/figures/README.md` gives the steps. Not part of the test suite.
 
@@ -474,7 +474,7 @@ The rest are mostly the unit line's "2 x 1 t", "500 kg" and tariff date, which n
 
 ## 23. axe-core finds no violation on 28 screens
 
-**Claim.** On the 28 screens listed below, at 3b377b1, axe-core found no violation.
+**Claim.** On the 28 screens listed below, at 3f7172a, axe-core found no violation.
 
 **Tests.** No accessibility test of its own is in the suite.
 
@@ -482,7 +482,7 @@ The end-to-end tests find controls by their accessible role and name (Playwright
 
 <details><summary>The screens and settings checked</summary>
 
-**One-off check.** axe-core 4.10.2 (`axe.run`, violations only), run once on 3b377b1 (before the December changes, which add the live answer, the photo tab and the voice field; those screens are not in this check), on its static build in Google Chrome through Playwright: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs.
+**One-off check.** axe-core 4.10.2 (`axe.run`, violations only), run once on 3f7172a (before the December changes, which add the live answer, the photo tab and the voice field; those screens are not in this check), on its static build in Google Chrome through Playwright: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs.
 
 </details>
 
