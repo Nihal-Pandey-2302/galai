@@ -208,3 +208,24 @@ def test_readme_shows_the_cluster_scale_from_views_and_never_a_negative_range(da
     e.v["cluster"]["evening_peak_mw"]["low"] = -7.4
     with pytest.raises(SystemExit):
         rn.cluster_bullet(e)
+
+
+def test_audit_checks_are_feasibility_checks_not_impact(data):
+    rows = rn.rubric_rows(data)
+    assert not any("contract demand" in r["claim"] or "power factor" in r["claim"] for r in rows["impact"])
+    claim = rn.auditor_checks(data)["claim"]
+    assert claim in [r["claim"] for r in rows["feasibility"]]
+    cd = data.v["units"]["kolhapur_medium"]["audit"]["contract_demand"]
+    assert ("costs Rs" in claim) == (cd["saving_rs_year"] < 0) and "not a measured gain" in claim
+
+
+def test_bill_measured_saving_is_reconciled_with_the_planned_day_wherever_both_appear(data):
+    assert rn.mv_vs_plan(data, lead="read") in text(rn.evidence(data))
+    assert rn.mv_vs_plan(data) in text(rn.rubric_doc(data))
+    assert "not of the point estimate" in text(rn.rubric_doc(data))
+
+
+def test_sustainability_names_the_retrofits_and_credits_the_equipment(data):
+    card = next(c for c in rn.cards(data) if c["key"] == "sustainability")
+    assert "Galai ranks" not in card["sentence"] and "IGBT" in card["sentence"]
+    assert "the cut is the equipment's" in text(rn.rubric_doc(data))

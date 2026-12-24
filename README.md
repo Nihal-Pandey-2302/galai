@@ -19,7 +19,7 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <!-- /numbers:top -->
 
-**What's new.** Galai sits beside monitoring software such as EcoStruxure Power Monitoring Expert or Resource Advisor: they report what the meter saw, and Galai decides when each heat runs, from the bill, against the shop's own rules.
+**What's new.** Monitoring software such as EcoStruxure Power Monitoring Expert raises demand alarms as the month's peak builds. Galai prices that moment under the tariff's billing-demand rules, then re-plans the remaining heats from the bill, against the shop's own rules.
 
 ## For the judges
 
@@ -27,7 +27,7 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/judges.phone.png">
-<img alt="For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
+<img alt="For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. A furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback; passes ADEETIE's 10% test." src="docs/img/judges.png" width="100%">
 </picture>
 
 Evidence for each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability) · [Problem](docs/RUBRIC.md#problem) · [Architecture](docs/RUBRIC.md#architecture-and-design) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability) · [Sustainability](docs/RUBRIC.md#sustainability).
@@ -62,7 +62,7 @@ The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARC
 | Schneider product | What Galai does with it |
 |---|---|
 | EM6400NG meter | Reads its published register map; refuses a meter whose Product ID is not an EM6400NG's ([map](sim/src/galai/rig/registers.py), [check](sim/src/galai/rig/gateway.py), [test](sim/tests/test_rig.py)) |
-| EM6400NG readings, live | Warns before an overrunning heat would lift the billed kVA ([code](sim/src/galai/rig/driver.py), [test](sim/tests/test_rig.py)) |
+| EM6400NG readings, live | Prices a start that would lift the month's billed kVA, then re-plans the rest of the day ([code](sim/src/galai/rig/driver.py), [test](sim/tests/test_rig.py)) |
 | VarSet-class APFC bank, Altivar-class drive | Named in the auditor's findings, each with a public source ([sources](docs/schneider_classes.json), [test](web/src/test/schneider-class.test.tsx)) |
 
 In the demo the meter is simulated over Modbus TCP; a real EM6400NG speaks Modbus RTU on RS485 through an EGX300-class gateway.
@@ -101,7 +101,7 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
 - **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 1.1% to 3.5%, and no unit melts fewer heats.
-- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium, of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak (furnaces kept apart, and an alert before a costly start), plus Rs 1.2 lakh from volume, against bills with no demand guard. The simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
+- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium, of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak (furnaces kept apart, and an alert before a costly start), plus Rs 1.2 lakh from volume, against bills with no demand guard. The simulated truth, Rs 38.7 lakh, sits inside the 90% interval; the bills read above the planned day's Rs 11.7 lakh because the year before Galai had overlaps and overruns (highest demand 1,669 kVA on a 1,650 kVA contract), while the planned day's usual day already keeps the furnaces apart.
 - **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on 5 of 5 units, every interval clear of zero.
 - **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 5.7 to 22.9 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
 - **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.

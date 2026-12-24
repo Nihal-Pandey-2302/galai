@@ -38,11 +38,11 @@
     "name": "Sustainability",
     "figure": "10.8%",
     "unit": "less energy and CO₂ per tonne",
-    "sentence": "With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test.",
+    "sentence": "A furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback; passes ADEETIE's 10% test.",
     "galai": true
    }
   ],
-  "alt": "For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
+  "alt": "For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. A furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback; passes ADEETIE's 10% test."
  },
  "how": {
   "steps": [

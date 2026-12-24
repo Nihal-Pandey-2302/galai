@@ -106,6 +106,30 @@ def split_words(mv: dict, why: bool = False) -> str:
 PEAK_WHY = "The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start."
 
 
+def mv_vs_plan(d: "D", lead: str = "It reads") -> str:
+    """Why the bill-measured saving reads above the planned day's on the same unit: the year before Galai, which the
+    bills carry, overlapped and overran (its highest demand, from the contract-demand audit of that year), while the
+    planned day's usual day keeps the furnaces apart (its billed demand is the contract floor)."""
+    cd = d.v["units"]["kolhapur_medium"]["audit"]["contract_demand"]
+    i1, b2 = d.row["I1"], d.row["B2"]
+    if cd["max_md_kva"] <= cd["current_kva"] or b2["billing_demand_kva"] >= cd["current_kva"]:
+        sys.exit("the year before Galai no longer overran, or the usual day no longer stays under the contract; reword mv_vs_plan")
+    return (f"{lead} above the planned day's Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh because the year before Galai "
+            f"had overlaps and overruns (highest demand {cd['max_md_kva']:,.0f} kVA on a {cd['current_kva']:,.0f} kVA "
+            "contract), while the planned day's usual day already keeps the furnaces apart.")
+
+
+RETROFITS = {"furnace_lid": "a furnace lid", "base_factor": "a compressor drive", "furnace_type": "an IGBT furnace supply"}
+
+
+def retrofit_names(d: "D") -> str:
+    """The retrofit package in plain words, from results.json ecm (the measures behind I3), in payback order."""
+    names = [RETROFITS[next(iter(m["effect"]))] for m in sorted(d.r["ecm_ranking"], key=lambda m: m["payback_yr"])]
+    if sorted(next(iter(m["effect"])) for m in d.r["ecm"]) != sorted(RETROFITS):
+        sys.exit("the retrofit package's measures changed; reword retrofit_names")
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def kwh_change(x: dict) -> float:
     """A scenario's change in kWh per tonne against the usual day, plus for more energy (results.json keeps a cut)."""
     return -x["kwh_t_vs_B2_pct"]
@@ -284,7 +308,7 @@ def evidence(d: D) -> list[str]:
         f"{pct(min(energy))} to {pct(max(energy))}, and no unit melts fewer heats.",
         f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
         f"Kolhapur medium, {split_words(d.mv, why=True)}. The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
-        f"sits inside the {tot['confidence']:.0%} interval.",
+        f"sits inside the {tot['confidence']:.0%} interval; the bills {mv_vs_plan(d, lead='read')}",
         f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
         + (", every interval clear of zero." if clear == falls else "."),
         cluster_bullet(d),
@@ -599,6 +623,28 @@ def at(t: str) -> str:
     return f"[{t}]({VIDEO}?t={60 * m + s})"
 
 
+def auditor_checks(d: D) -> dict:
+    """Feasibility: the contract-demand and power-factor checks the auditor runs, worded as checks, not as money found.
+    Both re-bill the unit's year before Galai (views.json audit); the power factors are synthetic (Methodology 14)."""
+    T = "sim/tests/"
+    a = d.v["units"]["kolhapur_medium"]["audit"]
+    cd, pf = a["contract_demand"], a["apfc"]
+    over = cd["lines_rs_year"]["excess_rs"]
+    if over["recommended"] != 0 or pf["pf_source_code"] != "synthetic":
+        sys.exit("the auditor checks changed (overrun charge left, or measured power factors); reword auditor_checks")
+    net = cd["saving_rs_year"]
+    cost = (f"saves Rs {inr(net)} a year net" if net > 0 else f"costs Rs {inr(-net)} a year more net")
+    return dict(claim=f"Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract "
+                      f"demand from {cd['current_kva']:,.0f} to {cd['recommended_kva']:,} kVA ends Rs "
+                      f"{inr(over['current'])} of overrun charges but {cost}, after {cd['current']['months_over']} "
+                      f"overruns that let the utility revise it anyway; a power factor of {pf['target_pf']:.2f} prices at "
+                      f"Rs {pf['saving_lakh_yr']:.1f} lakh a year for Rs {pf['capex_lakh']:.1f} lakh, on synthetic power "
+                      "factors, so it shows the method, not a measured gain.",
+                readme="beyond", doc="m-audit", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
+                test=f"`{T}test_contract.py::test_year_is_the_bill_engine`, `{T}test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`",
+                val="14, 15")
+
+
 def rubric_rows(d: D) -> dict[str, list[dict]]:
     """Each criterion's evidence: the claim with its figures, and where to read, watch and check it.
 
@@ -626,8 +672,6 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     plans, proven = scenario_plans(d)
     al = d.rig["md_alerts"][0]
     rp = d.rig["frames"][-1]["state"]["replans"][0]
-    a = d.v["units"]["kolhapur_medium"]["audit"]
-    cd, pf = a["contract_demand"], a["apfc"]
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
     rc = d.reader_counts()
     adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
@@ -653,20 +697,13 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
                        f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium ({split_words(d.mv)}), {tot['confidence']:.0%} "
                        f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
-                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it. {PEAK_WHY}",
+                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it. {PEAK_WHY} {mv_vs_plan(d)}",
                  readme="evidence", video="2:35", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
             dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
                        f"units" + (", every 95% interval clear of zero." if clear == falls else f", {clear} with the 95% interval clear of zero."),
                  readme="results", video="", code="`sim/src/galai/pilot.py`",
                  test=f"`{T}test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`", val="18"),
-            dict(claim=f"The auditor's workbench finds money on the bill itself: a contract demand of "
-                       f"{cd['recommended_kva']:,} kVA ends the overrun charge, and a power factor of {pf['target_pf']:.2f} "
-                       f"costs Rs {pf['capex_lakh']:.1f} lakh once and saves Rs {pf['saving_lakh_yr']:.1f} lakh a year, "
-                       "each priced by re-billing the unit's own months.",
-                 readme="beyond", doc="m-audit", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
-                 test=f"`{T}test_contract.py::test_year_is_the_bill_engine`, `{T}test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`",
-                 val="14, 15"),
         ],
         "problem": [
             dict(claim=f"The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs "
@@ -724,8 +761,9 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
         ],
         "feasibility": [
             dict(claim=f"Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new "
-                       f"sensors: given only a year of bills, calibration recovers the settings inside its stated range "
-                       f"on {inside} of {n} units.",
+                       f"sensors. One bill is enough to start (tested: melt energy per tonne within 4% of the known setting), "
+                       f"and given a year of bills calibration recovers the settings inside its stated range on {inside} "
+                       f"of {n} units.",
                  readme="how", video="2:05", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
                  test=f"`{T}test_calibrate.py::test_recovers_known_settings`, `{T}test_fleet.py::test_year_and_calibration`",
                  val="3"),
@@ -764,14 +802,17 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="local", video="", code="`deploy/compose.yaml`",
                  test=f"`{T}test_deploy.py::test_site_serves_web_and_api`", val="26",
                  check="`test_deploy.py` (the Compose site serves the web app and the API)"),
-            dict(claim=f"The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the "
-                       f"interval: Rs {inr(inv['amount_due_rs'])} for the year on Kolhapur medium at a {inv['share']:.0%} share.",
+            dict(claim=f"The foundry pays only from the saving measured on its bills: {inv['share']:.0%} of the lower bound "
+                       f"of the {tot['confidence']:.0%} interval, not of the point estimate, so Rs {inr(inv['amount_due_rs'])} "
+                       f"for the year on Kolhapur medium ({inv['share']:.0%} of Rs {tot['avoided_rs_low'] / 1e5:.1f} lakh).",
                  readme="", doc="m-mv", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
+            auditor_checks(d),
         ],
         "sustainability": [
-            dict(claim=f"With the retrofit package Galai ranks, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])} "
-                       f"on the model foundry, and the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
+            dict(claim=f"With three retrofits ranked by payback for the model foundry ({retrofit_names(d)}), energy and "
+                       f"CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])}; the cut is the equipment's, not the plan's, and "
+                       f"the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
                  readme="results", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
                  test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val="29"),
             dict(claim=(f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(kwh_change(i1))}), "
@@ -925,7 +966,8 @@ def cards(d: D) -> list[dict]:
                         f"A live meter, {about(lm['lo'], lm['hi'])}, pays back in {lm['span']} on "
                         f"{len(lm['pb'])} of {len(lm['pb']) + len(lm['none'])} units.", True),
         "sustainability": (pct(i3["kwh_t_vs_B2_pct"]), "less energy and CO₂ per tonne",
-                           f"With the retrofit package Galai ranks, clearing ADEETIE's {adeetie}% energy test.", True),
+                           f"{retrofit_names(d)[0].upper()}{retrofit_names(d)[1:]}, ranked by payback; passes ADEETIE's "
+                           f"{adeetie}% test.", True),
     }
     out = []
     for key, name in CRITERIA:
