@@ -690,6 +690,7 @@ def test_md_alert_wait_blocked_starts_and_says_why(km):
     d = Driver(km["profile"], km["tariff_id"], DATE, disturb="none", policy="plan", md_response="wait",
                dist=Disturbances(heat_energy_elasticity=1.0))
     d.day.draw.factors[0] = [1.3] * 64          # furnace A's heats run 30% long
+    d.day.draw.factors[1] = [1.1] * 64          # and B's 10% (on the guarded plan A alone blocks no wait)
     seen = _live_alerts(d)
     blocked = [e for e in d.md_events if e["reason"]]
     assert blocked, d.md_events

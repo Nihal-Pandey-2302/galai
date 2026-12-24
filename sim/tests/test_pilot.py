@@ -30,11 +30,18 @@ def test_prompts_cut_the_causes_on_the_same_days():
         P.DAYS = 30
     tb = [t for d in b for t in d["truth"]]
     tc = [t for d in c for t in d["truth"]]
-    assert [t["heat_id"] for t in tb] == [t["heat_id"] for t in tc]          # the rigid plan: same heats
+    assert sorted(t["heat_id"] for t in tb) == sorted(t["heat_id"] for t in tc)  # the rigid plan: same heats
     assert sum(t["causes"]["overshoot"] for t in tc) == 0 < sum(t["causes"]["overshoot"] for t in tb)
     assert sum(t["causes"]["holding"] for t in tc) < sum(t["causes"]["holding"] for t in tb)
-    assert [t["slow"] for t in tb] == [t["slow"] for t in tc]                  # not prompted: untouched
-    assert all(t["natural_kwh"] == u["natural_kwh"] for t, u in zip(tb, tc))
+    # the hidden draws follow the floor's heats: a shorter wait can free a furnace sooner and the floor starts
+    # the next heat there (2027-01-11 on the energy-guarded plan: H3 goes to B), so the draws are compared on
+    # the days the floor ran the same heats on the same furnaces in the same order, at least 3 of the 4
+    seq = lambda d: [(t["heat_id"], t["furnace"]) for t in d["truth"]]
+    alike = [(x, y) for x, y in zip(b, c) if seq(x) == seq(y)]
+    assert len(alike) >= 3
+    for x, y in alike:
+        assert [t["slow"] for t in x["truth"]] == [t["slow"] for t in y["truth"]]          # not prompted: untouched
+        assert all(t["natural_kwh"] == u["natural_kwh"] for t, u in zip(x["truth"], y["truth"]))
 
 
 def test_pilot_output_repeats_byte_for_byte_and_has_the_split():
