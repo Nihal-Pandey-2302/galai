@@ -867,6 +867,7 @@ SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for 
     "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-figures-are-ranges-scaled-from-two-units"),
     "who": ("Who Galai pays for", "docs/RESULTS.md", "who-galai-pays-for"),
     "m-co2": ("Methodology 10", "docs/METHODOLOGY.md", CO2_LINK.split("#")[1]),
+    "m-pilot": ("Methodology 7", "docs/METHODOLOGY.md", "7-the-saving-holds-on-bad-days-and-in-a-simulated-pilot"),
 }
 
 
@@ -884,6 +885,53 @@ def at(t: str) -> str:
     """A chapter of the demo video, as a link that starts there."""
     m, s = (int(x) for x in t.split(":"))
     return f"[{t}]({VIDEO}?t={60 * m + s})"
+
+
+PROMPTS_AT = "mid|0.6"     # the pilot's headline setting: mid prompt effects, 60% follow-through
+
+
+def prompts_kwh(d: D) -> dict:
+    """The per-heat prompts' share of kWh per tonne in the simulated pilot (data/pilot.json, headline run, Level 1 at
+    PROMPTS_AT): split_kwh_t.simulator.prompts over the observed period's kWh/t, per unit. Only the prompts' share:
+    the Level 1 total also carries planning (on Rajkot, the cold-gap artifact), so it is never used here."""
+    p = d.raw_pilot
+    ds = p["design"]
+    pct, cross = {}, []
+    for k in UNIT_ORDER:
+        try:
+            m = p["units"][k]["level1_prompts"][PROMPTS_AT]
+            kwh, before = m["split_kwh_t"]["simulator"]["prompts"], m["kwh_t"]["before"]
+            ci = m["split_kwh_t"]["switchback"]["prompts_ci95"]
+        except (KeyError, TypeError):
+            sys.exit(f"data/pilot.json has no prompts' kWh/t split for {k} at {PROMPTS_AT}; prompts_kwh needs it")
+        if kwh >= 0:
+            sys.exit(f"the prompts no longer cut kWh/t on {k} in pilot.json; reword prompts_kwh_row")
+        pct[k] = -100 * kwh / before
+        if ci[1] >= 0:
+            cross.append(k)
+    eff = [ds["effects"][e][c] for e in ("low", "high") for c in ("holding", "part_power")]
+    return dict(pct=pct, lo=min(pct.values()), hi=max(pct.values()), cross=cross, eff=(min(eff), max(eff)),
+                ft=(min(ds["follow_through"]), max(ds["follow_through"])))
+
+
+def prompts_kwh_row(d: D) -> dict:
+    """Sustainability: the energy cut Galai's own prompts make in the simulated pilot (prompts_kwh), beside the plan
+    alone, which adds no energy per tonne."""
+    x = prompts_kwh(d)
+    if not x["cross"]:
+        tail = "on every unit the switchback interval stays clear of zero"
+    else:
+        names = " and ".join(UNIT_NAME[k] for k in x["cross"])
+        tail = f"on {names} the interval reaches zero"
+    i1 = d.row["I1"]
+    plan = (f"The plan alone adds {chg(kwh_change(i1))} kWh per tonne." if adds_energy(i1) else
+            "The plan alone adds no energy per tonne.")
+    return dict(claim=f"Galai's per-heat prompts (holding, overshoot, part power, slow charge) cut kWh per tonne "
+                      f"{x['lo']:.1f} to {x['hi']:.1f}% in the simulated pilot, if followed as assumed (prompt effects "
+                      f"{x['eff'][0]:.0%} to {x['eff'][1]:.0%} and follow-through {x['ft'][0]:.0%} to {x['ft'][1]:.0%}, "
+                      f"ASSUMPTION, swept). A real pilot measures it by switchback; {tail}. {plan}",
+                readme="", doc="m-pilot", video="", code="`sim/src/galai/pilot.py`, `sim/src/galai/losses.py`",
+                test="`sim/tests/test_readme_numbers.py` (`test_prompts_kwh_share_per_unit`)", val="18")
 
 
 def co2_timing_row(d: D) -> dict:
@@ -1143,6 +1191,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="beyond", video="", code="`sim/src/galai/solar.py`",
                  test=f"`{T}test_solar.py::test_attribution_adds_up_and_credits_the_sun`", val="19"),
             co2_timing_row(d),
+            prompts_kwh_row(d),
         ],
     }
 

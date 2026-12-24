@@ -263,3 +263,26 @@ def test_fee_basis_multiplies_out_at_the_printed_precision(data):
     row = next(r for r in rn.rubric_rows(data)["feasibility"] if "lower bound" in r["claim"])
     fee, share, low = re.search(r"so Rs ([\d,]+) .*\((\d+)% of Rs ([\d.]+) lakh\)", row["claim"]).groups()
     assert abs(int(share) / 100 * float(low) * 1e5 - int(fee.replace(",", ""))) < 500
+
+
+def test_prompts_kwh_share_per_unit(data):
+    x = rn.prompts_kwh(data)
+    p = data.raw_pilot["units"]
+    for k, v in x["pct"].items():
+        m = p[k]["level1_prompts"][rn.PROMPTS_AT]
+        assert abs(v + 100 * m["split_kwh_t"]["simulator"]["prompts"] / m["kwh_t"]["before"]) < 1e-9
+    claim = rn.prompts_kwh_row(data)["claim"]
+    assert claim in [r["claim"] for r in rn.rubric_rows(data)["sustainability"]]
+    assert f"{x['lo']:.1f} to {x['hi']:.1f}%" in claim and "ASSUMPTION, swept" in claim
+    assert "The plan alone adds no energy per tonne." in claim
+    assert all(rn.UNIT_NAME[k] in claim for k in x["cross"])
+
+
+def test_prompts_kwh_fails_on_a_missing_unit(data):
+    import copy
+    import pytest
+    d = copy.copy(data)
+    d.raw_pilot = copy.deepcopy(data.raw_pilot)
+    del d.raw_pilot["units"]["agra_night"]["level1_prompts"][rn.PROMPTS_AT]["split_kwh_t"]
+    with pytest.raises(SystemExit):
+        rn.prompts_kwh(d)
