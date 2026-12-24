@@ -12,7 +12,8 @@ Every figure here is written from the data files by `docs/readme_numbers.py`; no
 - **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.2% on the shop's own shifts, Rs 11.7 lakh a year, with no new equipment and no extra energy per tonne. With the retrofit package Galai ranks, energy per tonne falls 10.8%.
 - **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.7% to 3.0% a month against each unit's usual day.
 - **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.9% to 6.2%, clear of zero on 5 of 5 units.
-- **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.5 lakh of it is energy moved between time-of-day zones.
+- **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.6 lakh of it from timing heats.
+- **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or below 40% melt-capacity utilisation every sweep point saved 2.8% or more. Above it, with one crucible at a time or a near-rigid moulding line, the saving can fall under 1.5%; Galai says so on the unit's card, and the audit is the place to start ([who Galai pays for](#who-galai-pays-for)).
 - **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
 - **Limits:** synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
 
@@ -21,6 +22,7 @@ Every figure here is written from the data files by `docs/readme_numbers.py`; no
 ## Contents
 
 - [The plan lowers the bill on every unit, and the pilot agrees](#the-plan-lowers-the-bill-on-every-unit-and-the-pilot-agrees): the model foundry, the five units, the simulated pilot
+- [Who Galai pays for](#who-galai-pays-for): where the plan saves, where Galai says to start with the audit, and what moves the saving most
 - [What the owner, the auditor and the cluster get](#what-the-owner-the-auditor-and-the-cluster-get)
 - [Regenerate the numbers and run the tests](#regenerate-the-numbers-and-run-the-tests)
 - [Repository](#repository)
@@ -41,7 +43,7 @@ A change is Galai against the usual day (in the pilot, against the month before 
 | Galai, existing shifts | −3.2% | 0% | Rs 11.7 L |
 | Galai, existing shifts, cost only (no energy guard) | −3.6% | +0.6% | Rs 13.1 L |
 | Galai, shift moved one hour earlier | −4.9% | 0% | Rs 17.1 L |
-| Galai + retrofit package (Rs 116.75 L capex) | −15.2% | −10.8% | Rs 55.1 L, payback 3.1 yr |
+| Galai + retrofit package (Rs 116.75 L capex) | −15.2% | −10.8% | Rs 55.1 L, payback 3.1 yr on the retrofits' share |
 | Same unit, shift moved: Tamil Nadu / Gujarat / UP / Karnataka | −4.9% / −4.8% / −3.1% / −2.5% | | |
 
 CO₂ per tonne for the same scenarios:
@@ -56,19 +58,21 @@ CO₂ per tonne for the same scenarios:
 
 The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.
 
-<details><summary>The same unit with other furnace sizes: the saving follows spare melt capacity</summary>
+<details><summary>The same unit with other furnace sizes: energy cost and the whole bill</summary>
 
 Melt-capacity utilisation = daily melt kWh / (melt kW x shift hours).
 
-| Furnace kW per t | Contract demand | Utilisation | Energy cost / t: existing shifts, shift moved |
+| Furnace kW per t | Utilisation | Energy cost / t: existing shifts, shift moved | Whole bill / yr, existing shifts: energy lines + demand |
 |---|---|---|---|
-| 400 | 1,000 kVA | 70% | −2.1%, −3.7% |
-| 500 | 1,200 kVA | 56% | −0.2%, −1.6% |
-| 600 | 1,450 kVA | 47% | −0.2%, −1.7% |
-| 700 (this unit) | 1,650 kVA | 40% | −3.2%, −4.9% |
-| 850 | 1,950 kVA | 33% | −3.9%, −5.3% |
-| 1,000 | 2,300 kVA | 28% | −3.7%, −5.1% |
-| 1,200 | 2,700 kVA | 23% | −4.8%, −6.2% |
+| 400 (1,000 kVA) | 70% | −2.1%, −3.7% | Rs 7.7 L: 7.7 + 0.0 |
+| 500 (1,200 kVA) | 56% | −0.2%, −1.6% | Rs 7.8 L: 0.7 + 7.1 |
+| 600 (1,450 kVA) | 47% | −0.2%, −1.7% | Rs 17.2 L: 0.9 + 16.3 |
+| 700, this unit (1,650 kVA) | 40% | −3.2%, −4.9% | Rs 11.7 L: 11.7 + 0.0 |
+| 850 (1,950 kVA) | 33% | −3.9%, −5.3% | Rs 14.4 L: 14.4 + 0.0 |
+| 1,000 (2,300 kVA) | 28% | −3.7%, −5.1% | Rs 13.7 L: 13.7 + 0.0 |
+| 1,200 (2,700 kVA) | 23% | −4.8%, −6.2% | Rs 17.9 L: 17.9 + 0.0 |
+
+What each column measures. Both are Galai's plan against the usual day at the same furnace size, with that size's contract demand, the same tonnage and the same rules. Energy cost / t is the per-tonne bill lines only (energy, time of day, duty; `I1_cost_pct`, `I2_cost_pct`). Whole bill / yr is the year's saving with the demand charge and the load-factor incentive in it (`I1_net_lakh`); its first part is the energy-cost column times the year's 2,880 t, the second the rest: demand charge and load-factor incentive. Where the first column is small and the bill still falls, the saving comes from the demand side of the bill, not from timing.
 
 At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power together (`docs/PRODUCT.md` 7.3).
 
@@ -93,6 +97,8 @@ Each unit's tariff and its retrofit package:
 | Rajkot unit | `gerc/htp-i/2026-04-01` | −10.6% | 8.0 yr |
 | Belagavi unit | `kerc/ht-2a/2026-04-01` | −10.8% | 3.8 yr |
 | Agra unit | `uppcl/hv-2/2026-07-02` | −10.8% | 3.8 yr |
+
+Two paybacks for the same package, on two bases. Package payback in this table is the auditor's figure (`views.json` `units.<unit>.audit.package`): the package on the unit's own standing plan and shifts, a typical day times the operating days (Kolhapur medium: Rs 39.7 lakh a year, 2.9 yr). The model foundry table above prices the same Rs 116.75 lakh on top of the plan with the shift moved an hour, over the year's months, and counts only what the retrofits add (Rs 38.0 lakh a year, 3.1 yr; `results.json` `msedcl[I3].payback_yr`).
 
 **Simulated pilot**, 30 days as usual then 30 with Galai on each unit, 10 runs each; headline fixed before the run: Rs per tonne, whole bill, prompts followed on 60% of days.
 
@@ -122,6 +128,36 @@ Why Belagavi's pilot saving (−6.1%) is much larger than on its disturbed days 
 <!-- /numbers:results -->
 
 Every figure comes from the model, built on published sources, with every assumption named and the ones that matter swept (`sim/src/galai/params.py`, `docs/PRODUCT.md` 7). Open-access charges on a bill are reproduced only in part, and the bill screen says which, line by line ([VALIDATION.md](VALIDATION.md)).
+
+## Who Galai pays for
+
+<!-- numbers:who-pays (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**Who Galai pays for:** a shop with spare melt capacity and a moulding line that can change its pace. Above 40% melt-capacity utilisation, with one crucible at a time or with a near-rigid moulding line, the plan's saving can fall under 1.5% (5 of 8 such cases in the sweeps did). Galai says so on each unit's benefit card (`benefit` in `fleet.json`: the level and its reason, such as high melt use or one crucible at a time); for such a shop the auditor's checks (contract demand, power factor, retrofits), which do not depend on moving heats, are the place to start.
+
+The rule, from the sweeps (`results.json`; Galai's plan on existing shifts against the usual day, energy cost per tonne). The thresholds, 2% and 1.5%, are the energy-lines levels of the unit benefit card (`fleet.json` `benefit_rule`, ASSUMPTION).
+
+- **Spare melt capacity.** At or below 40% melt-capacity utilisation every sweep point saved 2.8% to 4.8% (7 points across furnace size and tonnage); above it, 0.2% to 3.5% (6 points), depending on the case.
+- **Furnace power.** At 500 and 600 kW per tonne the plan saves 0.2% each on energy cost, yet the whole bill still falls Rs 7.8 lakh and Rs 17.2 lakh a year, of which Rs 7.1 lakh and Rs 16.3 lakh is the demand charge and load-factor incentive (the furnace-size table above). The benefit does not vanish at these ratings; it moves off the energy lines.
+- **Moulding flexibility.** With the moulding line near-rigid (1.1x) the plan saves 1.5%; flexible (1.6x, extra crew costed), 6.3%; the archetype, 3.2%; mould wait 3 h gives 3.8%, and mould wait 15 min leaves no plan the rules allow.
+- **One crucible at a time.** On one supply with changeover (700 kW, one crucible at a time) the plan saves 0.0% on energy cost and Rs 0.0 lakh a year.
+
+What moves the plan's saving most, from the sweeps already run (`results.json` `utilisation_power`, `utilisation`, `sensitivity`): energy cost per tonne, Galai on existing shifts against the usual day; the archetype saves 3.2%.
+
+| What changes | Lowest | Highest | Spread, points |
+|---|---|---|---|
+| Moulding line's pace | 1.5%, moulding line near-rigid (1.1x) | 6.3%, moulding line flexible (1.6x, extra crew costed) | 4.8 |
+| Furnace power | 0.2%, 500 kW/t | 4.8%, 1,200 kW/t | 4.6 |
+| Tonnage a year | 0.6%, 4,500 t | 4.0%, 2,500 t; no plan the rules allow at 1,500 t | 3.4 |
+| Supply layout | 0.0%, one supply with changeover (700 kW, one crucible at a time) | 3.2%, the archetype | 3.2 |
+| Melt energy per liquid tonne | 0.2%, melt 700 kWh/t liquid | 3.2%, melt 550 kWh/t liquid | 2.9 |
+| Casting yield | 2.4%, casting yield 0.55 | 3.9%, casting yield 0.75 | 1.5 |
+| Operating days a year | 2.4%, 250 operating days | 3.2%, the archetype | 0.8 |
+| Mould wait | 3.2%, the archetype | 3.8%, mould wait 3 h; no plan the rules allow: mould wait 15 min | 0.7 |
+
+19 other cases move it by less than 0.5 point (tariff year, holding, contract-demand headroom and the rest of `sensitivity`).
+
+<!-- /numbers:who-pays -->
 
 ## What the owner, the auditor and the cluster get
 

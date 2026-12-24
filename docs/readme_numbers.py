@@ -368,6 +368,21 @@ def beyond(d: D) -> list[str]:
 
 
 # ---------------------------------------------------------------- the results in detail
+def payback_basis(d: D) -> str:
+    """The two paybacks of the same package on the archetype, each with its basis."""
+    pkg = d.v["units"]["kolhapur_medium"]["audit"]["package"]
+    i2, i3 = d.row["I2"], d.row["I3"]
+    share = i3["net_saving_lakh_vs_B2"] - i2["net_saving_lakh_vs_B2"]
+    if abs(i3["ecm_capex_lakh"] / share - i3["payback_yr"]) > 0.01 or abs(pkg["capex_lakh"] - i3["ecm_capex_lakh"]) > 0.01:
+        sys.exit("the model foundry's package payback no longer has the basis RESULTS names; reword payback_basis")
+    return ("Two paybacks for the same package, on two bases. Package payback in this table is the auditor's figure "
+            "(`views.json` `units.<unit>.audit.package`): the package on the unit's own standing plan and shifts, a "
+            f"typical day times the operating days (Kolhapur medium: Rs {pkg['saving_lakh_yr']:.1f} lakh a year, "
+            f"{pkg['payback_yr']:.1f} yr). The model foundry table above prices the same Rs {i3['ecm_capex_lakh']:.2f} "
+            "lakh on top of the plan with the shift moved an hour, over the year's months, and counts only what the "
+            f"retrofits add (Rs {share:.1f} lakh a year, {i3['payback_yr']:.1f} yr; `results.json` `msedcl[I3].payback_yr`).")
+
+
 def results(d: D) -> list[str]:
     fleet, views = d.f, d.v
     rows = []
@@ -397,6 +412,8 @@ def results(d: D) -> list[str]:
         "| Unit | Tariff | Retrofit package: kWh/t | Package payback |",
         "|---|---|---|---|",
         *rows2,
+        "",
+        payback_basis(d),
         "",
         *([f"A plus on the whole bill ({', '.join(worse)}) means the month's bill came out higher than on the usual day; "
            "the unit's `benefit.reasons` say why.", ""] if worse else []),
@@ -463,7 +480,7 @@ def foundry_lines(r: dict) -> list[str]:
         *([row(po_label, price_only, f"Rs {price_only['net_saving_lakh_vs_B2']:.1f} L")] if price_only else []),
         row("Galai, shift moved one hour earlier", rows["I2"], f"Rs {rows['I2']['net_saving_lakh_vs_B2']:.1f} L"),
         row(f"Galai + retrofit package (Rs {i3['ecm_capex_lakh']:.2f} L capex)", i3,
-            f"Rs {i3['net_saving_lakh_vs_B2']:.1f} L, payback {i3['payback_yr']:.1f} yr"),
+            f"Rs {i3['net_saving_lakh_vs_B2']:.1f} L, payback {i3['payback_yr']:.1f} yr on the retrofits' share"),
         f"| Same unit, shift moved: {' / '.join(other.values())} | {' / '.join(cut(i2[k]['cost_t_vs_B2_pct']) for k in other)} | | |",
         "",
         "CO₂ per tonne for the same scenarios:",
@@ -474,14 +491,23 @@ def foundry_lines(r: dict) -> list[str]:
         "",
         "The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.",
         "",
-        "<details><summary>The same unit with other furnace sizes: the saving follows spare melt capacity</summary>",
+        "<details><summary>The same unit with other furnace sizes: energy cost and the whole bill</summary>",
         "",
         "Melt-capacity utilisation = daily melt kWh / (melt kW x shift hours).",
         "",
-        "| Furnace kW per t | Contract demand | Utilisation | Energy cost / t: existing shifts, shift moved |",
+        "| Furnace kW per t | Utilisation | Energy cost / t: existing shifts, shift moved | Whole bill / yr, existing shifts: "
+        "energy lines + demand |",
         "|---|---|---|---|",
-        *[f"| {x['kw_per_t']:,}{' (this unit)' if x is here else ''} | {x['contract_demand_kva']:,} kVA | {x['util_pct']:.0f}% "
-          f"| {chg(-x['I1_cost_pct'])}, {chg(-x['I2_cost_pct'])} |" for x in util if x["feasible"]],
+        *[f"| {x['kw_per_t']:,}{', this unit' if x is here else ''} ({x['contract_demand_kva']:,} kVA) | {x['util_pct']:.0f}% "
+          f"| {chg(-x['I1_cost_pct'])}, {chg(-x['I2_cost_pct'])} | Rs {x['I1_net_lakh']:.1f} L: "
+          f"{size_split(r, x)[0]:.1f} + {size_split(r, x)[1]:.1f} |" for x in util if x["feasible"]],
+        "",
+        "What each column measures. Both are Galai's plan against the usual day at the same furnace size, with that "
+        "size's contract demand, the same tonnage and the same rules. Energy cost / t is the per-tonne bill lines only "
+        "(energy, time of day, duty; `I1_cost_pct`, `I2_cost_pct`). Whole bill / yr is the year's saving with the "
+        "demand charge and the load-factor incentive in it (`I1_net_lakh`); its first part is the energy-cost column "
+        f"times the year's {archetype_tonnes(r):,.0f} t, the second the rest: demand charge and load-factor incentive. Where the first "
+        "column is small and the bill still falls, the saving comes from the demand side of the bill, not from timing.",
         "",
         "At 500 kW per tonne the contract demand, less its headroom, leaves no room to run both crucibles at full power "
         "together (`docs/PRODUCT.md` 7.3).",
@@ -489,6 +515,172 @@ def foundry_lines(r: dict) -> list[str]:
         "</details>",
         "",
     ]
+
+
+# ---------------------------------------------------------------- who Galai pays for
+def _benefit_thresholds(f: dict) -> tuple[float, float]:
+    """The energy-lines thresholds of fleet.json benefit_rule (good, moderate), read from its text."""
+    import re
+    rule = f["benefit_rule"]
+    g = re.search(r"energy lines >= ([\d.]+)%", rule["good"])
+    m = re.search(r"energy lines >= ([\d.]+)%", rule["moderate"])
+    if not (g and m):
+        sys.exit("fleet.json benefit_rule no longer names its energy-lines thresholds; reword who_pays")
+    return float(g.group(1)), float(m.group(1))
+
+
+def archetype_tonnes(r: dict) -> float:
+    """Good tonnes a year on the archetype: the usual day's energy lines a year over its energy lines per tonne."""
+    b2 = next(x for x in r["msedcl"] if x["code"] == "B2")
+    return b2["annual_energy_cost_lakh"] * 1e5 / b2["cost_t"]
+
+
+def size_split(r: dict, x: dict) -> tuple[float, float]:
+    """A furnace-size row's whole-bill saving on existing shifts (I1_net_lakh) in two parts, in lakh: the energy lines
+    (I1_cost_pct of the usual day's energy cost per tonne, times the archetype's tonnage, which the sweep keeps) and
+    the rest, the demand charge and load-factor incentive."""
+    energy = x["B2_cost_t"] * x["I1_cost_pct"] / 100 * archetype_tonnes(r) / 1e5
+    return energy, round(x["I1_net_lakh"] - energy, 1) + 0.0     # + 0.0: no "-0.0"
+
+
+def who_pays(d: D) -> dict:
+    """The facts behind 'who Galai pays for', from results.json's sweeps (Galai's plan on existing shifts against the
+    usual day, energy cost per tonne) and fleet.json's benefit thresholds."""
+    r = d.r
+    good, moderate = _benefit_thresholds(d.f)
+    base = next(s for s in r["sensitivity"] if s["case"].startswith("Base case"))
+    power = sorted((x for x in r["utilisation_power"] if x["feasible"]), key=lambda x: x["kw_per_t"])
+    tons = sorted((x for x in r["utilisation"] if x["feasible"]), key=lambda x: x["tpa"])
+    if len({x["heats"] for x in power}) != 1:
+        sys.exit("the furnace-size sweep no longer keeps the tonnage; size_split needs another basis")
+    here = next(x for x in power if abs(x["I1_cost_pct"] - base["I1_cost_pct"]) < 1e-9)
+    e, rest = size_split(r, here)
+    if abs(rest) > 0.05:
+        sys.exit("on the archetype's own size the energy part no longer equals the whole-bill saving; check size_split")
+    pts = [(x["util_pct"], x["I1_cost_pct"]) for x in power + tons]
+    u_ok = max(u for u, _ in pts if all(c >= good for v, c in pts if v <= u))
+    ok = [c for u, c in pts if u <= u_ok]
+    hi_pts = [c for u, c in pts if u > u_ok]
+    case = {s["case"]: s for s in r["sensitivity"]}
+    pick = lambda pre: [s for c, s in case.items() if c.startswith(pre)]
+    mould = sorted(pick("Moulding line"), key=lambda s: s["I1_cost_pct"])
+    wait = pick("Mould wait")
+    change = pick("One supply with changeover")
+    if len(mould) != 2 or len(change) != 1:
+        sys.exit("results.json sensitivity no longer has the moulding-pace or changeover cases; reword who_pays")
+    weak = [c for u, c in pts if u > u_ok] + [mould[0]["I1_cost_pct"], change[0]["I1_cost_pct"]]
+    return dict(good=good, moderate=moderate, base=base, power=power, tons=tons, here=here, u_ok=u_ok, ok=ok,
+                hi_pts=hi_pts, mould=mould, wait=wait, change=change[0], weak_under=sum(c < moderate for c in weak),
+                weak_n=len(weak), low_sizes=[x for x in power if x["I1_cost_pct"] < moderate])
+
+
+def _case_label(c: str) -> str:
+    return c[0].lower() + c[1:]
+
+
+def tornado(d: D, w: dict) -> list[str]:
+    """What moves the plan's saving most: every existing sweep, lowest and highest against the archetype."""
+    r, base = d.r, w["base"]["I1_cost_pct"]
+    groups = {"Moulding line's pace": "Moulding line", "Mould wait": "Mould wait",
+              "Supply layout": ("One supply with changeover", "Shared supply capped"),
+              "Melt energy per liquid tonne": "Melt ", "Casting yield": "Casting yield",
+              "Operating days a year": "250 operating days"}
+    skip = ("Base case", "Furnace 0.4 MW/t", "Furnace 1.0 MW/t")     # the furnace-size sweep covers these
+    rows, used = [], set()
+    arche = ("the archetype", base)
+
+    def add(label, pts, notes=""):
+        lo, hi = min(pts + [arche], key=lambda p: p[1]), max(pts + [arche], key=lambda p: p[1])
+        rows.append((hi[1] - lo[1], label, lo, hi, notes))
+    add("Furnace power", [(f"{x['kw_per_t']:,} kW/t", x["I1_cost_pct"]) for x in w["power"]])
+    no_t = [x["tpa"] for x in r["utilisation"] if not x["feasible"]]
+    add("Tonnage a year", [(f"{x['tpa']:,} t", x["I1_cost_pct"]) for x in w["tons"]],
+        f"; no plan the rules allow at {', '.join(f'{t:,}' for t in no_t)} t" if no_t else "")
+    for label, pre in groups.items():
+        cs = [s for s in r["sensitivity"] if s["case"].startswith(pre)]
+        used |= {s["case"] for s in cs}
+        bad = [s["case"] for s in cs if not s["feasible"]]
+        add(label, [(_case_label(s["case"]), s["I1_cost_pct"]) for s in cs if s["feasible"]],
+            "; no plan the rules allow: " + ", ".join(_case_label(c) for c in bad) if bad else "")
+    for s in r["sensitivity"]:
+        if s["feasible"] and s["case"] not in used and not s["case"].startswith(skip):
+            add(s["case"], [(_case_label(s["case"]), s["I1_cost_pct"])])
+    rows.sort(key=lambda x: -x[0])
+    big = [x for x in rows if x[0] >= 0.5]
+    small = len(rows) - len(big)
+    return [
+        f"What moves the plan's saving most, from the sweeps already run (`results.json` `utilisation_power`, "
+        f"`utilisation`, `sensitivity`): energy cost per tonne, Galai on existing shifts against the usual day; the "
+        f"archetype saves {base:.1f}%.",
+        "",
+        "| What changes | Lowest | Highest | Spread, points |",
+        "|---|---|---|---|",
+        *[f"| {lab} | {lo[1]:.1f}%, {lo[0]} | {hi[1]:.1f}%, {hi[0]}{note} | {sp:.1f} |" for sp, lab, lo, hi, note in big],
+        "",
+        f"{word(small).capitalize()} other cases move it by less than 0.5 point (tariff year, holding, contract-demand "
+        "headroom and the rest of `sensitivity`).",
+    ]
+
+
+def who_pays_lines(d: D) -> list[str]:
+    """RESULTS, who Galai pays for: the rule from the sweeps, the honest line and the tornado table."""
+    w = who_pays(d)
+    g, m, base = w["good"], w["moderate"], w["base"]
+    low = w["low_sizes"]
+    near, flex = w["mould"]
+    wait_ok = [s for s in w["wait"] if s["feasible"]]
+    wait_no = [s for s in w["wait"] if not s["feasible"]]
+    ch = w["change"]
+    lows = " and ".join(f"{x['kw_per_t']:,}" for x in low)
+    splits = [size_split(d.r, x) for x in low]
+    out = [
+        f"**Who Galai pays for:** a shop with spare melt capacity and a moulding line that can change its pace. Above "
+        f"{w['u_ok']:.0f}% melt-capacity utilisation, with one crucible at a time or with a near-rigid moulding line, "
+        f"the plan's saving can fall under {m:g}% ({w['weak_under']} of {w['weak_n']} such cases in the sweeps did). "
+        "Galai says so on each unit's benefit card (`benefit` in `fleet.json`: the level and its reason, such as high "
+        "melt use or one crucible at a time); for such a shop the auditor's checks (contract demand, power factor, "
+        "retrofits), which do not depend on moving heats, are the place to start.",
+        "",
+        f"The rule, from the sweeps (`results.json`; Galai's plan on existing shifts against the usual day, energy cost "
+        f"per tonne). The thresholds, {g:g}% and {m:g}%, are the energy-lines levels of the unit benefit card "
+        "(`fleet.json` `benefit_rule`, ASSUMPTION).",
+        "",
+        f"- **Spare melt capacity.** At or below {w['u_ok']:.0f}% melt-capacity utilisation every sweep point saved "
+        f"{min(w['ok']):.1f}% to {max(w['ok']):.1f}% ({len(w['ok'])} points across furnace size and tonnage); above it, "
+        f"{min(w['hi_pts']):.1f}% to {max(w['hi_pts']):.1f}% ({len(w['hi_pts'])} points), depending on the case.",
+    ]
+    if low:
+        out.append(
+            f"- **Furnace power.** At {lows} kW per tonne the plan saves "
+            + (f"{low[0]['I1_cost_pct']:.1f}%" + (" each" if len(low) > 1 else "")
+               if len({f"{x['I1_cost_pct']:.1f}" for x in low}) == 1
+               else " and ".join(f"{x['I1_cost_pct']:.1f}%" for x in low)) + " on energy cost, yet the whole bill still falls "
+            + " and ".join(f"Rs {x['I1_net_lakh']:.1f} lakh" for x in low) + " a year, of which "
+            + " and ".join(f"Rs {s[1]:.1f} lakh" for s in splits) + " is the demand charge and load-factor incentive "
+            "(the furnace-size table above). The benefit does not vanish at these ratings; it moves off the energy lines.")
+    out += [
+        f"- **Moulding flexibility.** With the moulding line {near['case'].removeprefix('Moulding line ')} the plan saves "
+        f"{near['I1_cost_pct']:.1f}%; {flex['case'].removeprefix('Moulding line ')}, {flex['I1_cost_pct']:.1f}%; the "
+        f"archetype, {base['I1_cost_pct']:.1f}%" + (f"; " + ", ".join(f"{_case_label(s['case'])} gives {s['I1_cost_pct']:.1f}%" for s in wait_ok)
+                        if wait_ok else "")
+        + (f", and {', '.join(_case_label(s['case']) for s in wait_no)} leaves no plan the rules allow" if wait_no else "")
+        + ".",
+        f"- **One crucible at a time.** On {_case_label(ch['case'])} the plan saves {ch['I1_cost_pct']:.1f}% on energy "
+        f"cost and Rs {ch['I1_net_lakh']:.1f} lakh a year.",
+        "",
+        *tornado(d, w),
+    ]
+    return out
+
+
+def who_pays_brief(d: D) -> str:
+    """The honest line for RESULTS' top screen."""
+    w = who_pays(d)
+    return (f"- **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or "
+            f"below {w['u_ok']:.0f}% melt-capacity utilisation every sweep point saved {min(w['ok']):.1f}% or more. Above "
+            f"it, with one crucible at a time or a near-rigid moulding line, the saving can fall under "
+            f"{w['moderate']:g}%; Galai says so on the unit's card, and the audit is the place to start "
+            "([who Galai pays for](#who-galai-pays-for)).")
 
 
 def results_brief(d: D) -> list[str]:
@@ -518,8 +710,8 @@ def results_brief(d: D) -> list[str]:
     out += [
         f"- **Measured from later bills:** on Kolhapur medium the report finds Rs {t['avoided_rs'] / 1e5:.1f} lakh avoided "
         f"over {t['months']} months (90% interval {t['avoided_rs_low'] / 1e5:.1f} to {t['avoided_rs_high'] / 1e5:.1f}), "
-        f"against a true Rs {tr['avoided_rs'] / 1e5:.1f} lakh; Rs {t['tod_shift_rs'] / 1e5:.1f} lakh of it is energy moved "
-        "between time-of-day zones.",
+        f"against a true Rs {tr['avoided_rs'] / 1e5:.1f} lakh; Rs {split_parts(d.mv)[0]:.1f} lakh of it from timing heats.",
+        who_pays_brief(d),
         "- **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited "
         "to the roof.",
         "- **Limits:** synthetic units and a simulated meter; the limits are stated once, in "
@@ -1840,7 +2032,8 @@ VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence,
           "changed": changed}
 TARGETS = {ROOT / "README.md": BLOCKS,
-           ROOT / "docs" / "RESULTS.md": {"results-brief": results_brief, "results": results, "beyond": beyond},
+           ROOT / "docs" / "RESULTS.md": {"results-brief": results_brief, "results": results, "who-pays": who_pays_lines,
+                                            "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},
            ROOT / "docs" / "METHODOLOGY.md": METHOD_BLOCKS,
            ROOT / "docs" / "VALIDATION.md": VALIDATION_BLOCKS,

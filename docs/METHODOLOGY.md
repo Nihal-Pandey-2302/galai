@@ -459,7 +459,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 <!-- /numbers:scheduling-energy -->
 
-- **Savings depend on spare melt capacity.** A unit with one crucible at a time and little slack gains little; Galai says so up front (`benefit` in `data/fleet.json`).
+- **Savings depend on spare melt capacity and the moulding line.** A unit with one crucible at a time, little slack or a near-rigid moulding line gains little; Galai says so up front (`benefit` in `data/fleet.json`). The rule, with its thresholds from the sweeps and what moves the saving most, is in [RESULTS: who Galai pays for](RESULTS.md#who-galai-pays-for).
 - **Supervisor behaviour is modelled, not observed.** Late heats, the demand guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That can cost money only where the contract demand sits within 2.6% of the full draw (in `results.json`'s furnace-size sweep, the 400 and 500 kW/t cases; at 500 kW/t it stops both crucibles running at full power together); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-disturbed-days-rows-3-and-5).
