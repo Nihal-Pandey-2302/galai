@@ -248,3 +248,11 @@ def test_published_outputs_say_untested_with_pme(data):
     assert f"({n} registers" in row["claim"] and "Untested with Power Monitoring Expert" in row["claim"]
     readme = (rn.ROOT / "README.md").read_text()
     assert "untested with PME" in readme and "connects to no Schneider software" not in readme
+
+
+def test_co2_timing_is_a_sensitivity_beside_the_flat_claim(data):
+    row = rn.co2_timing_row(data)
+    assert row["claim"] in [r["claim"] for r in rn.rubric_rows(data)["sustainability"]]
+    assert rn.co2_span(data.co2h["change_pct"]["I1"]) in row["claim"]
+    assert "sensitivity" in row["claim"] and "The claim stays on CEA's flat factor" in row["claim"]
+    assert "not marginal" in row["claim"] and "no peak benefit" in row["claim"]

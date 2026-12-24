@@ -99,6 +99,7 @@ Code and tests, by row:
 | 2 | Stated plainly: the plan alone adds no energy per tonne (kWh per tonne 0%), and the energy and CO₂ cut is claimed for the retrofits only. | [Results in detail](RESULTS.md) | [VALIDATION](VALIDATION.md) 6 |
 | 3 | Kolhapur-Sangli, scaled bottom-up: 5.8 to 33.3 MW moved out of the evening peak, worth Rs 1.2 to 7.0 crore a year to the grid at the rates MERC allowed; not a cut in the state peak. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) · [Methodology 9, 10](METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units) · video [3:18](https://youtu.be/N5JG1GZEt2I?t=198) | [VALIDATION](VALIDATION.md) 16 |
 | 4 | Rooftop solar is credited to the roof: 288 kWp saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) | [VALIDATION](VALIDATION.md) 19 |
+| 5 | Timing alone, as a sensitivity: under three public hourly grid shapes (Grid-India all-India; MSLDC's MSEDCL area, November and May), Galai's plan on existing shifts moves CO₂ per tonne by −1.9% to −2.7%. The claim stays on CEA's flat factor, under which it is 0%. These are average, not marginal, factors, and Maharashtra's 2025 peak came in solar hours, so this is no peak benefit. | [Methodology 10](METHODOLOGY.md#10-value-to-the-grid-uses-mercs-published-prices-and-claims-no-peak-cut) |  |
 
 Code and tests, by row:
 
@@ -106,6 +107,7 @@ Code and tests, by row:
 2. Code: `sim/src/galai/evaluate.py`. Tests: `sim/tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor`.
 3. Code: `sim/src/galai/grid.py`, `sim/src/galai/views.py`. Tests: `sim/tests/test_grid.py::test_the_same_load_is_worth_nothing`.
 4. Code: `sim/src/galai/solar.py`. Tests: `sim/tests/test_solar.py::test_attribution_adds_up_and_credits_the_sun`.
+5. Code: `sim/src/galai/co2_hourly.py`, `sim/src/galai/evaluate.py` (`hourly_ci`). Tests: `sim/tests/test_co2_hourly.py`, `sim/tests/test_readme_numbers.py` (`test_co2_timing_is_a_sensitivity_beside_the_flat_claim`).
 
 <!-- /numbers:rubric-map -->
 

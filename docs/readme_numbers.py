@@ -860,6 +860,7 @@ SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for 
     "m-audit": ("Methodology 8", "docs/METHODOLOGY.md", "8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months"),
     "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-figures-are-ranges-scaled-from-two-units"),
     "who": ("Who Galai pays for", "docs/RESULTS.md", "who-galai-pays-for"),
+    "m-co2": ("Methodology 10", "docs/METHODOLOGY.md", CO2_LINK.split("#")[1]),
 }
 
 
@@ -877,6 +878,22 @@ def at(t: str) -> str:
     """A chapter of the demo video, as a link that starts there."""
     m, s = (int(x) for x in t.split(":"))
     return f"[{t}]({VIDEO}?t={60 * m + s})"
+
+
+def co2_timing_row(d: D) -> dict:
+    """Sustainability: what timing alone does to CO2 per tonne under three public hourly shapes (data/co2_hourly.json),
+    a sensitivity beside the claim, which stays on CEA's flat factor."""
+    c = d.co2h["change_pct"]["I1"]
+    if c["flat"] != 0 or not (c["swept_low"] < 0 and c["swept_high"] < 0):
+        sys.exit("the plan on existing shifts no longer keeps flat CO2 and cuts it on every hourly shape; reword co2_timing_row")
+    return dict(claim=f"Timing alone, as a sensitivity: under three public hourly grid shapes (Grid-India all-India; MSLDC's "
+                      f"MSEDCL area, November and May), Galai's plan on existing shifts moves CO₂ per tonne by "
+                      f"{co2_span(c)}. The claim stays on CEA's flat factor, under which it is {chg(c['flat'])}. These are "
+                      "average, not marginal, factors, and Maharashtra's 2025 peak came in solar hours, so this is no "
+                      "peak benefit.",
+                readme="", doc="m-co2", video="", code="`sim/src/galai/co2_hourly.py`, `sim/src/galai/evaluate.py` (`hourly_ci`)",
+                test="`sim/tests/test_co2_hourly.py`, `sim/tests/test_readme_numbers.py` "
+                     "(`test_co2_timing_is_a_sensitivity_beside_the_flat_claim`)", val="")
 
 
 def published_outputs() -> dict:
@@ -1119,6 +1136,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                           f"Rs {sr['attribution_lakh']['galai_melts_into_sun']:.1f} lakh") + " for melting into it.",
                  readme="beyond", video="", code="`sim/src/galai/solar.py`",
                  test=f"`{T}test_solar.py::test_attribution_adds_up_and_credits_the_sun`", val="19"),
+            co2_timing_row(d),
         ],
     }
 
