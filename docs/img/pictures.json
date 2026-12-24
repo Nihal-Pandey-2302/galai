@@ -5,9 +5,9 @@
     "key": "impact",
     "name": "Impact and measurability",
     "points": 25,
-    "figure": "3.6%",
+    "figure": "3.2%",
     "unit": "lower energy charges per tonne",
-    "sentence": "From the plan alone, on the shop's own shifts, with no new equipment.",
+    "sentence": "From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne.",
     "galai": true
    },
    {
@@ -23,7 +23,7 @@
     "key": "architecture",
     "name": "Architecture and design",
     "points": 20,
-    "figure": "20 of 20",
+    "figure": "25 of 25",
     "unit": "scenario plans proven optimal",
     "sentence": "The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus.",
     "galai": true
@@ -41,13 +41,13 @@
     "key": "sustainability",
     "name": "Sustainability",
     "points": 15,
-    "figure": "10.4%",
+    "figure": "10.8%",
     "unit": "less energy and CO₂ per tonne",
     "sentence": "With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test.",
     "galai": true
    }
   ],
-  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 20 of 20 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
+  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
  },
  "how": {
   "steps": [
@@ -236,11 +236,11 @@
     ],
     [
      "08:00",
-     966.3
+     461.1
     ],
     [
      "08:15",
-     882.1
+     650.5
     ],
     [
      "08:30",
@@ -252,11 +252,11 @@
     ],
     [
      "09:00",
-     1197.9
+     882.1
     ],
     [
      "09:15",
-     882.1
+     1197.9
     ],
     [
      "09:30",
@@ -264,7 +264,7 @@
     ],
     [
      "09:45",
-     461.1
+     882.1
     ],
     [
      "10:00",
@@ -272,7 +272,7 @@
     ],
     [
      "10:15",
-     882.1
+     1218.9
     ],
     [
      "10:30",
@@ -280,11 +280,11 @@
     ],
     [
      "10:45",
-     1197.9
+     882.1
     ],
     [
      "11:00",
-     882.1
+     1197.9
     ],
     [
      "11:15",
@@ -296,7 +296,7 @@
     ],
     [
      "11:45",
-     1218.9
+     461.1
     ],
     [
      "12:00",
@@ -308,11 +308,11 @@
     ],
     [
      "12:30",
-     1197.9
+     882.1
     ],
     [
      "12:45",
-     882.1
+     1197.9
     ],
     [
      "13:00",
@@ -320,7 +320,7 @@
     ],
     [
      "13:15",
-     145.3
+     882.1
     ],
     [
      "13:30",
@@ -332,11 +332,11 @@
     ],
     [
      "14:00",
-     882.1
+     1197.9
     ],
     [
      "14:15",
-     1197.9
+     882.1
     ],
     [
      "14:30",
@@ -344,11 +344,11 @@
     ],
     [
      "14:45",
-     882.1
+     1197.9
     ],
     [
      "15:00",
-     1197.9
+     882.1
     ],
     [
      "15:15",
@@ -356,11 +356,11 @@
     ],
     [
      "15:30",
-     882.1
+     1197.9
     ],
     [
      "15:45",
-     1197.9
+     882.1
     ],
     [
      "16:00",
@@ -368,15 +368,15 @@
     ],
     [
      "16:15",
-     882.1
+     461.1
     ],
     [
      "16:30",
-     1197.9
+     882.1
     ],
     [
      "16:45",
-     974.8
+     882.1
     ],
     [
      "17:00",
@@ -384,19 +384,19 @@
     ],
     [
      "17:15",
-     461.1
+     1197.9
     ],
     [
      "17:30",
-     237.9
+     882.1
     ],
     [
      "17:45",
-     145.3
+     882.1
     ],
     [
      "18:00",
-     145.3
+     461.1
     ],
     [
      "18:15",
@@ -424,7 +424,7 @@
     ],
     [
      "19:45",
-     1197.9
+     461.1
     ],
     [
      "20:00",
@@ -436,11 +436,11 @@
     ],
     [
      "20:30",
-     461.1
+     882.1
     ],
     [
      "20:45",
-     145.3
+     461.1
     ],
     [
      "21:00",
@@ -460,19 +460,19 @@
     ],
     [
      "22:00",
-     882.1
+     145.3
     ],
     [
      "22:15",
-     882.1
+     145.3
     ],
     [
      "22:30",
-     882.1
+     145.3
     ],
     [
      "22:45",
-     461.1
+     145.3
     ],
     [
      "23:00",
@@ -604,20 +604,20 @@
     }
    ],
    "alert": {
-    "now": "11:30",
+    "now": "10:00",
     "furnace": "B",
     "start_now_kva": 1618.9473684210527,
     "md_so_far_kva": 1197.894736842105,
     "floor_kva": 1237.5,
     "rs_month": 266536.34868421056,
     "wait_min": 15,
-    "start_at": "11:45",
+    "start_at": "10:15",
     "wait_rs": 0.0
    },
    "trip": {
     "clock": "13:05",
     "furnace": "A",
-    "change_rs": 5538.676880728846,
+    "change_rs": 2318.206578947371,
     "heats": 15,
     "tapped": 15
    }
@@ -625,7 +625,7 @@
   "legend": {
    "floor": "billed on 1,238 kVA (contract demand floor)",
    "md": "highest load this month so far, 1,198 kVA",
-   "start": "start furnace B at 11:30: 1,619 kVA",
+   "start": "start furnace B at 10:00: 1,619 kVA",
    "bands": {
     "cheap": "cheap hours, 09:00 to 17:00",
     "dear": "dear hours, 17:00 to midnight"
@@ -634,16 +634,16 @@
   },
   "events": [
    {
-    "clock": "11:30",
+    "clock": "10:00",
     "title": "Demand alert",
-    "text": "Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost."
+    "text": "Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 10:15 at no extra cost."
    },
    {
     "clock": "13:05",
     "title": "Furnace A trips",
-    "text": "Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.2 s on the hosted demo."
+    "text": "Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 2,318 more for the day. A re-plan takes a median 0.3 s, 1.2 s on the hosted demo."
    }
   ],
-  "alt": "Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.2 s on the hosted demo."
+  "alt": "Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 10:00: 1,619 kVA. 10:00, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 10:15 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 2,318 more for the day. A re-plan takes a median 0.3 s, 1.2 s on the hosted demo."
  }
 }

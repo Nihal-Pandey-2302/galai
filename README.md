@@ -13,7 +13,7 @@
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,961 cheaper, with two fewer in the dear evening hours.
+Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,119 cheaper, with one fewer in the dear evening hours.
 
 The five units are synthetic, built from published cluster audits, and the meter is simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.
 
@@ -25,7 +25,7 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/judges.phone.png">
-<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.6% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 20 of 20 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.4% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
+<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
 </picture>
 
 The evidence behind each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability-25-points) · [Problem](docs/RUBRIC.md#problem-20-points) · [Architecture](docs/RUBRIC.md#architecture-and-design-20-points) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability-20-points) · [Sustainability](docs/RUBRIC.md#sustainability-15-points).
@@ -49,7 +49,7 @@ What Schneider sells because Galai exists: meters on a shop's feeders, a detuned
 
 From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer.
 
-Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 13.1 lakh a year.
+Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 11.7 lakh a year.
 
 <!-- /numbers:problem -->
 
@@ -74,7 +74,7 @@ The scripted demo day on the simulated meter: one costly start avoided, one furn
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/live.phone.png">
-<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 11:30: 1,619 kVA. 11:30, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 11:45 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 5,539 more for the day. A re-plan takes a median 0.5 s, 1.2 s on the hosted demo." src="docs/img/live.png" width="100%">
+<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 10:00: 1,619 kVA. 10:00, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 10:15 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 2,318 more for the day. A re-plan takes a median 0.3 s, 1.2 s on the hosted demo." src="docs/img/live.png" width="100%">
 </picture>
 
 <!-- /numbers:live -->
@@ -98,8 +98,8 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
 - **Five synthetic units** on the tariffs of four states (Gujarat, Karnataka, Maharashtra and Uttar Pradesh), each built from a published cluster audit.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
-- **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 1.1% to 3.4%, and no unit melts fewer heats.
-- **Measured from bills** (IPMVP Option C): Rs 42.2 lakh avoided in a year on Kolhapur medium; the simulated truth, Rs 39.2 lakh, sits inside the 90% interval.
+- **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 1.1% to 3.5%, and no unit melts fewer heats.
+- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium; the simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
 - **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on 5 of 5 units, every interval clear of zero.
 - **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.
 

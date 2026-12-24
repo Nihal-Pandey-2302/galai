@@ -83,11 +83,11 @@ def test_a_change_that_starts_later_freezes_only_what_has_begun_by_now():
 
 
 def test_a_change_already_under_way_cuts_the_running_heat():
-    # "B went down at 13:45", said at 14:00: the 13:15 heat on B stops at 13:45 and is listed as lost
+    # "B went down at 13:45", said at 14:00: the 13:30 heat on B (13:15 before the energy guard) stops at 13:45 and is listed as lost
     now, a, b = "14:00", "13:45", "15:00"
     p = live.replan(MEDIUM, now, [{"kind": "furnace_down", "furnace": "B", "from": a, "until": b}])["plan"]
     assert p["now"] == now
-    assert [(x["furnace"], x["start"], x["stopped"]) for x in p["lost"]] == [("B", "13:15", "13:45")]
+    assert [(x["furnace"], x["start"], x["stopped"]) for x in p["lost"]] == [("B", "13:30", "13:45")]
     assert all(h["first_slot"] < _slot(now) for h in p["heats"] if h["status"] != "planned")
     assert not any(h["furnace"] == "B" and h["status"] == "planned" and h["first_slot"] < _slot(b) for h in p["heats"])
 

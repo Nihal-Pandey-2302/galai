@@ -19,9 +19,9 @@ Every figure is read from the generated data files by `docs/readme_numbers.py`, 
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
-| 1 | The plan alone cuts energy charges per tonne by 3.6% on the model foundry, Rs 13.1 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](RESULTS.md) · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 4, 6 |
-| 2 | It holds on bad days: over 1,000 disturbed days per unit, re-planned as they happen, energy charges per tonne fall 1.1% to 3.4% and the whole bill 0.9% to 3.1% a month on all five units. | [The evidence](../README.md#the-evidence) · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 7 |
-| 3 | Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 42.2 lakh avoided in a year on Kolhapur medium, 90% interval Rs 35.8 to 48.6 lakh, with the simulated truth, Rs 39.2 lakh, inside it. | [The evidence](../README.md#the-evidence) · video [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | [VALIDATION](VALIDATION.md) 20 |
+| 1 | The plan alone cuts energy charges per tonne by 3.2% on the model foundry, Rs 11.7 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](RESULTS.md) · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 4, 6 |
+| 2 | It holds on bad days: over 1,000 disturbed days per unit, re-planned as they happen, energy charges per tonne fall 1.1% to 3.5% and the whole bill 0.7% to 3.0% a month on all five units. | [The evidence](../README.md#the-evidence) · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 7 |
+| 3 | Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 41.7 lakh avoided in a year on Kolhapur medium, 90% interval Rs 35.3 to 48.1 lakh, with the simulated truth, Rs 38.7 lakh, inside it. | [The evidence](../README.md#the-evidence) · video [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | [VALIDATION](VALIDATION.md) 20 |
 | 4 | A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on 5 of 5 units, every 95% interval clear of zero. | [Results in detail](RESULTS.md) | [VALIDATION](VALIDATION.md) 18 |
 | 5 | The auditor's workbench finds money on the bill itself: a contract demand of 1,720 kVA ends the overrun charge, and a power factor of 0.99 costs Rs 5.6 lakh once and saves Rs 21.8 lakh a year, each priced by re-billing the unit's own months. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) · [Methodology 8](METHODOLOGY.md#8-contract-demand-and-power-factor-audit-rows) · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 14, 15 |
 
@@ -39,7 +39,7 @@ Code and tests, by row:
 |---|---|---|---|
 | 1 | The tariff flipped: the night pattern shops built for the old MSEDCL tariff cost Rs 12,281 a tonne against Rs 13,402 for a two-shift day; under FY2026-27 it costs Rs 13,361 against Rs 12,824, 4.2% dearer. | [The problem](../README.md#the-problem) · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 2, 12 |
 | 2 | The tariff model is checked on a real public MSEDCL HT bill: Rs 3,54,798.96 rebuilt to the paisa, and 30 of 31 printed lines across three public bills. | [The evidence](../README.md#the-evidence) · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 1 |
-| 3 | The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 13.1 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem) · video [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | [VALIDATION](VALIDATION.md) 6 |
+| 3 | The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts billed demand from 1,238 to 1,619 kVA, nets Rs 2.2 lakh a year against Galai's Rs 11.7 lakh, and breaks the moulding line. | [The problem](../README.md#the-problem) · video [0:51](https://youtu.be/N5JG1GZEt2I?t=51) | [VALIDATION](VALIDATION.md) 6 |
 
 Code and tests, by row:
 
@@ -53,8 +53,8 @@ Code and tests, by row:
 |---|---|---|---|
 | 1 | Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](../README.md#how-it-works) · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11 |
 | 2 | The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed for the five demo units. Measured from India, a cold start took 4.6 s (p90 5.3 s, n=5) and a warm re-plan 1.2 s (p90 2.7 s, n=30, the three scripted faults re-planned at their scripted times), 30 of 30 at the precomputed demo's cost. | [See it](../README.md#see-it) · [Methodology 5](METHODOLOGY.md#5-planner) | [VALIDATION](VALIDATION.md) 25 |
-| 3 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 20 of 20 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
-| 4 | On a live day: at 11:30 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
+| 3 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 25 of 25 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
+| 4 | On a live day: at 10:00 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
 | 5 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) | [VALIDATION](VALIDATION.md) 8 |
 
 Code and tests, by row:
@@ -74,7 +74,7 @@ Code and tests, by row:
 | 3 | A supervisor can say the change (Chrome's speech service, in Hindi, Marathi or English) or type it; a fixed parser, no language model, fills the form and asks for any field it cannot fill: 59 of 59 phrases read right and 9 of 9 unclear ones refused, on a table written alongside the parser. | [Methodology 5](METHODOLOGY.md#5-planner) | [VALIDATION](VALIDATION.md) 27 |
 | 4 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
 | 5 | Open source end to end and free to run: the public demo is a static site with a hosted solver on free credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked SIE for bill photos, is optional, and the demo replays its recorded answers offline. | [Run it locally](../README.md#run-it-locally) | [VALIDATION](VALIDATION.md) 26 · `test_deploy.py` (the Compose site serves the web app and the API) |
-| 6 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,15,679 for the year on Kolhapur medium at a 20% share. | [Methodology 12](METHODOLOGY.md#12-savings-measured-from-the-bills-mv) | [VALIDATION](VALIDATION.md) 20 |
+| 6 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,05,542 for the year on Kolhapur medium at a 20% share. | [Methodology 12](METHODOLOGY.md#12-savings-measured-from-the-bills-mv) | [VALIDATION](VALIDATION.md) 20 |
 
 Code and tests, by row:
 
@@ -89,9 +89,9 @@ Code and tests, by row:
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
-| 1 | With the retrofit package Galai ranks, energy and CO₂ per tonne fall 10.4% on the model foundry, and the package clears ADEETIE's 10% energy test on 5 of 5 units. | [Results in detail](RESULTS.md) · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 29 |
-| 2 | Stated plainly: the plan alone moves cost, not energy (kWh per tonne +0.6%), so the energy and CO₂ cut is claimed for the retrofits only. | [Results in detail](RESULTS.md) | [VALIDATION](VALIDATION.md) 6 |
-| 3 | Kolhapur-Sangli, scaled bottom-up: 8.6 to 33.3 MW moved out of the evening peak, worth Rs 1.3 to 7.0 crore a year to the grid at the rates MERC allowed; not a cut in the state peak. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) · [Methodology 9, 10](METHODOLOGY.md#9-cluster-scale-up) · video [3:18](https://youtu.be/N5JG1GZEt2I?t=198) | [VALIDATION](VALIDATION.md) 16 |
+| 1 | With the retrofit package Galai ranks, energy and CO₂ per tonne fall 10.8% on the model foundry, and the package clears ADEETIE's 10% energy test on 5 of 5 units. | [Results in detail](RESULTS.md) · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 29 |
+| 2 | Stated plainly: the plan alone adds no energy per tonne (kWh per tonne 0%), and the energy and CO₂ cut is claimed for the retrofits only. | [Results in detail](RESULTS.md) | [VALIDATION](VALIDATION.md) 6 |
+| 3 | Kolhapur-Sangli, scaled bottom-up: 5.8 to 33.3 MW moved out of the evening peak, worth Rs 1.2 to 7.0 crore a year to the grid at the rates MERC allowed; not a cut in the state peak. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) · [Methodology 9, 10](METHODOLOGY.md#9-cluster-scale-up) · video [3:18](https://youtu.be/N5JG1GZEt2I?t=198) | [VALIDATION](VALIDATION.md) 16 |
 | 4 | Rooftop solar is credited to the roof: 288 kWp saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it. | [For the owner, the auditor and the cluster](RESULTS.md#for-the-owner-the-auditor-and-the-cluster) | [VALIDATION](VALIDATION.md) 19 |
 
 Code and tests, by row:

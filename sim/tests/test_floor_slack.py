@@ -21,14 +21,15 @@ def _case():
     return live._stored(u["today"]), tariffs.load(u["unit"]["tariff_id"])
 
 
-def _keeps_margin(schedule, shop, fixed, margin) -> list[tuple]:
-    """Pairs on one furnace where a heat not yet started is followed sooner than its slack allows."""
+def _keeps_margin(schedule, shop, fixed, margin, now=None) -> list[tuple]:
+    """Pairs on one furnace where a heat not yet tapped (started or not) is followed sooner than its slack allows."""
     cold = set(cold_starts(schedule, shop))
     bad = []
     for f in {h.furnace for h in schedule}:
         hs = sorted((h for h in schedule if h.furnace == f), key=lambda h: h.start)
         for a, b in zip(hs, hs[1:]):
-            mg = 0 if a in fixed else margin.get((a.furnace, a.grade), 0)
+            done = a in fixed and now is not None and span(a, shop, a in cold)[2] <= now
+            mg = 0 if done else margin.get((a.furnace, a.grade), 0)
             if span(b, shop, b in cold)[0] < span(a, shop, a in cold)[3] + mg:
                 bad.append((f, a.start, b.start, mg))
     return bad
@@ -52,19 +53,20 @@ def test_the_greedy_floor_in_a_replan_keeps_the_solvers_slack(monkeypatch):
     greedy = [s for s, r in floors if s and r == planning.KEPT["rules"]]
     assert greedy, "the re-plan has a greedy floor"
     fixed = {planning.on_timeline(h, window) for h in day.fixed}
-    assert _keeps_margin(greedy[0], shop, fixed, margin) == []
+    assert _keeps_margin(greedy[0], shop, fixed, margin, day.now) == []
 
 
 def test_the_solvers_proven_replan_is_kept_when_the_floor_plays_by_the_same_slack():
     today, t = _case()
-    # price only (row X13's guard off), as this was measured: the slack optimum, priced by the evaluator, is
-    # Rs 291.55 above the slack-free greedy plan that was kept before (that plan's total_rs: 151,262.16), all of
-    # it in the energy term (one more holding slot, later evening heats)
+    # price only (row X13's guard off): the solver's proven plan with slack is kept, not a floor. When this was
+    # measured (the demo day before the guard) the slack optimum was Rs 291.55 above the slack-free greedy plan
+    # kept before (151,262.16); on the guarded demo day's morning plan slack costs nothing here, price only or
+    # guarded (the same totals with slack off), so the total is pinned as measured on it
     loose = planning.replan({**today, "inputs": {**(today.get("inputs") or {}), "energy_guard": False}}, NOW, CHANGE,
                             tariff=t, time_limit=30.0)
     s = loose["solver"]
     assert s["status"] == "Optimal" and s["proven_optimal"] is True and s["slack"] is True
-    assert loose["numbers"]["total_rs"] == pytest.approx(151262.16 + 291.55, abs=0.02)
+    assert loose["numbers"]["total_rs"] == pytest.approx(151135.88, abs=0.02)
     # with the guard (the default) the proven plan holds no metal beyond the usual day's: dearer, never more kWh
     out = planning.replan(today, NOW, CHANGE, tariff=t, time_limit=30.0)
     assert out["solver"]["proven_optimal"] is True and out["solver"]["energy_guard"]["held"]

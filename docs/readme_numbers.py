@@ -77,7 +77,7 @@ def inr(v: float, d: int = 0) -> str:
     return ("-" if v < 0 else "") + whole + ("." + frac if frac else "")
 
 
-WORD = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+WORD = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 STATE = {"msedcl": "Maharashtra", "gerc": "Gujarat", "kerc": "Karnataka", "uppcl": "Uttar Pradesh", "tnerc": "Tamil Nadu"}
 
 
