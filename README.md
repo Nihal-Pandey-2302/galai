@@ -32,6 +32,17 @@ The evidence behind each card, with the video chapter, the code and the test: [I
 
 <!-- /numbers:rubric -->
 
+### Schneider Electric in Galai
+
+| What | Where to see it | Code and test |
+|---|---|---|
+| The meter path follows Schneider's published EM6400NG register list; a simulated meter serves it over Modbus and the gateway refuses any other meter | Supervisor's seat, Live | [registers.py](sim/src/galai/rig/registers.py), `test_map_follows_the_list`, `test_gateway_refuses_another_map` |
+| A demand alert from the meter's readings when a heat overruns and the next one would lift the billed kVA | Supervisor's seat, Live | [driver.py](sim/src/galai/rig/driver.py), `test_md_alert_when_a_heat_overruns_beside_the_other_crucible` |
+| Galai drawn in EcoStruxure's three layers | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | [arch_layers.py](docs/arch_layers.py), `test_png_is_drawn_from_the_current_mmd` |
+| Audit findings named by the Schneider product class a shop would buy: a VarSet-class detuned capacitor bank, an Altivar-class compressor drive | Auditor's seat, Workbench | [schneider_classes.json](docs/schneider_classes.json), with a public source for each class |
+
+What Schneider sells because Galai exists: meters on a shop's feeders, a detuned APFC bank and compressor drives, and later EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; each name above is a product class.
+
 ## The problem
 
 <!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
