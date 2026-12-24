@@ -162,6 +162,9 @@ On Kolhapur medium's demo re-plan (now 09:45, furnace B down 13:00 to 14:00), re
 
 <!-- numbers:energy-guard (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
+On the model foundry (`results.json` `msedcl`), the cap is the usual day's 240 kWh: two cold starts, one per furnace, and no holding (`B2.kwh_cold_start`, `.kwh_holding`). With the energy guard, the plan on existing shifts (`I1`) cuts energy charges per tonne by 3.2%, 0.4 points less than the same plan on cost alone (`I1p`), which spends 66 kWh a day holding metal for cheaper hours; with the shift moved an hour earlier (`I2`), by 4.9%. What this does to kWh per tonne is in section 14.
+
+On the fleet (`fleet.json`): 9 of 9 standing plans keep the cap (`units.<unit>.standing_plans.<month>.solver.energy_guard.held`). On the re-planned disturbed days (headline reading), the share of re-plans over the cap, with the cold starts over it a day in brackets: Kolhapur medium 14.9% (0.08), Kolhapur small 3.5% (0.01), Rajkot shared 6.4% (0.04), Belagavi changeover 17.2% (0.09), Agra night 14.0% (0.07) (`disturbed_days.<headline_guard>.policies.replan.energy_guard_over_share_pct`, `.energy_guard_cold_over_per_day`).
 
 <!-- /numbers:energy-guard -->
 

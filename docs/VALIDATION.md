@@ -569,6 +569,8 @@ The two figures answer different questions: the first is what a foundry like the
 
 <!-- numbers:energy-guard-check (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
+- **Every plan within its cap:** 20 guarded scenario plans in `results.json` (I1, I2, I2c, I3 on five tariffs) and 9 fleet standing plans in `fleet.json`.
+- **Cost only is the plan before the guard:** `msedcl[I1p]` is 3.5555% lower energy cost per tonne and 0.5768% more kWh per tonne than the usual day; the test holds both to the unguarded I1 of `results.json` at 4a07315 within 1e-9.
 
 <!-- /numbers:energy-guard-check -->
 

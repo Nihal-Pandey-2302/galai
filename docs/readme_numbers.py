@@ -1001,7 +1001,7 @@ def energy_guard_lines(d: D) -> list[str]:
     out = [
         f"On the model foundry (`results.json` `msedcl`), the cap is the usual day's {cap:.0f} kWh: "
         f"{word(b2['cold_starts'])} cold starts, one per furnace, and no holding (`B2.kwh_cold_start`, `.kwh_holding`). "
-        f"With the guard, the plan on existing shifts (`I1`) cuts energy charges per tonne by "
+        f"With the energy guard, the plan on existing shifts (`I1`) cuts energy charges per tonne by "
         f"{pct(i1['cost_t_vs_B2_pct'])}, "
         + (f"{given:.1f} points less than the same plan on cost alone (`I1p`), which spends "
            f"{i1p['kwh_holding']:.0f} kWh a day holding metal for cheaper hours" if round(given, 1) > 0 else
