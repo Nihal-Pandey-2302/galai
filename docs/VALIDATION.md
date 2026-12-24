@@ -607,9 +607,9 @@ The two figures answer different questions: the first is what a foundry like the
 
 ## 30. The energy guard holds on every plan
 
-**Claim.** A plan spends no more holding and cold-start kWh than the usual day does for the same heats, so it never uses more kWh per tonne. Where a change on the day forces an extra cold start, the plan says so. Cost only (`energy_guard: false`) is exactly the plan from before the guard.
+**Claim.** A plan spends no more holding and cold-start kWh than the usual day does for the same heats, so it never uses more kWh per tonne. Where a change on the day forces an extra cold start, the plan says so. Cost only (`energy_guard: false`) is exactly the plan from before the energy guard.
 
-**Tests.** `tests/test_energy_guard.py` (`test_cap_is_the_usual_days_holding_and_cold_start_kwh`, `test_price_only_reproduces_the_unguarded_plan`, `test_guard_holds_on_every_results_plan`, `test_results_keep_the_price_only_row`, `test_guard_holds_on_every_fleet_standing_plan`, `test_fleet_replans_report_the_guard`, `test_plan_day_and_replan_carry_the_guard`). Two tests in `tests/test_floor_slack.py` and `tests/test_planning.py` that pinned figures from before the guard now run cost only, and with the guard on they check that it holds and that the plan is never cheaper.
+**Tests.** `tests/test_energy_guard.py` (`test_cap_is_the_usual_days_holding_and_cold_start_kwh`, `test_price_only_reproduces_the_unguarded_plan`, `test_guard_holds_on_every_results_plan`, `test_results_keep_the_price_only_row`, `test_guard_holds_on_every_fleet_standing_plan`, `test_fleet_replans_report_the_guard`, `test_plan_day_and_replan_carry_the_guard`). Two tests in `tests/test_floor_slack.py` and `tests/test_planning.py` that pinned figures from before the energy guard now run cost only, and with the energy guard on they check that it holds and that the plan is never cheaper.
 
 **Command.** `uv run pytest tests/test_energy_guard.py`
 

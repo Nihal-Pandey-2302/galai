@@ -168,11 +168,11 @@ On Kolhapur medium's demo re-plan (now 09:45, furnace B down 13:00 to 14:00), re
 
 </details>
 
-**The energy guard** (`evaluate.energy_cap_kwh`, `milp.solve`, `planning._solve_core`; PRODUCT.md row X13). On by default. Moving heats to cheaper hours can leave metal waiting in the furnace for its tap, and waiting metal draws holding power. The guard caps what a plan spends on holding and on cold starts (a cold lining's re-heat plus the flat top-up), counted as the evaluator counts them, at what the usual day spends for the same heats in the same window. In the MILP it is one linear row.
+**The energy guard** (`evaluate.energy_cap_kwh`, `milp.solve`, `planning._solve_core`; PRODUCT.md row X13). On by default. Moving heats to cheaper hours can leave metal waiting in the furnace for its tap, and waiting metal draws holding power. The energy guard caps what a plan spends on holding and on cold starts (a cold lining's re-heat plus the flat top-up), counted as the evaluator counts them, at what the usual day spends for the same heats in the same window. In the MILP it is one linear row.
 
-- **Why this cap.** For the same heats, melt and base kWh do not depend on when the heats run: a schedule moves only holding and cold-start kWh. The usual day melts as moulds come, so its metal never waits, and each furnace starts cold once, at its first heat after the night (a furnace idle 2 h or more is cold). No plan on the same furnaces can spend less, so scheduling cannot bring kWh per tonne below the usual day; with the guard it does not rise above it either.
-- **When a day cannot keep it.** A re-plan after a furnace has been down long enough to cool must start it cold again. The cap is then raised one cold start at a time, at most two, and then dropped. The guard never costs a heat: a capped plan that melts fewer heats gives way to the tightest cap that melts as many as a plan without it. The greedy floor must keep the cap too. Every plan carries `solver.energy_guard`: the cap, the plan's own kWh, whether it held, and the cold starts over it.
-- **Cost only.** `inputs.energy_guard: false` plans on rupees alone, as before the guard, and `solver.energy_guard` is then null. Scenario `I1p` keeps that plan for comparison.
+- **Why this cap.** For the same heats, melt and base kWh do not depend on when the heats run: a schedule moves only holding and cold-start kWh. The usual day melts as moulds come, so its metal never waits, and each furnace starts cold once, at its first heat after the night (a furnace idle 2 h or more is cold). No plan on the same furnaces can spend less, so scheduling cannot bring kWh per tonne below the usual day; with the energy guard it does not rise above it either.
+- **When a day cannot keep it.** A re-plan after a furnace has been down long enough to cool must start it cold again. The cap is then raised one cold start at a time, at most two, and then dropped. The energy guard never costs a heat: a capped plan that melts fewer heats gives way to the tightest cap that melts as many as a plan without it. The greedy floor must keep the cap too. Every plan carries `solver.energy_guard`: the cap, the plan's own kWh, whether it held, and the cold starts over it.
+- **Cost only.** `inputs.energy_guard: false` plans on rupees alone, as before the energy guard, and `solver.energy_guard` is then null. Scenario `I1p` keeps that plan for comparison.
 
 <!-- numbers:energy-guard (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -459,7 +459,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 <!-- /numbers:scheduling-energy -->
 
 - **Savings depend on spare melt capacity.** A unit with one crucible at a time and little slack gains little; Galai says so up front (`benefit` in `data/fleet.json`).
-- **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
+- **Supervisor behaviour is modelled, not observed.** Late heats, the demand guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That can cost money only where the contract demand sits within 2.6% of the full draw (in `results.json`'s furnace-size sweep, the 400 and 500 kW/t cases; at 500 kW/t it stops both crucibles running at full power together); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-disturbed-days-rows-3-and-5).
 - **The pilot is simulated.** It runs on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept (section 7).
