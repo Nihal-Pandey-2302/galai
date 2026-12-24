@@ -6,8 +6,10 @@
 // Fixed: the window sizes, the language, the shared demo unit, the browser clock and the hosted live solver's
 // answers (the recorded fixtures in src/fixtures/live/; no request leaves the machine). Chrome, as in the e2e.
 // Each picture is a row of panels on the page colour, composed in the browser, so nothing outside npm is needed.
+// Each picture's source commit and the rupee figures on its tiles go to docs/screenshots/shots.json, so a docs test
+// can tell when the data has moved on and the pictures have not (sim/tests/test_readme_numbers.py).
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -115,13 +117,16 @@ async function panel(browser, [lang, size, route, act, clip, label], tmp, i) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   if (wide > 0) throw new Error(`${route} (${lang}): the page is ${wide} px wider than the window`)
   if (errors.length) throw new Error(`${route} (${lang}): ${errors[0]}`)
+  // the rupee figures on the plan's tiles, if the panel has them, for shots.json
+  const figures = await page.locator('.sv-o-tiles').count()
+    ? (await page.locator('.sv-o-tiles').first().innerText()).match(/Rs [0-9,]+/g) ?? [] : []
   const file = join(tmp, `panel${i}.png`)
   const { width, height } = size.viewport
   const box = typeof clip === 'function' ? await clip(page) : { x: 0, y: 0, width, height: Math.min(clip ?? height, height) }
   await page.screenshot({ path: file, clip: box })
   if (process.env.SHOTS_RAW) await page.screenshot({ path: join(OUT, `raw-${i}.png`), fullPage: true })   // a trial run: the whole page too
   await ctx.close()
-  return { file, width: box.width, height: box.height, label }
+  return { file, width: box.width, height: box.height, label, figures }
 }
 
 async function compose(browser, panels, out) {
@@ -162,15 +167,22 @@ try {
     if (i > 100) throw new Error(`vite preview did not answer on ${BASE}`)
     await new Promise((r) => setTimeout(r, 200))
   }
+  const MANIFEST = join(OUT, 'shots.json')
+  const git = (...a) => execFileSync('git', a, { cwd: WEB, encoding: 'utf8' }).trim()
+  const source = { commit: git('rev-parse', '--short', 'HEAD'), uncommitted: git('status', '--porcelain', '--', '.', '../data').length > 0 }
+  const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {}
   const browser = await chromium.launch({ channel: 'chrome' })
   for (const [name, spec] of Object.entries(SHOTS)) {
     if (only && !name.includes(only)) continue
     const panels = []
     for (const [i, p] of spec.entries()) panels.push(await panel(browser, p, tmp, `${name}-${i}`))
     await compose(browser, panels, join(OUT, `${name}.png`))
+    manifest[name] = { ...source, figures: panels.flatMap((p) => p.figures) }
     console.log('wrote', `docs/screenshots/${name}.png`)
   }
   await browser.close()
+  const sorted = Object.fromEntries(Object.keys(manifest).sort().map((k) => [k, manifest[k]]))
+  writeFileSync(MANIFEST, JSON.stringify(sorted, null, 2) + '\n')
 } finally {
   process.kill(-server.pid)
   rmSync(tmp, { recursive: true, force: true })

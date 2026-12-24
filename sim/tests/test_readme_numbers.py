@@ -180,3 +180,18 @@ def test_one_proven_count_on_the_card_the_rubric_and_validation_4(data):
     assert f"All {len(rows)} optimised scenario plans" in text(rn.proven_plans(data)) and proven == len(rows)
     if "I1p" in data.row:
         assert "with and without the energy guard" in text(rn.rubric_doc(data))
+
+
+def test_hero_screenshots_show_the_figures_the_data_gives(data):
+    """The README's hero pictures are screenshots, so they cannot be redrawn from the data. The shot script records each
+    picture's source commit and the rupee figures on its tiles (docs/screenshots/shots.json); this fails when the demo
+    data has moved on and the pictures have not. Retake them with `cd web && npm run shots`."""
+    import json
+    shots = json.loads((ROOT / "docs" / "screenshots" / "shots.json").read_text())
+    plan = json.loads((ROOT / "web" / "public" / "demo" / "units" / "kolhapur_medium.json").read_text())["tomorrow"]["plan"]
+    want = {f"Rs {rn.inr(plan['vs_usual']['saving_rs'])}", f"Rs {rn.inr(plan['numbers']['total_rs'])}"}
+    for name in ("readme_hero", "readme_hero.phone"):
+        assert not shots[name]["uncommitted"], f"{name} was shot from uncommitted code or data"
+        missing = want - set(shots[name]["figures"])
+        assert not missing, f"{name} (shot at {shots[name]['commit']}) lacks {missing}; retake it"
+    assert f"Rs {rn.inr(plan['vs_usual']['saving_rs'])} cheaper" in rn.hero_caption(data)   # the caption under them
