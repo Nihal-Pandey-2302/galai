@@ -7,12 +7,12 @@ Galai is not an EcoStruxure product and connects to no EcoStruxure software. The
 
 ## Contents
 
-- [The diagram](#the-diagram)
-- [Layer by layer](#layer-by-layer)
+- [Galai sits in the apps layer, above a meter and an edge gateway](#galai-sits-in-the-apps-layer-above-a-meter-and-an-edge-gateway)
+- [Each layer's code has a test](#each-layers-code-has-a-test)
 - [Design choices that the tests hold](#design-choices-that-the-tests-hold)
 - [What this does not claim](#what-this-does-not-claim)
 
-## The diagram
+## Galai sits in the apps layer, above a meter and an edge gateway
 
 ![Galai in three layers: connected products, edge control, and apps, analytics and services](architecture.png)
 
@@ -112,7 +112,7 @@ flowchart TB
 
 </details>
 
-## Layer by layer
+## Each layer's code has a test
 
 | Layer (Schneider's name) | What Galai has there |
 |---|---|
@@ -122,11 +122,15 @@ flowchart TB
 
 Code, and what checks it, layer by layer:
 
+<details><summary>The code and its tests, layer by layer</summary>
+
 - **Connected products.** Code: `sim/src/galai/rig/meter.py`, `sim/src/galai/rig/registers.py`. Checked by `sim/tests/test_rig.py::test_map_follows_the_list`, `test_meter_over_modbus_tcp`, `test_rtu_over_a_virtual_serial_cable`.
 - **Edge control.** Code: `sim/src/galai/rig/gateway.py`, `sim/src/galai/meter.py`. Checked by `test_rig.py::test_gateway_reads_equal_simulator_truth`, `test_gateway_refuses_another_map`, `test_gateway_keeps_every_quarter_hour_at_speed`; `sim/tests/test_meter.py::test_round_trip_and_bills`.
-- **Apps, analytics and services.** Code: `sim/src/galai/` (`bill.py`, `tariff.py`, `tariffs/`, `calibrate.py`, `milp.py`, `planning.py`, `evaluate.py`, `rules.py`, `simulator.py`, `views.py`, `api/`), `web/src/`. Checked by [VALIDATION.md](VALIDATION.md) sections 1 to 24.
+- **Apps, analytics and services.** Code: `sim/src/galai/` (`bill.py`, `tariff.py`, `tariffs/`, `calibrate.py`, `milp.py`, `planning.py`, `evaluate.py`, `rules.py`, `simulator.py`, `views.py`, `api/`), `web/src/`. Checked by [VALIDATION.md](VALIDATION.md) sections 1 to 30.
 - **Bill reader for photos and scans.** Code: `sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`, `sim/src/galai/api/scan_api.py`. Checked by `sim/tests/test_bill_reader.py::test_sie_dec_2025_reads_the_same_bill_as_the_text_layer`, `test_unread_fields_are_flagged_not_guessed`; `sim/tests/test_scan_api.py::test_text_layer_pdf_needs_no_sie_call`.
 - **Hosted solver.** Code: `sim/src/galai/live.py`, `deploy/modal_app.py`. Checked by `sim/tests/test_live.py::test_live_plan_is_the_demos_plan_when_proven`, `test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, `test_rate_limit_per_caller_and_in_total`.
+
+</details>
 
 ## Design choices that the tests hold
 
@@ -139,7 +143,6 @@ Code, and what checks it, layer by layer:
 
 ## What this does not claim
 
-- No physical meter has been read. The meter path is tested against the simulated meter only.
-- Galai does not connect to EcoStruxure Power Monitoring Expert or any other Schneider software.
-- The photo bill reader calls Superlinked SIE, a paid service, and is optional. The tests and the public demo replay recorded calls; a PDF with a text layer needs no SIE call.
-- No foundry's real bills or load data have been used; the five units are synthetic, built from published cluster audits.
+- Galai does not connect to EcoStruxure Power Monitoring Expert or any other Schneider software (see the top of this page).
+- The photo bill reader (Superlinked SIE) is optional: the tests and the public demo replay recorded calls, and a PDF with a text layer needs no call.
+- The other limits (a simulated meter, synthetic units) are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).

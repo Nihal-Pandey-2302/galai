@@ -5,16 +5,24 @@ It covers the model foundry, the five synthetic units and the simulated pilot, t
 It ends with how to regenerate every number, the repository layout, the words used and the sources.
 Every figure here is written from the data files by `docs/readme_numbers.py`; none is typed by hand.
 
+**In two minutes.**
+
+- **The model foundry.** Galai's plan lowers the energy cost per tonne on the shop's own shifts with no new equipment, and more with the shift moved an hour earlier. Energy per tonne falls with the retrofit package, which Galai ranks.
+- **The five units.** Re-planned on every upset over 1,000 disturbed days, each unit's bill comes out lower than its usual day's. The saving is largest where the furnaces have room to spare.
+- **The simulated pilot.** Judged by a rule fixed before it ran, Rs per tonne falls on every unit.
+- **Beyond the plan.** The auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
+- **Limits.** Synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
+
 ## Contents
 
-- [Results](#results): the model foundry, the five units, the simulated pilot
-- [For the owner, the auditor and the cluster](#for-the-owner-the-auditor-and-the-cluster)
+- [The plan lowers the bill on every unit, and the pilot agrees](#the-plan-lowers-the-bill-on-every-unit-and-the-pilot-agrees): the model foundry, the five units, the simulated pilot
+- [What the owner, the auditor and the cluster get](#what-the-owner-the-auditor-and-the-cluster-get)
 - [Regenerate the numbers and run the tests](#regenerate-the-numbers-and-run-the-tests)
 - [Repository](#repository)
 - [Words used here](#words-used-here)
 - [Sources](#sources)
 
-## Results
+## The plan lowers the bill on every unit, and the pilot agrees
 
 <!-- numbers:results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -108,7 +116,7 @@ The pilot compares a month with Galai against the month before it, and its headl
 
 Every figure comes from the model, built on published sources, with every assumption named and the ones that matter swept (`sim/src/galai/params.py`, `docs/PRODUCT.md` 7). Open-access charges on a bill are reproduced only in part, and the bill screen says which, line by line ([VALIDATION.md](VALIDATION.md)).
 
-## For the owner, the auditor and the cluster
+## What the owner, the auditor and the cluster get
 
 <!-- numbers:beyond (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -139,6 +147,8 @@ cd ../web && npm test        # 245 tests, and 5 more against the live API
 npm run e2e                  # 124 checks
 ```
 
+<details><summary>What each step writes</summary>
+
 What each step writes:
 
 - `galai simulate`: the model foundry's scenarios, sweeps and sensitivity.
@@ -150,6 +160,8 @@ What each step writes:
 - `readme_numbers.py --write`: every generated figure in the README and docs/, from the data files.
 - `arch_layers.py`: the architecture image, redrawn from `docs/architecture.mmd`.
 - `npm run e2e`: the demo story on the live system and on the static build.
+
+</details>
 
 The data files come out the same to the byte on every run, so a diff shows exactly what a change moved. The tests cover the bill to the paisa and its PDF read back into the same lines, every shop-floor rule on every plan and baseline, every planning mode, calibration recovering known settings, the simulator matching the evaluator on a calm day, the API end to end, and the gateway reading the simulated meter over Modbus to the watt-hour. Details: [VALIDATION.md](VALIDATION.md).
 

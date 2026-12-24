@@ -2,7 +2,7 @@
 
 Each claim Galai makes, the test or file that backs it, the command to check it, and what it gives. It is written for a reviewer who wants to check a claim rather than take it on trust; how the model works is in [METHODOLOGY.md](METHODOLOGY.md).
 
-Every result here is a simulation on synthetic units: no foundry has shared bills or load data with us, and the demo meter is simulated. Numbers in the "Result" lines come from the data files the code generates (`data/results.json`, `data/fleet.json`, `data/views.json`) or from the test's own assertion; none is typed in by hand.
+Every result here is a simulation on synthetic units; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show). Numbers in the "Result" lines come from the data files the code generates (`data/results.json`, `data/fleet.json`, `data/views.json`) or from the test's own assertion; none is typed in by hand.
 
 ## In two minutes
 
@@ -18,16 +18,20 @@ Every result here is a simulation on synthetic units: no foundry has shared bill
 - **Bills and prices:** [1. a real bill to the paisa](#1-the-bill-engine-rebuilds-a-real-bill-to-the-paisa) · [2. one set of prices](#2-one-set-of-prices-everywhere) · [12. a source for every value](#12-every-value-has-a-source) · [14. contract demand](#14-the-contract-demand-recommendation-is-the-bill-engine) · [15. power factor](#15-the-power-factor-row-is-the-bill-engine-at-both-power-factors)
 - **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift) · [30. the energy guard](#30-the-energy-guard-holds-on-every-plan)
 - **Holding up:** [3. calibration](#3-calibration-recovers-known-settings-from-bills) · [7. 1,000 disturbed days](#7-the-saving-holds-up-over-1000-disturbed-days) · [8. byte-identical files](#8-the-same-inputs-give-the-same-files-to-the-byte) · [9. the old model](#9-the-old-model-still-reproduces) · [17. per-heat analytics](#17-per-heat-analytics-recover-causes-they-never-see) · [21. learning](#21-learning-converges-to-the-hidden-truth-and-says-when-it-cannot)
-- **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [29. the retrofit package, two bases](#29-the-retrofit-packages-energy-cut-and-the-basis-of-each-figure) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
+- **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [29. the retrofit package clears ADEETIE's test](#29-the-retrofit-package-clears-adeeties-energy-test-on-every-unit-on-the-basis-the-test-uses) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
 - **Live demo:** [25. the hosted solver](#25-the-hosted-solver-answers-in-seconds-with-the-same-planner) · [26. bill photos](#26-a-bill-photo-is-used-only-if-it-rebuilds-to-the-paisa) · [27. a change said or typed](#27-a-change-said-or-typed-is-read-or-asked-for-never-guessed) · [28. the floor keeps the slack](#28-the-greedy-floor-keeps-the-solvers-slack)
-- **Meter and screens:** [11. the meter path](#11-the-meter-path-reads-what-was-drawn) · [22. every figure kept](#22-the-screens-show-every-figure-they-showed-before-the-redesign) · [23. accessibility](#23-accessibility) · [24. on paper](#24-on-paper)
-- [What is not validated](#what-is-not-validated)
+- **Meter and screens:** [11. the meter path](#11-the-meter-path-reads-what-was-drawn) · [22. every figure kept](#22-the-screens-show-every-figure-they-showed-before-the-redesign) · [23. no accessibility violation](#23-axe-core-finds-no-violation-on-28-screens) · [24. printed pages](#24-a-printed-page-carries-the-content-and-none-of-the-controls)
+- [What the tests cannot show](#what-the-tests-cannot-show)
 
 ## Run everything
 
 **Where the figures come from.** Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date; the same block is written into METHODOLOGY.md wherever both quote it. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026).
 
+<details><summary>Where each data file last changed</summary>
+
 Where each file last changed: `results.json` at fdd7493 (13 Nov) and `heats_validation.json` at a30f577 (12 Nov); `fleet.json`, `views.json`, `pilot.json` and the static demo (`web/public/demo/`) at e9d23af (22 Dec 2026), regenerated for the floor that keeps the slack (section 28). That change moved no figure quoted outside a block; the ones it moved (a whole-bill saving with no guard, an invoice on a point estimate, the pilot's code stamp) are now in blocks. `live_latency.json`, `bill_reader.json` and `voice_parser.json` belong to sections 25 to 27.
+
+</details>
 
 The last full run (below, "Run everything") regenerated every data and demo file identical to the files committed at the time; the files regenerated since are named above.
 
@@ -47,6 +51,8 @@ Commands below run from `sim/`. `-k` picks one test by name.
 
 **Last full run:** `scripts/reproduce.sh --e2e` on commit 3b377b1 (the last app commit before the hosted solver, bill photos, voice and the floor's slack), 2026-11-25 20:07:32 to 23:29:42 (12,130 s, 3 h 22 min), on the 12-thread laptop (Intel i5-1235U) with 6 workers, nice 10, pinned to 8 cores. pytest: 520 passed, 0 failed, 0 skipped (the two wall-clock tests of the live API included).
 
+<details><summary>The last full run in detail</summary>
+
 Web unit tests (vitest): 139 passed, 5 skipped: they need the live API and run only when its address is set. End-to-end (Playwright): 105 passed, 3 skipped: the small-phone test runs only in the `static-en-360` project, so it is skipped in the other three static projects.
 
 Every data and demo file regenerated identical to the committed one, and identical again in a second run (section 8); the two timing files hold the run's wall-clock seconds, which vary with load, and are left out of both comparisons. `data/pilot.json` was not regenerated: it was kept, its source digest matching the code (bddf699e0829). Python 3.12.14, uv 0.12.5, Node 24.10.0, npm 11.6.1.
@@ -55,11 +61,17 @@ Step times: 653 s for pytest; 5,567 s for the data step (results 986 s, fleet 2,
 
 The commits after 3b377b1 add the two timing files from this run and change docs, a comment in `scripts/reproduce.sh` and the figure-check scripts (`web/scripts/figures/`).
 
+</details>
+
 **The suite on the current code** (c2fe897, 24 Dec 2026), counted by `pytest --collect-only`, `vitest list` and `playwright test --list`: 597 model tests, 245 web unit tests (and 5 more that run only against the live API) and 124 end-to-end checks. The tests added since the last full run were run by the change that added them; the whole suite has not been run again in one pass since 3b377b1. The data files the later changes regenerated are named in sections 25 to 28.
+
+<details><summary>Earlier runs</summary>
 
 **Earlier full run, at dev freeze:** the same command on 7d52b11 (2026-11-13 21:05 to 2026-11-14 00:22, 3 h 17 min): pytest 513 passed, vitest 90 passed and 5 skipped, end-to-end 76 passed, every data file identical in a second run. Its summary block is in the message of commit 7f8dcfd.
 
 Note from an earlier run (main @ 1a13b66, 2026-11-12, load average 21 on 12 threads): two wall-clock tests of the live API failed under that load and passed when run again alone. One test, the re-plan speed claim, runs only on an idle machine and is skipped otherwise. In both full runs above neither failed nor was skipped.
+
+</details>
 
 ## 1. The bill engine rebuilds a real bill to the paisa
 
@@ -183,9 +195,13 @@ The plan followed as written, with no re-plan, loses more than the usual day on 
 
 **Result.** Holds on 3b377b1, the last full run: in the full run ("Run everything") the second data pass was identical to the first, and the first changed no committed data or demo file but the two timing files.
 
+<details><summary>The dev-freeze run, and the two files left out</summary>
+
 At dev freeze, `scripts/reproduce.sh` on 7d52b11 ran the data step twice and compared every file byte for byte: `results.json`, `fleet.json`, `views.json`, `heats_validation.json`, the per-unit `data/fleet/*.csv` and every file of the static demo (`web/public/demo/`) were identical.
 
 Two files are excluded by name because they hold the run's wall-clock seconds: `data/results_timing.json` and `data/fleet_timing.json`. Against the committed files, the first run changed only those two in `data/` (the static demo, last regenerated on 11 Nov, was brought up to date in 7f8dcfd), so `results.json`, `fleet.json`, `views.json`, `heats_validation.json` and `pilot.json` on main are the files the final code writes. `data/pilot.json` is not regenerated in this run (a 1 h 15 min re-run, `--pilot`); its source digest was checked against the code (re-stamped on d7a80f0, digest bddf699e0829, after a comment-only change; every result identical), and its repeatability is `tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split` (section 18).
+
+</details>
 
 ## 9. The old model still reproduces
 
@@ -212,7 +228,7 @@ Two files are excluded by name because they hold the run's wall-clock seconds: `
 - `tests/test_rig.py::test_map_follows_the_list` (78 registers against Schneider's published EM6400NG list), `test_gateway_reads_equal_simulator_truth`, `test_gateway_keeps_every_quarter_hour_at_speed`, `test_rtu_over_a_virtual_serial_cable`, `test_fault_replans_within_3s`
 - `tests/test_meter.py::test_round_trip_and_bills`
 
-**Result.** Every 15-minute interval read over Modbus matches what the simulated meter integrated, within 1 Wh (the INT64 registers count whole watt-hours). Meter CSVs round-trip to the same bills. The meter is simulated; no physical meter has been read.
+**Result.** Every 15-minute interval read over Modbus matches what the simulated meter integrated, within 1 Wh (the INT64 registers count whole watt-hours). Meter CSVs round-trip to the same bills.
 
 ## 12. Every value has a source
 
@@ -263,7 +279,7 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 **Command.** `uv run pytest tests/test_apfc.py`
 
-**Result.** Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2. The fleet's PF is synthetic (drawn around an assumed 0.95), and each row says so.
+**Result.** Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2. The fleet's power factors are synthetic ([METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show)), and each row says so.
 
 **Data.** `data/views.json`: `units.<unit>.audit.apfc` (`saving_lakh_yr`, `capex_lakh`, `added_kvar`, `pf_source`)
 
@@ -304,6 +320,8 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 **Result.** Holds on every unit.
 
+<details><summary>The pilot's results, unit by unit</summary>
+
 <!-- numbers:pilot-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 Results of the re-run (`data/pilot.json`, `design.code` df7e540; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. The registered column is the same seeds on the code as registered (610e1c8, kept under `registered_run`): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
@@ -343,6 +361,8 @@ Results of the re-run (`data/pilot.json`, `design.code` df7e540; seeds 211-220, 
 
 The re-run found one defect: a logged heat that ran fast overlapped the next logged heat on its furnace, and the re-plan was refused as `furnace_busy`; `planning.replan` now takes such a heat to have finished by the next logged start (METHODOLOGY.md section 7).
 
+</details>
+
 **Data.** `data/pilot.json` (`design.code` and `design.source_sha256` name the code its numbers came from)
 
 ## 19. Solar is credited to the roof, not to Galai
@@ -366,6 +386,8 @@ The re-run found one defect: a logged heat that ran fast overlapped the next log
 **Command.** `uv run pytest tests/test_mv.py`
 
 **Result.** Tests: as above. On 40 independent draws of the same synthetic test, 39 intervals held the true saving and the mean error was 1.4% of it (the check recorded in `mv.py`).
+
+<details><summary>The report on the five units</summary>
 
 <!-- numbers:mv-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -396,6 +418,8 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 <!-- /numbers:mv-results -->
 
+</details>
+
 **Data.** `web/public/demo/units/<unit>.mv.json` (`total`, `invoice`, `compliance`, `truth`), written by `demo_data.mv_file`
 
 ## 21. Learning converges to the hidden truth, and says when it cannot
@@ -418,6 +442,8 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 **Result.** Per language and width, the same in all six: 0 figures gone from the app, 0 routes gone or new. **Changed, 4:** Rajkot's Overview, "Good castings per month" 500 to 125: both numbers are still on the page; the furnace size (500 kg) left the unit's heading, so the check paired the label with the other number (1).
 
+<details><summary>The changed and new figures, one by one</summary>
+
 The PVGIS source line on two workbench routes and the older auditor demo route, 1 to 10: the link (`peakpower=1`, `angle=10`) is unchanged; a unit line that now prints only on paper took away a "1" the check had paired with it (3).
 
 **New to the app, 804:** the planned kVA per 15 minutes with the times of its table (786, `load_kva` in the plan files), the meter-time rows (12) and the usual kWh per tonne on the owner card (6), each read from the static demo's data files. **Moved within the app:** 66 moved to another route, and 270 to 276 gone from one route but still shown on another.
@@ -426,9 +452,11 @@ Of these, 11 are the calibration line on each unit's Overview, whose "+/-27%" (t
 
 The rest are mostly the unit line's "2 x 1 t", "500 kg" and tariff date, which now print only on paper inside a unit, where the unit bar names the unit; they are still on the Overview, Cluster, What-if and the pre-DPR. The range bars whose scale starts at zero now label that end "0", a number already shown elsewhere.
 
+</details>
+
 **Not covered.** The live system (only the static build is crawled), chart ticks and labels, text with no number in it, and whether a number is right: that is the tests' and the data files' job.
 
-## 23. Accessibility
+## 23. axe-core finds no violation on 28 screens
 
 **Claim.** On the 28 screens listed below, at 3b377b1, axe-core found no violation.
 
@@ -436,11 +464,15 @@ The rest are mostly the unit line's "2 x 1 t", "500 kg" and tariff date, which n
 
 The end-to-end tests find controls by their accessible role and name (Playwright's `getByRole`), so each control a test uses must carry an accessible role and name, or that test fails (for example `something changed: a furnace trip gets its precomputed re-plan; extra heats run locally` in `web/e2e/static.spec.ts`), and every end-to-end page fails on a page wider than the window.
 
+<details><summary>The screens and settings checked</summary>
+
 **One-off check.** axe-core 4.10.2 (`axe.run`, violations only), run once on 3b377b1 (before the December changes, which add the live answer, the photo tab and the voice field; those screens are not in this check), on its static build in Google Chrome through Playwright: 28 screens (Home, sign-in, Units, Add a unit, Cluster, Pilot, the bill demo; unit 1's Overview, owner card, Today, Tomorrow, Live, Something changed, Heat log, workbench, What-if, savings check, pre-DPR, Add a bill and both print sheets; the share link's five screens; Agra's Today and savings check), each at 390 and 1440 px, light and dark: 112 runs.
+
+</details>
 
 **Result.** 0 violations on all 112 runs. The check is a one-off and is not part of the test suite; it is not repeated by `scripts/reproduce.sh`.
 
-## 24. On paper
+## 24. A printed page carries the content and none of the controls
 
 **Claim.** A printed page carries the content and none of the app's controls, with every folded box open.
 
@@ -535,7 +567,7 @@ The counts of floor wins across the fleet, the pilot and the static demo, before
 
 **Data.** `web/src/fixtures/live/kolhapur_medium.replan.json` (the recorded answer)
 
-## 29. The retrofit package's energy cut, and the basis of each figure
+## 29. The retrofit package clears ADEETIE's energy test on every unit, on the basis the test uses
 
 **Claim.** The retrofit package Galai ranks (IGBT furnace supply, a furnace lid, a VFD compressor) cuts energy per tonne by at least ADEETIE's threshold on every unit. Two figures are quoted, on two bases, and each says which.
 
@@ -574,18 +606,10 @@ The two figures answer different questions: the first is what a foundry like the
 
 <!-- /numbers:energy-guard-check -->
 
-The figures on the model foundry and the fleet are in [METHODOLOGY 5](METHODOLOGY.md#5-planner).
+The figures on the model foundry and the fleet are in [METHODOLOGY 5](METHODOLOGY.md#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day).
 
 **Data.** `data/results.json` (`msedcl[B2|I1|I1p]`, every tariff's scheduler rows), `data/fleet.json` (`units.<unit>.standing_plans.<month>.solver.energy_guard`, `.disturbed_days.<reading>.policies.replan.energy_guard_over_share_pct`)
 
-## What is not validated
+## What the tests cannot show
 
-- No test uses a real foundry's bills or load data: we have none.
-- No physical meter has been read.
-- The bill reader has read four bills through SIE, all public MSEDCL samples, and one simulated photo; no real phone photo or other DISCOM's bill.
-- The hosted solver's times come from one client, one region and one day.
-- The voice parser is checked on a table written alongside it, not on recordings of supervisors; speech recognition is the browser's.
-- The pilot is simulated on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept.
-- The fleet's power factors are drawn around an assumed 0.95, so the power-factor row shows the method, not a measured gain.
-- The moulding line's flexibility and the supervisor's behaviour with late heats are modelled, not observed; both are swept or reported both ways.
-- Every tCO2 figure uses the CEA CO2 Baseline Database v22.0 (Aug 2026) FY2025-26 weighted average, 0.675 tCO2/MWh (User Guide Table S, p.6); v21's 0.710 gave figures about 5% higher. The hourly CO2 figures rest on our own grid profile, not an official hourly factor, and are never claimed.
+The limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show): synthetic units, a simulated meter, four public sample bills through SIE, one latency measurement, a phrase table in place of recordings, a simulated pilot and synthetic power factors. Two checks here are one-offs outside the test suite: the screen figure comparison (section 22) and accessibility (section 23).

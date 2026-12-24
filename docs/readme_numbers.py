@@ -436,12 +436,12 @@ SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for 
     "evidence": ("The evidence", "README.md", "the-evidence"),
     "local": ("Run it locally", "README.md", "run-it-locally"),
     "results": ("Results in detail", "docs/RESULTS.md", ""),
-    "beyond": ("For the owner, the auditor and the cluster", "docs/RESULTS.md", "for-the-owner-the-auditor-and-the-cluster"),
+    "beyond": ("What the owner, the auditor and the cluster get", "docs/RESULTS.md", "what-the-owner-the-auditor-and-the-cluster-get"),
     "regen": ("Regenerate the numbers", "docs/RESULTS.md", "regenerate-the-numbers-and-run-the-tests"),
-    "m-planner": ("Methodology 5", "docs/METHODOLOGY.md", "5-planner"),
-    "m-mv": ("Methodology 12", "docs/METHODOLOGY.md", "12-savings-measured-from-the-bills-mv"),
-    "m-audit": ("Methodology 8", "docs/METHODOLOGY.md", "8-contract-demand-and-power-factor-audit-rows"),
-    "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-scale-up"),
+    "m-planner": ("Methodology 5", "docs/METHODOLOGY.md", "5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day"),
+    "m-mv": ("Methodology 12", "docs/METHODOLOGY.md", "12-savings-are-measured-from-later-bills-with-an-interval"),
+    "m-audit": ("Methodology 8", "docs/METHODOLOGY.md", "8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months"),
+    "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-figures-are-ranges-scaled-from-two-units"),
 }
 
 

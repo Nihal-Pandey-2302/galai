@@ -10,20 +10,18 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 4. **The day as it happens.** After a trip, a power cut, a moulding stop or a change the supervisor says or types, the rest of the day is re-planned from now. The public demo solves these live on a hosted server (section 5).
 5. **One source for every number.** One evaluator prices every plan with the tariff's own bill rules; no figure shown comes from the solver's objective (section 6).
 6. **Tested on bad days and on later bills.** 1,000 disturbed days per unit, a simulated pilot judged by a rule fixed before it ran, and savings measured from later bills with an interval (sections 7 and 12).
-7. **What it is not.** Synthetic units and a simulated meter; the limits are in section 14.
+7. **What it is not.** Synthetic units and a simulated meter; the limits are in [section 14](#14-what-the-model-cannot-show).
 
 **Read this first.**
 
-- No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears.
-- The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved.
-- Every result is a simulation. Section 14 lists the limits plainly.
+- Every unit is synthetic and every result is a simulation. The limits are stated once, in [section 14](#14-what-the-model-cannot-show); the other documents link there.
 - Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026), and were checked against the files regenerated on 22 Dec 2026 for the floor's slack; each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
 
 ## Contents
 
-[1. The pipeline](#1-the-pipeline) · [2. Tariff engine](#2-tariff-engine) · [3. Bill reader and calibration](#3-bill-reader-and-calibration) · [4. Shop model](#4-shop-model) · [5. Planner](#5-planner) · [6. Evaluator](#6-evaluator) · [7. Disturbed days](#7-disturbed-days) · [8. Contract demand and power factor (audit rows)](#8-contract-demand-and-power-factor-audit-rows) · [9. Cluster scale-up](#9-cluster-scale-up) · [10. Value to the grid](#10-value-to-the-grid) · [11. On-site solar](#11-on-site-solar) · [12. Savings measured from the bills (M&V)](#12-savings-measured-from-the-bills-mv) · [13. Learning from measured heats](#13-learning-from-measured-heats) · [14. Limitations](#14-limitations) · [15. Source documents](#15-source-documents)
+[1. A bill goes in, a priced plan comes out](#1-a-bill-goes-in-a-priced-plan-comes-out) · [2. Every kWh is priced the way the bill prices it](#2-every-kwh-is-priced-the-way-the-bill-prices-it) · [3. Bills are checked to the paisa, then fit the shop model](#3-bills-are-checked-to-the-paisa-then-fit-the-shop-model) · [4. Every shop setting has a source or an ASSUMPTION label](#4-every-shop-setting-has-a-source-or-an-assumption-label) · [5. The planner keeps every shop-floor rule and never does worse than the usual day](#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day) · [6. One evaluator prices every number shown](#6-one-evaluator-prices-every-number-shown) · [7. The saving holds on bad days and in a simulated pilot](#7-the-saving-holds-on-bad-days-and-in-a-simulated-pilot) · [8. Contract demand and power factor are priced by re-billing the same months](#8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months) · [9. Cluster figures are ranges, scaled from two units](#9-cluster-figures-are-ranges-scaled-from-two-units) · [10. Value to the grid uses MERC's published prices and claims no peak cut](#10-value-to-the-grid-uses-mercs-published-prices-and-claims-no-peak-cut) · [11. Solar is credited to the roof, not to Galai](#11-solar-is-credited-to-the-roof-not-to-galai) · [12. Savings are measured from later bills, with an interval](#12-savings-are-measured-from-later-bills-with-an-interval) · [13. Measured heats correct the model](#13-measured-heats-correct-the-model) · [14. What the model cannot show](#14-what-the-model-cannot-show) · [15. Source documents](#15-source-documents)
 
-## 1. The pipeline
+## 1. A bill goes in, a priced plan comes out
 
 <!-- numbers:pipeline (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -42,9 +40,11 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 6. **Evaluator** (`evaluate.py`): the single source of every rupee, kWh and tonne of CO2 the product shows.
 7. **Shop simulator** (`simulator.py`): disturbed days, to judge how plans and re-plans hold up.
 
-## 2. Tariff engine
+## 2. Every kWh is priced the way the bill prices it
 
 Each tariff is a JSON file per DISCOM, category and effective date: energy charge and its unit (kVAh or kWh), wheeling, demand charge (flat or telescopic), time-of-day bands per season, billing-demand rule (floor % of contract demand, ratchet, zones excluded), FAC, duty, tax on sale and the load-factor incentive. Every value carries its source document and page in `provenance`; values not read from a primary source are labelled ASSUMPTION there.
+
+<details><summary>The seven tariff files and their sources</summary>
 
 | Tariff file | Used for | Main source |
 |---|---|---|
@@ -56,6 +56,8 @@ Each tariff is a JSON file per DISCOM, category and effective date: energy charg
 | `uppcl/hv-2/2026-07-02` | Agra | UPERC order (Agra city's Torrent franchise rate: ASSUMPTION) |
 | `tnerc/ht-ia/2025-07-01` | Coimbatore | TNERC revision of 1 Jul 2025 |
 
+</details>
+
 Two functions price the same energy two ways, and a test checks they agree to the paisa:
 
 - `tariff.bill(...)`: a month's bill line by line, as the DISCOM prints it.
@@ -63,11 +65,13 @@ Two functions price the same energy two ways, and a test checks they agree to th
 
 Billing demand is computed by the order's rule: for MSEDCL, the highest maximum demand outside zone A, 75% of the highest billing demand of the previous 11 months (capped at the contract demand), and 75% of the contract demand. Duty for Tamil Nadu (5%), Gujarat (15%) and Uttar Pradesh (7.5%) is ASSUMPTION; FPPAS surcharges for GERC and UPPCL change monthly and are not modelled.
 
-## 3. Bill reader and calibration
+## 3. Bills are checked to the paisa, then fit the shop model
 
 **Bill reader.** `pdftotext -layout` plus word positions for the zone maximum-demand bar chart. The public Dec 2025 sample is a scan with an OCR text layer, so some figures print cut short; each is recovered from a second printed figure (zone C and D units from their ToD charges, zones A and B from their printed shares). The parsed record is then rebuilt by the bill engine and compared line by line with the printed bill. Manual entry produces the same record.
 
 **Bill photos and scans (Superlinked SIE)** (`bill_reader.py`, `sie.py`, `api/scan_api.py`; PRODUCT.md 7.14). The one paid service in the build, optional: the demo and the tests replay recorded calls with no key.
+
+<details><summary>How a photo or a scan is read, and what it gave on the sample bills</summary>
 
 - **Path.** A PDF with a text layer goes to the reader above and costs nothing. A photo or an image-only PDF is rendered at 150 dpi (first 3 pages); each page goes to SIE's OCR model (LightOnOCR-3-4B), and the pages' text to one extraction call (Gemma 4 31B) with a fixed schema and the instruction to copy each figure as printed, never compute. The answer becomes the same bill record.
 - **Verdict.** `bill.reconcile` rebuilds the bill from the figures read. It is accepted only if every printed line matches to the paisa; otherwise it is flagged with the lines that differ and the fields behind them, or the fields it could not read. A flagged bill is kept but never used by calibration or the savings check.
@@ -87,6 +91,8 @@ On 4 bills read through SIE (12 pages, 17 calls, replayed from the recording in 
 
 <!-- /numbers:bill-reader -->
 
+</details>
+
 **Calibration.** Known from the bill: kVAh and kWh per ToD zone, power factor, zone maximum demand. Known from the owner: tonnage, operating days, furnaces, shift times. Unknown: melt energy per tonne, base load, standby load outside the shifts, and how heats are spread over the day today. Each zone's energy is linear in these unknowns (base load in that zone's shift hours, standby in its other hours, furnace energy per tonne in each clock block), so the fit is linear algebra and small LPs (HiGHS):
 
 1. The bills fix how well any setting can fit them. Settings within 1.5% of every bill's kWh and 3% of every zone's kWh, allowing each month's reported tonnage to be off by up to 5%, are "consistent" (thresholds: ASSUMPTION).
@@ -95,11 +101,13 @@ On 4 bills read through SIE (12 pages, 17 calls, replayed from the recording in 
 
 Bounds come from the published ranges: melt 550 to 700 kWh per liquid tonne, casting yield 0.55 to 0.75. Monthly bills identify only melt kWh per good tonne (melt per liquid tonne divided by yield); the split uses the owner's yield. Our synthetic units all come out "low" confidence, because a 5% tonnage tolerance leaves a wide range: we report that rather than hide it.
 
-## 4. Shop model
+## 4. Every shop setting has a source or an ASSUMPTION label
 
 A unit is a `ShopProfile`: furnaces (capacity, rated kW, thyristor or IGBT, lid), supplies (a changeover feeds one crucible at a time; a shared supply caps total kW), metal grades (kWh per tonne, extra superheat time, whether metal may wait), shifts (they may wrap past midnight or be split), the moulding line (pace, mould wait, floor space), base load, power factor and contract demand. Onboarding fills it from the owner's answers; any answer left out takes the archetype's value, and the profile records where every value came from.
 
 The archetype is a medium Kolhapur grey-iron unit. Its sheet is `params.ARCHETYPE`, with the source of every value inline:
+
+<details><summary>The archetype's parameter sheet, value by value</summary>
 
 | Parameter | Value | Source or label |
 |---|---|---|
@@ -119,11 +127,13 @@ The archetype is a medium Kolhapur grey-iron unit. Its sheet is `params.ARCHETYP
 | Holding | with a lid, 4.5% of rated kW (31.5 kW); without one, plus the open bath's radiation, 56.5 kW at 1 t, so 88.0 kW; at most 30 min | lidded share ASSUMPTION, scaled from ~14 kW/t at 17.5 t (Inductotherm, IFC 2013 p.8); open bath DERIVED (Stefan-Boltzmann at 1,450 C over a bath 0.6 m across, emissivity 0.4 swept 0.3 to 0.5: all ASSUMPTION), cross-checked against a 15 t furnace's lid-open loss (OTTO JUNKER, Foundry-Planet, 2024); no fleet furnace has a lid (`params.open_bath_kw`; `results.json` `shop.hold_kw` 88.0) |
 | Grid CO2 | 0.675 tCO2/MWh | CEA CO2 Baseline Database v22.0 (Aug 2026), FY2025-26 weighted average, User Guide Table S p.6. Figures made with v21 (FY2024-25, 0.710) are about 5% higher |
 
+</details>
+
 Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized from TERI/SAMEEEKSHA cluster profiles; their shifts, supply layouts and standby loads are ASSUMPTION. Citations are in `fleet.SOURCES`.
 
 **Melt-capacity utilisation** = daily melt kWh / (melt kW x shift hours): the share of what the furnaces could melt in the shift that the day's tonnage needs. The rest is the room a plan has to move heats. The archetype runs at 40% (`results.json` `msedcl[B2].melt_utilisation_pct`).
 
-## 5. Planner
+## 5. The planner keeps every shop-floor rule and never does worse than the usual day
 
 **Decision.** Which furnace starts a heat of which grade in which 15-minute slot, and how long its metal waits before the tap.
 
@@ -137,6 +147,8 @@ Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized fro
 - metal may wait only as long as its grade allows (SG iron pours at once);
 - a heat on a furnace idle 2 h or more is cold: its lining is re-heated first;
 - metal held in a furnace draws its holding power (88.0 kW on the archetype's open baths), priced by the planner, the evaluator and the simulator alike.
+
+<details><summary>Rules for plans that must survive the day, and the floor that keeps the slack</summary>
 
 **Rules for plans that must survive the day** (`planning.py`, PRODUCT.md 7.3, rows 3c and 3d):
 
@@ -153,6 +165,8 @@ Four more synthetic units (Kolhapur small, Rajkot, Belagavi, Agra) are sized fro
 On Kolhapur medium's demo re-plan (now 09:45, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,680.00 for the day, 15 heats, none short.
 
 <!-- /numbers:floor-slack -->
+
+</details>
 
 **The energy guard** (`evaluate.energy_cap_kwh`, `milp.solve`, `planning._solve_core`; PRODUCT.md row X13). On by default. Moving heats to cheaper hours can leave metal waiting in the furnace for its tap, and waiting metal draws holding power. The guard caps what a plan spends on holding and on cold starts (a cold lining's re-heat plus the flat top-up), counted as the evaluator counts them, at what the usual day spends for the same heats in the same window. In the MILP it is one linear row.
 
@@ -174,6 +188,8 @@ On the fleet (`fleet.json`): 9 of 9 standing plans keep the cap (`units.<unit>.s
 
 **The hosted solver** (`sim/src/galai/live.py`, `deploy/modal_app.py`). The public demo is a static site, so its "Plan it live" and "Something changed" buttons call the same `planning.plan_day` and `replan` on Modal, for the demo's five units, from the demo's own files, under the same 2.8 s budget. There is no database or login; every request is checked before any solve (a known unit, times inside its day, a furnace it has, at most three changes, a small body) and rate limited. The screen shows the solver's own time and whether the plan is proven. While a stopped container starts it says the solver is waking, and with no answer in 20 s it shows the precomputed plan, labelled. A backup route runs the same planner in the browser (Pyodide with highs-js); it is a tested spike, not wired into the app.
 
+<details><summary>The hosted solver's measured times</summary>
+
 <!-- numbers:live-solver (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 Measured on 22 Dec 2026 by `deploy/live_latency.py` from a laptop in India on a home connection, against the hosted solver (Modal, us-east, running code aead9ff): 5 cold starts, 10 warm plans and 30 warm re-plans (the demo's scripted faults at their scripted times), 0 errors (`data/live_latency.json`).
@@ -184,9 +200,13 @@ Measured on 22 Dec 2026 by `deploy/live_latency.py` from a laptop in India on a 
 
 <!-- /numbers:live-solver -->
 
+</details>
+
 **Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand or the load would pass the headroom cap. Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's "something changed"), not on drift: a heat running late starts when its furnace is free, as on the floor.
 
 **A change said or typed** (`web/src/views/supervisor/voice/parse.ts`). On "Something changed" the supervisor can say the change (Chrome's speech recognition in the screen's language) or type it. A fixed parser in the page, with no language model and no network of its own, reads Hindi, Marathi, English and Hinglish into one of the four changes and fills the form; it asks for any field it could not fill and refuses a sentence that is not one clear change. Nothing is sent until the supervisor presses the plan button, and only the parsed change reaches the solver.
+
+<details><summary>The parser's result on its phrase table</summary>
 
 <!-- numbers:voice (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -194,9 +214,11 @@ On the phrase table written alongside the parser (`web/src/fixtures/voice/phrase
 
 <!-- /numbers:voice -->
 
+</details>
+
 **Independent rule check.** `rules.violations` re-reads the shop-floor rules from scratch, apart from the MILP's rows. Every plan is checked before it is returned.
 
-## 6. Evaluator
+## 6. One evaluator prices every number shown
 
 Every number shown to a user comes from `evaluate.py`, never from the solver's objective or a hard-coded value. Given a schedule, it builds the 15-minute load (base, draw, holding, cold re-heat), prices it with the tariff, computes billed demand by the order's rule, and reports:
 
@@ -208,9 +230,11 @@ Savings are always against the same unit's usual day, at the same tonnage.
 
 **Baselines and the fairness rule.** B2 is the usual day (two shifts, heats spaced evenly as moulds come). B1 is the night-heavy pattern that suited the old tariff. Both obey every shop-floor rule the planner obeys, checked by `rules.violations`. R1, "melt back to back when the cheap hours open", ignores the moulding line by design and is labelled as such.
 
-## 7. Disturbed days
+## 7. The saving holds on bad days and in a simulated pilot
 
 A plan that works only on a calm day is not worth much on a foundry floor. The simulator runs each synthetic unit for 1,000 operating days. Each day's disturbances are drawn once, and three policies meet the same ones: `usual` (the usual day, run as a supervisor runs it today), `plan` (Galai's standing plan) and `replan` (the plan, re-planned at each event).
+
+<details><summary>The disturbances and their sources</summary>
 
 | Disturbance | Value | Source or label |
 |---|---|---|
@@ -221,9 +245,13 @@ A plan that works only on a calm day is not worth much on a foundry floor. The s
 | Moulding-line stops | 0.2 a day, 15 to 60 min | ASSUMPTION (not found) |
 | Late heats | may tap up to 1 h after the shift | ASSUMPTION, every policy |
 
+</details>
+
 Whether a supervisor lets a late heat start beside the other crucible (lifting the month's billed demand) or waits is not sourced, and it moves the bill. Both readings are run. The headline is `guard` (the late heat waits, which Galai's demand alert makes possible); `no_guard` is reported beside it. Months are billed through `tariff.bill()`.
 
 **Simulated pilot** (`pilot.py`, `pilot_day.py`, `data/pilot.json`, PRODUCT.md 7.10). A pilot as a foundry would run it, on the synthetic fleet: 30 operating days observed, then 30 with Galai, per unit, on a minute-level shop with hidden operating habits and the same disturbances in every arm.
+
+<details><summary>The pilot's design, its results and the defect it found</summary>
 
 Level 0 is the plan with re-plans on events, no meter; Level 1 adds the site meter and the heat log, whose per-heat analytics raise prompts that the floor follows with a set probability (ASSUMPTION, swept 40, 60 and 80%).
 
@@ -276,7 +304,9 @@ Tests: `test_pilot.py::test_a_fast_heat_on_one_furnace_does_not_reject_the_next_
 
 With the fix no re-plan is refused on any unit; the table's registered column shows what the later code moved. The same fix applies to a tap log typed into the live API.
 
-## 8. Contract demand and power factor (audit rows)
+</details>
+
+## 8. Contract demand and power factor are priced by re-billing the same months
 
 Both rows re-bill the unit's own months with `tariff.bill`, so the difference between the options comes from the bill engine alone. Neither cuts a kWh, so neither counts toward the retrofit package or ADEETIE's 10% energy test.
 
@@ -286,23 +316,33 @@ The cheapest allowed year is recommended; on a tie, the current one.
 
 Each tariff file carries the terms for a change (fee, lock-in, when it takes effect, the lowest HT contract demand, the revision rule after overruns), each with its source; section 15 lists them.
 
+<details><summary>The fleet's contract-demand rows</summary>
+
 On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_demand`): Kolhapur medium 1,650 to 1,720 kVA (highest MD 1,669 kVA; the year's bills Rs 2,575 more, for no overrun charge and no forced revision); Agra 1,650 to 1,720 kVA (highest MD 1,673 kVA; Rs 1,872 more); Belagavi 700 to 710 kVA (highest MD 682 kVA, above its 681.8 kVA cap; no cost on these bills); Kolhapur small and Rajkot keep theirs. Not modelled: how plans would use the extra room; refundable security deposits.
+
+</details>
 
 **Power factor** (`apfc.row`, PRODUCT.md 7.13). The fleet already runs APFC at about 0.95, so the row is the capacitor kVAr added to raise each month's own PF to 0.99 (ASSUMPTION, swept 0.97 to 0.99; SIDBI foundry guide 2009, UNIDO Faridabad compendium 2022). Added kVAr = peak kW x (tan(acos PF) - tan(acos 0.99)) (BEE Guide Book 3 ch. 1), priced at Rs 1,691 to 1,948 per kVAr (LT APFC panels, Delhi Jal Board SoR (E&M) 2022 ch. 14; an HT panel's price was not found).
 
+<details><summary>How the row is billed, and the fleet's rows</summary>
+
 On kVAh-billed tariffs (MSEDCL HT, UPPCL HV-2) billed units fall by PF / 0.99; on kWh-billed tariffs the units stay and the tariff's PF clause applies; on all five the month's kVA falls by the same ratio, down to the contract-demand floor. Flagged when it pays back within 3 years (ASSUMPTION).
 
-The fleet's PF is synthetic (drawn around the assumed 0.95), so these rows show the method more than a finding: Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
+On the fleet (its power factors are synthetic, section 14): Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
 
-## 9. Cluster scale-up
+</details>
+
+## 9. Cluster figures are ranges, scaled from two units
 
 The Kolhapur-Sangli figures in `data/views.json` scale per-tonne savings from the two Kolhapur units by bottom-up ranges: 250 to 400 units, 0.6 to 0.8 million tonnes of castings a year, and an induction share of 25% to 70% (two sources disagree: BEE/PwC p.27 and SAMEEEKSHA p.8; both ends are carried). The low end takes the fewest tonnes, the least induction and the less favourable unit; the high end the opposite. Older cluster totals (1,185 GWh, Rs 870 crore, c.2012) are not used: they are internally inconsistent.
 
 Result: Rs 5.9 to 23.2 crore a year off energy charges (disturbed days, re-planned) and 8.6 to 33.3 MW out of the evening peak (`views.json` `cluster.rs_cr_yr`, `cluster.evening_peak_mw`). At the flat CO2 factor the range runs from 272 t a year more to 1,167 t a year less (`cluster.tco2_yr_flat`): on the low end the Kolhapur medium plan uses 2.7 kWh per tonne more than its usual day (`cluster.units.kolhapur_medium.kwh_t_saving`).
 
-## 10. Value to the grid
+## 10. Value to the grid uses MERC's published prices and claims no peak cut
 
 For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours at what that energy is worth to the distribution company, and `grid.cluster_value` scales it to Kolhapur-Sangli as in section 9 (`cluster.grid` in `data/views.json`). Other tariffs have no sourced price set and return nothing. Full notes: [PRODUCT.md 7.12](PRODUCT.md#712-value-to-the-grid-p13).
+
+<details><summary>Method, prices and assumptions</summary>
 
 - **Method.** For each price band: the usual day's kWh minus the plan's kWh, times the band's price; summed, per good tonne, then times induction tonnage.
 - **Basis: a typical working day.** `fleet.json` keeps no per-hour load for the disturbed days, so the per-band kWh come from each unit's standing plan against its usual day, the same basis as the cluster's evening-peak MW. The data carries a check, `cluster.grid.basis_check`: per unit, the disturbed days' re-planned energy-line saving per tonne as a share of the typical day's. The typical day overstates the move by about that share; the figure is not scaled down by it.
@@ -312,32 +352,47 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 - **ASSUMPTION:** the allowed evening rate covers 17:00-24:00, MERC's peak hours (Case 217 p.561 para 7.13.50).
 - **At the meter.** No gross-up for network losses.
 - **Reserve window.** Load moved out of 18:30-20:15, the blocks where MSLDC reports upward reserve margins low or negligible (MSLDC annual report 2025, PDF p.105-106, p.113), is reported as average MW. No sourced figure for the cluster's connected or evening load exists (the 2012 cluster energy figure, SAMEEEKSHA Kolhapur p.19, is internally inconsistent), so the MW is scaled per tonne and not capped by a capacity source; the data gives its share of the usual day's own load in that window instead.
+
+</details>
+
 - **Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.3 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 6.1 to 31.8 crore (`.mcp`); 18,062 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); 15.6 to 133.3 MW out of 18:30-20:15, 44% to 81% of what the usual day draws then (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 87% (Kolhapur medium) and 68% (Kolhapur small) of the typical day's saving per tonne.
 - **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: CEA publishes annual factors only, and no official hourly or marginal factor was found. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
 
-## 11. On-site solar
+## 11. Solar is credited to the roof, not to Galai
 
 `solar.py`, `ShopProfile.solar`, `results.json` `solar`; PRODUCT.md 7.8.
+
+<details><summary>PV profiles, settlement, sizing and attribution</summary>
 
 - **PV profiles.** PVGIS 5.3 (PVGIS-ERA5, hourly, 2005-2023), c-Si, 1 kWp, 14% system loss, 10 degree tilt facing south (our settings, ASSUMPTION); the request URL is stored in each `data/pv/<site>.json`. Each PVGIS hour is a UTC hour's average, so it fills four IST quarter hours exactly. Per month, a mean day (what every number is priced on) and a p10 day, the mean day's shape scaled to the 10th percentile of daily energy (what plans are made on, so no heat waits for sun that may not come; ASSUMPTION: a cloudy day keeps the clear day's shape).
 - **Physics and settlement**, per 15-minute slot: import = max(load - PV, 0), self-consumed = min(load, PV), the surplus curtailed under zero export or exported under net metering. MSEDCL net metering settles each month's export against import by ToD zone (MERC Grid-Interactive Rooftop RE Regulations 2019, Reg 11.4(d), p.13; Case 75 of 2025 para 18.21-18.22, p.79), credit left at the year end is paid at the Generic Tariff, Rs 2.82/kWh (Reg 11.4(c), p.12; MERC Case 1/SM/2026, Generic RE Tariff FY2026-27, p.7), and the model values a month's leftover credit at that rate (ASSUMPTION: carry-forward to later months not modelled), and the grid support charge of Rs 1.42/kWh applies on all generation now that the state's rooftop capacity has passed 5,000 MW (Case 75 para 21.7-21.14, p.83-84). Zero-export systems pay neither. Demand is set by grid import; CO2 is grid import times the CEA factor (solar used on site counts as zero-emission, BEE CCTS para 17(i)). kWh per tonne is reported two ways: grid kWh/t (the bill, CO2) and total kWh/t (Challenge 4's SEC, which PV does not change).
 - **Sizing.** The roof caps the size: 10 m2 per kWp (MNRE rooftop solar Phase-II guidelines, 20 Aug 2019, para 1.2, p.1; swept 12) over a usable roof of 1.0 m2 per tonne a year of good castings (ASSUMPTION, swept 0.5 to 1.75: no source gives foundry roof area per tonne). Capex Rs 40,000/kWp (ASSUMPTION, swept 32,000 to 48,000), O&M Rs 600/kWp a year (MERC RE Tariff Regulations 2019 Reg 67), 25 years, degradation 0.8% a year (ASSUMPTION, swept 0.5 to 2.0), discount rate 10% (ASSUMPTION, swept 8 to 12%).
 - **Attribution.** So that nobody credits Galai with the sun, five cases run on the same plant for a year of twelve proven monthly plans, over a 25-year panel life (MERC RE Tariff Regulations 2019, Reg 6.1(d)): the usual day without and with PV, Galai's plan without PV, Galai's no-PV plan with PV, and Galai's plan made with PV. Rooftop PV alone is its own retrofit row; Galai's increment on top is reported apart and split into its usual scheduling and melting into its own solar.
+
+</details>
+
 - **Result** (Kolhapur archetype, MSEDCL; `results.json` `solar.msedcl.rows[]`). The roof holds 288 kWp. Rooftop PV alone, zero export: Rs 30.8 lakh a year, payback 3.96 years, NPV Rs 132.6 lakh; grid kWh/t 1,076 and tCO2/t 0.726 against the usual day's 1,192.5 and 0.805. Net metering: Rs 31.5 lakh a year after Rs 5.9 lakh of grid support charge, payback 3.87 years. Galai on top: Rs 13.3 lakh of scheduling and Rs 0.0 lakh of melting into the sun (`attribution_lakh.galai_melts_into_sun`).
 
 At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500 kWp the plan made with PV is the plan made without it (the same import and the same curtailed energy: `pv_aware` equals `pv_blind`). Under MSEDCL the solar hours (zone C) are already the cheapest, so the plan made without PV already melts there, and no heat can be moved to use more of the sun at a gain. Melting into the sun starts to count only past that load: Rs 0.15 lakh at 750 kWp, 0.88 at 1,000, 2.37 at 1,500 (zero export).
 
-## 12. Savings measured from the bills (M&V)
+## 12. Savings are measured from later bills, with an interval
 
 `mv.py`, `GET /units/{id}/mv`; checked in `tests/test_mv.py`. Whole-facility measurement from the utility bills, in the manner of IPMVP Option C (EVO, IPMVP Core Concepts 2016), with the savings uncertainty of ASHRAE Guideline 14-2014 as restated in public by LBNL.
+
+<details><summary>The method: baseline model, uncertainty and acceptance criteria</summary>
 
 - **Baseline period:** the unit's pre-Galai bills. Each is repriced at the reporting month's tariff and printed rates with `tariff.bill`, so a tariff change is a routine adjustment, not a saving.
 - **Baseline model:** least squares with no intercept, y = a x operating days + b x good tonnes + c x calendar days (standby runs on days off too), fitted for kWh, for billed units (kVAh on a kVAh tariff), for the repriced energy lines in rupees, and per ToD zone for the zone shares. The demand side is the baseline months' median counted maximum demand put through the reporting month's billing-demand rule, so one month's spike is not spread over the year. Fit statistics: R2, CV(RMSE) and NMBE (n - p degrees of freedom) and lag-1 autocorrelation.
 - **Reporting months:** the model at the month's tonnage and days is what the unit would have used and paid without Galai; the bill is what it did. Avoided = baseline - actual, per month and in total, split into the ToD shift, the demand charge and the rest.
 - **Uncertainty:** dS = 1.26 t(1 - alpha/2, n - p) (E_post / (m E_pre_mean)) sqrt(MSE (n/n') (1 + 2/n') m), with n' corrected for autocorrelation (Touzani, Granderson, Jump and Rebello, LBNL, eq. 9 and 13; the 1.26 factor from Reddy and Claridge 2000), at 90% confidence (LBNL M&V 2.0 guidance: 80 to 90%).
 - **Acceptance criteria, stated on the report** (not enforced): at least 12 baseline and 9 reporting months, and savings above about 10 to 15% of monthly use for Option C (US DOE FEMP M&V Guidelines 5.0, 2024, section 4.4, p.24-26); CV(RMSE) under 25%, NMBE within 0.5%, fractional savings uncertainty up to 25% good and 25 to 50% possibly acceptable (LBNL M&V 2.0 acceptance criteria, 2019); uncertainty below 50% of the savings at 68% confidence (Guideline 14).
+
+</details>
+
 - **Invoice on the lower bound.** The shared-savings invoice (20% of avoided cost, the Phase 1 business model; ASSUMPTION for any real contract) is billed on the lower bound of the interval by default, so a foundry never pays for savings its bills do not show at the stated confidence.
 - **Why it differs from the owner card.** The card's headline is the plan alone (re-planned on events) against the usual day run with the demand guard, the mean over the fleet's 1,000 disturbed days (`data/views.json`, `units.<unit>.owner.benefit.bill_saving_pct`). The M&V baseline is the pre-Galai bills, the usual day with no guard, so it also credits the demand alert; and it is one 12-month measurement with its own interval, not the plan's expected value. Both say which comparison they make.
+
+<details><summary>The report on the five units</summary>
 
 <!-- numbers:mv-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
@@ -368,7 +423,9 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 <!-- /numbers:mv-results -->
 
-## 13. Learning from measured heats
+</details>
+
+## 13. Measured heats correct the model
 
 `heats.py` (per-heat analytics, PRODUCT.md 7.9) and `learn.py` (P9).
 
@@ -376,7 +433,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 - **Learning.** Per furnace and grade, a running estimate with its uncertainty of four quantities against the nominal heat: heat-time factor, melt-energy factor, holding minutes beyond the plan, and the cold re-heat factor. Each starts from a weak prior at the nominal value (ASSUMPTION: 2 pseudo-heats), each heat weighted by the analytics' quality grade, with exponential forgetting (half-life 300 heats, about 3 to 4 weeks; ASSUMPTION) so a reline or a new scrap supplier shows within weeks. Intervals are Student's t on the effective number of heats, or of days when that is wider. Melt time, melt energy and holding are learned only from meters of 5 minutes or finer (ASSUMPTION; 1 minute validated): a 15-minute series cannot place the phases, so they stay at the nominal value and the summary says so.
 - **Feedback.** Once a key has 20 effective heats (`learn.MIN_HEATS`, ASSUMPTION), `learn.apply` scales the grade's kWh per tonne and the cold-start fraction in the profile (from the nominal profile each time, so it never compounds), and `learn.margins` gives the 90th-percentile heat time that sets the planner's slack (section 5).
 
-## 14. Limitations
+## 14. What the model cannot show
 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
 - **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
@@ -392,6 +449,8 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 - **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That can cost money only where the contract demand sits within 2.6% of the full draw (in `results.json`'s furnace-size sweep, the 400 and 500 kW/t cases; at 500 kW/t it stops both crucibles running at full power together); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-disturbed-days-rows-3-and-5).
+- **The pilot is simulated.** It runs on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept (section 7).
+- **The power factors are synthetic.** They are drawn around an assumed 0.95, so the power-factor row shows the method, not a measured gain (section 8).
 - **Cluster figures are ranges.** They scale two synthetic units by published cluster sizes whose sources disagree.
 - **The bill reader is tested on few bills.** Four bills through SIE, all MSEDCL HT samples from public sources, plus one simulated photo; other DISCOMs' layouts and real phone photos are untested. SIE is a paid service (the build used free credits); a bill that does not rebuild to the paisa is flagged, never used.
 - **The hosted solver's times are one measurement.** One client, one connection and one region, on one day; a cold start adds several seconds. A plan not proven inside the budget is labelled, and with no answer in 20 s the demo shows the precomputed plan.
@@ -400,6 +459,8 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 ## 15. Source documents
 
 Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain has changed hands, the link is an Internet Archive copy of the same file. Where the publisher's site serves a broken or expiring certificate, an archive copy saved on 14 Nov 2026 follows the link; each is byte-identical to the copy the parameters were read from (same SHA-1).
+
+<details><summary>The documents</summary>
 
 - [MERC Case 75 of 2025 (tariff order, 25 Mar 2026)](https://www.mahadiscom.in/wp-content/uploads/2026/07/Tariff-Order_Case-No.-75-of-2025-dated-25th-March-2026.pdf)
 - [MERC MYT order, Case 217 of 2024](https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MSEDCL-MYT-Order_Case_no_217-of-2024.pdf)
@@ -425,7 +486,11 @@ Links checked on 12 Nov 2026. Where the publisher's copy is gone or its domain h
 - [Inductotherm, Indian Foundry Congress 2013](https://foundryinfo-india.org/images/pdf/3B1.pdf)
 - [Schneider EM6400 / PM2xxx register list v1040 (archive copy, 16 Apr 2021)](https://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List)
 
+</details>
+
 Contract-demand change terms (`contract_demand_change` in each tariff file; the key is the one the tariff file cites):
+
+<details><summary>The documents</summary>
 
 - [SC21: MERC Supply Code and Standards of Performance Regulations 2021 (MSEDCL copy)](https://www.mahadiscom.in/consumer/wp-content/uploads/2025/08/MERC-SOP-including-PQ-Reg-2021.pdf)
 - [SC24: MERC Supply Code and SoP (First Amendment) Regulations 2024](https://merc.gov.in/wp-content/uploads/2024/07/SOP-1st-amendment-Regulation-2024.pdf)
@@ -439,3 +504,5 @@ Contract-demand change terms (`contract_demand_change` in each tariff file; the 
 - [TN_MC22: TNERC Order No. 10 of 2022, non-tariff miscellaneous charges](https://tnerc.tn.gov.in/Circular/files/09092022-120920221137.pdf)
 - [ESC: UP Electricity Supply Code 2005, PVVNL compilation to the 12th amendment](https://pvvnl.org/uploads/1757480085.pdf)
 - [UPERC_CDB: UPERC Cost Data Book, 31 Dec 2025 (scanned)](https://www.uperc.org/App_File/CostDataBook-2025-PDF1231202551020PM.pdf)
+
+</details>
