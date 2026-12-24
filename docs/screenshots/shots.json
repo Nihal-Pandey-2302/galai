@@ -1,0 +1,34 @@
+{
+  "readme_bill_check": {
+    "commit": "6988f40",
+    "uncommitted": false,
+    "figures": []
+  },
+  "readme_hero": {
+    "commit": "6988f40",
+    "uncommitted": false,
+    "figures": [
+      "Rs 4,119",
+      "Rs 1,50,844",
+      "Rs 15,713"
+    ]
+  },
+  "readme_hero.phone": {
+    "commit": "6988f40",
+    "uncommitted": false,
+    "figures": [
+      "Rs 4,119",
+      "Rs 1,50,844",
+      "Rs 15,713"
+    ]
+  },
+  "readme_live_features": {
+    "commit": "6988f40",
+    "uncommitted": false,
+    "figures": [
+      "Rs 4,119",
+      "Rs 1,50,844",
+      "Rs 15,713"
+    ]
+  }
+}
