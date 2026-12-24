@@ -70,8 +70,6 @@ body{{font-family:'Galai Sans','Noto Sans',sans-serif;color:{t['ink']};-webkit-f
 .frame{{background:{t['bg']};padding:28px;border-radius:20px}}
 .grid{{display:grid;gap:16px}}
 .card{{background:#fff;border:1px solid {t['line']};border-radius:12px;padding:24px;height:100%}}
-.pts{{display:inline-block;background:{t['surface-2']};color:{t['ink']};border-radius:999px;padding:3px 11px;
-  font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}}
 .k{{font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:{t['ink-3']}}}
 .big{{font-size:52px;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin-top:10px;color:{t['ink']}}}
 .big.galai{{color:{t['galai']}}}
@@ -106,7 +104,7 @@ def arrow(t: dict) -> str:
 
 def judges(p: dict, t: dict, phone: bool) -> str:
     def card(c, size):
-        return (f'<div class="card"><span class="pts">{c["points"]} points</span><p class="k">{E(c["name"])}</p>'
+        return (f'<div class="card"><p class="k">{E(c["name"])}</p>'
                 f'<p class="big{" galai" if c["galai"] else ""}" style="font-size:{size}px">{E(c["figure"])}</p>'
                 f'<p class="unit">{E(c["unit"])}</p><p class="s">{E(c["sentence"])}</p></div>')
     cs = p['cards']

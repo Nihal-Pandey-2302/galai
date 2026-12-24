@@ -6,22 +6,22 @@ Every figure is read from the generated data files by `docs/readme_numbers.py`, 
 
 ## Contents
 
-- [Impact and measurability (25 points)](#impact-and-measurability-25-points)
-- [Problem (20 points)](#problem-20-points)
-- [Architecture and design (20 points)](#architecture-and-design-20-points)
-- [Feasibility and affordability (20 points)](#feasibility-and-affordability-20-points)
-- [Sustainability (15 points)](#sustainability-15-points)
+- [Impact and measurability](#impact-and-measurability)
+- [Problem](#problem)
+- [Architecture and design](#architecture-and-design)
+- [Feasibility and affordability](#feasibility-and-affordability)
+- [Sustainability](#sustainability)
 - [Schneider Electric in Galai](#schneider-electric-in-galai)
 
 <!-- numbers:rubric-map (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-## Impact and measurability (25 points)
+## Impact and measurability
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
 | 1 | The plan alone cuts energy charges per tonne by 3.2% on the model foundry, Rs 11.7 lakh a year, with no new equipment, against a usual day held to the same shop-floor rules. | [Results in detail](RESULTS.md) · video [0:00](https://youtu.be/N5JG1GZEt2I?t=0) | [VALIDATION](VALIDATION.md) 4, 6 |
 | 2 | It holds on bad days: over 1,000 disturbed days per unit, re-planned as they happen, energy charges per tonne fall 1.1% to 3.5% and the whole bill 0.7% to 3.0% a month on all five units. | [The evidence](../README.md#the-evidence) · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 7 |
-| 3 | Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 41.7 lakh avoided in a year on Kolhapur medium, 90% interval Rs 35.3 to 48.1 lakh, with the simulated truth, Rs 38.7 lakh, inside it. | [The evidence](../README.md#the-evidence) · video [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | [VALIDATION](VALIDATION.md) 20 |
+| 3 | Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs 41.7 lakh avoided in a year on Kolhapur medium (of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak, plus Rs 1.2 lakh from volume, against bills with no demand guard), 90% interval Rs 35.3 to 48.1 lakh, with the simulated truth, Rs 38.7 lakh, inside it. The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start. | [The evidence](../README.md#the-evidence) · video [2:35](https://youtu.be/N5JG1GZEt2I?t=155) | [VALIDATION](VALIDATION.md) 20 |
 | 4 | A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on 5 of 5 units, every 95% interval clear of zero. | [Results in detail](RESULTS.md) | [VALIDATION](VALIDATION.md) 18 |
 | 5 | The auditor's workbench finds money on the bill itself: a contract demand of 1,720 kVA ends the overrun charge, and a power factor of 0.99 costs Rs 5.6 lakh once and saves Rs 21.8 lakh a year, each priced by re-billing the unit's own months. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) · [Methodology 8](METHODOLOGY.md#8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months) · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 14, 15 |
 
@@ -33,7 +33,7 @@ Code and tests, by row:
 4. Code: `sim/src/galai/pilot.py`. Tests: `sim/tests/test_pilot.py::test_pilot_output_repeats_byte_for_byte_and_has_the_split`.
 5. Code: `sim/src/galai/contract.py`, `sim/src/galai/apfc.py`. Tests: `sim/tests/test_contract.py::test_year_is_the_bill_engine`, `sim/tests/test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`.
 
-## Problem (20 points)
+## Problem
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
@@ -47,13 +47,13 @@ Code and tests, by row:
 2. Code: `sim/src/galai/bill.py`, `sim/src/galai/tariff.py`. Tests: `sim/tests/test_tariff.py::test_msedcl_rebuilds_dec_2025_bill`, `sim/tests/test_bill.py::test_parsed_bill_reconciles_to_the_paisa`.
 3. Code: `sim/src/galai/baselines.py`, `sim/src/galai/rules.py`. Tests: `sim/tests/test_results.py::test_baseline_obeys_the_shop_floor_in_every_sweep`.
 
-## Architecture and design (20 points)
+## Architecture and design
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
 | 1 | Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published EM6400NG register list (78 registers, each checked against the list), a Modbus gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated. | [How it works](../README.md#how-it-works) · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11 |
 | 2 | The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed for the five demo units. Measured from India, a cold start took 4.6 s (p90 5.3 s, n=5) and a warm re-plan 1.2 s (p90 2.7 s, n=30, the three scripted faults re-planned at their scripted times), 30 of 30 at the precomputed demo's cost. | [See it](../README.md#see-it) · [Methodology 5](METHODOLOGY.md#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day) | [VALIDATION](VALIDATION.md) 25 |
-| 3 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 25 of 25 scenario plans proven optimal, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
+| 3 | A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by separate shop-floor rules: 25 of 25 scenario plans proven optimal, with and without the energy guard, and the solver's objective equals the evaluator's price. | [How it works](../README.md#how-it-works) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 2, 4, 5, 10 |
 | 4 | On a live day: at 10:00 the demand alert prices a start at Rs 2,66,536 this month and says wait 15 minutes; a furnace trip is re-planned, proven, and 15 of 15 heats still tap. | [A live day](../README.md#a-live-day) · video [1:17](https://youtu.be/N5JG1GZEt2I?t=77) | [VALIDATION](VALIDATION.md) 11, 13 |
 | 5 | One command rebuilds every data file, and the same inputs give the same files to the byte. | [Regenerate the numbers](RESULTS.md#regenerate-the-numbers-and-run-the-tests) | [VALIDATION](VALIDATION.md) 8 |
 
@@ -65,27 +65,29 @@ Code and tests, by row:
 4. Code: `sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`. Tests: `sim/tests/test_rig.py::test_fault_replans_within_3s`, `sim/tests/test_rig.py::test_demo_scenario_alert_on_cue`.
 5. Code: `scripts/reproduce.sh`. Tests: `sim/tests/test_fleet.py::test_fleet_build_is_reproducible`.
 
-## Feasibility and affordability (20 points)
+## Feasibility and affordability
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|
 | 1 | Galai starts from what a unit already has (its bills, nameplates, shifts and tonnage) and no new sensors: given only a year of bills, calibration recovers the settings inside its stated range on 5 of 5 units. | [How it works](../README.md#how-it-works) · video [2:05](https://youtu.be/N5JG1GZEt2I?t=125) | [VALIDATION](VALIDATION.md) 3 |
-| 2 | Bill photos and scanned PDFs are read by Superlinked SIE, and a bill is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, a bill with a wrong page flagged, at USD 0.014 a bill. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) | [VALIDATION](VALIDATION.md) 26 |
-| 3 | A supervisor can say the change (Chrome's speech service, in Hindi, Marathi or English) or type it; a fixed parser, no language model, fills the form and asks for any field it cannot fill: 59 of 59 phrases read right and 9 of 9 unclear ones refused, on a table written alongside the parser. | [Methodology 5](METHODOLOGY.md#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day) | [VALIDATION](VALIDATION.md) 27 |
-| 4 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
-| 5 | Open source end to end and free to run: the public demo is a static site with a hosted solver on free credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked SIE for bill photos, is optional, and the demo replays its recorded answers offline. | [Run it locally](../README.md#run-it-locally) | [VALIDATION](VALIDATION.md) 26 · `test_deploy.py` (the Compose site serves the web app and the API) |
-| 6 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,05,542 for the year on Kolhapur medium at a 20% share. | [Methodology 12](METHODOLOGY.md#12-savings-are-measured-from-later-bills-with-an-interval) | [VALIDATION](VALIDATION.md) 20 |
+| 2 | Starting costs Rs 0: Galai works from a unit's bills, nameplates, shifts and tonnage, with no new sensors. A live meter for the demand alert costs Rs 8,019 to 26,424 at Indian online list prices, each line with its source ([install_costs.json](install_costs.json)). Counting only the plan-alone saving the shop keeps after Galai's 20% share, at the high cost it pays back within 2 weeks on Kolhapur medium, within 4 weeks on Kolhapur small, within 2 months on Rajkot shared, within 4 months on Belagavi changeover; Agra night's measured saving interval does not clear zero, so no payback is claimed there. |  | `sim/tests/test_readme_numbers.py` |
+| 3 | Bill photos and scanned PDFs are read by Superlinked SIE, and a bill is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, a bill with a wrong page flagged, at USD 0.014 a bill. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) | [VALIDATION](VALIDATION.md) 26 |
+| 4 | A supervisor can say the change (Chrome's speech service, in Hindi, Marathi or English) or type it; a fixed parser, no language model, fills the form and asks for any field it cannot fill: 59 of 59 phrases read right and 9 of 9 unclear ones refused, on a table written alongside the parser. | [Methodology 5](METHODOLOGY.md#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-the-usual-day) | [VALIDATION](VALIDATION.md) 27 |
+| 5 | The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and Marathi, and print as a sheet for the shop floor. | [See it](../README.md#see-it) · video [0:25](https://youtu.be/N5JG1GZEt2I?t=25) | [VALIDATION](VALIDATION.md) 23, 24 |
+| 6 | Open source end to end and free to run: the public demo is a static site with a hosted solver on free credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked SIE for bill photos, is optional, and the demo replays its recorded answers offline. | [Run it locally](../README.md#run-it-locally) | [VALIDATION](VALIDATION.md) 26 · `test_deploy.py` (the Compose site serves the web app and the API) |
+| 7 | The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the interval: Rs 7,05,542 for the year on Kolhapur medium at a 20% share. | [Methodology 12](METHODOLOGY.md#12-savings-are-measured-from-later-bills-with-an-interval) | [VALIDATION](VALIDATION.md) 20 |
 
 Code and tests, by row:
 
 1. Code: `sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`. Tests: `sim/tests/test_calibrate.py::test_recovers_known_settings`, `sim/tests/test_fleet.py::test_year_and_calibration`.
-2. Code: `sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`. Tests: `sim/tests/test_bill_reader.py::test_sie_input_verdict`, `sim/tests/test_bill_reader.py::test_data_file_is_what_the_fixture_gives`.
-3. Code: `web/src/views/supervisor/voice/parse.ts`. Tests: `web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence).
-4. Code: `web/src/views/supervisor/`, `web/src/locales/`. Tests: `web/e2e/static.spec.ts`.
-5. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
-6. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
+2. Code: `docs/install_costs.json`, `docs/readme_numbers.py` (`live_meter`). Tests: `sim/tests/test_readme_numbers.py::test_install_costs_add_up_and_pay_back`.
+3. Code: `sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`. Tests: `sim/tests/test_bill_reader.py::test_sie_input_verdict`, `sim/tests/test_bill_reader.py::test_data_file_is_what_the_fixture_gives`.
+4. Code: `web/src/views/supervisor/voice/parse.ts`. Tests: `web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence).
+5. Code: `web/src/views/supervisor/`, `web/src/locales/`. Tests: `web/e2e/static.spec.ts`.
+6. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
+7. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
 
-## Sustainability (15 points)
+## Sustainability
 
 | # | Evidence | See it | Checked in |
 |---|---|---|---|

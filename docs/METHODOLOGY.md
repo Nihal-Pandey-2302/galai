@@ -261,7 +261,7 @@ A first run (seeds 201-204) found two faults in the pilot's own floor; after the
 
 <!-- numbers:pilot-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Results of the re-run (`data/pilot.json`, `design.code` df7e540; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. The registered column is the same seeds on the code as registered (5a9adff, kept under `registered_run`, recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md)): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
+Results of the re-run (`data/pilot.json`, `design.code` df7e540; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written with a 60-min demand guard. The registered column is the same seeds on the code as registered (5a9adff, kept under `registered_run`, recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md)): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
 
 | Unit | Rs/t, Level 1 (headline) | Rs/t, registered run | Heats tapped, Level 1 (observed) |
 | --- | --- | --- | --- |
@@ -411,7 +411,7 @@ At 500 kWp the same split is Rs 12.5 lakh and Rs 0.0 lakh. The reason: up to 500
 
 Report against the owner card, % of the bill: Kolhapur medium 8.09% against 3.02%, Rajkot 3.77% against 2.89%, Agra 3.94% against 0.75%, Kolhapur small 2.01% against 2.22%, Belagavi 0.82% against 0.91%. The report reads above the card on three units and below it on two.
 
-Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to Mar 2026, re-planned with each unit's headline guard (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
+Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to Mar 2026, re-planned with each unit's headline demand guard (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
 
 | Unit | Avoided, % of baseline bill (point estimate) | Avoided Rs (90% interval) | True saving |
 | --- | --- | --- | --- |
@@ -430,6 +430,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 | Agra night | Rs 0 | 186.0% |
 
 - The true saving lies inside the 90% interval on all five units; the point estimates are 1.1 to 11.7% from it (Kolhapur medium 7.7% above, Rajkot shared 11.7% below).
+- Avoided rupees in parts, from timing heats, from a lower monthly peak (the baseline bills had no demand guard) and from volume and the rest, rounded so they add up to the total (`docs/readme_numbers.py` `split_parts`): Kolhapur medium 10.6, 29.9 and 1.2 L; Kolhapur small 2.7, -0.1 and 0.1 L; Rajkot shared 2.7, 0.0 and 1.8 L; Belagavi changeover 1.1, 0.0 and 0.2 L; Agra night 2.7, 10.6 and 0.4 L.
 - The kWh interval misses the truth on Rajkot shared: 36,222 kWh avoided (23,940 to 48,505) against 7,734 true. On the other four units it holds it. The invoice is on rupees, not kWh.
 - Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.9%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,74,369.
 - Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot shared, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi changeover, and above 50% on Agra night.

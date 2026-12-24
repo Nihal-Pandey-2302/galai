@@ -4,6 +4,7 @@ tested on patched data in memory; no data file is read for writing or changed.""
 
 import copy
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -96,3 +97,86 @@ def test_price_only_row_only_when_the_data_has_it(data):
     g = patched(e, I1=0.0, I2=0.0)
     g.row["I1p"] = e.row["I1p"]
     assert "Without the energy guard, on cost alone" in text(rn.scheduling_energy(g))
+
+
+def test_install_costs_add_up_and_pay_back(data):
+    """docs/install_costs.json: each end's lines add up to its total, every priced line names its source or says
+    ASSUMPTION, and the live meter's payback is the high cost over the plan-alone saving the shop keeps."""
+    ic = data.install
+    for end in ("low", "high"):
+        assert sum(x[f"{end}_rs"] for x in ic["lines"]) == ic[f"{end}_rs"]
+        for x in ic["lines"]:
+            assert x[f"{end}_rs"] == 0 or x["sources"] or x[end].startswith("ASSUMPTION"), x["line"]
+    lm = rn.live_meter(data)
+    for k, months, share in lm["pb"]:
+        keep = data.v["units"][k]["audit"]["scheduler"]["saving_lakh_yr"] * 1e5 * (1 - share) / 12
+        assert months == pytest.approx(ic["high_rs"] / keep)
+        assert data.unit_mv(k)["total"]["avoided_rs_low"] > 0
+    assert all(data.unit_mv(k)["total"]["avoided_rs_low"] <= 0 for k in lm["none"])
+    assert lm["within"](0.3) == "within 2 weeks" and lm["within"](1.02) == "within 2 months"
+    card = next(c for c in rn.cards(data) if c["key"] == "feasibility")
+    assert card["figure"] == "Rs 0" and f"on {len(lm['pb'])} of 5 units" in card["sentence"]
+    assert len(f"{card['unit']} {card['sentence']}".split()) <= 22
+
+
+def test_a_broken_install_total_stops_the_build(data):
+    e = copy.copy(data)
+    e.install = copy.deepcopy(data.install)
+    e.install["high_rs"] += 1
+    with pytest.raises(SystemExit):
+        rn.live_meter(e)
+
+
+def test_no_weights_on_the_cards_or_the_rubric(data):
+    assert all("points" not in c for c in rn.cards(data))
+    assert "points)" not in text(rn.rubric_doc(data)) and "-points" not in text(rn.rubric(data))
+
+
+def test_mv_split_adds_up_and_is_quoted_with_the_figure(data):
+    sp = rn.mv_split(data.mv)
+    assert sp["timing_rs"] + sp["demand_rs"] + sp["volume_rs"] == pytest.approx(sp["total_rs"], abs=1)
+    ev = text(rn.evidence(data))
+    assert f"Rs {sp['total_rs'] / 1e5:.1f} lakh avoided" in ev and "lakh from timing heats" in ev
+    assert "from a lower monthly peak" in text(rn.rubric_doc(data)) and "from the demand alert" not in ev and rn.PEAK_WHY in ev
+    # the parts as printed add up to the total as printed
+    words = rn.split_words(data.mv)
+    nums = [float(x) for x in re.findall(r"Rs (-?[0-9.]+) lakh", words)]
+    if len(nums) == 3 and "less Rs" in words:
+        nums[2] = -nums[2]
+    assert sum(nums) == pytest.approx(round(sp["total_rs"] / 1e5, 1), abs=1e-9)
+    timing, demand, volume, total = rn.split_parts(data.mv)
+    assert timing + demand + volume == pytest.approx(total, abs=1e-9) and total == round(sp["total_rs"] / 1e5, 1)
+    assert nums[:2] == [timing, demand]
+    # the per-unit bullet in Methodology 12 and Validation 20 prints the same parts as the README
+    assert f"Kolhapur medium {timing:.1f}, {demand:.1f} and {volume:.1f} L" in text(rn.mv_results(data))
+    e = copy.copy(data)
+    e.mv = copy.deepcopy(data.mv)
+    e.mv["total"]["avoided_rs"] += 1e5
+    with pytest.raises(SystemExit):
+        rn.mv_split(e.mv)
+
+
+def test_what_changed_follows_the_energy_guard(data):
+    out = text(rn.changed(data))
+    v1 = next(x for x in data.r["v1_fixture"] if x["code"] == "I1")["cost_t_vs_B2_pct"]
+    assert rn.PHASE1_CLAIM in out and rn.pct(v1) in out
+    if "I1p" not in data.row:
+        assert "energy guard" not in out
+    e = patched(data)
+    po = copy.deepcopy(e.row["I1"])
+    po["code"] = "I1p"
+    e.row["I1p"] = po
+    e.row["I1"] = dict(e.row["I1"], cost_t_vs_B2_pct=3.16)
+    out = text(rn.changed(e))
+    assert f"brought it to {rn.pct(po['cost_t_vs_B2_pct'])}" in out and "takes it to 3.2%" in out
+
+
+def test_one_proven_count_on_the_card_the_rubric_and_validation_4(data):
+    rows, proven = rn.scenario_plans(data)
+    figure = f"{proven} of {len(rows)}"
+    card = next(c for c in rn.cards(data) if c["key"] == "architecture")
+    assert card["figure"] == figure
+    assert f"{figure} scenario plans proven optimal" in text(rn.rubric_doc(data))
+    assert f"All {len(rows)} optimised scenario plans" in text(rn.proven_plans(data)) and proven == len(rows)
+    if "I1p" in data.row:
+        assert "with and without the energy guard" in text(rn.rubric_doc(data))

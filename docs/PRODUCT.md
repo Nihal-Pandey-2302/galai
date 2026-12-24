@@ -172,7 +172,7 @@ Expect headline savings and paybacks to fall. Report them as found; never tune t
 
 <!-- numbers:product-result (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Current figures (`results.json` `msedcl`), with holding without a lid costed with the open bath's radiation (88.0 kW, 7.3): scheduling saves 3.2% of energy cost (Rs 11.7 lakh/yr) with existing shifts and 4.9% (Rs 17.1 lakh/yr) with the shift one hour earlier, kWh/t no higher than the usual day (0% and 0%; neither plan holds metal, as the energy guard of 7.3 allows); on cost alone, without the guard (`I1p`), existing shifts would save 3.6% (Rs 13.1 lakh/yr) at kWh/t +0.6%. The retrofit package cuts kWh/t by 10.8% at a 3.1-year payback; B2 holds no metal. Across furnace sizes (`results.json` `utilisation_power`, existing shifts), saving at melt-capacity utilisation: 4.8% at 23%, 3.7% at 28%, 3.9% at 33%, 3.2% at 40%, 0.2% at 47%, 0.2% at 56%, 2.1% at 70%.
+Current figures (`results.json` `msedcl`), with holding without a lid costed with the open bath's radiation (88.0 kW, 7.3): scheduling saves 3.2% of energy cost (Rs 11.7 lakh/yr) with existing shifts and 4.9% (Rs 17.1 lakh/yr) with the shift one hour earlier, kWh/t no higher than the usual day (0% and 0%; neither plan holds metal, as the energy guard of 7.3 allows); on cost alone, without the energy guard (`I1p`), existing shifts would save 3.6% (Rs 13.1 lakh/yr) at kWh/t +0.6%. The retrofit package cuts kWh/t by 10.8% at a 3.1-year payback; B2 holds no metal. Across furnace sizes (`results.json` `utilisation_power`, existing shifts), saving at melt-capacity utilisation: 4.8% at 23%, 3.7% at 28%, 3.9% at 33%, 3.2% at 40%, 0.2% at 47%, 0.2% at 56%, 2.1% at 70%.
 
 <!-- /numbers:product-result -->
 

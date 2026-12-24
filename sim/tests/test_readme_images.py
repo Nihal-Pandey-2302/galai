@@ -64,8 +64,9 @@ def test_png_is_drawn_in_the_current_colour_tokens(name, variant):
 
 def test_alt_text_carries_every_drawn_figure():
     judges = PICS["judges"]["alt"]
+    assert "points" not in judges and all("points" not in c for c in PICS["judges"]["cards"])   # no weights shown
     for c in PICS["judges"]["cards"]:
-        for part in (c["name"], f"{c['points']} points", c["figure"], c["unit"], c["sentence"]):
+        for part in (c["name"], c["figure"], c["unit"], c["sentence"]):
             assert part in judges, part
     for name in ("how", "pipeline"):
         alt = PICS[name]["alt"]

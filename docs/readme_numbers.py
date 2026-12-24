@@ -62,6 +62,48 @@ def chg(v: float, d: int = 1) -> str:
     return "0%" if float(s[:-1]) == 0 else s.replace("-", "−")
 
 
+def mv_split(mv: dict) -> dict:
+    """A savings report's avoided rupees in parts, from a unit's web/public/demo/units/<unit>.mv.json (D.unit_mv):
+    timing_rs, from timing heats (total.tod_shift_rs); demand_rs, the demand charge (months[].decomposition.demand_rs
+    summed), a lower monthly peak: the plan keeps the furnaces apart and the alert warns before a costly start, against
+    baseline bills with no demand guard; volume_rs, volume and the rest
+    (months[].decomposition.volume_and_other_rs). The parts add up to total_rs (total.avoided_rs), or the build stops.
+    The deck and the handout import this too."""
+    timing = mv["total"]["tod_shift_rs"]
+    demand = sum(m["decomposition"]["demand_rs"] for m in mv["months"])
+    volume = sum(m["decomposition"]["volume_and_other_rs"] for m in mv["months"])
+    total = mv["total"]["avoided_rs"]
+    if abs(timing + demand + volume - total) > 1:
+        sys.exit("a savings report's parts no longer add up to its avoided rupees; check mv_split")
+    return dict(total_rs=total, timing_rs=timing, demand_rs=demand, volume_rs=volume,
+                source="mv.json total.avoided_rs = total.tod_shift_rs + sum of months[].decomposition.demand_rs "
+                       "+ sum of months[].decomposition.volume_and_other_rs")
+
+
+def split_parts(mv: dict) -> tuple[float, float, float, float]:
+    """A savings report's avoided rupees as printed, in lakh rounded to 0.1: (timing, demand, volume, total). Timing
+    takes the rounding so the three parts add up to the total as printed; the build stops if that moves it over 0.1
+    lakh. split_words, the deck and the handout all print from this."""
+    sp = mv_split(mv)
+    total, demand, volume = (round(sp[k] / 1e5, 1) for k in ("total_rs", "demand_rs", "volume_rs"))
+    timing = round(total - demand - volume, 1)
+    if abs(timing - sp["timing_rs"] / 1e5) > 0.1 + 1e-9:
+        sys.exit("a savings report's parts no longer round to its total; check split_parts")
+    return timing + 0.0, demand + 0.0, volume + 0.0, total + 0.0     # + 0.0: no "-0.0"
+
+
+def split_words(mv: dict) -> str:
+    """The clause that goes with every avoided-rupees figure from a savings report, from split_parts."""
+    timing, demand, volume, _ = split_parts(mv)
+    vol = f", plus Rs {volume:.1f} lakh from volume" if volume > 0 else (
+        f", less Rs {-volume:.1f} lakh from volume" if volume < 0 else "")
+    return (f"of which Rs {timing:.1f} lakh from timing heats and Rs {demand:.1f} lakh from a lower monthly peak{vol}, "
+            "against bills with no demand guard")
+
+
+PEAK_WHY = "The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start."
+
+
 def kwh_change(x: dict) -> float:
     """A scenario's change in kWh per tonne against the usual day, plus for more energy (results.json keeps a cut)."""
     return -x["kwh_t_vs_B2_pct"]
@@ -116,6 +158,7 @@ class D:
         # the hosted solver's recorded re-plan of the demo fault, which the static demo and its tests replay
         self.live_replan = load(ROOT / "web" / "src" / "fixtures" / "live" / "kolhapur_medium.replan.json")
         self.timing = load(ROOT / "data" / "fleet_timing.json")    # wall-clock seconds of the fleet run
+        self.install = load(ROOT / "docs" / "install_costs.json")   # what a shop installs, with its sources
         p = ROOT / "data" / "pilot.json"
         self.pilot = self.raw_pilot = None
         if p.exists():
@@ -137,11 +180,26 @@ class D:
                     bad=len(bad), flagged=sum(x["verdict"]["status"] == "flagged" for x in bad),
                     usd=s["usd_per_bill"], secs=s["median_ms_per_bill"] / 1000)
 
+    def unit_mv(self, k: str) -> dict:
+        """A unit's savings report (the static demo's generated mv file)."""
+        return load(DEMO / "units" / f"{k}.mv.json")
+
     def package(self, k: str) -> dict:
         return self.v["units"][k]["audit"]["package"]
 
 
 # ---------------------------------------------------------------- the first screen
+SCHED_TARIFFS = ("msedcl", "tnerc", "gerc", "uppcl", "kerc")
+
+
+def scenario_plans(d: D) -> tuple[list[dict], int]:
+    """The optimised scenario plans in results.json (every scheduler row under the five tariffs, I1p included when
+    present) and how many are proven optimal. The one count behind the architecture card, the RUBRIC architecture row
+    and Validation 4."""
+    rows = [x for k in SCHED_TARIFFS for x in d.r[k] if x["group"].startswith("scheduler")]
+    return rows, sum(bool(x["proven_optimal"]) for x in rows)
+
+
 def hero_caption(d: D) -> str:
     """The hero's caption: tomorrow's plan on the demo unit against its usual day, from the demo file the hero is
     shot from. It names the dear evening hours only if Galai's plan has fewer heats there than the usual day."""
@@ -155,8 +213,9 @@ def hero_caption(d: D) -> str:
         sys.exit("the demo plan and its usual day no longer melt the same heats; reword the hero caption")
     fewer = sum(h["zone"] in dear for h in usual) - sum(h["zone"] in dear for h in heats)
     tail = f", with {word(fewer)} fewer in the dear evening hours" if fewer > 0 else ""
-    return (f"Tomorrow's plan for a synthetic {word(len({h['furnace'] for h in heats}))}-furnace foundry: orange is Galai's "
-            f"plan, blue the usual day. Same {len(heats)} heats, Rs {inr(p['vs_usual']['saving_rs'])} cheaper{tail}.")
+    return (f"Maharashtra's tariff now makes the evening dear. Tomorrow's plan for a synthetic "
+            f"{word(len({h['furnace'] for h in heats}))}-furnace foundry: orange is Galai's plan, blue the usual day. "
+            f"Same {len(heats)} heats, Rs {inr(p['vs_usual']['saving_rs'])} cheaper{tail}.")
 
 
 def top(d: D) -> list[str]:
@@ -174,7 +233,7 @@ def problem(d: D) -> list[str]:
     return [
         "From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 "
         f"of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs "
-        f"{inr(lc['B1_new_cost_t'])} a tonne against Rs {inr(lc['B2_new_cost_t'])} for a plain two-shift day: "
+        f"{inr(lc['B1_new_cost_t'])} a tonne in energy charges against Rs {inr(lc['B2_new_cost_t'])} for a plain two-shift day: "
         f"{pct(-b1['cost_t_vs_B2_pct'])} dearer.",
         "",
         "Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand "
@@ -213,20 +272,17 @@ def evidence(d: D) -> list[str]:
     energy = [u["benefit"]["energy_saving_pct"] for u in units.values()]
     tot, truth = d.mv["total"], d.mv["truth"]
     falls, clear, n = d.pilot_counts()
-    states = sorted({STATE[u["tariff_id"].split("/")[0]] for u in units.values()})
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
     return [
         f"- **A real bill, to the paisa.** Rs {inr(total['printed'], 2)} rebuilt line by line; "
         f"{sum(x['verdict'] == 'match' for x in lines)} of {len(lines)} printed lines match across {word(len(bills))} "
         "public MSEDCL bills.",
-        f"- **{word(len(units)).capitalize()} synthetic units** on the tariffs of {word(len(states))} states "
-        f"({', '.join(states[:-1])} and {states[-1]}), each built from a published cluster audit.",
         f"- **Calibration from bills** recovers known settings inside its stated range on {inside} of {len(units)} units.",
         f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
         f"{pct(min(energy))} to {pct(max(energy))}, and no unit melts fewer heats.",
         f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
-        f"Kolhapur medium; the simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, sits inside the "
-        f"{tot['confidence']:.0%} interval.",
+        f"Kolhapur medium, {split_words(d.mv)}. {PEAK_WHY} The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
+        f"sits inside the {tot['confidence']:.0%} interval.",
         f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
         + (", every interval clear of zero." if clear == falls else "."),
         "- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; "
@@ -313,7 +369,7 @@ def results(d: D) -> list[str]:
         "- Benefit: `data/fleet.json` `units.<unit>.benefit.level`; the rule is `benefit_rule` there: "
         f"good = {rule_['good']}; moderate = {rule_['moderate']}; low = {rule_['low']} (thresholds ASSUMPTION).",
         "- Whole bill and energy lines: `units.<unit>.benefit.bill_saving_pct` and `.energy_saving_pct` "
-        "(the guard reading, `headline_guard`; the no-guard reading is in `disturbed_days.no_guard`). kWh per tonne: "
+        "(the demand guard reading, `headline_guard`; the no-guard reading is in `disturbed_days.no_guard`). kWh per tonne: "
         "`units.<unit>.disturbed_days.<headline_guard>.policies.replan.kwh_t_saving_pct.mean`. Calibration: "
         "`units.<unit>.calibration.error.melt_kwh_per_good_t.inside_range`.",
         "- Retrofit package, contract demand, power factor: `data/views.json` `units.<unit>.audit.package`, "
@@ -486,12 +542,12 @@ def _belagavi_gap(d: D, l0: dict) -> list[str]:
 
 # ---------------------------------------------------------------- the rubric map
 VIDEO = "https://youtu.be/N5JG1GZEt2I"
-CRITERIA = [   # the judging criteria as published for the round, with their weights
-    ("impact", "Impact and measurability", 25),
-    ("problem", "Problem", 20),
-    ("architecture", "Architecture and design", 20),
-    ("feasibility", "Feasibility and affordability", 20),
-    ("sustainability", "Sustainability", 15),
+CRITERIA = [   # the judging criteria as published for the round; no weights (none were confirmed for this round)
+    ("impact", "Impact and measurability"),
+    ("problem", "Problem"),
+    ("architecture", "Architecture and design"),
+    ("feasibility", "Feasibility and affordability"),
+    ("sustainability", "Sustainability"),
 ]
 SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for the page itself)
     "how": ("How it works", "README.md", "how-it-works"),
@@ -540,6 +596,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     criterion only, so a new row goes after the first."""
     from galai.rig import registers
     i1, i3, r1, b1 = d.row["I1"], d.row["I3"], d.row["R1"], d.row["B1"]
+    lm = live_meter(d)
     lc = d.r["legacy_check"]
     units = d.f["units"]
     n = len(units)
@@ -550,8 +607,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     total = next(ln for ln in d.bill["bills"][0]["lines"] if ln["line"] == "total")
     tot, truth, inv = d.mv["total"], d.mv["truth"], d.mv["invoice"]
     falls, clear, npil = d.pilot_counts()
-    plans = [x for k in ("msedcl", "tnerc", "gerc", "uppcl", "kerc") for x in d.r[k] if x["group"].startswith("scheduler")]
-    proven = sum(bool(x["proven_optimal"]) for x in plans)
+    plans, proven = scenario_plans(d)
     al = d.rig["md_alerts"][0]
     rp = d.rig["frames"][-1]["state"]["replans"][0]
     a = d.v["units"]["kolhapur_medium"]["audit"]
@@ -579,9 +635,9 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="evidence", video="2:05", code="`sim/src/galai/simulator.py`, `sim/src/galai/fleet.py`",
                  test=f"`{T}test_simulator.py::test_disturbed_days_keep_the_floor`", val="7"),
             dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
-                       f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium, {tot['confidence']:.0%} "
+                       f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium ({split_words(d.mv)}), {tot['confidence']:.0%} "
                        f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
-                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it.",
+                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it. {PEAK_WHY}",
                  readme="evidence", video="2:35", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
             dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
@@ -634,7 +690,8 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                       "`web/e2e/static.spec.ts` (Plan it live, late solver)",
                  val="25"),
             dict(claim=f"A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by "
-                       f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal, and the "
+                       f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal"
+                       f"{', with and without the energy guard' if 'I1p' in d.row else ''}, and the "
                        "solver's objective equals the evaluator's price.",
                  readme="how", video="0:25", code="`sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`",
                  test=f"`{T}test_planning.py::test_solver_plans_pass_the_independent_rules`, `{T}test_planning.py::test_solver_objective_matches_the_evaluator`",
@@ -656,6 +713,18 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="how", video="2:05", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
                  test=f"`{T}test_calibrate.py::test_recovers_known_settings`, `{T}test_fleet.py::test_year_and_calibration`",
                  val="3"),
+            dict(claim=f"Starting costs Rs {inr(lm['start'])}: Galai works from a unit's bills, nameplates, shifts and "
+                       "tonnage, with no new sensors. A live meter for the demand alert costs Rs "
+                       f"{inr(lm['lo'])} to {inr(lm['hi'])} at Indian online list prices, each line with its source "
+                       "([install_costs.json](install_costs.json)). Counting only the plan-alone saving the shop keeps "
+                       f"after Galai's {lm['share']:.0%} share, at the high cost it pays back "
+                       + ", ".join(f"{lm['within'](m)} on {UNIT_NAME[k]}" for k, m, _ in lm["pb"])
+                       + ("" if not lm["none"] else
+                          f"; {names_list(lm['none'])}'s measured saving interval does not clear zero, so no payback "
+                          "is claimed there") + ".",
+                 readme="", video="", code="`docs/install_costs.json`, `docs/readme_numbers.py` (`live_meter`)",
+                 test=f"`{T}test_readme_numbers.py::test_install_costs_add_up_and_pay_back`", val="",
+                 check=f"`{T}test_readme_numbers.py`"),
             dict(claim=f"Bill photos and scanned PDFs are read by Superlinked SIE, and a bill is accepted only when "
                        f"it rebuilds to the paisa: {rc['accepted']} of {rc['good']} public sample bills accepted, a bill "
                        f"with a wrong page flagged, at USD {rc['usd']:.3f} a bill.",
@@ -710,11 +779,31 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     }
 
 
+PHASE1_CLAIM = "7 to 14%"   # the idea-round deck as submitted (4 Oct 2026), slides 9 and 10: a claim, not a result
+
+
+def changed(d: D) -> list[str]:
+    """README: what changed since the idea round. The first shop model on today's tariff (results.json v1_fixture)
+    against today's model, cost only (I1p, or I1 before the energy guard), and the energy guard's figure (I1)."""
+    v1 = next(x for x in d.r["v1_fixture"] if x["code"] == "I1")["cost_t_vs_B2_pct"]
+    i1, po = d.row["I1"], d.row.get("I1p")
+    now = (po or i1)["cost_t_vs_B2_pct"]
+    if not v1 > now:
+        sys.exit("the first shop model no longer saves more than today's; reword What changed since the idea round")
+    return [
+        f"The idea-round deck claimed {PHASE1_CLAIM} from scheduling alone. The tariff did not "
+        f"cause the drop: that first model on today's bill-checked tariff still saves {pct(v1)} (`results.json` "
+        "`v1_fixture`). Correcting the shop from published audits (casting yield, mould wait, cold starts, holding on "
+        f"open baths, and a usual day that keeps the same rules) brought it to {pct(now)}"
+        + (f"; the energy guard, which keeps a plan's energy per tonne at the usual day's, takes it to "
+           f"{pct(i1['cost_t_vs_B2_pct'])}." if po else ".")]
+
+
 def rubric(d: D) -> list[str]:
     """README: the five judging criteria as cards, one figure each; the evidence is in docs/RUBRIC.md."""
-    links = " · ".join(f"[{name.split(' and ')[0]}](docs/RUBRIC.md#{rubric_anchor(name, w)})" for _, name, w in CRITERIA)
+    links = " · ".join(f"[{name.split(' and ')[0]}](docs/RUBRIC.md#{rubric_anchor(name)})" for _, name in CRITERIA)
     return [*picture("judges", pictures(d)["judges"]["alt"]), "",
-            f"The evidence behind each card, with the video chapter, the code and the test: {links}."]
+            f"Evidence for each card, with the video chapter, the code and the test: {links}."]
 
 
 def how(d: D) -> list[str]:
@@ -724,17 +813,17 @@ def how(d: D) -> list[str]:
             "[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)."]
 
 
-def rubric_anchor(name: str, w: int) -> str:
+def rubric_anchor(name: str) -> str:
     """GitHub's anchor for a criterion's heading in docs/RUBRIC.md."""
-    return f"{name} {w} points".lower().replace(" ", "-")
+    return name.lower().replace(" ", "-")
 
 
 def rubric_doc(d: D) -> list[str]:
     """docs/RUBRIC.md: every claim, criterion by criterion; code and tests listed under each table."""
     rows = rubric_rows(d)
     out = []
-    for key, name, w in CRITERIA:
-        out += [f"## {name} ({w} points)", "",
+    for key, name in CRITERIA:
+        out += [f"## {name}", "",
                 "| # | Evidence | See it | Checked in |", "|---|---|---|---|"]
         code = []
         for i, r in enumerate(rows[key], 1):
@@ -763,16 +852,46 @@ def picture(name: str, alt: str, img: str = "docs/img") -> list[str]:
             f'<img alt="{a}" src="{img}/{name}.png" width="100%">', "</picture>"]
 
 
+def live_meter(d: D) -> dict:
+    """The install cost (docs/install_costs.json, its lines adding up to its totals) and the live meter's payback on
+    each unit: the high install cost over what the shop keeps of the plan-alone saving after Galai's share
+    (views.json audit.scheduler.saving_lakh_yr x (1 - mv.json invoice.share)); a unit whose bill-measured interval
+    does not clear zero (mv.json total.avoided_rs_low) gets none."""
+    ic = d.install
+    for end in ("low", "high"):
+        if sum(x[f"{end}_rs"] for x in ic["lines"]) != ic[f"{end}_rs"]:
+            sys.exit(f"docs/install_costs.json: the {end} lines no longer add up to {end}_rs")
+    pb, none = [], []
+    for k in UNIT_ORDER:
+        mv = d.unit_mv(k)
+        if mv["total"]["avoided_rs_low"] <= 0:
+            none.append(k)
+            continue
+        keep = d.v["units"][k]["audit"]["scheduler"]["saving_lakh_yr"] * 1e5 * (1 - mv["invoice"]["share"]) / 12
+        pb.append((k, ic["high_rs"] / keep, mv["invoice"]["share"]))
+    if not pb:
+        sys.exit("no unit's live meter pays back; reword the feasibility card")
+    within = lambda mo: f"within {math.ceil(mo * 30.4 / 7)} weeks" if mo < 1 else f"within {math.ceil(mo)} months"
+    kind = lambda mo: "weeks" if mo < 1 else "months"
+    a, b = kind(min(m for _, m, _ in pb)), kind(max(m for _, m, _ in pb))
+    return dict(start=ic["start_rs"], lo=ic["low_rs"], hi=ic["high_rs"], pb=pb, none=none, within=within,
+                span=a if a == b else f"{a} to {b}", share=pb[0][2])
+
+
+def about(lo: int, hi: int) -> str:
+    """Install costs rounded to the thousand for a card: 8019, 26424 -> "about Rs 8,000 to 26,000"."""
+    return f"about Rs {inr(round(lo, -3))} to {inr(round(hi, -3))}"
+
+
 def cards(d: D) -> list[dict]:
-    """One card per judging criterion: its points, one figure and a sentence. `galai` marks a figure that is
+    """One card per judging criterion: one figure and a sentence. `galai` marks a figure that is
     Galai's result (drawn in the plan colour); the problem's figure is drawn in ink."""
     i1, i3 = d.row["I1"], d.row["I3"]
-    plans = [x for k in ("msedcl", "tnerc", "gerc", "uppcl", "kerc") for x in d.r[k] if x["group"].startswith("scheduler")]
-    proven = sum(bool(x["proven_optimal"]) for x in plans)
+    plans, proven = scenario_plans(d)
     if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
         sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the sustainability card")
     units = d.f["units"]
-    inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
+    lm = live_meter(d)
     adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
     if not all(d.package(k)["passes_adeetie_energy_test"] for k in units):
         sys.exit("a unit's retrofit package no longer clears ADEETIE's energy test; reword the sustainability card")
@@ -786,18 +905,18 @@ def cards(d: D) -> list[dict]:
         "architecture": (f"{proven} of {len(plans)}", "scenario plans proven optimal",
                          "The solver's objective equals the independent evaluator's price. The simulated meter serves "
                          "Schneider's EM6400NG map over Modbus.", True),
-        "feasibility": (f"{inside} of {len(units)}", "units where calibration recovers the known settings",
-                        "From a year of bills and no new sensors, on synthetic units with known true settings.",
-                        True),
+        "feasibility": (f"Rs {inr(lm['start'])}", "to start",
+                        f"A live meter, {about(lm['lo'], lm['hi'])}, pays back in {lm['span']} on "
+                        f"{len(lm['pb'])} of {len(lm['pb']) + len(lm['none'])} units.", True),
         "sustainability": (pct(i3["kwh_t_vs_B2_pct"]), "less energy and CO₂ per tonne",
                            f"With the retrofit package Galai ranks, clearing ADEETIE's {adeetie}% energy test.", True),
     }
     out = []
-    for key, name, w in CRITERIA:
+    for key, name in CRITERIA:
         fig, unit, sentence, galai = c[key]
         if len(f"{unit} {sentence}".split()) > 24:
             sys.exit(f"the {key} card is over 24 words; shorten it")
-        out.append(dict(key=key, name=name, points=w, figure=fig, unit=unit, sentence=sentence, galai=galai))
+        out.append(dict(key=key, name=name, figure=fig, unit=unit, sentence=sentence, galai=galai))
     return out
 
 
@@ -808,7 +927,7 @@ HOW = [
       ("Shop model", "calibrated from bills", "")],
      "Photos and scans are read by Superlinked SIE (optional)."),
     ("Plan", "Tomorrow's heats, timed to the tariff",
-     [("Tariff library", "state orders, page cited", ""), ("MILP planner", "PuLP + HiGHS, proven best", "galai"),
+     [("Tariff library", "state orders, page cited", ""), ("MILP planner", "PuLP + HiGHS, says when proven", "galai"),
       ("Supervisor's phone", "English, Hindi, Marathi", "")], ""),
     ("Live day", "Warn before a costly start, re-plan after a trip",
      [("EM6400NG meter", "simulated in the demo", "schneider"), ("Modbus gateway", "on the shop floor", "schneider"),
@@ -898,7 +1017,7 @@ def pictures(d: D) -> dict:
                   title="kVA on the scripted demo day (simulated meter)")
     return {
         "judges": dict(cards=cs, alt="For the judges, one card per criterion. " + " ".join(
-            f"{c['name']}, {c['points']} points: {c['figure']} {c['unit']}. {c['sentence']}" for c in cs)),
+            f"{c['name']}: {c['figure']} {c['unit']}. {c['sentence']}" for c in cs)),
         "how": steps_part(HOW, ECO, "How Galai works, in four steps."),
         "pipeline": steps_part(PIPELINE, None, "The model's pipeline, in two rows."),
         "live": dict(day=day, legend=legend, events=events,
@@ -1101,7 +1220,7 @@ def energy_guard_check(d: D) -> list[str]:
     return [
         f"- **Every plan within its cap:** {n} guarded scenario plans in `results.json` ({', '.join(codes)} on "
         f"{word(len(STATE))} tariffs)" + (f" and {len(fl[0])} fleet standing plans in `fleet.json`" if fl else "") + ".",
-        f"- **Cost only is the plan before the guard:** `msedcl[I1p]` is {i1p['cost_t_vs_B2_pct']:.4f}% lower energy "
+        f"- **Cost only is the plan before the energy guard:** `msedcl[I1p]` is {i1p['cost_t_vs_B2_pct']:.4f}% lower energy "
         f"cost per tonne and {-i1p['kwh_t_vs_B2_pct']:.4f}% more kWh per tonne than the usual day; the test holds both to "
         "the unguarded I1 of `results.json` at 4a07315 within 1e-9.",
     ]
@@ -1139,7 +1258,7 @@ def fleet_days(d: D) -> list[str]:
                                     for k in ks) + ".",
         "",
         f"Whole bill, mean over the {months.pop()} months: " + ", ".join(bill(k, "guard") for k in ks)
-        + " (without the guard: " + ", ".join(bill(k, "no_guard") for k in ks) + "). The mean kWh per tonne moves by "
+        + " (without the demand guard: " + ", ".join(bill(k, "no_guard") for k in ks) + "). The mean kWh per tonne moves by "
         f"less than {math.ceil(kwh * 10) / 10:.1f}% on every unit. Heats not melted per day, re-planned against the "
         "usual day: " + ", ".join(f"{a:.3f} against {b:.3f}" for a, b in short.values())
         + ": re-planning loses fewer heats on every unit.",
@@ -1174,7 +1293,7 @@ def pilot_results(d: D) -> list[str]:
     out = [
         f"Results of the re-run (`data/pilot.json`, `design.code` {code}; seeds {seeds[0]}-{seeds[-1]}, {days:,} "
         "observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% "
-        "interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. "
+        "interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written with a 60-min demand guard. "
         f"The registered column is the same seeds on the code as registered ({rcode}, kept under "
         f"`registered_run`{rnote}): the difference between the two Rs/t columns is what the later code changes moved, among "
         "them the fast-heat fix below and the floor's slack (section 5).",
@@ -1302,7 +1421,7 @@ def mv_results(d: D) -> list[str]:
         + f". The report reads above the card on {word(len(above))} units and below it on {word(len(ks) - len(above))}.",
         "",
         f"Twelve reporting months, {per(meth['reporting_period'])}, against the baseline {per(meth['baseline_period'])}, "
-        "re-planned with each unit's headline guard (`web/public/demo/units/<unit>.mv.json`, written by "
+        "re-planned with each unit's headline demand guard (`web/public/demo/units/<unit>.mv.json`, written by "
         "`demo_data.mv_file`). The true "
         "saving is known here because the bills are simulated: it is the same months, days and disturbances run the "
         "usual way and billed alike (`truth`). L = lakh.",
@@ -1319,6 +1438,10 @@ def mv_results(d: D) -> list[str]:
         f"- The true saving lies inside the {c:.0%} interval on all {word(len(ks))} units; the point estimates are "
         f"{min(abs(x) for x in err.values()):.1f} to {abs(err[far]):.1f}% from it ({UNIT_NAME[up]} "
         f"{err[up]:.1f}% above" + (f", {UNIT_NAME[far]} {-err[far]:.1f}% below" if far != up else "") + ").",
+        "- Avoided rupees in parts, from timing heats, from a lower monthly peak (the baseline bills had no demand guard) "
+        "and from volume and the rest, rounded so they add up to the total (`docs/readme_numbers.py` `split_parts`): "
+        + "; ".join(f"{UNIT_NAME[k]} {p[0]:.1f}, {p[1]:.1f} and {p[2]:.1f} L"
+                    for k, p in ((k, split_parts(mv[k])) for k in ks)) + ".",
     ]
     if miss:
         out.append("- The kWh interval misses the truth on " + "; ".join(
@@ -1376,14 +1499,12 @@ def scheduling_energy(d: D) -> list[str]:
 
 
 # ---------------------------------------------------------------- METHODOLOGY 9-11, VALIDATION 4, 16, 19
-SCHED_TARIFFS = ("msedcl", "tnerc", "gerc", "uppcl", "kerc")
 
 
 def proven_plans(d: D) -> list[str]:
     """Validation 4: every optimised scenario plan in results.json is proven, and the largest gap left."""
-    rows = [r for k in SCHED_TARIFFS for r in d.r[k] if r["group"].startswith("scheduler")]
+    rows, proven = scenario_plans(d)
     codes = sorted({r["code"] for r in rows}, key=lambda c: (c.rstrip("cp"), c))
-    proven = sum(r["proven_optimal"] for r in rows)
     if proven != len(rows):
         sys.exit("a scenario plan in results.json is no longer proven; reword Validation 4")
     gap = max(r["mip_gap"] or 0 for r in rows) * 100
@@ -1509,7 +1630,7 @@ def product_result(d: D) -> list[str]:
         f"({d.r['shop']['hold_kw']:.1f} kW, 7.3): scheduling saves {pct(i1['cost_t_vs_B2_pct'])} of energy cost "
         f"(Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh/yr) with existing shifts and {pct(i2['cost_t_vs_B2_pct'])} (Rs "
         f"{i2['net_saving_lakh_vs_B2']:.1f} lakh/yr) with the shift one hour earlier, {kwh}"
-        + (f"; on cost alone, without the guard (`I1p`), existing shifts would save {pct(po['cost_t_vs_B2_pct'])} (Rs "
+        + (f"; on cost alone, without the energy guard (`I1p`), existing shifts would save {pct(po['cost_t_vs_B2_pct'])} (Rs "
            f"{po['net_saving_lakh_vs_B2']:.1f} lakh/yr) at kWh/t {chg(kwh_change(po))}" if po else "")
         + f". The retrofit package cuts kWh/t by {pct(i3['kwh_t_vs_B2_pct'])} at a {i3['payback_yr']:.1f}-year payback; "
         "B2 holds no metal. Across furnace sizes (`results.json` `utilisation_power`, existing shifts), saving at "
@@ -1658,7 +1779,8 @@ VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "
                      "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check,
                      "proven-plans": proven_plans, "grid-value": grid_lines, "solar-split": solar_split}
 
-BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
+BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence,
+          "changed": changed}
 TARGETS = {ROOT / "README.md": BLOCKS,
            ROOT / "docs" / "RESULTS.md": {"results-brief": results_brief, "results": results, "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},

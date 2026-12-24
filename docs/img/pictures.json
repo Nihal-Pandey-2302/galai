@@ -4,7 +4,6 @@
    {
     "key": "impact",
     "name": "Impact and measurability",
-    "points": 25,
     "figure": "3.2%",
     "unit": "lower energy charges per tonne",
     "sentence": "From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne.",
@@ -13,7 +12,6 @@
    {
     "key": "problem",
     "name": "Problem",
-    "points": 20,
     "figure": "4.2%",
     "unit": "dearer per tonne",
     "sentence": "The night melting pattern shops built for the old tariff, under Maharashtra's new one.",
@@ -22,7 +20,6 @@
    {
     "key": "architecture",
     "name": "Architecture and design",
-    "points": 20,
     "figure": "25 of 25",
     "unit": "scenario plans proven optimal",
     "sentence": "The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus.",
@@ -31,23 +28,21 @@
    {
     "key": "feasibility",
     "name": "Feasibility and affordability",
-    "points": 20,
-    "figure": "5 of 5",
-    "unit": "units where calibration recovers the known settings",
-    "sentence": "From a year of bills and no new sensors, on synthetic units with known true settings.",
+    "figure": "Rs 0",
+    "unit": "to start",
+    "sentence": "A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units.",
     "galai": true
    },
    {
     "key": "sustainability",
     "name": "Sustainability",
-    "points": 15,
     "figure": "10.8%",
     "unit": "less energy and CO₂ per tonne",
     "sentence": "With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test.",
     "galai": true
    }
   ],
-  "alt": "For the judges, one card per criterion. Impact and measurability, 25 points: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
+  "alt": "For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test."
  },
  "how": {
   "steps": [
@@ -84,7 +79,7 @@
      },
      {
       "name": "MILP planner",
-      "detail": "PuLP + HiGHS, proven best",
+      "detail": "PuLP + HiGHS, says when proven",
       "style": "galai"
      },
      {
@@ -144,7 +139,7 @@
    "Where it sits in Schneider's EcoStruxure:",
    "the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
   ],
-  "alt": "How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, proven best), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
+  "alt": "How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, says when proven), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat."
  },
  "pipeline": {
   "steps": [

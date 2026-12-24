@@ -2,22 +2,24 @@
 
 **Galai turns an Indian induction foundry's electricity bill into tomorrow's heat plan, timed to the time-of-day tariff, so the same castings cost less to melt.**
 
-**[Watch the demo video](https://youtu.be/N5JG1GZEt2I)** (3 min 41 s) · **[Open the live demo](https://nihal-pandey-2302.github.io/galai/)** (runs in the browser, no sign-in)
+**[Open the live demo](https://nihal-pandey-2302.github.io/galai/): the whole app in your browser, no sign-in; Plan it live and re-plans solve on a hosted server.** · [Watch the demo video](https://youtu.be/N5JG1GZEt2I) (3 min 41 s)
 
-<a href="https://youtu.be/N5JG1GZEt2I">
+<a href="https://nihal-pandey-2302.github.io/galai/">
 <picture>
 <source media="(max-width: 700px)" srcset="docs/screenshots/readme_hero.phone.png">
-<img alt="Tomorrow's plan for the Kolhapur medium unit: the saving against the usual day, the day's electricity cost, the highest load and the heats, then each heat on furnaces A and B against the normal, cheap and dear hours, with the usual day's heats in a faint strip beneath. Opens the demo video." src="docs/screenshots/readme_hero.png" width="100%">
+<img alt="Tomorrow's plan for the Kolhapur medium unit: the saving against the usual day, the day's electricity cost, the highest load and the heats, then each heat on furnaces A and B against the normal, cheap and dear hours, with the usual day's heats in a faint strip beneath. Opens the live demo." src="docs/screenshots/readme_hero.png" width="100%">
 </picture>
 </a>
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,119 cheaper, with one fewer in the dear evening hours.
+Maharashtra's tariff now makes the evening dear. Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,119 cheaper, with one fewer in the dear evening hours.
 
 The five units are synthetic, built from published cluster audits, and the meter is simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.
 
 <!-- /numbers:top -->
+
+**What's new.** Galai sits beside monitoring software such as EcoStruxure Power Monitoring Expert or Resource Advisor: they report what the meter saw, and Galai decides when each heat runs, from the bill, against the shop's own rules.
 
 ## For the judges
 
@@ -25,29 +27,18 @@ The five units are synthetic, built from published cluster audits, and the meter
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/judges.phone.png">
-<img alt="For the judges, one card per criterion. Impact and measurability, 25 points: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem, 20 points: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design, 20 points: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability, 20 points: 5 of 5 units where calibration recovers the known settings. From a year of bills and no new sensors, on synthetic units with known true settings. Sustainability, 15 points: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
+<img alt="For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. With the retrofit package Galai ranks, clearing ADEETIE's 10% energy test." src="docs/img/judges.png" width="100%">
 </picture>
 
-The evidence behind each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability-25-points) · [Problem](docs/RUBRIC.md#problem-20-points) · [Architecture](docs/RUBRIC.md#architecture-and-design-20-points) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability-20-points) · [Sustainability](docs/RUBRIC.md#sustainability-15-points).
+Evidence for each card, with the video chapter, the code and the test: [Impact](docs/RUBRIC.md#impact-and-measurability) · [Problem](docs/RUBRIC.md#problem) · [Architecture](docs/RUBRIC.md#architecture-and-design) · [Feasibility](docs/RUBRIC.md#feasibility-and-affordability) · [Sustainability](docs/RUBRIC.md#sustainability).
 
 <!-- /numbers:rubric -->
-
-### Schneider Electric in Galai
-
-| What | Where to see it | Code and test |
-|---|---|---|
-| The meter path follows Schneider's published EM6400NG register list; a simulated meter serves it over Modbus and the gateway refuses any other meter | Supervisor's seat, Live | [registers.py](sim/src/galai/rig/registers.py), `test_map_follows_the_list`, `test_gateway_refuses_another_map` |
-| A demand alert from the meter's readings when a heat overruns and the next one would lift the billed kVA | Supervisor's seat, Live | [driver.py](sim/src/galai/rig/driver.py), `test_md_alert_when_a_heat_overruns_beside_the_other_crucible` |
-| Galai drawn in EcoStruxure's three layers | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | [arch_layers.py](docs/arch_layers.py), `test_png_is_drawn_from_the_current_mmd` |
-| Audit findings named by the Schneider product class a shop would buy: a VarSet-class detuned capacitor bank, an Altivar-class compressor drive | Auditor's seat, Workbench | [schneider_classes.json](docs/schneider_classes.json), with a public source for each class |
-
-What Schneider sells because Galai exists: meters on a shop's feeders, a detuned APFC bank and compressor drives, and later EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; each name above is a product class.
 
 ## The problem
 
 <!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer.
+From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne in energy charges against Rs 12,824 for a plain two-shift day: 4.2% dearer.
 
 Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 11.7 lakh a year.
 
@@ -59,12 +50,22 @@ Melting everything the moment the cheap band opens is no answer. Both furnaces r
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/how.phone.png">
-<img alt="How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, proven best), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat." src="docs/img/how.png" width="100%">
+<img alt="How Galai works, in four steps. 1. Bill to model: Every line checked to the paisa. Bill (PDF, photo or typed), then Bill engine (rebuilds every line), then Shop model (calibrated from bills). Photos and scans are read by Superlinked SIE (optional). 2. Plan: Tomorrow's heats, timed to the tariff. Tariff library (state orders, page cited), then MILP planner (PuLP + HiGHS, says when proven), then Supervisor's phone (English, Hindi, Marathi). 3. Live day: Warn before a costly start, re-plan after a trip. EM6400NG meter (simulated in the demo), then Modbus gateway (on the shop floor), then Alert, re-plan (change said or typed). The public demo plans live on a hosted solver (Modal). 4. Proof: One evaluator for every number. Evaluator (prices every plan), then Savings check (from later bills), then Owner, auditor (card, pre-DPR). Where it sits in Schneider's EcoStruxure: the meter is a connected product, the gateway is edge control, and Galai is an app in the apps, analytics and services layer. Galai advises; the supervisor starts every heat." src="docs/img/how.png" width="100%">
 </picture>
 
 The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 <!-- /numbers:how -->
+
+### Schneider Electric in Galai
+
+| What | Where to see it | Code and test |
+|---|---|---|
+| The meter path follows Schneider's published EM6400NG register list. The demo's simulated meter serves it over Modbus TCP, and the gateway refuses a meter whose Product ID is not an EM6400NG's. A real EM6400NG speaks Modbus RTU on RS485 and connects through an RS485 gateway (EGX300 class) | Supervisor's seat, Live | [registers.py](sim/src/galai/rig/registers.py), `test_map_follows_the_list`, `test_gateway_refuses_another_map` |
+| A demand alert from the meter's readings when a heat overruns and the next one would lift the billed kVA | Supervisor's seat, Live | [driver.py](sim/src/galai/rig/driver.py), `test_md_alert_when_a_heat_overruns_beside_the_other_crucible` |
+| Audit findings named by the Schneider product class a shop would buy: a VarSet-class detuned capacitor bank, an Altivar-class compressor drive | Auditor's seat, Workbench | [schneider_classes.json](docs/schneider_classes.json), with a public source for each class |
+
+What Schneider sells because Galai exists: meters on a shop's feeders, a detuned APFC bank and compressor drives, and later EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and connects to no Schneider software; each name above is a product class.
 
 ## A live day
 
@@ -81,7 +82,7 @@ The scripted demo day on the simulated meter: one costly start avoided, one furn
 
 ## See it
 
-Open the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time. "Plan it live" there, and a furnace trip on Something changed, are solved in the request by the same planner on a hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)).
+In the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervisor's seat, open Tomorrow and tap a heat to see why it sits at that time; Plan it live and a furnace trip on Something changed solve on the hosted server ([how, and how fast](deploy/README.md#3-the-hosted-live-solver-modal)).
 
 Three things the demo does, in English, Hindi and Marathi:
 
@@ -96,18 +97,25 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 <!-- numbers:evidence (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
-- **Five synthetic units** on the tariffs of four states (Gujarat, Karnataka, Maharashtra and Uttar Pradesh), each built from a published cluster audit.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
 - **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 1.1% to 3.5%, and no unit melts fewer heats.
-- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium; the simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
+- **Measured from bills** (IPMVP Option C): Rs 41.7 lakh avoided in a year on Kolhapur medium, of which Rs 10.6 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak, plus Rs 1.2 lakh from volume, against bills with no demand guard. The peak is lower because the plan keeps the furnaces apart and the alert warns before a costly start. The simulated truth, Rs 38.7 lakh, sits inside the 90% interval.
 - **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on 5 of 5 units, every interval clear of zero.
 - **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.
 
 <!-- /numbers:evidence -->
 
+## What changed since the idea round
+
+<!-- numbers:changed (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+The idea-round deck claimed 7 to 14% from scheduling alone. The tariff did not cause the drop: that first model on today's bill-checked tariff still saves 7.3% (`results.json` `v1_fixture`). Correcting the shop from published audits (casting yield, mould wait, cold starts, holding on open baths, and a usual day that keeps the same rules) brought it to 3.6%; the energy guard, which keeps a plan's energy per tonne at the usual day's, takes it to 3.2%.
+
+<!-- /numbers:changed -->
+
 ## Run it locally
 
-The live demo is the static build: its plans are precomputed, and Plan it live solves on a hosted server. The full system runs locally and solves every request:
+The full system also runs locally and solves every request:
 
 ```bash
 docker compose -f deploy/compose.yaml up --build   # then open http://localhost:7860
