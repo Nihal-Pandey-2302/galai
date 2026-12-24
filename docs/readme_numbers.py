@@ -52,6 +52,17 @@ def chg(v: float, d: int = 1) -> str:
     return "0%" if float(s[:-1]) == 0 else s.replace("-", "−")
 
 
+def kwh_change(x: dict) -> float:
+    """A scenario's change in kWh per tonne against the usual day, plus for more energy (results.json keeps a cut)."""
+    return -x["kwh_t_vs_B2_pct"]
+
+
+def adds_energy(x: dict) -> bool:
+    """Whether a plan uses more energy per tonne than the usual day, at the one decimal the tables print. The
+    sentences that say so switch on this, so the wording follows the data (an energy guard can bring it to 0%)."""
+    return round(kwh_change(x), 1) > 0
+
+
 def inr(v: float, d: int = 0) -> str:
     """Indian digit grouping: 266536 -> 2,66,536; 354798.96 -> 3,54,798.96."""
     s = f"{abs(v):.{d}f}"
@@ -320,8 +331,13 @@ def foundry_lines(r: dict) -> list[str]:
 
     def co2(label: str, x: dict) -> str:
         return f"| {label} | {cut(x['co2_flat_t_vs_B2_pct'])} | {cut(x['co2_t_vs_B2_pct'])} |"
+    if not all(x["proven_optimal"] for x in r["msedcl"] if x["group"].startswith("scheduler")):
+        sys.exit("a scheduler plan in results.json is not proven optimal; reword RESULTS' model foundry line")
+    price_only = rows.get("I1p")     # the plan priced on cost alone, beside the guarded plan; absent: no row
+    po_label = "Galai, existing shifts, cost only (no energy guard)"
     labels = [("Naive rule: melt when the cheap band opens; ignores the moulding line", r1),
-              ("Galai, existing shifts", rows["I1"]), ("Galai, shift moved one hour earlier", rows["I2"]),
+              ("Galai, existing shifts", rows["I1"]), *([(po_label, price_only)] if price_only else []),
+              ("Galai, shift moved one hour earlier", rows["I2"]),
               (f"Galai + retrofit package (Rs {i3['ecm_capex_lakh']:.2f} L capex)", i3)]
     other = {"tnerc": "Tamil Nadu", "gerc": "Gujarat", "uppcl": "UP", "kerc": "Karnataka"}
     i2 = {k: next(x for x in r[k] if x["code"] == "I2") for k in other}
@@ -338,6 +354,7 @@ def foundry_lines(r: dict) -> list[str]:
         row("Naive rule: melt when the cheap band opens; ignores the moulding line", r1,
             f"Rs {r1['net_saving_lakh_vs_B2']:.1f} L (billed demand {r1['billing_demand_kva']:,.0f} kVA)"),
         row("Galai, existing shifts", rows["I1"], f"Rs {rows['I1']['net_saving_lakh_vs_B2']:.1f} L"),
+        *([row(po_label, price_only, f"Rs {price_only['net_saving_lakh_vs_B2']:.1f} L")] if price_only else []),
         row("Galai, shift moved one hour earlier", rows["I2"], f"Rs {rows['I2']['net_saving_lakh_vs_B2']:.1f} L"),
         row(f"Galai + retrofit package (Rs {i3['ecm_capex_lakh']:.2f} L capex)", i3,
             f"Rs {i3['net_saving_lakh_vs_B2']:.1f} L, payback {i3['payback_yr']:.1f} yr"),
@@ -606,8 +623,10 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"on the model foundry, and the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
                  readme="results", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
                  test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val="29"),
-            dict(claim=f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(-i1['kwh_t_vs_B2_pct'])}), "
-                       "so the energy and CO₂ cut is claimed for the retrofits only.",
+            dict(claim=(f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(kwh_change(i1))}), "
+                        "so the energy and CO₂ cut is claimed for the retrofits only." if adds_energy(i1) else
+                        f"Stated plainly: the plan alone adds no energy per tonne (kWh per tonne {chg(kwh_change(i1))}), "
+                        "and the energy and CO₂ cut is claimed for the retrofits only."),
                  readme="results", video="", code="`sim/src/galai/evaluate.py`",
                  test=f"`{T}test_results.py::test_every_plan_in_results_obeys_the_shop_floor`", val="6"),
             dict(claim=f"Kolhapur-Sangli, scaled bottom-up: {c['evening_peak_mw']['low']:.1f} to "
@@ -693,7 +712,9 @@ def cards(d: D) -> list[dict]:
         sys.exit("a unit's retrofit package no longer clears ADEETIE's energy test; reword the sustainability card")
     c = {
         "impact": (pct(i1["cost_t_vs_B2_pct"]), "lower energy charges per tonne",
-                   "From the plan alone, on the shop's own shifts, with no new equipment.", True),
+                   "From the plan alone, on the shop's own shifts, with no new equipment."
+                   if adds_energy(i1) else "From the plan alone, on the shop's own shifts, with no new equipment and no "
+                   "extra energy per tonne.", True),
         "problem": (pct(-d.row["B1"]["cost_t_vs_B2_pct"]), "dearer per tonne",
                     "The night melting pattern shops built for the old tariff, under Maharashtra's new one.", False),
         "architecture": (f"{proven} of {len(plans)}", "scenario plans proven optimal",
@@ -1166,8 +1187,44 @@ def mv_results(d: D) -> list[str]:
     return out
 
 
+def scheduling_energy(d: D) -> list[str]:
+    """Methodology 14, the plan's energy: what a plan does to kWh per tonne against the usual day, worded by the
+    data (adds_energy): a plan that uses more says so and where the extra goes; one that uses none says that."""
+    b2, rows = d.row["B2"], [(d.row["I1"], "existing shifts"), (d.row["I2"], "the shift moved")]
+    us = d.f["units"]
+    fleet = max(abs(us[k]["disturbed_days"]["guard"]["policies"]["replan"]["kwh_t_saving_pct"]["mean"]) for k in us)
+    tail = (f"over the fleet's re-planned disturbed days the mean moves by less than {math.ceil(fleet * 10) / 10:.1f}% "
+            "(`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut "
+            "comes from the retrofit package. Hourly CO2 is shown only as upside.")
+    adds = [x for x, _ in rows if adds_energy(x)]
+    for x in adds:
+        extra, held = x["kwh"] - b2["kwh"], x["kwh_holding"] - b2["kwh_holding"]
+        if abs(extra - held) > 0.01 * abs(extra):
+            sys.exit(f"{x['code']}: the plan's extra energy is no longer all holding; reword Methodology 14")
+    src = "`results.json` `msedcl[I1|I2].kwh_t_vs_B2_pct`"
+    if len(adds) == len(rows):
+        (i1, _), (i2, _) = rows
+        return [f"- **Scheduling saves money, not energy.** On the archetype a plan uses {kwh_change(i1):.1f}% more kWh "
+                f"per tonne than the usual day with existing shifts and {kwh_change(i2):.1f}% more with the shift moved; "
+                f"all of the extra is holding metal on open baths ({src}, `.kwh_holding`); {tail}"]
+    po = d.row.get("I1p")            # the same plan without the energy guard, priced on cost alone
+    without = (f" Without the energy guard, on cost alone, the plan would cut energy charges per tonne by "
+               f"{pct(po['cost_t_vs_B2_pct'])} with kWh per tonne {chg(kwh_change(po))} (`msedcl[I1p]`)." if po else "")
+    if not adds:
+        return [f"- **Scheduling saves money and adds no energy.** On the archetype a plan uses no more kWh per tonne "
+                "than the usual day: " + " and ".join(f"{chg(kwh_change(x))} with {w}" for x, w in rows)
+                + f" ({src}). The energy guard lets a plan hold metal or add a cold start only as far as the usual day "
+                "does, so scheduling cannot raise energy per tonne; if keeping to it would cost a heat, the plan keeps "
+                f"the heat and reports how far over it went.{without} Over the fleet's re-planned disturbed days the "
+                + tail.removeprefix("over the fleet's re-planned disturbed days the ")]
+    return ["- **Scheduling saves money; energy depends on the shifts.** Against the usual day a plan's kWh per tonne "
+            "moves " + " and ".join(f"{chg(kwh_change(x))} with {w}" for x, w in rows)
+            + f"; any extra is holding metal on open baths ({src}, `.kwh_holding`); {tail}"]
+
+
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
-                 "voice": voice_lines, "floor-slack": floor_slack_lines}
+                 "voice": voice_lines, "floor-slack": floor_slack_lines,
+                 "scheduling-energy": scheduling_energy}
 VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
                      "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
                      "floor-slack": floor_slack_lines}

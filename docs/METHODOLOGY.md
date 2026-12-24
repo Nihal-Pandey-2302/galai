@@ -368,7 +368,13 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
 - **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
 - **The moulding line is the main uncertainty.** How far a hand-moulding line can speed up or slow down, and how long a mould can wait, decide how much room a plan has. Both are ASSUMPTION and swept; at a 15-minute mould wait no plan keeps every rule.
+
+<!-- numbers:scheduling-energy (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
 - **Scheduling saves money, not energy.** On the archetype a plan uses 0.6% more kWh per tonne than the usual day with existing shifts and 1.0% more with the shift moved; all of the extra is holding metal on open baths (`results.json` `msedcl[I1|I2].kwh_t_vs_B2_pct`, `.kwh_holding`); over the fleet's re-planned disturbed days the mean moves by less than 0.7% (`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut comes from the retrofit package. Hourly CO2 is shown only as upside.
+
+<!-- /numbers:scheduling-energy -->
+
 - **Savings depend on spare melt capacity.** A unit with one crucible at a time and little slack gains little; Galai says so up front (`benefit` in `data/fleet.json`).
 - **Supervisor behaviour is modelled, not observed.** Late heats, the guard reading and re-plan timing are assumptions; both guard readings are reported.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
