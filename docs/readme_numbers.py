@@ -172,6 +172,7 @@ class D:
 
     def __init__(self):
         self.r = load(ROOT / "data" / "results.json")
+        self.co2h = load(ROOT / "data" / "co2_hourly.json")     # CO2 under three public hourly shapes (galai co2-hourly)
         self.f = load(ROOT / "data" / "fleet.json")
         self.v = load(ROOT / "data" / "views.json")
         self.row = {x["code"]: x for x in self.r["msedcl"]}
@@ -393,7 +394,7 @@ def results(d: D) -> list[str]:
         "A change is Galai against the usual day (in the pilot, against the month before Galai): a minus sign means a "
         "lower bill or less energy.",
         "",
-        *foundry_lines(d.r),
+        *foundry_lines(d.r, d.co2h),
         f"**The five units**, Galai re-planning on each upset against the usual day over the same "
         f"{fleet['n_days']:,} disturbed days per unit:",
         "",
@@ -436,7 +437,67 @@ def results(d: D) -> list[str]:
     ]
 
 
-def foundry_lines(r: dict) -> list[str]:
+# ---------------------------------------------------------------- CO2 by time of day, a sensitivity
+CO2_LINK = "METHODOLOGY.md#10-value-to-the-grid-uses-mercs-published-prices-and-claims-no-peak-cut"
+
+
+def co2_span(c: dict) -> str:
+    """A plan's CO2 change across the three swept hourly shapes, smaller change first, signs as they come."""
+    a, b = sorted((c["swept_low"], c["swept_high"]), key=abs)
+    return f"{chg(a)} to {chg(b)}"
+
+
+def co2_hourly_lines(d: D) -> list[str]:
+    """Methodology 10: CO2 per tonne under three public hourly shapes (data/co2_hourly.json), beside the flat claim."""
+    h = d.co2h
+    c, sh, peak = h["change_pct"], h["shapes"], h["caveats"]["state_peak"]
+    if c["I1"]["flat"] != 0:
+        sys.exit("the plan on existing shifts now moves flat-factor CO2; reword the CO2 sensitivity")
+    label = [("R1", "Naive rule (ignores the moulding line)"), ("I1", "Galai, existing shifts"),
+             ("I1p", "Galai, existing shifts, cost only"), ("I2", "Galai, shift moved one hour earlier"),
+             ("I3", "Galai + retrofit package")]
+    date = dt_words(peak["date"])
+    return [
+        "**CO2 by time of day: a sensitivity, not a claim** (`data/co2_hourly.json`, written by `galai co2-hourly`). "
+        "The claim is CEA's flat factor; under it Galai's plan on existing shifts moves CO2 per tonne by "
+        f"{chg(c['I1']['flat'])}, since it adds no kWh. To see what timing alone does, the archetype's plans are "
+        "re-priced by the evaluator, with no new solve, under three public hourly shapes. Each is an ASSUMPTION and each "
+        f"is rescaled so its demand-weighted mean is CEA's 0.675 t/MWh, so only when the load is drawn moves the figure "
+        "(`sim/src/galai/co2_shapes.json`, built from the daily reports by `scripts/build_co2_shapes.py`; the raw files "
+        "stay out of the repository, and the shape file names each one by URL and SHA-256):",
+        "",
+        *[f"- **{k}.** {sh[k]['label']} ({sh[k]['days']} days): midday (12:00) at {sh[k]['rel_at_hour'][12]:.2f} of the "
+          f"mean, evening (19:00) at {sh[k]['rel_at_hour'][19]:.2f}." for k in ("A", "B", "C")],
+        "",
+        "| Against the usual day | CEA flat (claimed) | A | B | C | Ember shape (results.json) |",
+        "|---|---|---|---|---|---|",
+        *[f"| {lab} | {chg(c[k]['flat'])} | {chg(c[k]['A'])} | {chg(c[k]['B'])} | {chg(c[k]['C'])} | "
+          f"{chg(c[k]['before'])} |" for k, lab in label],
+        "",
+        f"Timing alone, Galai on existing shifts: {co2_span(c['I1'])} across the three shapes "
+        f"(`change_pct.I1`); the Ember-based shape in `results.json`, {chg(c['I1']['before'])}.",
+        "",
+        "- **Average, not marginal.** These are average intensities by hour. No official hourly or marginal factor is "
+        "published for India; a marginal factor could be flatter or steeper.",
+        f"- **Not a peak benefit.** Maharashtra's 2025 demand peak, {peak['mw']:,} MW, came at {peak['time']} on "
+        f"{date}, in solar hours (MSLDC annual report PDF p.151). Load moved into midday lowers average-mix CO2 but adds "
+        "load near the state's peak.",
+        "- **Solar seen by the load despatch centre.** MSLDC's solar column counts solar reporting to it; rooftop solar "
+        "shows only as lower demand, which likely makes B and C shallower than the true mix.",
+        "- **One month's weekdays each.** Each shape is one month; the year is not swept month by month.",
+        "",
+        "Hourly data: Grid-India (NLDC) Daily PSP Reports and MSLDC (Maharashtra SLDC, MSETCL) Daily System Reports; "
+        "fuel factors: CEA CO2 Baseline Database v22.0.",
+    ]
+
+
+def dt_words(iso: str) -> str:
+    import datetime as _dt
+    x = _dt.date.fromisoformat(iso)
+    return f"{x.day} {x.strftime('%b')} {x.year}"
+
+
+def foundry_lines(r: dict, co2h: dict) -> list[str]:
     """The model foundry (the archetype, results.json): each scenario against the usual day B2."""
     rows = {x["code"]: x for x in r["msedcl"]}
     b2, r1, i3 = rows["B2"], rows["R1"], rows["I3"]
@@ -447,7 +508,10 @@ def foundry_lines(r: dict) -> list[str]:
         return f"| {label} | {cut(x['cost_t_vs_B2_pct'])} | {cut(x['kwh_t_vs_B2_pct'])} | {net} |"
 
     def co2(label: str, x: dict) -> str:
-        return f"| {label} | {cut(x['co2_flat_t_vs_B2_pct'])} | {cut(x['co2_t_vs_B2_pct'])} |"
+        c = co2h["change_pct"][x["code"]]
+        if abs(c["flat"] + x["co2_flat_t_vs_B2_pct"]) > 1e-3:
+            sys.exit("data/co2_hourly.json is stale against results.json: run galai co2-hourly")
+        return f"| {label} | {chg(c['flat'])} | {co2_span(c)} |"
     if not all(x["proven_optimal"] for x in r["msedcl"] if x["group"].startswith("scheduler")):
         sys.exit("a scheduler plan in results.json is not proven optimal; reword RESULTS' model foundry line")
     price_only = rows.get("I1p")     # the plan priced on cost alone, beside the guarded plan; absent: no row
@@ -479,11 +543,15 @@ def foundry_lines(r: dict) -> list[str]:
         "",
         "CO₂ per tonne for the same scenarios:",
         "",
-        "| Scenario | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) |",
+        "| Scenario | CO₂ / t (CEA flat, claimed) | CO₂ / t, three hourly shapes (sensitivity) |",
         "|---|---|---|",
         *[co2(lab, x) for lab, x in labels],
         "",
-        "The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.",
+        "The hourly column is a sensitivity, not a claim: the range across three public hourly shapes (Grid-India "
+        "all-India, and MSLDC's MSEDCL area in November and in May 2026), each rescaled to CEA's mean, so only timing "
+        "moves it (`data/co2_hourly.json`). They are average, not marginal, factors, and load moved into midday sits "
+        f"near Maharashtra's 2025 peak, {co2h['caveats']['state_peak']['time']} in solar hours "
+        f"([METHODOLOGY 10]({CO2_LINK})).",
         "",
         "<details><summary>The same unit with other furnace sizes: energy cost and the whole bill</summary>",
         "",
@@ -1748,7 +1816,8 @@ def scheduling_energy(d: D) -> list[str]:
     fleet = max(abs(us[k]["disturbed_days"]["guard"]["policies"]["replan"]["kwh_t_saving_pct"]["mean"]) for k in us)
     tail = (f"over the fleet's re-planned disturbed days the mean moves by less than {math.ceil(fleet * 10) / 10:.1f}% "
             "(`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut "
-            "comes from the retrofit package. Hourly CO2 is shown only as upside.")
+            f"comes from the retrofit package. Hourly CO2 is a sensitivity, never the claim: timing alone "
+            f"{co2_span(d.co2h['change_pct']['I1'])} across three public hourly shapes (section 10).")
     adds = [x for x, _ in rows if adds_energy(x)]
     for x in adds:
         extra, held = x["kwh"] - b2["kwh"], x["kwh_holding"] - b2["kwh_holding"]
@@ -1921,8 +1990,6 @@ def product_story(d: D) -> list[str]:
     first = min(s for _f, s in r1["starts"])
     if sum(1 for _f, s in r1["starts"] if s == first) < 2:
         sys.exit("the naive rule no longer starts both furnaces together; reword PRODUCT's How we tell it")
-    if i1["co2_t_vs_B2_pct"] <= 0:
-        sys.exit("the plan's hourly CO2 is no longer lower than the usual day's; reword PRODUCT's How we tell it")
     return [
         f"**How we tell it:** the scheduler cuts energy cost by {pct(i1['cost_t_vs_B2_pct'])} with today's shifts and "
         f"{pct(i2['cost_t_vs_B2_pct'])} with the shift an hour earlier, with no capital"
@@ -1932,8 +1999,9 @@ def product_story(d: D) -> list[str]:
         f"{pct(r1['cost_t_vs_B2_pct'])} on energy but runs both furnaces together and lifts billed demand to "
         f"{r1['billing_demand_kva']:,.0f} kVA, netting Rs {r1['net_saving_lakh_vs_B2']:.1f} lakh/yr against Galai's "
         f"Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh, and it ignores the moulding line, so the shop could not run it. "
-        f"Hourly CO2 ({pct(i1['co2_t_vs_B2_pct'])} lower for scheduling, `results.json` `msedcl[I1].co2_t_vs_B2_pct`) "
-        "is upside, never the claim; the claim uses the CEA flat factor. It is also not unique: several plans tie on "
+f"Hourly CO2 is a sensitivity, never the claim: timing alone {co2_span(d.co2h['change_pct']['I1'])} across "
+        "three public hourly shapes (`data/co2_hourly.json`); the claim uses the CEA flat factor. It is also not unique: "
+        "several plans tie on "
         "cost and kWh, and their hourly CO2 differs by up to 0.5 points (row 3 measured 2.8% and 2.4% for two "
         "equal-cost I1 plans against the old baseline). The decisive uncertainty is moulding-line flexibility under a "
         "1 h mould wait: ask the Challenge 4 expert at the webinar.",
@@ -2050,7 +2118,8 @@ PRODUCT_BLOCKS = {"product-result": product_result, "product-story": product_sto
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
                  "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines,
-                 "cluster": cluster_lines, "grid-value": grid_lines, "solar-split": solar_split}
+                 "cluster": cluster_lines, "grid-value": grid_lines, "solar-split": solar_split,
+                 "co2-hourly": co2_hourly_lines}
 VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
                      "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
                      "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check,

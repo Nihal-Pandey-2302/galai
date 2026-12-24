@@ -261,6 +261,9 @@ def main() -> None:
     ts = sub.add_parser("tod-spread", help="the saving on a narrower ToD spread (ASSUMPTION sweep); writes tod_spread.json")
     ts.add_argument("-o", "--out", default=str(ROOT / "data" / "tod_spread.json"))
     ts.add_argument("--workers", type=int, default=2)
+    ch = sub.add_parser("co2-hourly", help="CO2 per tonne under three public hourly grid shapes (sensitivity, no "
+                                           "solving); writes co2_hourly.json")
+    ch.add_argument("-o", "--out", default=str(ROOT / "data" / "co2_hourly.json"))
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
     hv.add_argument("-o", "--out", default=str(ROOT / "data" / "heats_validation.json"))
     hv.add_argument("--days", type=int, default=22)
@@ -298,6 +301,16 @@ def main() -> None:
             m = u["level1_prompts"]["mid|0.6"]
             print(f"{'':20} prompts mid 60%: kWh/t {m['kwh_t']['pct']:+.2f}% {m['kwh_t']['pct_ci95']}  "
                   f"Rs/t {m['rs_t']['pct']:+.2f}%  split {m['split_kwh_t']['switchback']}")
+        print(f"wrote {args.out}")
+        return
+
+    if args.cmd == "co2-hourly":
+        from .co2_hourly import SWEPT, build as co2_build
+        res = co2_build(json.loads((ROOT / "data" / "results.json").read_text()))
+        Path(args.out).write_text(json.dumps(res, indent=1) + "\n")
+        for code, c in res["change_pct"].items():
+            print(f"{code:4} flat {c['flat']:+.2f}%  " + "  ".join(f"{k} {c[k]:+.2f}%" for k in SWEPT)
+                  + f"  before {c['before']:+.2f}%")
         print(f"wrote {args.out}")
         return
 

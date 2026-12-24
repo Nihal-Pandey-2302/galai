@@ -13,12 +13,28 @@ from .tariff import (SLOT_H, SLOTS, annual_billing_demand, bills_kvah, demand_rs
 
 
 # ---------------------------------------------------------------- grid carbon
-def hourly_ci() -> list[float]:
+def hourly_ci(shape: dict | None = None) -> list[float]:
     """tCO2/MWh per slot. Shape from Ember fossil/demand anchors, level from CEA.
 
     The curve is rescaled so its demand-weighted mean equals the CEA weighted
-    average, so only the shape is assumed.
+    average, so only the shape is assumed. shape: one of co2_shapes.json's
+    shapes (hourly g/kWh and demand MW at hh:00), swept by co2_hourly.py; the
+    day wraps, so 24:00 is 00:00. None: the Ember anchors, the default.
     """
+    if shape is not None:
+        hs = list(shape["hours"]) + [24]
+        ci = list(shape["g_per_kwh"]) + [shape["g_per_kwh"][0]]
+        dm = list(shape["demand_mw"]) + [shape["demand_mw"][0]]
+
+        def at(t, ys):
+            for (a, b), (ya, yb) in zip(zip(hs, hs[1:]), zip(ys, ys[1:])):
+                if a <= t <= b:
+                    return ya + (yb - ya) * (t - a) / (b - a)
+            raise ValueError(t)
+        ts = [i * SLOT_H for i in range(SLOTS)]
+        demand, raw = [at(t, dm) for t in ts], [at(t, ci) for t in ts]
+        mean = sum(r * w for r, w in zip(raw, demand)) / sum(demand)
+        return [params.CEA["weighted_avg_tco2_mwh"] * r / mean for r in raw]
     anchors = params.HOURLY_ANCHORS
     hours = sorted(anchors)
 
@@ -305,7 +321,7 @@ def month_demand(tariff: dict, kw: list[float], pf: float, month: int | None, th
 # for like.
 def score_load(kw: list[float], pf: float, tariff: dict, good_t: float, month: int | None = None,
                cold_starts: int = 0, hold_slots: int = 0, kwh_cold_start: float = 0.0,
-               kwh_holding: float = 0.0) -> Score:
+               kwh_holding: float = 0.0, ci: list[float] | None = None) -> Score:
     """A day's numbers from its 96 average-kW slots (clock slots from midnight).
     Same energy pricing, CO2 and per-tonne basis as score(); the counts the
     load cannot show (cold starts, holding) come from the caller."""
@@ -314,7 +330,7 @@ def score_load(kw: list[float], pf: float, tariff: dict, good_t: float, month: i
     kwh = [k * SLOT_H for k in kw]
     price = kwh_price(tariff, pf, None, month)
     cost = sum(k * p for k, p in zip(kwh, price))
-    co2 = sum(k * c for k, c in zip(kwh, hourly_ci()))
+    co2 = sum(k * c for k, c in zip(kwh, ci or hourly_ci()))      # ci: another hourly shape (co2_hourly.py)
     total = sum(kwh)
     t = good_t or float("nan")
     return Score(

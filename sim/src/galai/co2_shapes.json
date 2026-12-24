@@ -1,0 +1,854 @@
+{
+ "what": "Hourly grid CO2 intensity shapes for the timing-only CO2 sweep (galai co2-hourly). Each is an ASSUMPTION; only the shape is used: evaluate.hourly_ci rescales it so its demand-weighted mean is CEA v22's 0.675 t/MWh. Average intensities by hour, not marginal factors.",
+ "attribution": "Derived from Grid-India (NLDC) Daily PSP Reports and MSLDC (Maharashtra SLDC, MSETCL) Daily System Reports, statutory operational reports published by the load despatch centres; fuel factors from CEA's CO2 Baseline Database v22.0. The raw files are not redistributed.",
+ "builder": "scripts/build_co2_shapes.py (needs the raw files named below, kept out of git, and pdftotext)",
+ "factors_tco2_mwh": {
+  "thermal_all_india": 0.982,
+  "gas_all_india": 0.47,
+  "coal_maharashtra": 0.981,
+  "gas_maharashtra": 0.45,
+  "source": "CEA CO2 Baseline Database v22.0 (Aug 2026), Data sheet, FY2025-26 net generation and absolute emissions summed by TYPE and FUEL 1 over station rows; thermal = coal 0.974 and lignite 1.348 weighted by generation"
+ },
+ "shapes": {
+  "A": {
+   "label": "All-India, Grid-India, November 2026 weekdays",
+   "assumption": "ASSUMPTION: the all-India average-mix intensity by hour stands for the grid a Maharashtra foundry draws from; one month's weekdays stand for the year. The deep end of the range.",
+   "source": "Grid-India (NLDC), Daily PSP Report, sheet TimeSeries: 15-minute instantaneous SCADA MW, all-India, by source, and demand met. Listing https://grid-india.in/en/reports/daily-psp-report; files served from https://webcdn.grid-india.in/files/grdw/",
+   "days": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-30"
+   ],
+   "weights": "all-India demand met",
+   "hours": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "g_per_kwh": [
+    816.9,
+    825.7,
+    827.7,
+    829.3,
+    828.9,
+    825.2,
+    796.2,
+    759.8,
+    717.3,
+    627.1,
+    562.5,
+    521.5,
+    512.3,
+    515.8,
+    529.0,
+    578.1,
+    661.4,
+    741.3,
+    749.9,
+    750.9,
+    779.6,
+    798.4,
+    808.2,
+    816.4
+   ],
+   "demand_mw": [
+    167220,
+    164081,
+    160664,
+    159731,
+    159810,
+    166270,
+    182899,
+    202780,
+    207323,
+    217708,
+    222001,
+    217906,
+    212452,
+    207831,
+    205531,
+    211452,
+    213483,
+    210994,
+    213159,
+    207534,
+    195406,
+    186243,
+    179074,
+    175984
+   ],
+   "files": [
+    {
+     "file": "grid_india/2026-11-02_02.11.26_NLDC_PSP_993.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/02.11.26_NLDC_PSP_993.xls",
+     "sha256": "42a418b5815e3e58c38071a542fafc6b2f6a44ff08e36b0d3039312657e8da88"
+    },
+    {
+     "file": "grid_india/2026-11-03_03.11.26_NLDC_PSP_598.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/03.11.26_NLDC_PSP_598.xls",
+     "sha256": "ad04d90b6d9480aa8fe2f9dfbf8ae784b179576e8c8533e49e46cdf31b3ec3c2"
+    },
+    {
+     "file": "grid_india/2026-11-04_04.11.26_NLDC_PSP_201.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/04.11.26_NLDC_PSP_201.xls",
+     "sha256": "7708d7f9744788fc7689db44b7231fdf53758b2d639b173aae7b3f442838f01e"
+    },
+    {
+     "file": "grid_india/2026-11-05_05.11.26_NLDC_PSP_476.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/05.11.26_NLDC_PSP_476.xls",
+     "sha256": "f8778e4c07d4f31b88341b5644eb5608c7282c16ef2e94606483f417a8e78937"
+    },
+    {
+     "file": "grid_india/2026-11-06_06.11.26_NLDC_PSP_676.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/06.11.26_NLDC_PSP_676.xls",
+     "sha256": "d7e08b0b74c0d6d6cc76c8661bd11566130694c125c62dfa3d8a453f452348eb"
+    },
+    {
+     "file": "grid_india/2026-11-09_09.11.26_NLDC_PSP_938.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/09.11.26_NLDC_PSP_938.xls",
+     "sha256": "f2ba7e9e5a4c38b92ee52babf6a64562f87fc47fea568710eeb583710cd7ef6d"
+    },
+    {
+     "file": "grid_india/2026-11-10_10.11.26_NLDC_PSP_401.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/10.11.26_NLDC_PSP_401.xls",
+     "sha256": "ff6f6d91b3fcd6bdb810d3115d8f78d8d46480221a408c9c4a061e66549a59fa"
+    },
+    {
+     "file": "grid_india/2026-11-11_11.11.26_NLDC_PSP_444.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/11.11.26_NLDC_PSP_444.xls",
+     "sha256": "fa514e39229738b1763454b07e6e39c4a6f65ab8e5710b6f6ff4060cdc55088f"
+    },
+    {
+     "file": "grid_india/2026-11-12_12.11.26_NLDC_PSP_247.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/12.11.26_NLDC_PSP_247.xls",
+     "sha256": "5588be8ca2bff7b971058c7a95565a097660c55ea5661caf1a393861d4f84ef6"
+    },
+    {
+     "file": "grid_india/2026-11-13_13.11.26_NLDC_PSP_484.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/13.11.26_NLDC_PSP_484.xls",
+     "sha256": "b04507e64a09d4f61db6a2372881fbda1d1d3dd6037e837935267fbd9007f217"
+    },
+    {
+     "file": "grid_india/2026-11-16_16.11.26_NLDC_PSP_429.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/16.11.26_NLDC_PSP_429.xls",
+     "sha256": "426b67b338f52baa8639002e3cd2a9fe3c51f685f1812d654753d8dda8f850b5"
+    },
+    {
+     "file": "grid_india/2026-11-17_17.11.26_NLDC_PSP_634.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/17.11.26_NLDC_PSP_634.xls",
+     "sha256": "3ce38d39749a54bfb26aa719f4a6618696bc4c2bd83467fc3affc25e00a2cdbd"
+    },
+    {
+     "file": "grid_india/2026-11-18_18.11.26_NLDC_PSP_102.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/18.11.26_NLDC_PSP_102.xls",
+     "sha256": "7c4fe4737c983edd0c4a4cc1a6a16077d0cd4d57806b718e1621935f7dc3c77a"
+    },
+    {
+     "file": "grid_india/2026-11-19_19.11.26_NLDC_PSP_319.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/19.11.26_NLDC_PSP_319.xls",
+     "sha256": "83735ef00932d2d27069973d49fc22a2a4348411480aa59cfeb343a467bda4c7"
+    },
+    {
+     "file": "grid_india/2026-11-20_20.11.26_NLDC_PSP_324.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/20.11.26_NLDC_PSP_324.xls",
+     "sha256": "8d9a84c2d99feb02fd4ec747101547286ed2b64845cc28350db89e4314362552"
+    },
+    {
+     "file": "grid_india/2026-11-23_23.11.26_NLDC_PSP_H&E%20v3_913.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/23.11.26_NLDC_PSP_H&E%20v3_913.xls",
+     "sha256": "b8bf6b52dc4d4a96c882a410ffc89c6e26eac35c935f72140a3cee8cbdc2f22c"
+    },
+    {
+     "file": "grid_india/2026-11-24_24.11.26_NLDC_PSP_597.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/24.11.26_NLDC_PSP_597.xls",
+     "sha256": "a2c50e5a016a844897bda48f950c99d03ea7129f7d1b2e0669778a6c3ee02f7e"
+    },
+    {
+     "file": "grid_india/2026-11-25_25.11.26_NLDC_PSP_514.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/25.11.26_NLDC_PSP_514.xls",
+     "sha256": "991317e5374e8b520acd65f5f20c8d10fbd8a5e24f301f28600783fa1b896c03"
+    },
+    {
+     "file": "grid_india/2026-11-26_26.11.26_NLDC_PSP_506.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/26.11.26_NLDC_PSP_506.xls",
+     "sha256": "8a736241d2d1e5df3107e9479e228d477bbc929dd72dc5992852227d9f25b892"
+    },
+    {
+     "file": "grid_india/2026-11-27_27.11.26_NLDC_PSP_689.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/27.11.26_NLDC_PSP_689.xls",
+     "sha256": "c37c7b2cf67ce2c05b130eed62b04cb68fbc19d369ee72bdc64053d5d7bd45b4"
+    },
+    {
+     "file": "grid_india/2026-11-30_30.11.26_NLDC_PSP_563.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/12/30.11.26_NLDC_PSP_563.xls",
+     "sha256": "2c2c36af7c39b03a4fc5ba750024973b6bd1b2fdc25b149afd6e689d7389ce0f"
+    }
+   ]
+  },
+  "B": {
+   "label": "Maharashtra, MSEDCL supply area, MSLDC, November 2026 weekdays",
+   "assumption": "ASSUMPTION: the MSEDCL-area supply mix by hour, with the central-sector receipt (29 to 38% of supply) at the all-India intensity of the same hour and month; November stands for October to March.",
+   "source": "MSLDC (Maharashtra State Load Despatch Centre, MSETCL), Daily System Report, Annexure-2 Hourly Load Data: hourly MW by source and MSEDCL demand met. https://mahasldc.in/assets/shared/reports/WEBSITE<DD><Mon><YYYY>.pdf; central-sector receipt at the all-India intensity from Grid-India (NLDC), Daily PSP Report, sheet TimeSeries: 15-minute instantaneous SCADA MW, all-India, by source, and demand met. Listing https://grid-india.in/en/reports/daily-psp-report; files served from https://webcdn.grid-india.in/files/grdw/",
+   "days": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-30"
+   ],
+   "weights": "MSEDCL demand met",
+   "hours": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "g_per_kwh": [
+    871.9,
+    872.2,
+    872.9,
+    872.3,
+    873.9,
+    876.1,
+    872.1,
+    854.0,
+    811.9,
+    730.7,
+    666.2,
+    616.6,
+    607.0,
+    617.5,
+    635.1,
+    667.7,
+    738.7,
+    821.5,
+    855.3,
+    848.9,
+    860.6,
+    868.0,
+    873.8,
+    874.6
+   ],
+   "demand_mw": [
+    19947,
+    19655,
+    19431,
+    19215,
+    19259,
+    19806,
+    20856,
+    22192,
+    22816,
+    23172,
+    24021,
+    22939,
+    21695,
+    20712,
+    20669,
+    21783,
+    23380,
+    23072,
+    22376,
+    22952,
+    22263,
+    21237,
+    20735,
+    20654
+   ],
+   "files": [
+    {
+     "file": "grid_india/2026-11-02_02.11.26_NLDC_PSP_993.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/02.11.26_NLDC_PSP_993.xls",
+     "sha256": "42a418b5815e3e58c38071a542fafc6b2f6a44ff08e36b0d3039312657e8da88"
+    },
+    {
+     "file": "grid_india/2026-11-03_03.11.26_NLDC_PSP_598.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/03.11.26_NLDC_PSP_598.xls",
+     "sha256": "ad04d90b6d9480aa8fe2f9dfbf8ae784b179576e8c8533e49e46cdf31b3ec3c2"
+    },
+    {
+     "file": "grid_india/2026-11-04_04.11.26_NLDC_PSP_201.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/04.11.26_NLDC_PSP_201.xls",
+     "sha256": "7708d7f9744788fc7689db44b7231fdf53758b2d639b173aae7b3f442838f01e"
+    },
+    {
+     "file": "grid_india/2026-11-05_05.11.26_NLDC_PSP_476.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/05.11.26_NLDC_PSP_476.xls",
+     "sha256": "f8778e4c07d4f31b88341b5644eb5608c7282c16ef2e94606483f417a8e78937"
+    },
+    {
+     "file": "grid_india/2026-11-06_06.11.26_NLDC_PSP_676.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/06.11.26_NLDC_PSP_676.xls",
+     "sha256": "d7e08b0b74c0d6d6cc76c8661bd11566130694c125c62dfa3d8a453f452348eb"
+    },
+    {
+     "file": "grid_india/2026-11-09_09.11.26_NLDC_PSP_938.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/09.11.26_NLDC_PSP_938.xls",
+     "sha256": "f2ba7e9e5a4c38b92ee52babf6a64562f87fc47fea568710eeb583710cd7ef6d"
+    },
+    {
+     "file": "grid_india/2026-11-10_10.11.26_NLDC_PSP_401.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/10.11.26_NLDC_PSP_401.xls",
+     "sha256": "ff6f6d91b3fcd6bdb810d3115d8f78d8d46480221a408c9c4a061e66549a59fa"
+    },
+    {
+     "file": "grid_india/2026-11-11_11.11.26_NLDC_PSP_444.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/11.11.26_NLDC_PSP_444.xls",
+     "sha256": "fa514e39229738b1763454b07e6e39c4a6f65ab8e5710b6f6ff4060cdc55088f"
+    },
+    {
+     "file": "grid_india/2026-11-12_12.11.26_NLDC_PSP_247.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/12.11.26_NLDC_PSP_247.xls",
+     "sha256": "5588be8ca2bff7b971058c7a95565a097660c55ea5661caf1a393861d4f84ef6"
+    },
+    {
+     "file": "grid_india/2026-11-13_13.11.26_NLDC_PSP_484.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/13.11.26_NLDC_PSP_484.xls",
+     "sha256": "b04507e64a09d4f61db6a2372881fbda1d1d3dd6037e837935267fbd9007f217"
+    },
+    {
+     "file": "grid_india/2026-11-16_16.11.26_NLDC_PSP_429.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/16.11.26_NLDC_PSP_429.xls",
+     "sha256": "426b67b338f52baa8639002e3cd2a9fe3c51f685f1812d654753d8dda8f850b5"
+    },
+    {
+     "file": "grid_india/2026-11-17_17.11.26_NLDC_PSP_634.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/17.11.26_NLDC_PSP_634.xls",
+     "sha256": "3ce38d39749a54bfb26aa719f4a6618696bc4c2bd83467fc3affc25e00a2cdbd"
+    },
+    {
+     "file": "grid_india/2026-11-18_18.11.26_NLDC_PSP_102.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/18.11.26_NLDC_PSP_102.xls",
+     "sha256": "7c4fe4737c983edd0c4a4cc1a6a16077d0cd4d57806b718e1621935f7dc3c77a"
+    },
+    {
+     "file": "grid_india/2026-11-19_19.11.26_NLDC_PSP_319.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/19.11.26_NLDC_PSP_319.xls",
+     "sha256": "83735ef00932d2d27069973d49fc22a2a4348411480aa59cfeb343a467bda4c7"
+    },
+    {
+     "file": "grid_india/2026-11-20_20.11.26_NLDC_PSP_324.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/20.11.26_NLDC_PSP_324.xls",
+     "sha256": "8d9a84c2d99feb02fd4ec747101547286ed2b64845cc28350db89e4314362552"
+    },
+    {
+     "file": "grid_india/2026-11-23_23.11.26_NLDC_PSP_H&E%20v3_913.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/23.11.26_NLDC_PSP_H&E%20v3_913.xls",
+     "sha256": "b8bf6b52dc4d4a96c882a410ffc89c6e26eac35c935f72140a3cee8cbdc2f22c"
+    },
+    {
+     "file": "grid_india/2026-11-24_24.11.26_NLDC_PSP_597.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/24.11.26_NLDC_PSP_597.xls",
+     "sha256": "a2c50e5a016a844897bda48f950c99d03ea7129f7d1b2e0669778a6c3ee02f7e"
+    },
+    {
+     "file": "grid_india/2026-11-25_25.11.26_NLDC_PSP_514.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/25.11.26_NLDC_PSP_514.xls",
+     "sha256": "991317e5374e8b520acd65f5f20c8d10fbd8a5e24f301f28600783fa1b896c03"
+    },
+    {
+     "file": "grid_india/2026-11-26_26.11.26_NLDC_PSP_506.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/26.11.26_NLDC_PSP_506.xls",
+     "sha256": "8a736241d2d1e5df3107e9479e228d477bbc929dd72dc5992852227d9f25b892"
+    },
+    {
+     "file": "grid_india/2026-11-27_27.11.26_NLDC_PSP_689.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/11/27.11.26_NLDC_PSP_689.xls",
+     "sha256": "c37c7b2cf67ce2c05b130eed62b04cb68fbc19d369ee72bdc64053d5d7bd45b4"
+    },
+    {
+     "file": "grid_india/2026-11-30_30.11.26_NLDC_PSP_563.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/12/30.11.26_NLDC_PSP_563.xls",
+     "sha256": "2c2c36af7c39b03a4fc5ba750024973b6bd1b2fdc25b149afd6e689d7389ce0f"
+    },
+    {
+     "file": "msldc/2026-11-02_WEBSITE02Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE02Nov2026.pdf",
+     "sha256": "1ca8b5fc6dfd65d35da49c9b6ae8467488912f8577c41d1e5b94b44d01a24dd7"
+    },
+    {
+     "file": "msldc/2026-11-03_WEBSITE03Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE03Nov2026.pdf",
+     "sha256": "4c3ed9c6adc8beba44bece3e5c2db32e388eb8da60f8851c5fbe935839dffa8a"
+    },
+    {
+     "file": "msldc/2026-11-04_WEBSITE04Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE04Nov2026.pdf",
+     "sha256": "ebabc33b7788bf160d42a1c5e8896cb1e818aeb615aab51f75e906d847a9b7fb"
+    },
+    {
+     "file": "msldc/2026-11-05_WEBSITE05Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE05Nov2026.pdf",
+     "sha256": "1c65326479d85aff2a84414c608bbb8f6d0fcb3d107d8b32519ce097c4be964a"
+    },
+    {
+     "file": "msldc/2026-11-06_WEBSITE06Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE06Nov2026.pdf",
+     "sha256": "2e7b12740ff0bc13aab2934a9965944b5c323509ac815d2b8bd28048284863d1"
+    },
+    {
+     "file": "msldc/2026-11-09_WEBSITE09Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE09Nov2026.pdf",
+     "sha256": "cd15165aab9d6a5085c1cb8eba8604bef07027ae9e3cdfba583f4bdcee55f41b"
+    },
+    {
+     "file": "msldc/2026-11-10_WEBSITE10Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE10Nov2026.pdf",
+     "sha256": "f68eabc1faed0492d14b66a11512a3871a227d16e3e69939fb5f4dd820c5173b"
+    },
+    {
+     "file": "msldc/2026-11-11_WEBSITE11Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE11Nov2026.pdf",
+     "sha256": "dcb05e3d957e3adc412582344f6f9bc5fa0f96e49c7118b1188e309c7e135d87"
+    },
+    {
+     "file": "msldc/2026-11-12_WEBSITE12Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE12Nov2026.pdf",
+     "sha256": "53979b9a93adcd26c451c6113f0f240cede88a9db41e5798682439f9651d7a5d"
+    },
+    {
+     "file": "msldc/2026-11-13_WEBSITE13Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE13Nov2026.pdf",
+     "sha256": "703fc32c8736a4a228659c00063f1d637000cbf0844e9b3dd25c51d8c446271b"
+    },
+    {
+     "file": "msldc/2026-11-16_WEBSITE16Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE16Nov2026.pdf",
+     "sha256": "53dbfd5ff6e5a0584574f99defd7d3b0e8f70732ffefa904c05b694faad46091"
+    },
+    {
+     "file": "msldc/2026-11-17_WEBSITE17Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE17Nov2026.pdf",
+     "sha256": "ebc750d82ee2c3227a6c8f3f69bb168c23d29d8c9d870b372b29356499c91d5d"
+    },
+    {
+     "file": "msldc/2026-11-18_WEBSITE18Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE18Nov2026.pdf",
+     "sha256": "e08ff06a393b732b261cb5c663868c48c49cd6399683efc54774ca4eddd32592"
+    },
+    {
+     "file": "msldc/2026-11-19_WEBSITE19Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE19Nov2026.pdf",
+     "sha256": "3b4a2dadb22b48eb4ce065802d9979f9b0fc8adde9b7fba53a95f6884b0c4010"
+    },
+    {
+     "file": "msldc/2026-11-20_WEBSITE20Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE20Nov2026.pdf",
+     "sha256": "1698de9f4388995aff003223e8254f3812aa80d40ce7f381319851cbc20433d0"
+    },
+    {
+     "file": "msldc/2026-11-23_WEBSITE23Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE23Nov2026.pdf",
+     "sha256": "8e745a4dfd1434bcfa3541557c94e570ce1fd91405589b26de42820c82101dad"
+    },
+    {
+     "file": "msldc/2026-11-24_WEBSITE24Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE24Nov2026.pdf",
+     "sha256": "849c43249fb73f21af3a2e924cc316a96bad3059de53a1a7867964bbdad83011"
+    },
+    {
+     "file": "msldc/2026-11-25_WEBSITE25Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE25Nov2026.pdf",
+     "sha256": "7ff348804281b9490d576605bf2c23d42cb6d6668b7686edcff9e028409383f3"
+    },
+    {
+     "file": "msldc/2026-11-26_WEBSITE26Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE26Nov2026.pdf",
+     "sha256": "ac795dcea20eeacc9e435b686b3087e649ceff0d8db415fd13adae3014b07bf4"
+    },
+    {
+     "file": "msldc/2026-11-27_WEBSITE27Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE27Nov2026.pdf",
+     "sha256": "36ac5479f097a90eb5265db874c564033ca96002c1438e1866eef657a0e330ee"
+    },
+    {
+     "file": "msldc/2026-11-30_WEBSITE30Nov2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE30Nov2026.pdf",
+     "sha256": "b712146e429cd9f2c5fbff43cfecdcefc3ddaba37822ca54064a1ce1a1395b4a"
+    }
+   ]
+  },
+  "C": {
+   "label": "Maharashtra, MSEDCL supply area, MSLDC, May 2026 weekdays",
+   "assumption": "ASSUMPTION: as B, for May 2026, standing for April to September. The shallow end of the range.",
+   "source": "MSLDC (Maharashtra State Load Despatch Centre, MSETCL), Daily System Report, Annexure-2 Hourly Load Data: hourly MW by source and MSEDCL demand met. https://mahasldc.in/assets/shared/reports/WEBSITE<DD><Mon><YYYY>.pdf; central-sector receipt at the all-India intensity from Grid-India (NLDC), Daily PSP Report, sheet TimeSeries: 15-minute instantaneous SCADA MW, all-India, by source, and demand met. Listing https://grid-india.in/en/reports/daily-psp-report; files served from https://webcdn.grid-india.in/files/grdw/",
+   "days": [
+    "2026-05-01",
+    "2026-05-04",
+    "2026-05-05",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08",
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-13",
+    "2026-05-14",
+    "2026-05-15",
+    "2026-05-18",
+    "2026-05-19",
+    "2026-05-20",
+    "2026-05-21",
+    "2026-05-22",
+    "2026-05-25",
+    "2026-05-26",
+    "2026-05-29"
+   ],
+   "weights": "MSEDCL demand met",
+   "hours": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "g_per_kwh": [
+    789.0,
+    795.6,
+    802.0,
+    806.4,
+    816.0,
+    821.5,
+    826.4,
+    814.2,
+    757.0,
+    684.5,
+    644.9,
+    611.6,
+    603.0,
+    604.9,
+    621.3,
+    660.4,
+    696.2,
+    735.2,
+    782.2,
+    810.9,
+    796.0,
+    794.3,
+    792.7,
+    786.4
+   ],
+   "demand_mw": [
+    25317,
+    25390,
+    25091,
+    24881,
+    24529,
+    24564,
+    24777,
+    24332,
+    23257,
+    22766,
+    23706,
+    23488,
+    23131,
+    22891,
+    23264,
+    24527,
+    25737,
+    25578,
+    24281,
+    23117,
+    24310,
+    24189,
+    24287,
+    25265
+   ],
+   "files": [
+    {
+     "file": "grid_india/2026-05-01_01.05.26_NLDC_PSP_243.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/01.05.26_NLDC_PSP_243.xls",
+     "sha256": "63412889432837a2f32e13160941f078e1a001d91da808f5daf69489f0e5477e"
+    },
+    {
+     "file": "grid_india/2026-05-04_04.05.26_NLDC_PSP_581.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/04.05.26_NLDC_PSP_581.xls",
+     "sha256": "f71c6bea079266f84f7295ffd162a99d51f3d2b505bf4ac59f10b311250c2b88"
+    },
+    {
+     "file": "grid_india/2026-05-05_05.05.26_NLDC_PSP_898.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/05.05.26_NLDC_PSP_898.xls",
+     "sha256": "e952cb295c264090ee4c7f67d78f3e3b67e201dbcfbd447ed4540f28d06407b1"
+    },
+    {
+     "file": "grid_india/2026-05-06_06.05.26_NLDC_PSP_950.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/06.05.26_NLDC_PSP_950.xls",
+     "sha256": "72520227b63ca38669fca93b258f8f5364cd553636baf584bcf6d7123b6ecaad"
+    },
+    {
+     "file": "grid_india/2026-05-07_07.05.26_NLDC_PSP_829.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/07.05.26_NLDC_PSP_829.xls",
+     "sha256": "7c75636fd63553e4214a7b2d923f6fa8d1587462fb2375f892ad554a21496b0f"
+    },
+    {
+     "file": "grid_india/2026-05-08_08.05.26_NLDC_PSP_147.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/08.05.26_NLDC_PSP_147.xls",
+     "sha256": "b60ba30f31285de34787384cc9170b56810e42563005244e22d55674cc994b6c"
+    },
+    {
+     "file": "grid_india/2026-05-11_11.05.26_NLDC_PSP_615.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/11.05.26_NLDC_PSP_615.xls",
+     "sha256": "a1b2f082b81cbc64d04645c1649332b3e11433caadb89384f898ff18587f97ff"
+    },
+    {
+     "file": "grid_india/2026-05-12_12.05.26_NLDC_PSP_351.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/12.05.26_NLDC_PSP_351.xls",
+     "sha256": "2d52e34a152b9b9c9992ba811c20715f2a1e2aa00c3916fc22f8f4341dd34ff9"
+    },
+    {
+     "file": "grid_india/2026-05-13_13.05.26_NLDC_PSP_376.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/13.05.26_NLDC_PSP_376.xls",
+     "sha256": "1e894897411a65f253515dc9f5fb5db9372b23db27e8ab369efee1597f27866b"
+    },
+    {
+     "file": "grid_india/2026-05-14_14.05.26_NLDC_PSP_325.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/14.05.26_NLDC_PSP_325.xls",
+     "sha256": "ae3965b57b241b9d84261af05b0f2522913c3745da416e39e1dc634979b92da8"
+    },
+    {
+     "file": "grid_india/2026-05-15_15.05.26_NLDC_PSP_899.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/15.05.26_NLDC_PSP_899.xls",
+     "sha256": "35df7d4a6079c1bba3a17e0e92f19c7550713bdfdcb24bb51ae0f02f8bcdb1f4"
+    },
+    {
+     "file": "grid_india/2026-05-18_18.05.26_NLDC_PSP_757.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/18.05.26_NLDC_PSP_757.xls",
+     "sha256": "a915fb1fd9ec23496027af62e272f89e752202fcfff4ec8b8f34f23509c4afda"
+    },
+    {
+     "file": "grid_india/2026-05-19_19.05.26_NLDC_PSP_979.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/19.05.26_NLDC_PSP_979.xls",
+     "sha256": "84e38942767abd60714af354c0a33b8249800d389e43b5bd98ef7782ff24eb29"
+    },
+    {
+     "file": "grid_india/2026-05-20_20.05.26_NLDC_PSP_110.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/20.05.26_NLDC_PSP_110.xls",
+     "sha256": "bea9e2d2cea00cb9bc3fda780860f01ccaae9bc45f051e513d17943a1b6b1e1f"
+    },
+    {
+     "file": "grid_india/2026-05-21_21.05.26_NLDC_PSP_717.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/21.05.26_NLDC_PSP_717.xls",
+     "sha256": "c521efa0f516b8b4bd1ce1304b2e7e36aa887ccb48e4277b53f3268499c73839"
+    },
+    {
+     "file": "grid_india/2026-05-22_22.05.26_NLDC_PSP_686.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/22.05.26_NLDC_PSP_686.xls",
+     "sha256": "94d5d03047c283b9bd32d391b81261ad7aef505b02e34d403309065254078d42"
+    },
+    {
+     "file": "grid_india/2026-05-25_25.05.26_NLDC_PSP_406.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/25.05.26_NLDC_PSP_406.xls",
+     "sha256": "ef87f8e5ea45e7c2f6eb37a36bda4399e008195a69c847d2d09384db3eeae03f"
+    },
+    {
+     "file": "grid_india/2026-05-26_26.05.26_NLDC_PSP_536.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/26.05.26_NLDC_PSP_536.xls",
+     "sha256": "a3f95e744d5b7a4d65f858a7eb3953e560ce5b1d3efe33fead945f2690e5e17a"
+    },
+    {
+     "file": "grid_india/2026-05-27_27.05.26_NLDC_PSP_314.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/27.05.26_NLDC_PSP_314.xls",
+     "sha256": "4f4ecd652d26a0c21c7bc81cd94f2ed01dcdb3816dc5ec81ebb84f7648931748"
+    },
+    {
+     "file": "grid_india/2026-05-28_28.05.26_NLDC_PSP_635.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/28.05.26_NLDC_PSP_635.xls",
+     "sha256": "0ee7904b3fccba718f7023417b6e13b7b114045692ac1a3971f1dcf6d31ba83b"
+    },
+    {
+     "file": "grid_india/2026-05-29_29.05.26_NLDC_PSP_941.xls",
+     "url": "https://webcdn.grid-india.in/files/grdw/2026/05/29.05.26_NLDC_PSP_941.xls",
+     "sha256": "207467bfbc6b6583b1abb54e2682f94c956ddb43619321ea602bc664f6c40382"
+    },
+    {
+     "file": "msldc/2026-05-01_WEBSITE01May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE01May2026.pdf",
+     "sha256": "657048cf212cfa63323e9e0843e556dbb92341fcc42ad77b402619cf56dd21a5"
+    },
+    {
+     "file": "msldc/2026-05-04_WEBSITE04May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE04May2026.pdf",
+     "sha256": "691375c6c7b5ce79b50961722dd73047d5676ccbb41c9df82b4442d4d5602663"
+    },
+    {
+     "file": "msldc/2026-05-05_WEBSITE05May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE05May2026.pdf",
+     "sha256": "0595e9c53c3179c307665738d96a511e538c976e191edb756e886a9161ed59ac"
+    },
+    {
+     "file": "msldc/2026-05-06_WEBSITE06May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE06May2026.pdf",
+     "sha256": "f1e4d0b7fafb41cfbe56110b1f4f17e5bbd693eab77db870f00f963551167c0d"
+    },
+    {
+     "file": "msldc/2026-05-07_WEBSITE07May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE07May2026.pdf",
+     "sha256": "0286a2e8f0a24ed6b50d5cc6ccfe038079253800c337965e1eebae7795576723"
+    },
+    {
+     "file": "msldc/2026-05-08_WEBSITE08May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE08May2026.pdf",
+     "sha256": "78aafd152d32dbf3cd99a202241b8f2b095c3c5e8bc527519ff8edfff08a49a5"
+    },
+    {
+     "file": "msldc/2026-05-11_WEBSITE11May20261.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE11May20261.pdf",
+     "sha256": "f4c774c67f27601d79a87da5c53be11b83b2808b29a86490571464b377ead46f"
+    },
+    {
+     "file": "msldc/2026-05-12_WEBSITE12May20261.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE12May20261.pdf",
+     "sha256": "030645a0cd42eb75bb53e443a74c6618c970055481ba3ad926de75886ad5c762"
+    },
+    {
+     "file": "msldc/2026-05-13_WEBSITE13May20261.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE13May20261.pdf",
+     "sha256": "afb2d619deac054a62253ca047313e5f9df4f7e6c4ae967134fdab4ad9c5e78e"
+    },
+    {
+     "file": "msldc/2026-05-14_WEBSITE14May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE14May2026.pdf",
+     "sha256": "b94fdea59d03343db0118004fa33459bd8d0108e36bbb0e8188bd84a95069f20"
+    },
+    {
+     "file": "msldc/2026-05-15_WEBSITE15May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE15May2026.pdf",
+     "sha256": "ba7f359431614b29b80c69c2b33e1393d8bc753d9b6286a86a6542b838587f89"
+    },
+    {
+     "file": "msldc/2026-05-18_WEBSITE18May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE18May2026.pdf",
+     "sha256": "ed154bff69a4755e9c53d22b54316eb7ad73e94035081912be4abb26717f4bff"
+    },
+    {
+     "file": "msldc/2026-05-19_WEBSITE19May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE19May2026.pdf",
+     "sha256": "a80159f6680b935717fb4f65e673b9fa35ff6e43c49e1f3e3865ea9b332aae16"
+    },
+    {
+     "file": "msldc/2026-05-20_WEBSITE20May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE20May2026.pdf",
+     "sha256": "f2a8a8f449a5fe62d962017b4ba84499f30f061c275b9d22698b1ccacfb43dd2"
+    },
+    {
+     "file": "msldc/2026-05-21_WEBSITE21May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE21May2026.pdf",
+     "sha256": "120d2489b3cbc253b55f67c20ec6e7931728dc779851878b970b6694bbd5eaad"
+    },
+    {
+     "file": "msldc/2026-05-22_WEBSITE22May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE22May2026.pdf",
+     "sha256": "630ddb93a2302fbb251a63e142a64fd6d74a40e2a23188c8c99b6d94a1cf2c62"
+    },
+    {
+     "file": "msldc/2026-05-25_WEBSITE25May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE25May2026.pdf",
+     "sha256": "ff0b5585ca02f78fe1e238a89cbc06bb30891a579d4769592ef6026c2281e81a"
+    },
+    {
+     "file": "msldc/2026-05-26_WEBSITE26May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE26May2026.pdf",
+     "sha256": "fd8e21f88e4c815981c1d8173dccd94b72f0055767cc5ff2a2d6dbff10c4d7a6"
+    },
+    {
+     "file": "msldc/2026-05-29_WEBSITE29May2026.pdf",
+     "url": "https://mahasldc.in/assets/shared/reports/WEBSITE29May2026.pdf",
+     "sha256": "d9c23a20b9646bfd7f43b04d6b42010c510ff81b51e4d91d03d3d32f1dcfef7b"
+    }
+   ]
+  }
+ }
+}

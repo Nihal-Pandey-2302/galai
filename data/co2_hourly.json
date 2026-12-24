@@ -1,0 +1,245 @@
+{
+ "what": "CO2 per good tonne of the archetype's plans (results.json msedcl) under three public hourly grid CO2 shapes, each an ASSUMPTION, re-priced by the evaluator with no new solve. A sensitivity: the claim is CEA's flat factor.",
+ "sign": "change_pct is the plan against the usual day B2 on the same shape: a minus sign means less CO2 per good tonne",
+ "level": "every shape rescaled so its demand-weighted mean is CEA v22's 0.675 t/MWh (evaluate.hourly_ci); only the timing of the load moves the figure",
+ "caveats": {
+  "average_not_marginal": "Average intensities by hour, not marginal factors. No official hourly or marginal factor is published for India (CEA gives annual factors only).",
+  "state_peak": {
+   "mw": 30307,
+   "date": "2025-04-24",
+   "time": "15:45",
+   "source": "MSLDC_AR PDF p.151 (CY2025 maximum demand, time block 63); MERC_M p.482 para 7.1.20",
+   "text": "Maharashtra's 2025 demand peak came in solar hours; load moved into midday lowers average-mix CO2 but adds load near the state's peak, so this is no peak benefit."
+  },
+  "sldc_solar": "MSLDC's solar column counts solar reporting to the load despatch centre; rooftop solar shows only as lower demand, which likely makes B and C shallower than the true mix.",
+  "months": "Each shape is one month's weekdays."
+ },
+ "shapes": {
+  "A": {
+   "label": "All-India, Grid-India, November 2026 weekdays",
+   "days": 21,
+   "assumption": "ASSUMPTION: the all-India average-mix intensity by hour stands for the grid a Maharashtra foundry draws from; one month's weekdays stand for the year. The deep end of the range.",
+   "rel_at_hour": [
+    1.1572,
+    1.1697,
+    1.1725,
+    1.1748,
+    1.1742,
+    1.169,
+    1.1279,
+    1.0763,
+    1.0161,
+    0.8883,
+    0.7968,
+    0.7387,
+    0.7257,
+    0.7307,
+    0.7494,
+    0.8189,
+    0.9369,
+    1.0501,
+    1.0623,
+    1.0637,
+    1.1044,
+    1.131,
+    1.1449,
+    1.1565
+   ]
+  },
+  "B": {
+   "label": "Maharashtra, MSEDCL supply area, MSLDC, November 2026 weekdays",
+   "days": 21,
+   "assumption": "ASSUMPTION: the MSEDCL-area supply mix by hour, with the central-sector receipt (29 to 38% of supply) at the all-India intensity of the same hour and month; November stands for October to March.",
+   "rel_at_hour": [
+    1.1017,
+    1.1021,
+    1.103,
+    1.1022,
+    1.1043,
+    1.107,
+    1.102,
+    1.0791,
+    1.0259,
+    0.9233,
+    0.8418,
+    0.7791,
+    0.767,
+    0.7803,
+    0.8025,
+    0.8437,
+    0.9334,
+    1.038,
+    1.0808,
+    1.0727,
+    1.0875,
+    1.0968,
+    1.1041,
+    1.1051
+   ]
+  },
+  "C": {
+   "label": "Maharashtra, MSEDCL supply area, MSLDC, May 2026 weekdays",
+   "days": 19,
+   "assumption": "ASSUMPTION: as B, for May 2026, standing for April to September. The shallow end of the range.",
+   "rel_at_hour": [
+    1.0586,
+    1.0675,
+    1.0761,
+    1.082,
+    1.0949,
+    1.1022,
+    1.1088,
+    1.0924,
+    1.0157,
+    0.9184,
+    0.8653,
+    0.8206,
+    0.8091,
+    0.8116,
+    0.8336,
+    0.8861,
+    0.9341,
+    0.9864,
+    1.0495,
+    1.088,
+    1.068,
+    1.0657,
+    1.0636,
+    1.0551
+   ]
+  },
+  "before": {
+   "label": "Ember H1-2026 hourly fossil generation via Down To Earth (params.EMBER_26), the shape results.json's hourly column uses",
+   "rel_at_hour": [
+    1.2018,
+    1.219,
+    1.2373,
+    1.2499,
+    1.263,
+    1.2218,
+    1.1832,
+    1.1002,
+    1.0251,
+    0.9271,
+    0.8356,
+    0.7935,
+    0.7523,
+    0.7341,
+    0.7517,
+    0.8086,
+    0.8665,
+    0.9211,
+    0.974,
+    0.9961,
+    0.9988,
+    1.0422,
+    1.09,
+    1.1431
+   ]
+  }
+ },
+ "sources": {
+  "co2_shapes.json": "sim/src/galai/co2_shapes.json, sha256 5578f9a71f293253caa8a7d29e6b7b2838c98d702acd203f9043e6440c431d65",
+  "attribution": "Derived from Grid-India (NLDC) Daily PSP Reports and MSLDC (Maharashtra SLDC, MSETCL) Daily System Reports, statutory operational reports published by the load despatch centres; fuel factors from CEA's CO2 Baseline Database v22.0. The raw files are not redistributed.",
+  "CEA_V22": "CEA (CE&ET Division), CO2 Baseline Database for the Indian Power Sector, User Guide v22.0 (Aug 2026), FY2025-26 factors, Table S p.6 (cea.nic.in/api/cdm-report-version/view-pdf/en/82)",
+  "results.json": "msedcl[B2|R1|I1|I1p|I2|I3].load_kw, kwh, kwh_t (galai simulate)"
+ },
+ "generator": "galai co2-hourly (sim/src/galai/co2_hourly.py)",
+ "plans": {
+  "B2": {
+   "kwh_t": 1192.5,
+   "kg_t_flat": 804.9375,
+   "kg_t_A": 756.6421,
+   "kg_t_B": 767.2494,
+   "kg_t_C": 768.9576,
+   "kg_t_before": 734.81
+  },
+  "R1": {
+   "kwh_t": 1192.5,
+   "kg_t_flat": 804.9375,
+   "kg_t_A": 693.1255,
+   "kg_t_B": 714.3606,
+   "kg_t_C": 723.9832,
+   "kg_t_before": 682.5143
+  },
+  "I1": {
+   "kwh_t": 1192.5,
+   "kg_t_flat": 804.9375,
+   "kg_t_A": 736.4743,
+   "kg_t_B": 750.2652,
+   "kg_t_C": 754.5483,
+   "kg_t_before": 720.7863
+  },
+  "I1p": {
+   "kwh_t": 1199.3778,
+   "kg_t_flat": 809.58,
+   "kg_t_A": 737.3124,
+   "kg_t_B": 752.6419,
+   "kg_t_C": 758.3381,
+   "kg_t_before": 722.0813
+  },
+  "I2": {
+   "kwh_t": 1192.5,
+   "kg_t_flat": 804.9375,
+   "kg_t_A": 736.9701,
+   "kg_t_B": 751.4501,
+   "kg_t_C": 758.4665,
+   "kg_t_before": 727.67
+  },
+  "I3": {
+   "kwh_t": 1063.8,
+   "kg_t_flat": 718.065,
+   "kg_t_A": 657.5024,
+   "kg_t_B": 670.6394,
+   "kg_t_C": 676.7974,
+   "kg_t_before": 648.5041
+  }
+ },
+ "change_pct": {
+  "R1": {
+   "flat": 0.0,
+   "A": -8.3945,
+   "B": -6.8933,
+   "C": -5.8487,
+   "before": -7.1169,
+   "swept_low": -8.3945,
+   "swept_high": -5.8487
+  },
+  "I1": {
+   "flat": 0.0,
+   "A": -2.6654,
+   "B": -2.2136,
+   "C": -1.8739,
+   "before": -1.9085,
+   "swept_low": -2.6654,
+   "swept_high": -1.8739
+  },
+  "I1p": {
+   "flat": 0.5768,
+   "A": -2.5547,
+   "B": -1.9039,
+   "C": -1.381,
+   "before": -1.7322,
+   "swept_low": -2.5547,
+   "swept_high": -1.381
+  },
+  "I2": {
+   "flat": 0.0,
+   "A": -2.5999,
+   "B": -2.0592,
+   "C": -1.3643,
+   "before": -0.9717,
+   "swept_low": -2.5999,
+   "swept_high": -1.3643
+  },
+  "I3": {
+   "flat": -10.7925,
+   "A": -13.1026,
+   "B": -12.5917,
+   "C": -11.9851,
+   "before": -11.7453,
+   "swept_low": -13.1026,
+   "swept_high": -11.9851
+  }
+ }
+}

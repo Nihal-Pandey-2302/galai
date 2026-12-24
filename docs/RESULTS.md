@@ -48,15 +48,15 @@ A change is Galai against the usual day (in the pilot, against the month before 
 
 CO₂ per tonne for the same scenarios:
 
-| Scenario | CO₂ / t (CEA flat) | CO₂ / t (hourly, upside only) |
+| Scenario | CO₂ / t (CEA flat, claimed) | CO₂ / t, three hourly shapes (sensitivity) |
 |---|---|---|
-| Naive rule: melt when the cheap band opens; ignores the moulding line | 0% | −7.1% |
-| Galai, existing shifts | 0% | −1.9% |
-| Galai, existing shifts, cost only (no energy guard) | +0.6% | −1.7% |
-| Galai, shift moved one hour earlier | 0% | −1.0% |
-| Galai + retrofit package (Rs 116.75 L capex) | −10.8% | −11.7% |
+| Naive rule: melt when the cheap band opens; ignores the moulding line | 0% | −5.8% to −8.4% |
+| Galai, existing shifts | 0% | −1.9% to −2.7% |
+| Galai, existing shifts, cost only (no energy guard) | +0.6% | −1.4% to −2.6% |
+| Galai, shift moved one hour earlier | 0% | −1.4% to −2.6% |
+| Galai + retrofit package (Rs 116.75 L capex) | −10.8% | −12.0% to −13.1% |
 
-The hourly CO₂ column is upside only and not unique: plans that tie on cost and kWh can differ in it.
+The hourly column is a sensitivity, not a claim: the range across three public hourly shapes (Grid-India all-India, and MSLDC's MSEDCL area in November and in May 2026), each rescaled to CEA's mean, so only timing moves it (`data/co2_hourly.json`). They are average, not marginal, factors, and load moved into midday sits near Maharashtra's 2025 peak, 15:45 in solar hours ([METHODOLOGY 10](METHODOLOGY.md#10-value-to-the-grid-uses-mercs-published-prices-and-claims-no-peak-cut)).
 
 <details><summary>The same unit with other furnace sizes: energy cost and the whole bill</summary>
 

@@ -224,7 +224,7 @@ Every number shown to a user comes from `evaluate.py`, never from the solver's o
 
 - **Rs per tonne** in two labelled forms: energy lines (every per-unit bill line and duty, no demand charge) and whole bill (demand charge included).
 - **kWh per good tonne**, whole site, split by cause (melt, base, cold start, holding).
-- **tCO2 per good tonne** with the CEA flat factor (CEA v22, FY2025-26; the figure we claim; the factor, its version and source are recorded in `results.json` under `grid_co2`) and with an hourly grid profile (shown as upside, never claimed: neither CEA nor Grid-India publishes an hourly or marginal factor).
+- **tCO2 per good tonne** with the CEA flat factor (CEA v22, FY2025-26; the figure we claim; the factor, its version and source are recorded in `results.json` under `grid_co2`) and with an hourly grid profile (`results.json` uses one secondary shape, Ember via Down To Earth; section 10 re-prices the plans under three public hourly shapes as a sensitivity; never claimed: no official hourly or marginal factor is published).
 
 Savings are always against the same unit's usual day, at the same tonnage.
 
@@ -365,7 +365,34 @@ For MSEDCL units, `grid.unit_value` prices the energy a plan moves between hours
 
 <!-- /numbers:grid-value -->
 
-- **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: CEA publishes annual factors only, and no official hourly or marginal factor was found. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
+- **Not claimed.** A cut in Maharashtra's peak demand: the 2025 state peak, 30,307 MW, came at 15:45, in solar hours, where plans add load (MSLDC annual report PDF p.151). Credit toward MSEDCL's demand flexibility obligation, which is measured at the state peak (MERC DF and DSM Regulations 2024, p.45 Reg. 4(c)). A net gain to MSEDCL: its time-of-day rates pay the foundry for the same move. CO2 by time of day: shown only as the sensitivity below; CEA publishes annual factors only. The cluster view's hourly-mix CO2 tile is upside only and says it rests on a secondary hourly shape (Ember, via Down To Earth).
+
+<!-- numbers:co2-hourly (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**CO2 by time of day: a sensitivity, not a claim** (`data/co2_hourly.json`, written by `galai co2-hourly`). The claim is CEA's flat factor; under it Galai's plan on existing shifts moves CO2 per tonne by 0%, since it adds no kWh. To see what timing alone does, the archetype's plans are re-priced by the evaluator, with no new solve, under three public hourly shapes. Each is an ASSUMPTION and each is rescaled so its demand-weighted mean is CEA's 0.675 t/MWh, so only when the load is drawn moves the figure (`sim/src/galai/co2_shapes.json`, built from the daily reports by `scripts/build_co2_shapes.py`; the raw files stay out of the repository, and the shape file names each one by URL and SHA-256):
+
+- **A.** All-India, Grid-India, November 2026 weekdays (21 days): midday (12:00) at 0.73 of the mean, evening (19:00) at 1.06.
+- **B.** Maharashtra, MSEDCL supply area, MSLDC, November 2026 weekdays (21 days): midday (12:00) at 0.77 of the mean, evening (19:00) at 1.07.
+- **C.** Maharashtra, MSEDCL supply area, MSLDC, May 2026 weekdays (19 days): midday (12:00) at 0.81 of the mean, evening (19:00) at 1.09.
+
+| Against the usual day | CEA flat (claimed) | A | B | C | Ember shape (results.json) |
+|---|---|---|---|---|---|
+| Naive rule (ignores the moulding line) | 0% | −8.4% | −6.9% | −5.8% | −7.1% |
+| Galai, existing shifts | 0% | −2.7% | −2.2% | −1.9% | −1.9% |
+| Galai, existing shifts, cost only | +0.6% | −2.6% | −1.9% | −1.4% | −1.7% |
+| Galai, shift moved one hour earlier | 0% | −2.6% | −2.1% | −1.4% | −1.0% |
+| Galai + retrofit package | −10.8% | −13.1% | −12.6% | −12.0% | −11.7% |
+
+Timing alone, Galai on existing shifts: −1.9% to −2.7% across the three shapes (`change_pct.I1`); the Ember-based shape in `results.json`, −1.9%.
+
+- **Average, not marginal.** These are average intensities by hour. No official hourly or marginal factor is published for India; a marginal factor could be flatter or steeper.
+- **Not a peak benefit.** Maharashtra's 2025 demand peak, 30,307 MW, came at 15:45 on 24 Apr 2025, in solar hours (MSLDC annual report PDF p.151). Load moved into midday lowers average-mix CO2 but adds load near the state's peak.
+- **Solar seen by the load despatch centre.** MSLDC's solar column counts solar reporting to it; rooftop solar shows only as lower demand, which likely makes B and C shallower than the true mix.
+- **One month's weekdays each.** Each shape is one month; the year is not swept month by month.
+
+Hourly data: Grid-India (NLDC) Daily PSP Reports and MSLDC (Maharashtra SLDC, MSETCL) Daily System Reports; fuel factors: CEA CO2 Baseline Database v22.0.
+
+<!-- /numbers:co2-hourly -->
 
 ## 11. Solar is credited to the roof, not to Galai
 
@@ -455,7 +482,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 <!-- numbers:scheduling-energy (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-- **Scheduling saves money and adds no energy.** On the archetype a plan uses no more kWh per tonne than the usual day: 0% with existing shifts and 0% with the shift moved (`results.json` `msedcl[I1|I2].kwh_t_vs_B2_pct`). The energy guard lets a plan hold metal or add a cold start only as far as the usual day does, so scheduling cannot raise energy per tonne; if keeping to it would cost a heat, the plan keeps the heat and reports how far over it went. Without the energy guard, on cost alone, the plan would cut energy charges per tonne by 3.6% with kWh per tonne +0.6% (`msedcl[I1p]`). Over the fleet's re-planned disturbed days the mean moves by less than 0.7% (`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut comes from the retrofit package. Hourly CO2 is shown only as upside.
+- **Scheduling saves money and adds no energy.** On the archetype a plan uses no more kWh per tonne than the usual day: 0% with existing shifts and 0% with the shift moved (`results.json` `msedcl[I1|I2].kwh_t_vs_B2_pct`). The energy guard lets a plan hold metal or add a cold start only as far as the usual day does, so scheduling cannot raise energy per tonne; if keeping to it would cost a heat, the plan keeps the heat and reports how far over it went. Without the energy guard, on cost alone, the plan would cut energy charges per tonne by 3.6% with kWh per tonne +0.6% (`msedcl[I1p]`). Over the fleet's re-planned disturbed days the mean moves by less than 0.7% (`fleet.json` `units.<unit>.disturbed_days.guard.policies.replan.kwh_t_saving_pct.mean`). The energy cut comes from the retrofit package. Hourly CO2 is a sensitivity, never the claim: timing alone −1.9% to −2.7% across three public hourly shapes (section 10).
 
 <!-- /numbers:scheduling-energy -->
 
