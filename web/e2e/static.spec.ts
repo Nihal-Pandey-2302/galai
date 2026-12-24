@@ -285,6 +285,12 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   const over = await page.evaluate((vw) => [...document.querySelectorAll('main dl.r9-kv dd')]
     .filter((d) => d.getBoundingClientRect().right > vw + 1).map((d) => d.textContent?.slice(0, 40)), page.viewportSize()!.width)
   expect(over, 'source lines past the edge of the window').toEqual([])
+  // the Schneider product class beside the APFC and compressor findings, each with its public source
+  for (const id of ['apfc', 'vfd_compressor']) {
+    const line = page.locator(`main [data-class="${id}"]`)
+    await expect(line).toContainText(t(`auditor.schneider.${id}`))
+    await expect(line.getByRole('link', { name: t('auditor.schneider.source') })).toHaveAttribute('href', /^https?:\/\//)
+  }
   await screenOk('workbench')
   await go('/u/1/dpr')
   await expect(page.getByRole('heading', { level: 1, name: t('auditor.dprTitle') })).toBeVisible()

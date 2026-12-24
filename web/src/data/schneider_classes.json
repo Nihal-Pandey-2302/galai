@@ -1,0 +1,70 @@
+{
+  "about": "Schneider Electric product classes that Galai's audit findings and meter path map to. Each row says 'class': a shop could buy this kind of Schneider product for the finding. Galai is not a Schneider product, connects to no Schneider software, and has not been tested with any of these products. Citations retrieved 24 Dec 2026 from public Schneider Electric pages.",
+  "rule": "Say 'class' every time. Never say integrated, certified, partner or supported.",
+  "rows": [
+    {
+      "id": "meter",
+      "feature": "Meter path (rig gateway reads a simulated meter over Modbus)",
+      "galai_source": "sim/src/galai/rig/registers.py; test sim/tests/test_rig.py::test_map_follows_the_list",
+      "schneider_class": "EasyLogic EM6400NG power and energy meter",
+      "names_note": "The register list Galai follows is titled for the EasyLogic EM6400NG; the user manual and India product pages use the Conzerv name for the same meter. The India range page now lists the EM6400NG+, described as an enhanced version of the EM6400NG.",
+      "wording": "an EM6400NG-class meter: Galai's gateway reads Schneider's published EM6400NG register list, served in the demo by a simulated meter",
+      "citations": [
+        {"what": "EM6400NG register list v1040 (Internet Archive copy)", "url": "http://web.archive.org/web/20210416082256/https://download.schneider-electric.com/files?p_enDocType=Firmware&p_File_Name=Public_EM6400_PM2xxx+PMC+Register+List_v1040.xls&p_Doc_Ref=PM2100_PM2200_Register_List"},
+        {"what": "EM6400NG+ product range, Schneider Electric India", "url": "https://www.se.com/in/en/product-range/63369-em6400ng+/"}
+      ]
+    },
+    {
+      "id": "apfc",
+      "feature": "APFC finding: raise power factor to 0.99 with added kVAr on the LT side",
+      "galai_source": "sim/src/galai/apfc.py",
+      "schneider_class": "VarSet LV automatic capacitor bank, detuned (now sold under the PowerLogic PFC name)",
+      "names_note": "Schneider's VarSet LV catalogue has three lines: Standard, Detuned and Fast, for 230 V to 690 V. Induction furnaces make harmonics, so the detuned line is the matching class. The detuned reactors range page carries the PowerLogic PFC name and notes the former VarPlus name.",
+      "wording": "a VarSet-class detuned capacitor bank for the power-factor finding",
+      "citations": [
+        {"what": "VarSet LV catalogue FAQ (Standard, Detuned, Fast)", "url": "https://se.com/ww/en/faqs/FA374863"},
+        {"what": "PowerLogic PFC detuned reactors range", "url": "https://www.se.com/ng/en/product-range/1426-powerlogic-pfc-detuned-reactors/"}
+      ]
+    },
+    {
+      "id": "vfd_compressor",
+      "feature": "Retrofit: VFD screw compressor + air network (payback 1.85 years on Kolhapur medium)",
+      "galai_source": "data/results.json ecm_ranking; sim/src/galai/params.py",
+      "schneider_class": "Altivar Process ATV600 variable speed drive",
+      "names_note": "Schneider lists the Altivar Process ATV600 for pumps, fans and compressors. Galai models the compressor retrofit as a drive plus air-network repair; Schneider sells the drive, not the compressor.",
+      "wording": "an Altivar-class drive for the compressor",
+      "citations": [
+        {"what": "Altivar Process ATV600 range", "url": "https://se.com/th/en/product-range/62317-altivar-process-atv600"}
+      ]
+    },
+    {
+      "id": "gateway",
+      "feature": "Edge: the Modbus gateway on the shop floor",
+      "galai_source": "sim/src/galai/rig/",
+      "schneider_class": "PowerLogic EGX300 Ethernet gateway",
+      "names_note": "Schneider's FAQ lists the EM6400NG among the devices the EGX300 gateway reads. Galai's own gateway is software; a shop could use a gateway of this class in its place.",
+      "wording": "an EGX300-class gateway at the edge",
+      "citations": [
+        {"what": "Schneider FAQ: EM6400NG in the EGX300 device list", "url": "https://www.se.com/in/en/faqs/FA212379"}
+      ]
+    },
+    {
+      "id": "upgrade_path",
+      "feature": "Upgrade path once a shop meters every feeder",
+      "galai_source": "docs/ARCHITECTURE.md",
+      "schneider_class": "EcoStruxure Power Monitoring Expert (supervisory power management software)",
+      "names_note": "Power Monitoring Expert monitors power for large sites. Galai does not connect to it; it is the Schneider software a shop would grow into after meters and gateways.",
+      "wording": "EcoStruxure Power Monitoring Expert as the upgrade path",
+      "citations": [
+        {"what": "EcoStruxure Power Monitoring Expert range", "url": "https://www.se.com/sg/en/product-range/65404-ecostruxure-power-monitoring-expert/"}
+      ]
+    }
+  ],
+  "no_class": [
+    {"feature": "Furnace lid mechanism", "why": "A furnace part; Schneider does not sell it."},
+    {"feature": "Thyristor -> IGBT induction furnace", "why": "Induction furnace makers sell it; Schneider does not."},
+    {"feature": "Contract demand change", "why": "A tariff action with the utility; no product."},
+    {"feature": "Rooftop solar", "why": "No Schneider class named; not checked."}
+  ],
+  "what_schneider_sells": "Because Galai exists, a shop has a reason to buy meters on its feeders, a detuned APFC bank and compressor drives, and later EcoStruxure Power Monitoring Expert once it meters every feeder."
+}

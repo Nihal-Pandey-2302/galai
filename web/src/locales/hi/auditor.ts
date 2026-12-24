@@ -448,4 +448,11 @@ export default {
     sources: 'तरीका और स्रोत',
     clause: 'पावर फैक्टर शर्त: {src}',
   },
+  schneider: {
+    lead: 'Schneider उत्पाद वर्ग:',
+    apfc: 'पावर फैक्टर वाली खोज के लिए VarSet-class डीट्यून्ड कैपेसिटर बैंक',
+    vfd_compressor: 'कंप्रेसर के लिए Altivar-class ड्राइव',
+    note: 'केवल वर्ग: Galai किसी Schneider उत्पाद से नहीं जुड़ता।',
+    source: 'सार्वजनिक स्रोत',
+  },
 }

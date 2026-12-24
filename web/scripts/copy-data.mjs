@@ -12,3 +12,11 @@ for (const name of ['results.json', 'fleet.json', 'views.json']) {
     console.log(`data/${name} not found; skipped`)
   }
 }
+// The Schneider product classes the auditor's findings map to (hand-written, cited, in docs/).
+const classes = new URL('../../docs/schneider_classes.json', import.meta.url)
+if (existsSync(classes)) {
+  copyFileSync(classes, new URL('../src/data/schneider_classes.json', import.meta.url))
+  console.log('copied docs/schneider_classes.json')
+} else {
+  console.log('docs/schneider_classes.json not found; using committed src/data/schneider_classes.json')
+}

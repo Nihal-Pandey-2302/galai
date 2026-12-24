@@ -11,6 +11,7 @@ import { ContractDemandCard } from './ContractDemand'
 import { ApfcCard } from './Apfc'
 import { Box, type FoldAt } from './Fold'
 import { Found } from './Found'
+import { SchneiderClass } from './Schneider'
 import './row9.css'
 
 export function WorkbenchView({ params }: ViewProps) {
@@ -158,7 +159,8 @@ export function Retrofits({ a, t, fmt, print, fold }: P & { print?: boolean }) {
             {a.ecm.map((e) => (
               <Fragment key={e.name}>
               <tr>
-                <td>{t(`auditor.ecm.${ecmKey(e.name)}`)}{!e.proven_optimal && <> <span className="r9-tag warn">{t('auditor.unproven')}</span></>}</td>
+                <td>{t(`auditor.ecm.${ecmKey(e.name)}`)}{!e.proven_optimal && <> <span className="r9-tag warn">{t('auditor.unproven')}</span></>}
+                  {ecmKey(e.name) === 'vfd' && <SchneiderClass id="vfd_compressor" t={t} />}</td>
                 <td className="r">{fmt.lakh(e.capex_lakh)}<div className="r9-muted">{r(e.capex_lakh_range)}</div></td>
                 <td className="r">{fmt.lakh(e.saving_lakh_yr)}<div className="r9-muted">{r(e.saving_lakh_yr_range)}</div></td>
                 <td className="r">{t('auditor.yrs', { v: yrs(fmt.num, e.payback_yr) })}<div className="r9-muted">{r(e.payback_yr_range)}</div></td>

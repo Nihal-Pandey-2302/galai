@@ -4,6 +4,7 @@
 // Nothing is computed here: every number is a field of audit.apfc; the view picks and formats.
 import { Marker, type Fmt, type T } from '../../shell'
 import { Box, type FoldAt } from './Fold'
+import { SchneiderClass } from './Schneider'
 import { signed, type Apfc } from './lib'
 
 export function ApfcCard({ p, synthetic, adeetiePct, t, fmt, fold }: { p: Apfc; synthetic: boolean; adeetiePct: number; t: T; fmt: Fmt; fold?: FoldAt }) {
@@ -18,6 +19,7 @@ export function ApfcCard({ p, synthetic, adeetiePct, t, fmt, fold }: { p: Apfc; 
   return (
     <Box fold={fold} title={t('auditor.apfcCard.title')} prov={synthetic ? 'synthetic' : 'measured'} line={lead}>
       {!fold && <p className="r9-action">{lead}</p>}
+      <SchneiderClass id="apfc" t={t} />
       <p className="r9-muted">{t('auditor.apfcCard.ranges', {
         saving: fmt.span(lakh(p.saving_lakh_yr_range[0]), lakh(p.saving_lakh_yr_range[1])),
         capex: fmt.span(lakh(p.capex_lakh_range[0]), lakh(p.capex_lakh_range[1])),

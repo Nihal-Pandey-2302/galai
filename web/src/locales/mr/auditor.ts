@@ -448,4 +448,11 @@ export default {
     sources: 'पद्धत आणि स्रोत',
     clause: 'पॉवर फॅक्टर अट: {src}',
   },
+  schneider: {
+    lead: 'Schneider उत्पादन वर्ग:',
+    apfc: 'पॉवर फॅक्टरच्या निष्कर्षासाठी VarSet-class डीट्यून्ड कॅपॅसिटर बॅंक',
+    vfd_compressor: 'कॉम्प्रेसरसाठी Altivar-class ड्राइव्ह',
+    note: 'फक्त वर्ग: Galai कोणत्याही Schneider उत्पादनाशी जोडलेले नाही.',
+    source: 'सार्वजनिक स्रोत',
+  },
 }
