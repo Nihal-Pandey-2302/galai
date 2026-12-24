@@ -273,7 +273,10 @@ def test_prompts_kwh_share_per_unit(data):
         assert abs(v + 100 * m["split_kwh_t"]["simulator"]["prompts"] / m["kwh_t"]["before"]) < 1e-9
     claim = rn.prompts_kwh_row(data)["claim"]
     assert claim in [r["claim"] for r in rn.rubric_rows(data)["sustainability"]]
-    assert f"{x['lo']:.1f} to {x['hi']:.1f}%" in claim and "ASSUMPTION, swept" in claim
+    assert f"{x['lo']:.1f} to {x['hi']:.1f}% in the simulated pilot at the middle setting" in claim
+    assert f"{x['swept'][0]:.1f} to {x['swept'][1]:.1f}% across the swept settings (ASSUMPTION" in claim
+    assert x["swept"][0] <= x["lo"] and x["hi"] <= x["swept"][1]
+    assert x["eff_hold_part"] != x["eff_overshoot"] and "of tap overshoot" in claim
     assert "The plan alone adds no energy per tonne." in claim
     assert all(rn.UNIT_NAME[k] in claim for k in x["cross"])
 

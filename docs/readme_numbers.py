@@ -896,7 +896,9 @@ def prompts_kwh(d: D) -> dict:
     the Level 1 total also carries planning (on Rajkot, the cold-gap artifact), so it is never used here."""
     p = d.raw_pilot
     ds = p["design"]
-    pct, cross = {}, []
+    pct, cross, swept = {}, [], []
+    if PROMPTS_AT not in ds["configs"]:
+        sys.exit(f"pilot.json design no longer runs {PROMPTS_AT}; prompts_kwh needs its headline setting")
     for k in UNIT_ORDER:
         try:
             m = p["units"][k]["level1_prompts"][PROMPTS_AT]
@@ -909,8 +911,17 @@ def prompts_kwh(d: D) -> dict:
         pct[k] = -100 * kwh / before
         if ci[1] >= 0:
             cross.append(k)
-    eff = [ds["effects"][e][c] for e in ("low", "high") for c in ("holding", "part_power")]
-    return dict(pct=pct, lo=min(pct.values()), hi=max(pct.values()), cross=cross, eff=(min(eff), max(eff)),
+        for c in ds["configs"]:
+            try:
+                x = p["units"][k]["level1_prompts"][c]
+                swept.append(-100 * x["split_kwh_t"]["simulator"]["prompts"] / x["kwh_t"]["before"])
+            except (KeyError, TypeError):
+                sys.exit(f"data/pilot.json has no prompts' kWh/t split for {k} at {c}; prompts_kwh needs every swept setting")
+    lever = lambda *cs: (min(ds["effects"][e][c] for e in ds["effects"] for c in cs),
+                         max(ds["effects"][e][c] for e in ds["effects"] for c in cs))
+    hp, ov = lever("holding", "part_power"), lever("overshoot")
+    return dict(pct=pct, lo=min(pct.values()), hi=max(pct.values()), cross=cross,
+                swept=(min(swept), max(swept)), eff_hold_part=hp, eff_overshoot=ov,
                 ft=(min(ds["follow_through"]), max(ds["follow_through"])))
 
 
@@ -926,10 +937,13 @@ def prompts_kwh_row(d: D) -> dict:
     i1 = d.row["I1"]
     plan = (f"The plan alone adds {chg(kwh_change(i1))} kWh per tonne." if adds_energy(i1) else
             "The plan alone adds no energy per tonne.")
-    return dict(claim=f"Galai's per-heat prompts (holding, overshoot, part power, slow charge) cut kWh per tonne "
-                      f"{x['lo']:.1f} to {x['hi']:.1f}% in the simulated pilot, if followed as assumed (prompt effects "
-                      f"{x['eff'][0]:.0%} to {x['eff'][1]:.0%} and follow-through {x['ft'][0]:.0%} to {x['ft'][1]:.0%}, "
-                      f"ASSUMPTION, swept). A real pilot measures it by switchback; {tail}. {plan}",
+    hp, ov, ft = x["eff_hold_part"], x["eff_overshoot"], x["ft"]
+    return dict(claim=f"Galai's per-heat prompts (holding, tap overshoot, part power, slow charge) cut kWh per tonne "
+                      f"{x['lo']:.1f} to {x['hi']:.1f}% in the simulated pilot at the middle setting, if followed as "
+                      f"assumed, and {x['swept'][0]:.1f} to {x['swept'][1]:.1f}% across the swept settings (ASSUMPTION: "
+                      f"prompt effects {hp[0]:.0%} to {hp[1]:.0%} of holding and part-power minutes and {ov[0]:.0%} to "
+                      f"{ov[1]:.0%} of tap overshoot, follow-through {ft[0]:.0%} to {ft[1]:.0%}). A real pilot measures "
+                      f"it by switchback; {tail}. {plan}",
                 readme="", doc="m-pilot", video="", code="`sim/src/galai/pilot.py`, `sim/src/galai/losses.py`",
                 test="`sim/tests/test_readme_numbers.py` (`test_prompts_kwh_share_per_unit`)", val="18")
 
