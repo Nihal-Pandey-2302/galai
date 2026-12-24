@@ -102,7 +102,7 @@ def test_replanning_losing_heats_somewhere_is_said_not_refused(data):
     v7 = text(rn.fleet_days(e))
     assert "re-planning loses fewer heats on Kolhapur medium, Kolhapur small, Rajkot shared and Belagavi " \
            "changeover and more on Agra night." in v7
-    assert "melts slightly fewer heats on Agra night" in text(rn.evidence(e))
+    assert "melts slightly fewer heats than the usual day on Agra night (" in text(rn.evidence(e))
     assert "no unit melts fewer heats" in text(rn.evidence(data)) or \
            "melts slightly fewer heats" in text(rn.evidence(data))
 

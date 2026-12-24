@@ -1671,9 +1671,12 @@ UNIT_NAME = {"kolhapur_medium": "Kolhapur medium", "kolhapur_small": "Kolhapur s
              "belagavi_changeover": "Belagavi changeover", "agra_night": "Agra night"}
 
 
-def names_list(keys: list[str]) -> str:
-    n = [UNIT_NAME[k] for k in keys]
+def and_list(n: list[str]) -> str:
     return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1]
+
+
+def names_list(keys: list[str]) -> str:
+    return and_list([UNIT_NAME[k] for k in keys])
 
 
 def heats_short(d: D) -> dict[str, tuple[float, float]]:
@@ -1689,8 +1692,8 @@ def melts_fewer(d: D) -> str:
     worse = [k for k in s if s[k][0] > s[k][1]]
     if not worse:
         return "and no unit melts fewer heats"
-    return ("and re-planning melts slightly fewer heats on " + ", ".join(
-        f"{UNIT_NAME[k]} ({s[k][0]:.3f} against {s[k][1]:.3f} heats a day not melted)" for k in worse))
+    return (f"and re-planning melts slightly fewer heats than the usual day on {names_list(worse)} ("
+            + and_list([f"{s[k][0]:.3f} against {s[k][1]:.3f}" for k in worse]) + " heats a day not melted)")
 
 
 MOULD_STOP_SAYS = {
@@ -1890,13 +1893,13 @@ def pilot_results(d: D) -> list[str]:
         taps = " ".join(
             (f"{lvl} taps more heats than the observed period on every unit." if not ks_ else
              f"{lvl} taps more heats than the observed period on {names_list([k for k in ks if k not in ks_])}"
-             f" and no more on " + ", ".join(tp(x[lvl], k) for k in ks_) + "."
+             f" and no more on " + and_list([tp(x[lvl], k) for k in ks_]) + "."
              if len(ks_) < len(ks) else f"{lvl} taps no more heats than the observed period on any unit.")
             for lvl, ks_ in behind.items()) + " "
     out.append("- Heats tapped: " + taps
-               + ("The plan run as written, with no re-plan, taps fewer on " + ", ".join(tp(rg, k) for k in fewer) + "."
+               + ("The plan run as written, with no re-plan, taps fewer on " + and_list([tp(rg, k) for k in fewer]) + "."
                   if fewer else "So does the plan run as written." if not any(behind.values()) else
-                  "The plan run as written taps no fewer than the observed period on any unit."))
+                  "The plan run as written taps no fewer on any unit."))
     if not all(head[k]["replans_ok_share"] == 1 and head[k]["replans_rejected_share"] == 0 for k in ks):
         sys.exit("a headline re-plan was refused or failed; reword the pilot block")
     per = {k: head[k]["replans_per_day"] for k in ks}
