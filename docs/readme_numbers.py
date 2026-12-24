@@ -385,6 +385,43 @@ def foundry_lines(r: dict) -> list[str]:
     ]
 
 
+def results_brief(d: D) -> list[str]:
+    """RESULTS, the top screen: the headline, the disturbed days, the pilot and the bill-measured saving, one line each."""
+    i1, i3 = d.row["I1"], d.row["I3"]
+    us = d.f["units"]
+    bill = [us[k]["benefit"]["bill_saving_pct"] for k in us]
+    kwh = (f" (kWh per tonne {chg(kwh_change(i1))}, from holding metal)" if adds_energy(i1) else " and no extra energy per tonne")
+    out = [
+        "## In two minutes",
+        "",
+        f"- **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by "
+        f"{pct(i1['cost_t_vs_B2_pct'])} on the shop's own shifts, Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year, with no "
+        f"new equipment{kwh}. With the retrofit package Galai ranks, energy per tonne falls "
+        f"{pct(i3['kwh_t_vs_B2_pct'])}.",
+        f"- **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls {min(bill):.1f}% to "
+        f"{max(bill):.1f}% a month against each unit's usual day.",
+    ]
+    if d.pilot:
+        down, clear, n = d.pilot_counts()
+        h = [u["headline"]["change_pct"] for u in d.pilot["units"].values() if u["headline"].get("change_pct") is not None]
+        out.append(f"- **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls {pct(-max(h))} to "
+                   f"{pct(-min(h))}, clear of zero on {clear} of {n} units.")
+    t, tr = d.mv["total"], d.mv["truth"]
+    if not t["avoided_rs_low"] <= tr["avoided_rs"] <= t["avoided_rs_high"]:
+        sys.exit("the demo unit's M&V interval no longer holds the true saving; reword RESULTS' top screen")
+    out += [
+        f"- **Measured from later bills:** on Kolhapur medium the report finds Rs {t['avoided_rs'] / 1e5:.1f} lakh avoided "
+        f"over {t['months']} months (90% interval {t['avoided_rs_low'] / 1e5:.1f} to {t['avoided_rs_high'] / 1e5:.1f}), "
+        f"against a true Rs {tr['avoided_rs'] / 1e5:.1f} lakh; Rs {t['tod_shift_rs'] / 1e5:.1f} lakh of it is energy moved "
+        "between time-of-day zones.",
+        "- **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited "
+        "to the roof.",
+        "- **Limits:** synthetic units and a simulated meter; the limits are stated once, in "
+        "[METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).",
+    ]
+    return out
+
+
 def pilot_lines(d: D) -> list[str]:
     p, raw = d.pilot, d.raw_pilot
     if not p:
@@ -415,7 +452,26 @@ def pilot_lines(d: D) -> list[str]:
         f"from the site meter and heat log. With plans and re-plans alone Rs per tonne changes {chg(l0[hi_k])} "
         f"({nm(hi_k)}) to {chg(l0[lo_k])} ({nm(lo_k)}). Why it differs from the table above: `docs/PRODUCT.md` 7.10.",
         "",
+        *_belagavi_gap(d, l0),
     ]
+
+
+def _belagavi_gap(d: D, l0: dict) -> list[str]:
+    """The widest gap between the pilot and the disturbed days is Belagavi's; say why in one line (PRODUCT 7.10)."""
+    p, us = d.pilot, d.f["units"]
+    gap = {k: -p["units"][k]["headline"]["change_pct"] - us[k]["benefit"]["bill_saving_pct"]
+           for k in p["units"] if k in us and p["units"][k]["headline"].get("change_pct") is not None}
+    k = "belagavi_changeover"
+    if max(gap, key=gap.get) != k:
+        sys.exit("Belagavi is no longer the widest gap between the pilot and the disturbed days; reword RESULTS' pilot line")
+    des, h = d.raw_pilot["design"], p["units"][k]["headline"]["change_pct"]
+    month = lambda iso: ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                         "October", "November", "December"][int(iso[5:7]) - 1] + " " + iso[:4]
+    return [f"Why Belagavi's pilot saving ({chg(h)}) is much larger than on its disturbed days "
+            f"({chg(-us[k]['benefit']['bill_saving_pct'])} a month): the pilot is observed from {month(des['observe_start'])} and run with Galai from "
+            f"{month(des['galai_start'])}, inside KERC's time-of-day season (December to June), while the disturbed days "
+            f"average a year of which half has no time-of-day price; and the prompts add {abs(h - l0[k]):.1f} points to the "
+            f"{chg(l0[k])} of plans and re-plans alone.", ""]
 
 
 # ---------------------------------------------------------------- the rubric map
@@ -1579,7 +1635,7 @@ VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "
 
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
 TARGETS = {ROOT / "README.md": BLOCKS,
-           ROOT / "docs" / "RESULTS.md": {"results": results, "beyond": beyond},
+           ROOT / "docs" / "RESULTS.md": {"results-brief": results_brief, "results": results, "beyond": beyond},
            ROOT / "docs" / "RUBRIC.md": {"rubric-map": rubric_doc},
            ROOT / "docs" / "METHODOLOGY.md": METHOD_BLOCKS,
            ROOT / "docs" / "VALIDATION.md": VALIDATION_BLOCKS,

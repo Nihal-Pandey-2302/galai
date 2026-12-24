@@ -5,13 +5,18 @@ It covers the model foundry, the five synthetic units and the simulated pilot, t
 It ends with how to regenerate every number, the repository layout, the words used and the sources.
 Every figure here is written from the data files by `docs/readme_numbers.py`; none is typed by hand.
 
-**In two minutes.**
+<!-- numbers:results-brief (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-- **The model foundry.** Galai's plan lowers the energy cost per tonne on the shop's own shifts with no new equipment, and more with the shift moved an hour earlier. Energy per tonne falls with the retrofit package, which Galai ranks.
-- **The five units.** Re-planned on every upset over 1,000 disturbed days, each unit's bill comes out lower than its usual day's. The saving is largest where the furnaces have room to spare.
-- **The simulated pilot.** Judged by a rule fixed before it ran, Rs per tonne falls on every unit.
-- **Beyond the plan.** The auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
-- **Limits.** Synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
+## In two minutes
+
+- **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.6% on the shop's own shifts, Rs 13.1 lakh a year, with no new equipment (kWh per tonne +0.6%, from holding metal). With the retrofit package Galai ranks, energy per tonne falls 10.4%.
+- **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.9% to 3.1% a month against each unit's usual day.
+- **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.9% to 6.2%, clear of zero on 5 of 5 units.
+- **Measured from later bills:** on Kolhapur medium the report finds Rs 42.2 lakh avoided over 12 months (90% interval 35.8 to 48.6), against a true Rs 39.2 lakh; Rs 12.9 lakh of it is energy moved between time-of-day zones.
+- **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
+- **Limits:** synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
+
+<!-- /numbers:results-brief -->
 
 ## Contents
 
@@ -101,6 +106,8 @@ Each unit's tariff and its retrofit package:
 
 The pilot compares a month with Galai against the month before it, and its headline includes the prompts drawn from the site meter and heat log. With plans and re-plans alone Rs per tonne changes −0.4% (Agra unit) to −4.4% (Rajkot unit). Why it differs from the table above: `docs/PRODUCT.md` 7.10.
 
+Why Belagavi's pilot saving (−6.1%) is much larger than on its disturbed days (−0.9% a month): the pilot is observed from December 2026 and run with Galai from January 2027, inside KERC's time-of-day season (December to June), while the disturbed days average a year of which half has no time-of-day price; and the prompts add 2.4 points to the −3.7% of plans and re-plans alone.
+
 <details><summary>Where each number comes from</summary>
 
 - Model foundry: `data/results.json` `msedcl[code=...]` (B2 the usual day, R1 the naive rule, I1 to I3 Galai); `legacy_check` for the old tariff; `utilisation_power` for furnace sizes; `ecm_ranking` for retrofit paybacks; `solar.msedcl` for rooftop solar.
@@ -138,7 +145,7 @@ uv run galai views           # data/views.json
 uv run galai heats-validate  # data/heats_validation.json
 uv run galai pilot           # data/pilot.json (about 1 h 15 min; run it last)
 uv run galai demo-data       # web/public/demo
-uv run python ../docs/readme_numbers.py --write   # the README, RESULTS and RUBRIC blocks, docs/img/pictures.json
+uv run python ../docs/readme_numbers.py --write   # every block in the README and docs/ (RESULTS, RUBRIC, METHODOLOGY, VALIDATION, PRODUCT), docs/img/pictures.json
 cd .. && uv run docs/readme_images.py && cd sim  # docs/img/*.png, the README's pictures (needs google-chrome)
 cd .. && uv run docs/arch_layers.py && cd sim   # docs/architecture.png and .pdf (needs google-chrome)
 

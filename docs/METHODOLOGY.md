@@ -2,7 +2,7 @@
 
 How Galai's model turns an induction foundry's electricity bill into a heat plan, and how every number Galai shows is computed. It is written for a reviewer who wants to check the model step by step: each step names the code that does it. The tests behind each claim, with commands and results, are in [VALIDATION.md](VALIDATION.md); the full design notes are in [PRODUCT.md](PRODUCT.md).
 
-**In two minutes.**
+## In two minutes
 
 1. **A bill in, checked.** A bill PDF is read from its text layer; a photo or a scan is read by Superlinked SIE. Either way the bill engine rebuilds every printed line from the tariff order, and the bill is used only if it matches to the paisa (sections 2 and 3).
 2. **A model of the shop.** Calibration fits the unit's melt energy, base load and usual heat pattern to its bills, each with a range (sections 3 and 4).
@@ -12,10 +12,10 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 6. **Tested on bad days and on later bills.** 1,000 disturbed days per unit, a simulated pilot judged by a rule fixed before it ran, and savings measured from later bills with an interval (sections 7 and 12).
 7. **What it is not.** Synthetic units and a simulated meter; the limits are in [section 14](#14-what-the-model-cannot-show).
 
-**Read this first.**
+## Read this first
 
 - Every unit is synthetic and every result is a simulation. The limits are stated once, in [section 14](#14-what-the-model-cannot-show); the other documents link there.
-- Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026), and were checked against the files regenerated on 22 Dec 2026 for the floor's slack; each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
+- Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. Every other figure names the data file and key it was read from, and comes from the data files at the current commit unless the text names an earlier run. Commit hashes quoted from before the repository went public are mapped to public ones in [COMMIT_MAP.md](COMMIT_MAP.md). Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
 
 ## Contents
 
@@ -449,7 +449,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 ## 14. What the model cannot show
 
 - **No field data.** Every unit is synthetic. Calibration is tested by generating bills from known settings and recovering them, not on a real foundry's bills.
-- **Simulated meter.** The rig serves Schneider's published EM6400NG register map over Modbus, so a real meter would connect by changing the address, but no physical meter has been read.
+- **Simulated meter.** The demo meter is simulated: it serves Schneider's published EM6400NG register map over Modbus TCP. A real EM6400NG speaks Modbus RTU over RS485 only, so it would connect through an RS485 link: an EGX300-class gateway to Ethernet, or the gateway's own RTU path, which is tested over a virtual serial cable only. No physical meter has been read.
 - **The moulding line is the main uncertainty.** How far a hand-moulding line can speed up or slow down, and how long a mould can wait, decide how much room a plan has. Both are ASSUMPTION and swept; at a 15-minute mould wait no plan keeps every rule.
 
 <!-- numbers:scheduling-energy (docs/readme_numbers.py writes this block; do not edit by hand) -->

@@ -25,7 +25,7 @@ Every result here is a simulation on synthetic units; the limits are stated once
 
 ## Run everything
 
-**Where the figures come from.** Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date; the same block is written into METHODOLOGY.md wherever both quote it. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026).
+**Where the figures come from.** Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date; the same block is written into METHODOLOGY.md wherever both quote it. Every other figure names the data file and key it was read from, and comes from the data files at the current commit unless the text names an earlier run. Commit hashes quoted below from before the repository went public map to public ones in [COMMIT_MAP.md](COMMIT_MAP.md).
 
 <details><summary>Where each data file last changed</summary>
 

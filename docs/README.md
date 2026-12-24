@@ -5,8 +5,8 @@
 If you have 10 minutes, read these in order. Each one opens with a short summary; the detail sits in folded sections below it.
 
 1. [RUBRIC.md](RUBRIC.md) (2 min): each judging criterion, the claim Galai makes for it with its figures, and where to read, watch and check it.
-2. [RESULTS.md](RESULTS.md) (2 min): what the plan saves, on which units, against which day, and what the owner, the auditor and the cluster get.
-3. [METHODOLOGY.md](METHODOLOGY.md), "In two minutes" (2 min): how a bill becomes a priced heat plan, and what the model cannot show (section 14).
+2. [RESULTS.md](RESULTS.md#in-two-minutes) (2 min): what the plan saves, on which units, against which day, and what the owner, the auditor and the cluster get.
+3. [METHODOLOGY.md](METHODOLOGY.md#in-two-minutes) (2 min): how a bill becomes a priced heat plan, and what the model cannot show (section 14).
 4. [VALIDATION.md](VALIDATION.md#in-two-minutes) (2 min): the test or data file behind each claim, and the command that checks it.
 5. [ARCHITECTURE.md](ARCHITECTURE.md) (2 min): where each part sits in Schneider Electric's three EcoStruxure layers, and what is simulated.
 
