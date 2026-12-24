@@ -332,7 +332,9 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
         f, g, i, d = j
         k = shop.kind(Heat(f, 0, g, 0, run.get(j, 0)))
         cold_ok = i - k.cold_extra >= first                   # the lining re-heat happens inside the shift
-        mg = 0 if j in fixed else (busy_margin or {}).get((f, g), 0)
+        # slack after a heat, started or not, until it has tapped: a heat already melting can still run long
+        # (a started heat that kept none let a re-plan follow it a slot sooner than any plan made ahead could)
+        mg = 0 if j in fixed and i + k.power_slots + d <= now else (busy_margin or {}).get((f, g), 0)
         warm, extra = _footprints(k, i, d, price, shop.cold_start_kwh, cold_ok, mg)
         if j not in fixed:
             if off[f] & set(warm.busy[:len(warm.busy) - mg]) or cut & set(warm.load):
@@ -900,9 +902,9 @@ def greedy(shop: Shop, window, day: Day | None = None, busy_margin: dict | None 
     return None
 
 
-def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict) -> bool:
+def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict, now: int | None = None) -> bool:
     """Does `h`, beside the heats on its furnace in `sched`, keep the slack solve() keeps? The slot
-    after a heat's recharge stays free for busy_margin slots when that heat is not yet started."""
+    after a heat's recharge stays free for busy_margin slots until that heat has tapped (before `now`)."""
     from .rules import span
     from .evaluate import cold_starts
     on_f = sorted([x for x in sched if x.furnace == h.furnace] + [h], key=lambda x: x.start)
@@ -912,7 +914,8 @@ def _slack_kept(sched: list[Heat], h: Heat, shop: Shop, fixed: set, margin: dict
     for a, b in zip(on_f, on_f[1:]):
         if h not in (a, b):
             continue
-        mg = 0 if a in fixed else margin.get((a.furnace, a.grade), 0)
+        done = a in fixed and now is not None and span(a, shop, a in cold)[2] <= now
+        mg = 0 if done else margin.get((a.furnace, a.grade), 0)
         if mg and span(b, shop, b in cold)[0] < span(a, shop, a in cold)[3] + mg:
             return False
     return True
@@ -947,7 +950,7 @@ def _greedy(shop: Shop, window, day: Day | None, keep: bool, busy_margin: dict |
                 if shop.kinds[f][g] is None:
                     continue
                 h = Heat(f, t, g, 0)
-                if margin and not _slack_kept(sched, h, shop, fixed, margin):
+                if margin and not _slack_kept(sched, h, shop, fixed, margin, day.now):
                     continue
                 if end_cut is not None and last[0] <= t < last[1] and t + shop.kinds[f][g].power_slots > end_cut:
                     continue
