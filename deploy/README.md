@@ -147,7 +147,7 @@ The image installs `deploy/modal_requirements.txt` (exported from `sim/uv.lock`;
 
 ### On the static demo
 
-"Plan it live" (Tomorrow) and "Plan the rest of the day" (Something changed) call the solver. The answer's label is "Solved live · <wall_ms> ms · <proven, or the gap>", read from the answer. A re-plan runs from the screen's clock, as the local system does: only heats begun by then are fixed, and a change that starts later (a furnace down from 13:00, said at 11:15) is a window the plan keeps clear of. After 3.5 s with no answer the screen says "Waking the solver"; after 20 s, or at once when the solver cannot be reached or is busy, it shows the precomputed plan with its label. A change the rules cannot plan (409) says why.
+"Plan it live" (Tomorrow) and "Plan the rest of the day" (Something changed) call the solver. The answer's label is "Solved live · <wall_ms> ms · <proven, or the gap>", read from the answer. A re-plan runs from the screen's clock, as the local system does: only heats begun by then are fixed, and a change that starts later (a furnace down from 13:00, said at 09:45) is a window the plan keeps clear of. After 3.5 s with no answer the screen says "Waking the solver"; after 20 s, or at once when the solver cannot be reached or is busy, it shows the precomputed plan with its label. A change the rules cannot plan (409) says why.
 
 ### Latency
 

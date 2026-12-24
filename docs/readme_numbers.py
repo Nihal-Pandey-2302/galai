@@ -931,7 +931,7 @@ def live_solver(d: D) -> list[str]:
     when = f"{int(day[8:10])} {months[int(day[5:7]) - 1]} {day[:4]}"
     return [
         f"Measured on {when} by `deploy/live_latency.py` from {lv['client']}, against the hosted solver "
-        f"(Modal, {lv['region'].split(' (')[0]}, running code {lv['code']}): {n(c)} cold starts, {n(w)} warm plans and {n(r)} warm re-plans "
+        f"(Modal, {lv['region'].split(' (')[0]}, running code {public_commit(lv['code'])[0]}): {n(c)} cold starts, {n(w)} warm plans and {n(r)} warm re-plans "
         f"(the demo's scripted faults at their scripted times), {lv['errors']} errors "
         "(`data/live_latency.json`).",
         "",
@@ -1416,12 +1416,17 @@ def grid_lines(d: D) -> list[str]:
 
     def h(x):
         return f"{int(x):02d}:{int(round(x % 1 * 60)):02d}"
+    sh, win = rw["share_of_usual_pct"], f"{h(rw['start_h'])}-{h(rw['end_h'])}"
+    if rw["low"] < 0:   # the low end of the range draws more in the window than the usual day does
+        window = (f"in {win}, from {-rw['low']:.1f} MW more to {rw['high']:.1f} MW less than the usual day draws then "
+                  f"({-sh['low']:.0f}% more to {sh['high']:.0f}% less)")
+    else:
+        window = (f"{rw['low']:.1f} to {rw['high']:.1f} MW out of {win}, {sh['low']:.0f}% to {sh['high']:.0f}% of what "
+                  "the usual day draws then")
     return [f"**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs {al['low']:.1f} to "
             f"{al['high']:.1f} crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs "
             f"{mcp['low']:.1f} to {mcp['high']:.1f} crore (`.mcp`); {ev['low']:,.0f} to {ev['high']:,.0f} MWh a year moved "
-            f"out of {h(ev['start_h'])}-{h(ev['end_h'])} (`evening_mwh_yr`); {rw['low']:.1f} to {rw['high']:.1f} MW out of "
-            f"{h(rw['start_h'])}-{h(rw['end_h'])}, {rw['share_of_usual_pct']['low']:.0f}% to "
-            f"{rw['share_of_usual_pct']['high']:.0f}% of what the usual day draws then (`reserve_window_mw`). Basis check "
+            f"out of {h(ev['start_h'])}-{h(ev['end_h'])} (`evening_mwh_yr`); {window} (`reserve_window_mw`). Basis check "
             "(`basis_check`): the disturbed days keep "
             + " and ".join(f"{b['ratio']:.0%} ({UNIT_NAME.get(k, k)})" for k, b in bc.items())
             + " of the typical day's saving per tonne."]
@@ -1634,8 +1639,15 @@ def product_solar_tariffs(d: D) -> list[str]:
     ]
 
 
+def product_grid(d: D) -> list[str]:
+    """PRODUCT 7.12: the cluster's value to the grid, as Methodology 10 writes it, and the foundries' saving for scale."""
+    c = d.v["cluster"]["rs_cr_yr"]
+    return grid_lines(d) + ["", f"For scale, the foundries' energy-line saving on the same cluster is Rs {c['low']:.1f} to "
+                                f"{c['high']:.1f} crore a year (disturbed days, re-planned; `cluster.rs_cr_yr`)."]
+
+
 PRODUCT_BLOCKS = {"product-result": product_result, "product-story": product_story, "product-solar": product_solar,
-                  "product-solar-tariffs": product_solar_tariffs}
+                  "product-solar-tariffs": product_solar_tariffs, "product-grid": product_grid}
 
 METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
