@@ -1,6 +1,7 @@
 // The static demo's hosted live solver (row X1): a live answer carries the solver's own measured time and
 // proof; a slow or unreachable solver gives the precomputed plan, labelled; a refused change says why.
-// The live answers here were recorded from the deployed solver (src/fixtures/live/).
+// The live answers here were recorded from the solver's app (src/fixtures/live/): the deployed one, or the same
+// code served locally until the next deploy (then only wall_s differs).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -10,6 +11,10 @@ import { LIVE_URL, LiveRefused, LiveUnavailable, solveLive } from '../views/supe
 const DEMO = join(__dirname, '../../public/demo')
 const LIVE = join(__dirname, '../fixtures/live')
 const file = (dir: string, p: string) => readFileSync(join(dir, p), 'utf8')
+// the static demo's clock (api.ts demoCue, pinDemoClock): one slot before Kolhapur medium's first demand alert
+const ALERT = JSON.parse(file(DEMO, 'units/kolhapur_medium.json')).md_alerts[0] as { furnace: string; planned_start: string }
+const CLOCK_SLOT = Number(ALERT.planned_start.slice(0, 2)) * 4 + Number(ALERT.planned_start.slice(3)) / 15 - 1
+const CLOCK = `${String(Math.floor(CLOCK_SLOT / 4)).padStart(2, '0')}:${String((CLOCK_SLOT % 4) * 15).padStart(2, '0')}`
 
 type Answer = (path: string, body: Record<string, unknown>, init?: RequestInit) => Promise<Response>
 function stub(answer: Answer) {
@@ -86,16 +91,17 @@ describe('hosted live solver', () => {
   it('re-plans a trip that starts later from the screen\'s clock, live: the change is a window, not the new now', async () => {
     const calls = stub(async () => new Response(file(LIVE, 'kolhapur_medium.replan.json'), { status: 200 }))
     const share = await api.share('demo-kolhapur_medium')
-    expect(share.today!.plan.now).toBe('11:15')
-    const r = await api.replan(share.token, share.today!, '11:15',
+    expect(share.today!.plan.now).toBe(CLOCK)
+    const r = await api.replan(share.token, share.today!, CLOCK,
                                [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }])
-    expect(calls.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
+    expect(calls.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: CLOCK,
       changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
     expect(r.precomputed).toBeFalsy()
-    // the recorded answer: planned from 11:15, so the 11:30 heat on B is the planner's to move, not done
-    expect(r.plan.now).toBe('11:15')
-    expect(r.plan.heats.filter((h) => h.status !== 'planned').every((h) => h.first_slot < 45)).toBe(true)
-    expect(r.plan.heats.some((h) => h.furnace === 'B' && h.start === '11:30' && h.status !== 'planned')).toBe(false)
+    // the recorded answer: planned from the demo clock, so the alert's heat on B, due a slot later, is the
+    // planner's to move, not done
+    expect(r.plan.now).toBe(CLOCK)
+    expect(r.plan.heats.filter((h) => h.status !== 'planned').every((h) => h.first_slot < CLOCK_SLOT)).toBe(true)
+    expect(r.plan.heats.some((h) => h.furnace === ALERT.furnace && h.start === ALERT.planned_start && h.status !== 'planned')).toBe(false)
   })
 
   it('a change already under way is sent with the screen\'s clock too, so the server cuts the running heat', async () => {

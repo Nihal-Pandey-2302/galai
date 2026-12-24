@@ -20,6 +20,10 @@ let errors: string[] = []
 // answers recorded from the deployed solver; 'late' never answers, so the page falls back after 20 s.
 const recorded = (name: string) => readFileSync(new URL(`../src/fixtures/live/${name}`, import.meta.url), 'utf8')
 const LIVE = { plan: recorded('kolhapur_medium.plan.json'), replan: recorded('kolhapur_medium.replan.json') }
+// the static demo's clock (api.ts demoCue, pinDemoClock): one slot before Kolhapur medium's first demand alert
+const ALERT = JSON.parse(readFileSync(new URL('../public/demo/units/kolhapur_medium.json', import.meta.url), 'utf8')).md_alerts[0]
+const CLOCK_SLOT = Number(ALERT.planned_start.slice(0, 2)) * 4 + Number(ALERT.planned_start.slice(3)) / 15 - 1
+const CLOCK = `${String(Math.floor(CLOCK_SLOT / 4)).padStart(2, '0')}:${String((CLOCK_SLOT % 4) * 15).padStart(2, '0')}`
 let solver: 'live' | 'late' = 'live'
 const asked: { path: string; body: Record<string, unknown> }[] = []
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'POST' }
@@ -163,7 +167,7 @@ test('something changed: a furnace trip later in the day is re-planned live from
   await go('/u/1/today')
   await go('/u/1/changed')
   const now = (await page.locator('.sv-form .sv-s b').first().textContent())!
-  expect(now).toBe('11:15')
+  expect(now).toBe(CLOCK)
   await page.getByRole('radio', { name: t('supervisor.changed.kind.furnace_down') }).click()
   await page.getByRole('button', { name: 'B', exact: true }).click()
   await page.getByLabel(t('supervisor.changed.from')).fill('13:00')
@@ -173,10 +177,10 @@ test('something changed: a furnace trip later in the day is re-planned live from
   const badge = page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))
   await expect(badge).toHaveText(pattern(t('supervisor.liveSolve.badge', { ms: String(rec.live.wall_ms), quality: quality(rec) })))
   expect(rec.plan.solver.status).toBe('Optimal')                   // the recording this test replays: see quality()
-  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: CLOCK,
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
-  expect(rec.plan.now).toBe('11:15')
-  expect(await nowLineSlot()).toBeCloseTo(45, 1)                 // 11:15, not the trip's 13:00
+  expect(rec.plan.now).toBe(CLOCK)
+  expect(await nowLineSlot()).toBeCloseTo(CLOCK_SLOT, 1)         // the demo clock, not the trip's 13:00
   await expect(page.getByText(t('supervisor.changed.precomputed', { now: 'X' }).split('X')[0].trim())).toHaveCount(0)
   await screenOk('re-plan, live')
 })
@@ -204,10 +208,10 @@ test('something changed: a typed sentence fills the form, asks for the furnace, 
   await page.getByRole('button', { name: 'B', exact: true }).click()
   await expect(submit).toBeEnabled()
   await submit.click()
-  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: '11:15',
+  expect(asked.at(-1)).toEqual({ path: '/replan', body: { unit: 'kolhapur_medium', now: CLOCK,
     changes: [{ kind: 'furnace_down', furnace: 'B', from: '13:00', until: '14:00' }] } })
   await expect(page.getByText(pattern(t('supervisor.liveSolve.badge', { ms: HOLE, quality: HOLE })))).toBeVisible()
-  expect(await nowLineSlot()).toBeCloseTo(45, 1)
+  expect(await nowLineSlot()).toBeCloseTo(CLOCK_SLOT, 1)
 })
 
 test('something changed: a late solver says it is waking, then gives the precomputed re-plan with its label', async () => {

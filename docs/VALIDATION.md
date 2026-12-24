@@ -527,7 +527,7 @@ The table was written by hand with the parser: the expectations are what a super
 
 <!-- numbers:floor-slack (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-On Kolhapur medium's demo re-plan (now 11:15, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,553.71 for the day, 15 heats, none short.
+On Kolhapur medium's demo re-plan (now 09:45, furnace B down 13:00 to 14:00), recorded from the hosted solver and replayed by the static demo (`web/src/fixtures/live/kolhapur_medium.replan.json`): the solver's plan stands, proven optimal (gap 0), Rs 1,51,680.00 for the day, 15 heats, none short.
 
 <!-- /numbers:floor-slack -->
 
