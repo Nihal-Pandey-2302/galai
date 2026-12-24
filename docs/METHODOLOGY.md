@@ -17,7 +17,7 @@ How Galai's model turns an induction foundry's electricity bill into a heat plan
 - No foundry has shared bills or load data with us. Every unit in this repository is synthetic, built from published cluster studies and labelled "synthetic" wherever it appears.
 - The energy meter in the demo is simulated: it speaks Modbus with Schneider's published EM6400NG register map, but no physical meter is involved.
 - Every result is a simulation. Section 14 lists the limits plainly.
-- Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026); each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
+- Figures inside a `numbers` block are written from the data files by `docs/readme_numbers.py`, and `--check` fails if any is out of date. The other figures were read from the data files at main @ 7f8dcfd (14 Nov 2026), and were checked against the files regenerated on 22 Dec 2026 for the floor's slack; each names the file and key it comes from. Where each data file last changed, and the full run on the final code that regenerated every data and demo file identical to the committed one, are in [VALIDATION.md](VALIDATION.md).
 
 ## Contents
 
@@ -217,12 +217,12 @@ Each figure is a ratio of sums over (seed, day) rows with a 95% bootstrap interv
 
 A first run (seeds 201-204) found two faults in the pilot's own floor; after the fixes it runs again on fresh seeds 211-220 under the same rule.
 
-Results of the re-run (`data/pilot.json`, `design.code` d7a80f0, the 0a612a1 run re-stamped after a comment-only change; seeds 211-220, 300 observed and 300 Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min.
+<!-- numbers:pilot-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-The registered column is the same seeds on the code as registered (610e1c8, kept under `registered_run`), so the difference between the two Rs/t columns is the fix below alone.
+Results of the re-run (`data/pilot.json`, `design.code` 10333b1; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. The registered column is the same seeds on the code as registered (610e1c8, kept under `registered_run`): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
 
 | Unit | Rs/t, Level 1 (headline) | Rs/t, registered run | Heats tapped, Level 1 (observed) |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Kolhapur medium | -2.51% [-2.94, -2.10] | -2.51% [-2.94, -2.10] | 4,496 (4,465) |
 | Kolhapur small | -6.17% [-6.79, -5.53] | -6.18% [-6.81, -5.55] | 2,395 (2,366) |
 | Rajkot shared | -4.91% [-5.19, -4.31] | -4.91% [-5.19, -4.31] | 4,796 (4,773) |
@@ -230,7 +230,7 @@ The registered column is the same seeds on the code as registered (610e1c8, kept
 | Agra night | -0.95% [-1.35, -0.62] | -0.95% [-1.35, -0.62] | 4,776 (4,761) |
 
 | Unit | kWh/t, Level 1 | tCO2/t, Level 1 |
-|---|---|---|
+| --- | --- | --- |
 | Kolhapur medium | -0.03% [-0.39, +0.34] | -0.03% [-0.39, +0.33] |
 | Kolhapur small | -2.12% [-2.58, -1.68] | -2.12% [-2.61, -1.68] |
 | Rajkot shared | -2.39% [-2.74, -2.05] | -2.39% [-2.74, -2.06] |
@@ -238,29 +238,30 @@ The registered column is the same seeds on the code as registered (610e1c8, kept
 | Agra night | -0.27% [-0.63, +0.09] | -0.27% [-0.62, +0.07] |
 
 | Unit | Rs/t, Level 0 | Rs/t, plan as written |
-|---|---|---|
+| --- | --- | --- |
 | Kolhapur medium | -1.92% [-2.36, -1.47] | -2.17% [-2.62, -1.76] |
 | Kolhapur small | -2.75% [-3.42, -2.13] | -2.65% [-3.30, -2.02] |
 | Rajkot shared | -4.32% [-4.60, -3.72] | -3.46% [-4.13, -2.81] |
 | Belagavi changeover | -3.72% [-4.12, -2.91] | -0.88% [-1.17, -0.11] |
 | Agra night | -0.36% [-0.76, +0.00] | -0.36% [-0.70, -0.04] |
 
-- At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t fall 2.1 to 2.4% on Kolhapur small, Rajkot and Belagavi; on Kolhapur medium and Agra the change is inside the noise.
-- Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit, Agra's interval reaching zero. Its kWh/t falls only on Rajkot (-1.78%) and rises on Kolhapur medium (+0.54%): moving heats in time cuts the bill, and the energy saving comes from the prompts.
+- At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t fall 2.1 to 2.4% on Kolhapur small, Rajkot shared and Belagavi changeover; on Kolhapur medium and Agra night the change is inside the noise.
+- Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit, Agra night's interval reaching zero. Its kWh/t falls only on Rajkot shared (-1.78%) and rises on Kolhapur medium (+0.54%): moving heats in time cuts the bill, and the energy saving comes from the prompts.
 - On Agra, Level 0 and the plan as written cost the same per tonne (-0.36% each), though Level 0 uses 0.43 kWh/t less (+4.08 against +4.51 kWh/t over the observed period): the energy saved is offset by a smaller off-peak rebate.
-- Heats tapped: Level 1 and Level 0 tap more heats than the observed period on every unit. The plan run as written, with no re-plan, taps 6 fewer on Belagavi (4,777 against 4,783).
-- Re-plans: 0.35 (Kolhapur small) to 0.51 (Rajkot) a day; every one gave a plan (none refused by the rules check, none failed), and 92.8% (Rajkot) to 100% (Kolhapur small) were proven within the node limit.
-- Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: Belagavi -29.7 [-34.5, -24.5] against -29.0; Kolhapur small -24.2 [-33.5, -14.6] against -25.4; on Kolhapur medium and Agra the interval reaches zero.
+- Heats tapped: Level 1 and Level 0 tap more heats than the observed period on every unit. The plan run as written, with no re-plan, taps fewer on Belagavi changeover (4,777 against 4,783).
+- Re-plans: 0.35 (Kolhapur small) to 0.51 (Rajkot shared) a day; every one gave a plan (none refused by the rules check, none failed), and 92.8% (Rajkot shared) to 100.0% (Kolhapur small) were proven within the node limit.
+- Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: Kolhapur small -24.2 [-33.5, -14.6] against -25.4; Rajkot shared -12.2 [-18.4, -6.2] against -8.1; Belagavi changeover -29.7 [-34.5, -24.5] against -29.0; on Kolhapur medium and Agra night the interval reaches zero.
+- In the registered run some re-plans gave no plan and the old plan was kept: Kolhapur small 17.1% at Level 0 and 14.3% at Level 1; Belagavi changeover 2.1% at Level 0 and 1.4% at Level 1. The defect behind them is described below; on this run none is refused.
 
-**Defect found by the re-run, and its fix.** In the registered run some re-plans gave no plan and the old plan was kept: on Kolhapur small (one furnace) 17.1% of re-plans at Level 0 (18 of 105) and 14.3% at Level 1; on Belagavi 2.1% and 1.4%.
+<!-- /numbers:pilot-results -->
 
-The tap log gives each started heat's start, and the re-plan rebuilt every logged heat at its kind's nominal length, so a heat a few minutes under its nominal time, followed at once by the next heat on the same furnace, overlapped it, and the rules check refused the scheduler's own plan as `furnace_busy`.
+**Defect found by the re-run, and its fix.** The tap log gives each started heat's start, and the re-plan rebuilt every logged heat at its kind's nominal length, so a heat a few minutes under its nominal time, followed at once by the next heat on the same furnace, overlapped it, and the rules check refused the scheduler's own plan as `furnace_busy`.
 
 `planning.replan` now takes such a heat to have finished by the next logged start on its furnace (`planning._finished_by_next`): its draw keeps its first slots and the tail's kWh are dropped. No rule is relaxed: two logged starts in one slot on one furnace are a logging error and still fail `furnace_busy`.
 
 Tests: `test_pilot.py::test_a_fast_heat_on_one_furnace_does_not_reject_the_next_re_plan`; in `test_planning.py`, `test_a_tap_log_after_a_fast_heat_on_one_furnace_still_re_plans`, `test_a_started_heat_is_clipped_to_the_next_logged_start_and_two_starts_in_a_slot_still_clash` and `test_an_unclipped_heat_serializes_as_before_and_a_clipped_one_round_trips`.
 
-With the fix no re-plan is refused on any unit. The headline moves only on Kolhapur small, by 0.01 point; kWh/t and heats tapped do not move at the precision shown. The same fix applies to a tap log typed into the live API.
+With the fix no re-plan is refused on any unit; the table's registered column shows what the later code moved. The same fix applies to a tap log typed into the live API.
 
 ## 8. Contract demand and power factor (audit rows)
 
@@ -325,11 +326,14 @@ At 500 kWp the same split is Rs 14.0 lakh and Rs 0.0 lakh. The reason: up to 500
 - **Invoice on the lower bound.** The shared-savings invoice (20% of avoided cost, the Phase 1 business model; ASSUMPTION for any real contract) is billed on the lower bound of the interval by default, so a foundry never pays for savings its bills do not show at the stated confidence.
 - **Why it differs from the owner card.** The card's headline is the plan alone (re-planned on events) against the usual day run with the demand guard, the mean over the fleet's 1,000 disturbed days (`data/views.json`, `units.<unit>.owner.benefit.bill_saving_pct`). The M&V baseline is the pre-Galai bills, the usual day with no guard, so it also credits the demand alert; and it is one 12-month measurement with its own interval, not the plan's expected value. Both say which comparison they make.
 
-Report against card, per unit: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74% against 2.85%, Agra 3.60% against 1.10%, Kolhapur small 2.01% against 2.26%, Belagavi 0.77% against 0.91%. The report reads above the card on three units and below it on two.
-- **Result, 12 months from April 2026 on the synthetic fleet** (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`; baseline April 2025 to March 2026, reporting April 2026 to March 2027, re-planned with the unit's headline guard). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
+<!-- numbers:mv-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+Report against the owner card, % of the bill: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74% against 2.85%, Agra 3.60% against 1.10%, Kolhapur small 2.01% against 2.26%, Belagavi 0.77% against 0.91%. The report reads above the card on three units and below it on two.
+
+Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to Mar 2026, re-planned with each unit's headline guard (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
 
 | Unit | Avoided, % of baseline bill (point estimate) | Avoided Rs (90% interval) | True saving |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Kolhapur medium | 8.19% | 42.2 L (35.8 to 48.6) | 39.2 L |
 | Kolhapur small | 2.01% | 2.7 L (1.5 to 4.0) | 2.8 L |
 | Rajkot shared | 3.74% | 4.5 L (3.5 to 5.5) | 5.1 L |
@@ -337,17 +341,19 @@ Report against card, per unit: Kolhapur medium 8.19% against 3.12%, Rajkot 3.74%
 | Agra night | 3.60% | 12.5 L (-13.0 to 38.0) | 12.9 L |
 
 | Unit | Invoice, 20% of the lower bound | Uncertainty at 90% (FSU) |
-|---|---|---|
+| --- | --- | --- |
 | Kolhapur medium | Rs 7,15,679 | 15.2% |
 | Kolhapur small | Rs 29,509 | 45.7% |
 | Rajkot shared | Rs 70,641 | 21.9% |
 | Belagavi changeover | Rs 17,009 | 28.4% |
 | Agra night | Rs 0 | 203.7% |
 
-- The true saving lies inside the 90% interval on all five units (VALIDATION section 20); the point estimates are 3.3 to 11.7% from it (Kolhapur medium 7.6% above, Rajkot 11.7% below).
-- The kWh interval misses the truth on Rajkot: 36,072 kWh avoided (23,789 to 48,354) against 7,584 true. On the other four units it holds it. The invoice is on rupees, not kWh.
-- Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.6%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,50,354.
-- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi, and above 50% on Agra.
+- The true saving lies inside the 90% interval on all five units; the point estimates are 3.3 to 11.7% from it (Kolhapur medium 7.6% above, Rajkot shared 11.7% below).
+- The kWh interval misses the truth on Rajkot shared: 36,072 kWh avoided (23,789 to 48,354) against 7,584 true. On the other four units it holds it. The invoice is on rupees, not kWh.
+- Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.6%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,50,390.
+- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot shared, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi changeover, and above 50% on Agra night.
+
+<!-- /numbers:mv-results -->
 
 ## 13. Learning from measured heats
 

@@ -20,6 +20,7 @@ regenerates the data.
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -938,9 +939,240 @@ def retrofit_lines(d: D) -> list[str]:
     ]
 
 
-METHOD_BLOCKS = {"pipeline": pipeline, "live-solver": live_solver, "bill-reader": bill_reader_lines,
+UNIT_ORDER = ["kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night"]
+UNIT_NAME = {"kolhapur_medium": "Kolhapur medium", "kolhapur_small": "Kolhapur small", "rajkot_shared3": "Rajkot shared",
+             "belagavi_changeover": "Belagavi changeover", "agra_night": "Agra night"}
+
+
+def names_list(keys: list[str]) -> str:
+    n = [UNIT_NAME[k] for k in keys]
+    return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1]
+
+
+def fleet_days(d: D) -> list[str]:
+    """Validation 7: the fleet's 1,000 disturbed days (data/fleet.json), guard reading first."""
+    us = d.f["units"]
+    ks = [k for k in UNIT_ORDER if k in us]
+    pol = lambda k, g, p: us[k]["disturbed_days"][g]["policies"][p]
+    e = lambda k: pol(k, "guard", "replan")["energy_rs_t_saving_pct"]
+    bill = lambda k, g: pct(pol(k, g, "replan")["bill_rs_t_saving_pct"]["mean"])
+    kwh = max(abs(pol(k, "guard", "replan")["kwh_t_saving_pct"]["mean"]) for k in ks)
+    short = {k: (pol(k, "guard", "replan")["heats_short_per_day"], pol(k, "guard", "usual")["heats_short_per_day"]) for k in ks}
+    if any(a >= b for a, b in short.values()):
+        sys.exit("re-planning no longer loses fewer heats than the usual day on every unit; reword Validation 7")
+    rigid = [k for k in ks if pol(k, "guard", "plan")["heats_short_per_day"] > pol(k, "guard", "usual")["heats_short_per_day"]]
+    months = {us[k]["disturbed_days"]["guard"]["months"] for k in ks}
+    if len(months) != 1:
+        sys.exit("the units' disturbed days span different months; reword Validation 7")
+    return [
+        f"{d.f['n_days']:,} operating days per unit, every policy meeting the same disturbances, Galai's re-plans "
+        "against the usual day (headline \"guard\" reading). Saving in energy charges per tonne, mean (5th to 95th "
+        "percentile): " + ", ".join(f"{UNIT_NAME[k]} {pct(e(k)['mean'])} ({e(k)['p5']:.1f} to {e(k)['p95']:.1f})"
+                                    for k in ks) + ".",
+        "",
+        f"Whole bill, mean over the {months.pop()} months: " + ", ".join(bill(k, "guard") for k in ks)
+        + " (without the guard: " + ", ".join(bill(k, "no_guard") for k in ks) + "). The mean kWh per tonne moves by "
+        f"less than {math.ceil(kwh * 10) / 10:.1f}% on every unit. Heats not melted per day, re-planned against the "
+        "usual day: " + ", ".join(f"{a:.3f} against {b:.3f}" for a, b in short.values())
+        + ": re-planning loses fewer heats on every unit.",
+        "",
+        (f"The plan followed as written, with no re-plan, loses more than the usual day on {names_list(rigid)} ("
+         + ", ".join(f"{pol(k, 'guard', 'plan')['heats_short_per_day']:.3f}" for k in rigid) + "). " if rigid else
+         "The plan followed as written loses no more heats than the usual day on any unit. ")
+        + "Benefit as Galai states it up front: " + ", ".join(us[k]["benefit"]["level"] for k in ks) + ".",
+    ]
+
+
+def _ci(x: dict) -> str:
+    return f"{x['pct']:+.2f}% [{x['pct_ci95'][0]:+.2f}, {x['pct_ci95'][1]:+.2f}]".replace("+0.00]", "+0.00]")
+
+
+def pilot_results(d: D) -> list[str]:
+    """Methodology 7 and Validation 18: the simulated pilot's re-run (data/pilot.json), by the rule fixed before it."""
+    p = d.raw_pilot
+    ds, reg = p["design"], p["registered_run"]
+    ks = [k for k in UNIT_ORDER if k in p["units"]]
+    head = {k: p["units"][k]["level1_prompts"]["mid|0.6"] for k in ks}
+    hreg = {k: reg["units"][k]["level1_prompts"]["mid|0.6"] for k in ks}
+    g = {k: p["units"][k]["by_guard_wait"]["60"] for k in ks}
+    l0 = {k: g[k]["level0_plan_and_replan"] for k in ks}
+    rg = {k: g[k]["rigid_plan"] for k in ks}
+    seeds = ds["seeds"]
+    days = len(seeds) * ds["days_per_period"]
+    row = lambda *c: "| " + " | ".join(c) + " |"
+    out = [
+        f"Results of the re-run (`data/pilot.json`, `design.code` {ds['code']}; seeds {seeds[0]}-{seeds[-1]}, {days:,} "
+        "observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% "
+        "interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written at guard 60 min. "
+        f"The registered column is the same seeds on the code as registered ({reg['design']['code']}, kept under "
+        "`registered_run`): the difference between the two Rs/t columns is what the later code changes moved, among "
+        "them the fast-heat fix below and the floor's slack (section 5).",
+        "",
+        row("Unit", "Rs/t, Level 1 (headline)", "Rs/t, registered run", "Heats tapped, Level 1 (observed)"),
+        row(*["---"] * 4),
+        *[row(UNIT_NAME[k], _ci(head[k]["rs_t"]), _ci(hreg[k]["rs_t"]),
+              f"{head[k]['throughput']['tapped']:,} ({head[k]['throughput']['observe_tapped']:,})") for k in ks],
+        "",
+        row("Unit", "kWh/t, Level 1", "tCO2/t, Level 1"), row(*["---"] * 3),
+        *[row(UNIT_NAME[k], _ci(head[k]["kwh_t"]), _ci(head[k]["tco2_t"])) for k in ks],
+        "",
+        row("Unit", "Rs/t, Level 0", "Rs/t, plan as written"), row(*["---"] * 3),
+        *[row(UNIT_NAME[k], _ci(l0[k]["rs_t"]), _ci(rg[k]["rs_t"])) for k in ks],
+        "",
+    ]
+    clear = lambda x: x["excludes_zero"] and x["effect"] < 0
+    if not all(clear(head[k]["rs_t"]) for k in ks):
+        sys.exit("the pilot's headline no longer falls clear of zero on every unit; reword the pilot block")
+    kf = [k for k in ks if clear(head[k]["kwh_t"])]
+    kn = [k for k in ks if not head[k]["kwh_t"]["excludes_zero"]]
+    if set(kf) | set(kn) != set(ks):
+        sys.exit("kWh/t now rises clear of zero on a unit; reword the pilot block")
+    kp = [head[k]["kwh_t"]["pct"] for k in kf]
+    out.append(f"- At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t "
+               f"fall {-max(kp):.1f} to {-min(kp):.1f}% on {names_list(kf)}"
+               + (f"; on {names_list(kn)} the change is inside the noise." if kn else "."))
+    if not all(l0[k]["rs_t"]["effect"] < 0 for k in ks):
+        sys.exit("Level 0 no longer lowers Rs/t on every unit; reword the pilot block")
+    touch = [k for k in ks if l0[k]["rs_t"]["pct_ci95"][1] >= 0]
+    lf = [k for k in ks if clear(l0[k]["kwh_t"])]
+    lr = [k for k in ks if l0[k]["kwh_t"]["excludes_zero"] and l0[k]["kwh_t"]["effect"] > 0]
+    if len(lf) > 1:
+        sys.exit("Level 0 now cuts kWh/t on more than one unit; reword the pilot block")
+    out.append("- Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit"
+               + (f", {names_list(touch)}'s interval reaching zero" if touch else "") + ". Its kWh/t falls "
+               + (f"only on {names_list(lf)} ({lf and l0[lf[0]]['kwh_t']['pct']:+.2f}%)" if lf else "on no unit")
+               + ("" if not lr else " and rises on " + ", ".join(f"{UNIT_NAME[k]} ({l0[k]['kwh_t']['pct']:+.2f}%)" for k in lr))
+               + ": moving heats in time cuts the bill, and the energy saving comes from the prompts.")
+    a = "agra_night"
+    if a in ks and round(l0[a]["rs_t"]["effect"], 1) == round(rg[a]["rs_t"]["effect"], 1):
+        gap = rg[a]["kwh_t"]["effect"] - l0[a]["kwh_t"]["effect"]
+        out.append(f"- On Agra, Level 0 and the plan as written cost the same per tonne ({l0[a]['rs_t']['pct']:+.2f}% "
+                   f"each), though Level 0 uses {gap:.2f} kWh/t less ({l0[a]['kwh_t']['effect']:+.2f} against "
+                   f"{rg[a]['kwh_t']['effect']:+.2f} kWh/t over the observed period): the energy saved is offset by a "
+                   "smaller off-peak rebate.")
+    if not all(x[k]["throughput"]["tapped"] > x[k]["throughput"]["observe_tapped"] for x in (head, l0) for k in ks):
+        sys.exit("Level 0 or Level 1 now taps fewer heats than the observed period on a unit; reword the pilot block")
+    fewer = [k for k in ks if rg[k]["throughput"]["tapped"] < rg[k]["throughput"]["observe_tapped"]]
+    out.append("- Heats tapped: Level 1 and Level 0 tap more heats than the observed period on every unit. "
+               + ("The plan run as written, with no re-plan, taps fewer on " + ", ".join(
+                   f"{UNIT_NAME[k]} ({rg[k]['throughput']['tapped']:,} against {rg[k]['throughput']['observe_tapped']:,})"
+                   for k in fewer) + "." if fewer else "So does the plan run as written."))
+    if not all(head[k]["replans_ok_share"] == 1 and head[k]["replans_rejected_share"] == 0 for k in ks):
+        sys.exit("a headline re-plan was refused or failed; reword the pilot block")
+    per = {k: head[k]["replans_per_day"] for k in ks}
+    pr = {k: head[k]["replans_proven_share"] for k in ks}
+    lo, hi = min(per, key=per.get), max(per, key=per.get)
+    plo, phi = min(pr, key=pr.get), max(pr, key=pr.get)
+    out.append(f"- Re-plans: {per[lo]:.2f} ({UNIT_NAME[lo]}) to {per[hi]:.2f} ({UNIT_NAME[hi]}) a day; every one gave "
+               f"a plan (none refused by the rules check, none failed), and {100 * pr[plo]:.1f}% ({UNIT_NAME[plo]}) to "
+               f"{100 * pr[phi]:.1f}% ({UNIT_NAME[phi]}) were proven within the node limit.")
+    sw = {k: head[k]["split_kwh_t"] for k in ks}
+    sep = [k for k in ks if sw[k]["switchback"]["prompts_ci95"][1] < 0]
+    wide = [k for k in ks if sw[k]["switchback"]["prompts_ci95"][1] >= 0]
+    out.append("- Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: "
+               + "; ".join(f"{UNIT_NAME[k]} {sw[k]['switchback']['prompts']:.1f} [{sw[k]['switchback']['prompts_ci95'][0]:.1f}, "
+                           f"{sw[k]['switchback']['prompts_ci95'][1]:.1f}] against {sw[k]['simulator']['prompts']:.1f}"
+                           for k in sep)
+               + (f"; on {names_list(wide)} the interval reaches zero." if wide else "."))
+    refused = []
+    for k in ks:
+        r0 = 1 - reg["units"][k]["by_guard_wait"]["60"]["level0_plan_and_replan"]["replans_ok_share"]
+        r1 = 1 - hreg[k]["replans_ok_share"]
+        if r0 > 0 or r1 > 0:
+            refused.append(f"{UNIT_NAME[k]} {100 * r0:.1f}% at Level 0 and {100 * r1:.1f}% at Level 1")
+    if refused:
+        out.append("- In the registered run some re-plans gave no plan and the old plan was kept: "
+                   + "; ".join(refused) + ". The defect behind them is described below; on this run none is refused.")
+    return out
+
+
+def mv_results(d: D) -> list[str]:
+    """Methodology 12 and Validation 20: the 12-month savings report per unit (web/public/demo/units/<unit>.mv.json)."""
+    ks = [k for k in UNIT_ORDER if k in d.f["units"]]
+    mv = {k: load(DEMO / "units" / f"{k}.mv.json") for k in ks}
+    card = {k: d.v["units"][k]["owner"]["benefit"]["bill_saving_pct"] for k in ks}
+    t = {k: mv[k]["total"] for k in ks}
+    tr = {k: mv[k]["truth"] for k in ks}
+    L = lambda v: f"{v / 1e5:.1f}"
+    if not all(t[k]["avoided_rs_low"] <= tr[k]["avoided_rs"] <= t[k]["avoided_rs_high"] for k in ks):
+        sys.exit("the true saving is outside a unit's interval; reword the savings block")
+    conf = {t[k]["confidence"] for k in ks}
+    share = {mv[k]["invoice"]["share"] for k in ks}
+    if len(conf) != 1 or len(share) != 1:
+        sys.exit("the units' reports differ in confidence or share; reword the savings block")
+    c, sh = conf.pop(), share.pop()
+    row = lambda *x: "| " + " | ".join(x) + " |"
+    err = {k: 100 * (t[k]["avoided_rs"] - tr[k]["avoided_rs"]) / tr[k]["avoided_rs"] for k in ks}
+    far = max(ks, key=lambda k: abs(err[k]))
+    up = max(ks, key=lambda k: err[k])
+    kin = lambda k: t[k]["avoided_kwh_low"] <= tr[k]["avoided_kwh"] <= t[k]["avoided_kwh_high"]
+    miss = [k for k in ks if not kin(k)]
+    zero = [k for k in ks if t[k]["avoided_rs_low"] < 0]
+    comp = {k: {x["code"]: x for x in mv[k]["compliance"]} for k in ks}
+    if not all(not comp[k]["savings_fraction"]["ok"] for k in ks):
+        sys.exit("a unit now passes FEMP's savings-fraction check; reword the savings block")
+    cv = [comp[k]["cv_rmse"]["value"] for k in ks]
+    nm = max(abs(comp[k]["nmbe"]["value"]) for k in ks)
+    fsu = {k: t[k]["fsu_pct"] for k in ks}
+    good = [k for k in ks if fsu[k] <= 25]
+    maybe = [k for k in ks if 25 < fsu[k] <= 50]
+    poor = [k for k in ks if fsu[k] > 50]
+    above = [k for k in ks if t[k]["avoided_pct"] > card[k]]
+    meth = mv[ks[0]]["method"]
+    if any(mv[k]["method"]["reporting_period"] != meth["reporting_period"] for k in ks):
+        sys.exit("the units' savings reports cover different months; reword the savings block")
+    mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    ym = lambda x: f"{mon[int(x[5:7]) - 1]} {x[:4]}"
+    per = lambda r: f"{ym(r[0])} to {ym(r[1])}"
+    out = [
+        "Report against the owner card, % of the bill: " + ", ".join(
+            f"{UNIT_NAME[k].split(' ')[0] if k.startswith(('rajkot', 'agra', 'belagavi')) else UNIT_NAME[k]} "
+            f"{t[k]['avoided_pct']:.2f}% against {card[k]:.2f}%" for k in sorted(ks, key=lambda k: k not in above))
+        + f". The report reads above the card on {word(len(above))} units and below it on {word(len(ks) - len(above))}.",
+        "",
+        f"Twelve reporting months, {per(meth['reporting_period'])}, against the baseline {per(meth['baseline_period'])}, "
+        "re-planned with each unit's headline guard (`web/public/demo/units/<unit>.mv.json`, written by "
+        "`demo_data.mv_file`). The true "
+        "saving is known here because the bills are simulated: it is the same months, days and disturbances run the "
+        "usual way and billed alike (`truth`). L = lakh.",
+        "",
+        row("Unit", "Avoided, % of baseline bill (point estimate)", f"Avoided Rs ({c:.0%} interval)", "True saving"),
+        row(*["---"] * 4),
+        *[row(UNIT_NAME[k], f"{t[k]['avoided_pct']:.2f}%",
+              f"{L(t[k]['avoided_rs'])} L ({L(t[k]['avoided_rs_low'])} to {L(t[k]['avoided_rs_high'])})",
+              f"{L(tr[k]['avoided_rs'])} L") for k in ks],
+        "",
+        row("Unit", f"Invoice, {sh:.0%} of the lower bound", f"Uncertainty at {c:.0%} (FSU)"), row(*["---"] * 3),
+        *[row(UNIT_NAME[k], f"Rs {inr(mv[k]['invoice']['amount_due_rs'])}", f"{fsu[k]:.1f}%") for k in ks],
+        "",
+        f"- The true saving lies inside the {c:.0%} interval on all {word(len(ks))} units; the point estimates are "
+        f"{min(abs(x) for x in err.values()):.1f} to {abs(err[far]):.1f}% from it ({UNIT_NAME[up]} "
+        f"{err[up]:.1f}% above" + (f", {UNIT_NAME[far]} {-err[far]:.1f}% below" if far != up else "") + ").",
+    ]
+    if miss:
+        out.append("- The kWh interval misses the truth on " + "; ".join(
+            f"{UNIT_NAME[k]}: {t[k]['avoided_kwh']:,.0f} kWh avoided ({t[k]['avoided_kwh_low']:,.0f} to "
+            f"{t[k]['avoided_kwh_high']:,.0f}) against {tr[k]['avoided_kwh']:,.0f} true" for k in miss)
+            + f". On the other {word(len(ks) - len(miss))} units it holds it. The invoice is on rupees, not kWh.")
+    for k in zero:
+        out.append(f"- {UNIT_NAME[k].split(' ')[0]}'s interval spans zero (its baseline CV(RMSE) is "
+                   f"{comp[k]['cv_rmse']['value']:.2f}%" + (", the fleet's highest" if comp[k]['cv_rmse']['value'] == max(cv) else "")
+                   + f", on a saving of {t[k]['avoided_pct']:.1f}%), so its invoice on the lower bound is Rs "
+                   f"{inr(mv[k]['invoice']['amount_due_rs'])}; on the point estimate it would be Rs "
+                   f"{inr(mv[k]['invoice']['on_point_estimate_rs'])}.")
+    out.append(f"- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the "
+               f"report says so. CV(RMSE) is {min(cv):.2f} to {max(cv):.2f}% and NMBE within "
+               f"{math.ceil(nm * 100) / 100:.2f}% on every unit. Uncertainty at {c:.0%} is within LBNL's 25% \"good\""
+               + (f" on {names_list(good)}" if good else " on no unit")
+               + (f", 25 to 50% \"possibly acceptable\" on {names_list(maybe)}" if maybe else "")
+               + (f", and above 50% on {names_list(poor)}" if poor else "") + ".")
+    return out
+
+
+METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-results": mv_results, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines}
-VALIDATION_BLOCKS = {"retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
+VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
+                     "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
                      "floor-slack": floor_slack_lines}
 
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
