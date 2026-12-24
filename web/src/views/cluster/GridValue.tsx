@@ -28,7 +28,14 @@ export function GridValueCard({ g }: { g: GridValue }) {
       (typeof v === 'number' ? [n.replace(/_rs_kwh$/, ''), fmt.rs(v, 2)] : [n, v]))))
     : s.label)
   const mwhLabel = t('cluster.grid.mwh', { hours: hours(g.evening_mwh_yr.start_h, g.evening_mwh_yr.end_h) })
-  const rwLabel = t('cluster.grid.reserve', { hours: hours(rw.start_h, rw.end_h) })
+  // the low unit can add load in the window (low < 0): then the tile says more or less than the usual day, never a minus
+  const mixed = rw.low < 0
+  const rwLabel = t(mixed ? 'cluster.grid.reserveMixed' : 'cluster.grid.reserve', { hours: hours(rw.start_h, rw.end_h) })
+  const rwEnd = (v: number) => (!mixed ? mw(v) : v < 0 ? t('cluster.grid.mwMore', { v: mw(-v) }) : t('cluster.grid.mwLess', { v: mw(v) }))
+  const rwAria = mixed ? `${rwLabel}: ${t('cluster.grid.reserveRangeMixed', { lo: mw(-rw.low), hi: mw(rw.high) })}`
+    : aria(rwLabel, mw(rw.low), mw(rw.high))
+  const share = rw.share_of_usual_pct
+  const usualMw = fmt.range(rw.usual_low, rw.usual_high, (v) => fmt.mw(v))
   return (
     <KCard title={t('cluster.grid.title')} chips={<><ProvChip kind="model" /> <ProvChip kind="synthetic" /></>}>
       <p className="cl-sub">{t('cluster.grid.sub', { n: g.units.length })}</p>
@@ -39,14 +46,15 @@ export function GridValueCard({ g }: { g: GridValue }) {
         })}
         <RangeTile label={mwhLabel} low={g.evening_mwh_yr.low} high={g.evening_mwh_yr.high} fmt={mwh}
           aria={aria(mwhLabel, mwh(g.evening_mwh_yr.low), mwh(g.evening_mwh_yr.high))} />
-        <RangeTile label={rwLabel} low={rw.low} high={rw.high} fmt={mw} aria={aria(rwLabel, mw(rw.low), mw(rw.high))} />
+        <RangeTile label={rwLabel} low={rw.low} high={rw.high} fmt={rwEnd} aria={rwAria} />
       </Tiles>
       <ul className="cl-notes">
         {order.map((k, i) => <li key={k}><b>{t(`cluster.grid.rsSet.${k}`)}</b>: <span>{t(i === 0 ? 'cluster.grid.rsNote' : 'cluster.grid.rsAltNote')}</span></li>)}
         <li><b>{mwhLabel}</b>: <span>{t('cluster.grid.mwhNote')}</span></li>
-        <li><b>{rwLabel}</b>: <span>{t('cluster.grid.reserveNote')}</span>{rw.share_of_usual_pct ? <> <span>{t('cluster.grid.reserveShare', {
-          share: fmt.range(rw.share_of_usual_pct.low, rw.share_of_usual_pct.high, (v) => fmt.pct(v, 0)),
-          usual: fmt.range(rw.usual_low, rw.usual_high, (v) => fmt.mw(v)) })} {rw.capacity_bound === null ? t('cluster.grid.noCapacity') : null}</span></> : null}</li>
+        <li><b>{rwLabel}</b>: <span>{t('cluster.grid.reserveNote')}</span>{share ? <> <span>{share.low < 0
+          ? t('cluster.grid.reserveShareMixed', { more: fmt.pct(-share.low, 0), less: fmt.pct(share.high, 0), usual: usualMw })
+          : t('cluster.grid.reserveShare', { share: fmt.range(share.low, share.high, (v) => fmt.pct(v, 0)), usual: usualMw })}
+          {' '}{rw.capacity_bound === null ? t('cluster.grid.noCapacity') : null}</span></> : null}</li>
       </ul>
       <div className="r9-scroll" tabIndex={0}>
         <table>

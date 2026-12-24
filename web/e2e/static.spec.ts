@@ -303,6 +303,11 @@ test('owner card, workbench, pre-DPR, cluster and pilot', async () => {
   await screenOk('pre-DPR')
   await go('/cluster')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // the reserve-window tile follows the sign of its low end in the data: more or less than the usual day, never a minus
+  const rw = JSON.parse(readFileSync(new URL('../src/data/views.json', import.meta.url), 'utf8')).cluster.grid.reserve_window_mw
+  const rwKey = rw.low < 0 ? 'cluster.grid.reserveMixed' : 'cluster.grid.reserve'
+  const rwText = t(rwKey, { hours: 'X' }).split('X').map((x) => x.trim()).sort((a, b) => b.length - a.length)[0]
+  await expect(page.locator('.cl-tile .k-tile-label').filter({ hasText: rwText }).first()).toBeVisible()
   await screenOk('cluster')
   await go('/pilot')
   await expect(page.getByRole('heading', { level: 1, name: t('pilot.title') })).toBeVisible()

@@ -1,5 +1,5 @@
 // Value to the grid (P13) on the cluster view: the card formats views.cluster.grid and adds no number of its own.
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '../shell/api/mock'
 import { makeFmt } from '../shell/fmt'
@@ -114,5 +114,33 @@ describe('value to the grid', () => {
   it('falls back to the English label when a set has no known code', async () => {
     await show()
     expect(await screen.findByText(`${translate('en', 'cluster.grid.set.mcp')}: exchange price (MERC_M p.563)`)).toBeTruthy()
+  })
+})
+
+describe('value to the grid, when the low unit adds load in the reserve window', () => {
+  // views.cluster.grid on the energy-guarded data: the low end of the window's MW is below zero
+  const neg: GridValue = { ...G, reserve_window_mw: { ...G.reserve_window_mw, low: -7.44, high: 116.67,
+    share_of_usual_pct: { low: -20.98, high: 70.66 } } }
+
+  it('says more or less than the usual day, with no negative number', async () => {
+    await show('en', neg)
+    expect(await screen.findByText('Value to the grid')).toBeTruthy()
+    const keys = [...document.querySelectorAll('.cl-tile .k-tile-label')].map((e) => e.textContent)
+    expect(keys).toContain('Load in 18:30 to 20:15 against the usual day')
+    expect(keys).not.toContain('Load moved out of 18:30 to 20:15')
+    const ends = [...document.querySelectorAll('.cl-tile .k-range-ends')].map((e) => [...e.querySelectorAll('span:not(.k-range-zero)')].map((x) => x.textContent))
+    expect(ends.at(-1)).toEqual(['7.4 MW more', '116.7 MW less'])
+    expect(screen.getByRole('img', { name: 'Load in 18:30 to 20:15 against the usual day: from 7.4 MW more to 116.7 MW less than the usual day draws then' })).toBeTruthy()
+    expect(screen.getByText(/^From 21% more to 71% less than the usual day draws in those hours \(35\.5 MW to 165\.5 MW/)).toBeTruthy()
+    // every figure the reserve tile and its note print, as above: none with a minus sign
+    expect([...document.querySelectorAll('.cl-tile .k-range-ends span, .cl-notes li')].some((e) => /[-\u2212]\s?\d+(\.\d+)?\s?(MW|%)/.test(e.textContent ?? ''))).toBe(false)
+  })
+
+  it('in Hindi and Marathi too', async () => {
+    await show('hi', neg)
+    expect(await screen.findByRole('img', { name: /सामान्य दिन से 7\.4 MW ज्यादा से 116\.7 MW कम तक/ })).toBeTruthy()
+    cleanup()
+    await show('mr', neg)
+    expect(await screen.findByRole('img', { name: /नेहमीच्या दिवसापेक्षा 7\.4 MW जास्त ते 116\.7 MW कमी/ })).toBeTruthy()
   })
 })
