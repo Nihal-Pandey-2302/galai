@@ -256,6 +256,9 @@ def main() -> None:
                          "first_run, and a registered re-run made on other sources under registered_run")
     pl.add_argument("--days", type=int, default=30)
     pl.add_argument("--workers", type=int, default=5, help="processes (one per unit; at most 6 by the heavy-job rule)")
+    ts = sub.add_parser("tod-spread", help="the saving on a narrower ToD spread (ASSUMPTION sweep); writes tod_spread.json")
+    ts.add_argument("-o", "--out", default=str(ROOT / "data" / "tod_spread.json"))
+    ts.add_argument("--workers", type=int, default=2)
     hv = sub.add_parser("heats-validate", help="per-heat energy analytics against the simulator's hidden causes")
     hv.add_argument("-o", "--out", default=str(ROOT / "data" / "heats_validation.json"))
     hv.add_argument("--days", type=int, default=22)
@@ -293,6 +296,15 @@ def main() -> None:
             m = u["level1_prompts"]["mid|0.6"]
             print(f"{'':20} prompts mid 60%: kWh/t {m['kwh_t']['pct']:+.2f}% {m['kwh_t']['pct_ci95']}  "
                   f"Rs/t {m['rs_t']['pct']:+.2f}%  split {m['split_kwh_t']['switchback']}")
+        print(f"wrote {args.out}")
+        return
+
+    if args.cmd == "tod-spread":
+        from .tod_spread import run as tod_run
+        res = tod_run(workers=min(6, args.workers))
+        Path(args.out).write_text(json.dumps(res, indent=1) + "\n")
+        for a in res["archetype"]:
+            print(f"ToD x{a['scale']:<4g} archetype I1 {a['I1_cost_pct']:.2f}% ({a['I1_share_of_order_pct']:.0f}% of the order's)")
         print(f"wrote {args.out}")
         return
 
