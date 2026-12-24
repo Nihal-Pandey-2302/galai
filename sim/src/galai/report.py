@@ -72,7 +72,9 @@ def _ecm_alone(name: str, win, tariff_key: str) -> tuple[float, float, float]:
     """(capex, annual cost, kWh/t) of one measure on the plan it gets alone."""
     tariff = TARIFFS[tariff_key]
     shop = archetype_shop(ecm=(name,))
-    sc = score(solve(shop, win, tariff).schedule, shop, win, tariff)
+    from .evaluate import energy_cap_kwh
+    from .shop import Day
+    sc = score(solve(shop, win, tariff, day=Day(energy_cap_kwh=energy_cap_kwh(shop, win))).schedule, shop, win, tariff)
     return shop.ecm_capex_lakh, annualise(sc, shop, tariff)["annual_cost_lakh"], sc.kwh_t
 
 

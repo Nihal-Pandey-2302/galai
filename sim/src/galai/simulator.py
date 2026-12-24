@@ -442,7 +442,7 @@ class _Day:
         sv = new["solver"]
         self.result.replan_log.append({"t": t, "proven": sv["proven_optimal"], "gap": sv["mip_gap"],
                                        "seconds": sv["seconds"], "heats": len(new["heats"]),
-                                       "shortfall": new["shortfall"]})
+                                       "shortfall": new["shortfall"], "energy_guard": sv.get("energy_guard")})
         self.plan = new
         if self.guard_kw is not None:
             self.guard_kw = max(self.guard_kw, max(new["numbers"]["load_kw"]))
@@ -606,7 +606,12 @@ def score_day(res: DayResult, profile: ShopProfile, tariff: dict, month: int | N
             "peak_kva": sc.peak_kva, "tapped": res.tapped, "target": res.target,
             "short": max(0, res.target - res.tapped), "cut": res.cut, "replans": res.replans,
             "replan_failures": res.replan_failures, "late_min": res.late_slots * 15, "overtime_min": res.overtime_slots * 15,
-            "cold_starts": res.cold_starts, "seconds": res.seconds, "replan_wall_s": res.replan_wall_s}
+            "cold_starts": res.cold_starts, "seconds": res.seconds, "replan_wall_s": res.replan_wall_s,
+            # the energy guard on each re-plan (row X13): re-plans whose plan is over the usual day's cap, and
+            # by how many cold starts (a change that leaves a furnace idle long enough forces one)
+            "guard_over": sum(1 for r in res.replan_log if r.get("energy_guard") and not r["energy_guard"]["held"]),
+            "guard_cold_over": sum(r["energy_guard"]["cold_starts_over"] for r in res.replan_log
+                                   if r.get("energy_guard"))}
 
 
 # ---------------------------------------------------------------- calendars
@@ -813,6 +818,9 @@ def summarise(rows: list[dict], profile: ShopProfile, tariff: dict) -> dict:
             "replan_wall_s": dist_summary([x for d in days for x in d[pol]["replan_wall_s"]] or [0.0]),
             "replan_failure_share_pct": 100 * sum(d[pol]["replan_failures"] for d in days)
                                         / max(1, sum(d[pol]["replans"] + d[pol]["replan_failures"] for d in days)),
+            "energy_guard_over_share_pct": 100 * sum(d[pol].get("guard_over", 0) for d in days)
+                                           / max(1, sum(d[pol]["replans"] for d in days)),
+            "energy_guard_cold_over_per_day": sum(d[pol].get("guard_cold_over", 0) for d in days) / len(days),
         }
     # whole bills, month by month
     months: dict[str, list[dict]] = {}

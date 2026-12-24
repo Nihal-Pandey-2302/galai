@@ -377,6 +377,22 @@ def solve(shop: Shop, window, tariff: dict, objective: str = "cost",
 
     obj = [foot[j][0].cost * x[j] + foot[j][1].cost * c[j] for j in x]
 
+    # ---- energy guard (row X13, Day.energy_cap_kwh): holding + cold-start kWh, as evaluate.kwh_breakdown
+    # counts them (hold_kw per waiting slot; a cold heat's lining re-heat plus the flat top-up), at most the cap
+    if day.energy_cap_kwh is not None:
+        def _extra_kwh(j):
+            f, g, i, d = j
+            k = shop.kind(Heat(f, 0, g, 0, run.get(j, 0)))
+            return k.hold_kw * d * SLOT_H, sum(k.cold_pre_kw) * SLOT_H + shop.cold_start_kwh
+        guard = []
+        for j in x:
+            hold, cold = _extra_kwh(j)
+            if hold:
+                guard.append(hold * x[j])
+            if c[j].upBound:
+                guard.append(cold * c[j])
+        m += pulp.lpSum(guard) <= day.energy_cap_kwh + 1e-6, "energy_guard"
+
     # ---- load per slot, for supplies, the contract demand and the demand charge
     base_kva = base_kw_in(shop, window) / shop.pf
     smallest = min(max(k.kw_slots) for k in K.values()) / shop.pf

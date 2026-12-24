@@ -69,13 +69,14 @@ from dataclasses import replace
 from . import tariff as tariffs
 from .baselines import as_moulds_come
 from . import rules
+from .evaluate import energy_cap_kwh, extra_kwh
 from .evaluate import (annualise, cold_starts, counted_md_kva, demand_floor_kva, kwh_breakdown, load_kw, month_demand,
                        score)
 from .milp import solve_live
 from .profile import ShopProfile
 from .rules import heat_load, on_timeline, violations
 from .shop import Day, Heat, Shop, from_profile, heat_row, window_of, with_overrides
-from .tariff import SLOTS, zones
+from .tariff import SLOT_H, SLOTS, zones
 
 LIVE_LIMIT_S = 3.0          # the API solves inside the request (docs/PRODUCT.md 8)
 EVAL_RESERVE_S = 0.3        # of a live budget, kept for the evaluator's numbers, the rules check and "why this time"
@@ -314,6 +315,26 @@ KEPT = {"usual": "kept_usual_day", "current": "kept_current_plan", "rules": "kep
 # kept_rule_plan_more_heats.
 
 
+# The energy guard (row X13), on by default: a plan spends no more holding and cold-start kWh than the
+# usual day (B2) does for the shop's heats, counted as evaluate.kwh_breakdown counts them, so moving heats
+# to cheaper hours never raises kWh per tonne (melt and base kWh are the same for the same heats).
+# Day.energy_cap_kwh carries the cap into milp.solve. A day that cannot keep it (a re-plan after a trip
+# left a furnace idle long enough to start cold again) gets the cap raised one cold start at a time, up
+# to GUARD_RAISE_MAX, and then none; solver.energy_guard says which. A floor plan that breaks the cap the
+# solve kept is not kept over the solver's plan. inputs "energy_guard": false is price only.
+GUARD_RAISE_MAX = 2
+
+
+def _cold_kwh(shop: Shop) -> float:
+    """The most one cold start adds (lining re-heat plus the flat top-up), over the shop's furnace kinds."""
+    return max(sum(k.cold_pre_kw) * SLOT_H + shop.cold_start_kwh for ks in shop.kinds for k in ks if k is not None)
+
+
+def _guard_ok(schedule, shop: Shop, window, d: Day, cap: float | None = None) -> bool:
+    cap = d.energy_cap_kwh if cap is None else cap
+    return cap is None or extra_kwh(schedule, shop, window, d) <= cap + 1e-6
+
+
 # Throughput first on a disturbed day (fleet diagnosis, docs/PRODUCT.md 7.4): a plan that leaves a
 # furnace idle in the early, costly hours and taps its last heat at the shift's end has no room left
 # when a furnace goes down later (a reline, a trip) or a heat is delayed, where the usual day, which
@@ -373,13 +394,23 @@ def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, ti
     the timeline, reason code) pairs, each already rule-checked; the best on
     the day's objective is the floor."""
     objective = inputs.get("objective", "cost")
+    if inputs.get("energy_guard", True) and day.energy_cap_kwh is None:
+        day = replace(day, energy_cap_kwh=energy_cap_kwh(shop, window))
+    elif not inputs.get("energy_guard", True):
+        day = replace(day, energy_cap_kwh=None)
     d0 = replace(day, heats=tuple(targets) if targets else None, shortfall_rs=inputs.get("shortfall_rs_per_heat"))
     terms = _floor_terms(d0, shop, objective, month)
     loose = next((s for s, r in floors if s and r == KEPT["rules_more_heats"]), None)
-    floors = [(s, r) for s, r in floors if r != KEPT["rules_more_heats"]]
-    ranked = sorted(((_score(s, shop, window, tariff, d0, terms), k, s, r) for k, (s, r) in enumerate(floors) if s),
-                    key=lambda x: (x[0], x[1]))
-    sched, reason = (ranked[0][2], ranked[0][3]) if ranked else (None, None)
+    floors = [(s, r) for s, r in floors if s and r != KEPT["rules_more_heats"]]
+
+    def best(cands, d):
+        ranked = sorted(((_score(s, shop, window, tariff, d, terms), k, s, r) for k, (s, r) in enumerate(cands)),
+                        key=lambda x: (x[0], x[1]))
+        return (ranked[0][2], ranked[0][3]) if ranked else (None, None)
+    held = [(s, r) for s, r in floors if _guard_ok(s, shop, window, d0)]      # a floor keeps the guard too
+    sched, reason = best(held, d0)
+    if d0.energy_cap_kwh is None:
+        sched, reason = best(floors, d0)
     live = node_limit is None and time_limit <= SEED_MAX_S
     if live and sched:
         start = sched
@@ -388,9 +419,15 @@ def _solve_day(shop, window, tariff, month, day: Day, targets, inputs, start, ti
                                 node_limit)
     except RuntimeError:
         if not sched:
+            sched, reason = best(floors, d0)
+        if not sched:
             raise
         p, d, sec = _kept(sched, reason, shop, window, tariff, month, d0, inputs), d0, 0.0
     else:
+        used = getattr(p, "guard_cap", d0.energy_cap_kwh)
+        if used != d0.energy_cap_kwh:            # the day could not keep the cap: floors within the one it kept
+            sched, reason = best([(s, r) for s, r in floors if used is None or _guard_ok(s, shop, window, d0, used)],
+                                 d0)
         if sched:
             terms = _floor_terms(d, shop, objective, month)
             mine, base = (_score(s, shop, window, tariff, d, terms) for s in (p.schedule, sched))
@@ -488,29 +525,50 @@ def _solve_core(shop, window, tariff, month, day: Day, targets, inputs, start, t
     # (busy_margin's p90); a re-plan too tight for it is made without it, as a day plan is
     margin = busy_margin(shop, inputs.get("heat_time_p90")) if inputs.get("slack", True) else {}
     margins = [margin, {}] if any(margin.values()) else [{}]
-    for k, mg in enumerate(margins):
-        try:
-            p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0,
-                           busy_margin=mg, node_limit=node_limit)
-            p.slack = bool(mg and any(mg.values()))
-            return p, d, time.perf_counter() - t0
-        except RuntimeError as e:
-            if "Infeasible" not in str(e):
-                raise
-            if k + 1 < len(margins):
-                continue
+    # slack goes first, then the energy guard (row X13): a day too tight for both is planned without them
+    caps = ([d.energy_cap_kwh + n * _cold_kwh(shop) for n in range(GUARD_RAISE_MAX + 1)] + [None]
+            if d.energy_cap_kwh is not None else [None])
+
+    def with_cap(d, cap):
+        for mg in margins:
+            try:
+                p = solve_live(shop, window, tariff, budget, objective, start=start, month=month,
+                               day=replace(d, energy_cap_kwh=cap), started=t0, busy_margin=mg, node_limit=node_limit)
+                p.slack = bool(mg and any(mg.values()))
+                p.guard_cap = cap
+                return p
+            except RuntimeError as e:
+                if "Infeasible" not in str(e):
+                    raise
+        return None
+
+    def attempt(d):
+        """The tightest cap with a plan; the guard never costs a heat: a capped plan short of its targets
+        gives way to the tightest cap (or none) that melts as many heats as a plan without the guard."""
+        first = None
+        for i, cap in enumerate(caps):
+            first = with_cap(d, cap)
+            if first is not None:
+                break
+        if first is None or cap is None or not sum(first.short):
+            return first
+        free = with_cap(d, None)
+        if free is None or sum(free.short) >= sum(first.short):
+            return first
+        for cap in caps[i + 1:-1]:
+            p = with_cap(d, cap)
+            if p is not None and sum(p.short) <= sum(free.short):
+                return p
+        return free
+    p = attempt(d)
+    if p is not None:
+        return p, d, time.perf_counter() - t0
     hi = targets or [(t, t) for t in _default_heats(shop)]
     done = [sum(1 for h in day.fixed if h.grade == g) for g in range(len(hi))]
     d = replace(d, heats=tuple((done[g], t) for g, (_lo, t) in enumerate(hi)))
-    for k, mg in enumerate(margins):
-        try:
-            p = solve_live(shop, window, tariff, budget, objective, start=start, month=month, day=d, started=t0,
-                           busy_margin=mg, node_limit=node_limit)
-            p.slack = bool(mg and any(mg.values()))
-            return p, d, time.perf_counter() - t0
-        except RuntimeError as e:
-            if "Infeasible" not in str(e) or k + 1 == len(margins):
-                raise
+    p = attempt(d)
+    if p is not None:
+        return p, d, time.perf_counter() - t0
     raise RuntimeError("scheduler: Infeasible")
 
 
@@ -635,6 +693,7 @@ def _plan_dict(profile, tariff, date, month, inputs, changes, now, shop, window,
         "month_inputs": {k: ctx.get(k) for k in ("md_so_far_kva", "demand_cap_kva", "demand_floor_kva")},
         "solver": {"proven_optimal": p.proven_optimal, "mip_gap": p.mip_gap, "seconds": round(p.seconds or seconds, 3),
                    "status": p.status, "slack": getattr(p, "slack", False),
+                   "energy_guard": _guard_dict(sched, shop, window, d),
                    "time_limit_s": time_limit, "objective": inputs.get("objective", "cost")},
         "day": _day_dict(d),
     }
@@ -653,6 +712,16 @@ def _cd_block(sched, shop: Shop, window, d: Day) -> dict:
     return {"contract_demand_kva": shop.contract_demand_kva, "headroom_pct": shop.cd_headroom_pct,
             "cap_kva": shop.cd_cap_kva, "over_cap_kva": round(over, 3) if over > 1e-6 else 0.0,
             "reason": "cd_headroom" if over > 1e-6 else None}
+
+
+def _guard_dict(sched, shop: Shop, window, d: Day) -> dict | None:
+    """The energy guard on this plan (row X13): its cap, the plan's holding plus cold-start kWh, held or not.
+    None: price only (inputs "energy_guard": false)."""
+    if d.energy_cap_kwh is None:
+        return None
+    kwh = extra_kwh(sched, shop, window, d)
+    return {"cap_kwh": round(d.energy_cap_kwh, 3), "kwh": round(kwh, 3), "held": kwh <= d.energy_cap_kwh + 1e-6,
+            "cold_starts_over": max(0, math.ceil(round((kwh - d.energy_cap_kwh) / _cold_kwh(shop), 6)))}
 
 
 def _day_dict(d: Day) -> dict:

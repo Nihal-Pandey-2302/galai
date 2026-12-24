@@ -278,6 +278,8 @@ class Solver(Open):
     mip_gap: float | None
     seconds: float = Field(description="Solver seconds")
     time_limit_s: float
+    energy_guard: dict | None = Field(None, description="Row X13: cap_kwh (the usual day's holding plus cold-start "
+                                      "kWh), kwh (this plan's), held, cold_starts_over; null: price only")
 
 
 class PlanCd(BaseModel):

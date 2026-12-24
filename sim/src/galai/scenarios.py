@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from .workers import default_workers
 from . import params
 from .baselines import as_moulds_come, back_to_back, block_slots
-from .evaluate import annualise, score
+from .evaluate import annualise, energy_cap_kwh, score
 from .milp import solve
 from .profile import ShopProfile, archetype
 from .rules import violations
-from .shop import WINDOWS, Shop, from_profile, heat_row, shifted_window, window_slots, with_overrides
+from .shop import WINDOWS, Day, Shop, from_profile, heat_row, shifted_window, window_slots, with_overrides
 from .tariff import load, mean_band_value, slot_hour
 
 # One tariff per cluster the deck names, the version in force in Nov 2026;
@@ -57,6 +57,7 @@ class Case:
     rule: str | None = None        # "moulds" | "naive" | None (MILP)
     objective: str = "cost"
     shift_moved: bool = False
+    guard: bool = True             # the energy guard (row X13); False: price only
 
 
 CASES = [
@@ -65,6 +66,8 @@ CASES = [
     Case("R1", "Naive rule: melt back-to-back when the cheap band opens, no optimiser; ignores the moulding line", "rule",
          "day_07_23", rule="naive"),
     Case("I1", "Scheduler, existing shifts (07-23h)", "scheduler", "day_07_23"),
+    Case("I1p", "Scheduler, price only (no energy guard), existing shifts (07-23h)", "scheduler", "day_07_23",
+         guard=False),
     Case("I2", "Scheduler + shifts re-timed", "scheduler", "shifted", shift_moved=True),
     Case("I2c", "Scheduler minimising CO2, shifts re-timed", "scheduler", "shifted", objective="co2", shift_moved=True),
     Case("I3", "I2 + ECM package (IGBT furnace, lid, VFD compressed air)", "scheduler+ecm", "shifted", ecm=True, shift_moved=True),
@@ -101,11 +104,13 @@ def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict
              for ecm in (False, True)}
     solved: dict = {}
 
-    def plan(ecm: bool, win, objective="cost"):
-        """(schedule, proven optimal, MIP gap), solved once per shop, window and objective."""
-        key = (ecm, tuple(map(tuple, win)), objective)
+    def plan(ecm: bool, win, objective="cost", guard=True):
+        """(schedule, proven optimal, MIP gap), solved once per shop, window, objective and guard: with the
+        energy guard (row X13) the plan spends no more holding and cold-start kWh than the usual day."""
+        key = (ecm, tuple(map(tuple, win)), objective, guard)
         if key not in solved:
-            p = solve(shops[ecm], win, tariff, objective, energy_charge)
+            cap = energy_cap_kwh(shops[ecm], win) if guard else None
+            p = solve(shops[ecm], win, tariff, objective, energy_charge, day=Day(energy_cap_kwh=cap))
             solved[key] = (p.schedule, p.proven_optimal, p.mip_gap)
         return solved[key]
 
@@ -133,7 +138,7 @@ def run_tariff(tariff_key: str, profile: ShopProfile | None = None, tariff: dict
         elif case.rule == "naive":
             sched = back_to_back(shop, naive_start(shop, tariff, win))
         else:
-            sched, proven, gap = plan(case.ecm, win, case.objective)
+            sched, proven, gap = plan(case.ecm, win, case.objective, case.guard)
         sc = score(sched, shop, win, tariff, energy_charge)
         off = offset if case.window == "shifted" else 0
         name = case.name

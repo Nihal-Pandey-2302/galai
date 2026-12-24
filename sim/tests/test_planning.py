@@ -547,8 +547,14 @@ def test_plans_made_ahead_keep_slack_after_each_heat(day_plan):
     for hs in by_f.values():
         for a, b in zip(hs, hs[1:]):
             assert b["first_slot"] >= a["free_slot"] + 1
-    plain = plan_day(archetype(), TID, DATE, {"slack": False}, why=False)
-    assert day_plan["numbers"]["total_rs"] == pytest.approx(plain["numbers"]["total_rs"], rel=1e-9)
+    # price only (no energy guard, row X13), slack costs nothing on the archetype's calm day
+    loose = plan_day(archetype(), TID, DATE, {"energy_guard": False}, why=False)
+    plain = plan_day(archetype(), TID, DATE, {"slack": False, "energy_guard": False}, why=False)
+    assert loose["numbers"]["total_rs"] == pytest.approx(plain["numbers"]["total_rs"], rel=1e-9)
+    # under the guard it costs a little (no metal may wait to fill the gap slack leaves): never less than without
+    tight = plan_day(archetype(), TID, DATE, {"slack": False}, why=False)
+    assert day_plan["numbers"]["total_rs"] >= tight["numbers"]["total_rs"] - 1e-6
+    assert day_plan["solver"]["energy_guard"]["held"] and tight["solver"]["energy_guard"]["held"]
 
 
 def test_one_crucible_at_a_time_needs_no_slack():

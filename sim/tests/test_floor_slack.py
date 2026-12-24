@@ -57,12 +57,18 @@ def test_the_greedy_floor_in_a_replan_keeps_the_solvers_slack(monkeypatch):
 
 def test_the_solvers_proven_replan_is_kept_when_the_floor_plays_by_the_same_slack():
     today, t = _case()
-    out = planning.replan(today, NOW, CHANGE, tariff=t, time_limit=30.0)
-    s = out["solver"]
+    # price only (row X13's guard off), as this was measured: the slack optimum, priced by the evaluator, is
+    # Rs 291.55 above the slack-free greedy plan that was kept before (that plan's total_rs: 151,262.16), all of
+    # it in the energy term (one more holding slot, later evening heats)
+    loose = planning.replan({**today, "inputs": {**(today.get("inputs") or {}), "energy_guard": False}}, NOW, CHANGE,
+                            tariff=t, time_limit=30.0)
+    s = loose["solver"]
     assert s["status"] == "Optimal" and s["proven_optimal"] is True and s["slack"] is True
-    # the slack optimum, priced by the evaluator: Rs 291.55 above the slack-free greedy plan that was kept before
-    # (that plan's total_rs: 151,262.16), all of it in the energy term (one more holding slot, later evening heats)
-    assert out["numbers"]["total_rs"] == pytest.approx(151262.16 + 291.55, abs=0.02)
+    assert loose["numbers"]["total_rs"] == pytest.approx(151262.16 + 291.55, abs=0.02)
+    # with the guard (the default) the proven plan holds no metal beyond the usual day's: dearer, never more kWh
+    out = planning.replan(today, NOW, CHANGE, tariff=t, time_limit=30.0)
+    assert out["solver"]["proven_optimal"] is True and out["solver"]["energy_guard"]["held"]
+    assert out["numbers"]["total_rs"] >= loose["numbers"]["total_rs"] - 1e-6
 
 
 def test_a_greedy_plan_made_ahead_keeps_the_end_slack_and_the_margin():

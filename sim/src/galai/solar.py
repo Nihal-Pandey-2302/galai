@@ -349,6 +349,7 @@ def _with_pv(profile, kwp: float, arrangement: str, site: str, **kw):
 
 def _plans(profile_dict: dict, tariff_id: str, time_limit: float = 900.0) -> dict:
     """The proven plan for each month (solar-aware if the profile has PV, planned on the p10 day)."""
+    from .evaluate import energy_cap_kwh
     from .milp import solve
     from .profile import ShopProfile
     from .shop import Day, from_profile, heat_row, window_of
@@ -358,7 +359,8 @@ def _plans(profile_dict: dict, tariff_id: str, time_limit: float = 900.0) -> dic
     window = [tuple(w) for w in window_of(p.shifts)]
     out = {}
     for m in range(1, 13):
-        pl = solve(shop, window, t, month=m, time_limit=time_limit, day=Day(pv="p10" if p.solar else "mean"))
+        pl = solve(shop, window, t, month=m, time_limit=time_limit,
+                   day=Day(pv="p10" if p.solar else "mean", energy_cap_kwh=energy_cap_kwh(shop, window)))
         out[m] = {"schedule": [heat_row(h) for h in pl.schedule], "proven": pl.proven_optimal, "gap": pl.mip_gap}
     return out
 

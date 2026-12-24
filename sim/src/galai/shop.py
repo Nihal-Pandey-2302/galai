@@ -93,6 +93,9 @@ class Day:
     pace: tuple[tuple[int, int], ...] = ()
     # End slack: a plan made ahead taps its heats this many slots before the last shift's end. 0: none.
     end_slack_slots: int = 0
+    # Energy guard (row X13): the day's holding plus cold-start kWh (as evaluate.kwh_breakdown counts
+    # them) at most this; planning sets it to the usual day's for the same heats. None: price only.
+    energy_cap_kwh: float | None = None
 
     def off(self, f: int) -> frozenset[int]:
         return next((s for g, s in self.furnace_off if g == f), frozenset())

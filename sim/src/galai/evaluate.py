@@ -146,6 +146,23 @@ def kwh_breakdown(schedule, shop: Shop, window, day: Day | None = None) -> dict[
     return out
 
 
+def extra_kwh(schedule, shop: Shop, window, day: Day | None = None) -> float:
+    """A plan's holding plus cold-start kWh: what the energy guard counts (row X13, planning)."""
+    b = kwh_breakdown(schedule, shop, window, day)
+    return b["holding"] + b["cold_start"]
+
+
+def energy_cap_kwh(shop: Shop, window) -> float | None:
+    """The energy guard's cap (row X13): the usual day's (B2, melt as moulds come) holding plus cold-start
+    kWh in this window, for the shop's heats. None if the usual day cannot be made."""
+    from .baselines import as_moulds_come
+    try:
+        usual = as_moulds_come(shop, window)
+    except RuntimeError:
+        return None
+    return extra_kwh(usual, shop, window)
+
+
 # ---------------------------------------------------------------- scoring
 @dataclass
 class Score:
