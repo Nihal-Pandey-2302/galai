@@ -1,5 +1,5 @@
 {
-  "about": "Schneider Electric product classes that Galai's audit findings and meter path map to. Each row says 'class': a shop could buy this kind of Schneider product for the finding. Galai is not a Schneider product, connects to no Schneider software, and has not been tested with any of these products. Citations retrieved 24 Dec 2026 from public Schneider Electric pages.",
+  "about": "Schneider Electric product classes that Galai's audit findings and meter path map to. Each row says 'class': a shop could buy this kind of Schneider product for the finding. Galai is not a Schneider product and has not been tested with any Schneider software or any of these products. Citations retrieved 24 Dec 2026 from public Schneider Electric pages.",
   "rule": "Say 'class' every time. Never say integrated, certified, partner or supported.",
   "rows": [
     {

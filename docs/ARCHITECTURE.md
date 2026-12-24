@@ -3,7 +3,7 @@
 This page is for a reader, a judge or an engineer, who wants to see how Galai's parts fit together and where each one sits.
 It draws Galai in the three layers Schneider Electric uses for its EcoStruxure architecture: connected products, edge control, and apps, analytics and services ([Schneider Electric's EcoStruxure architecture overview](https://web.archive.org/web/20260420004015/https://www.productinfo.schneider-electric.com/nadigest/5c51d645347bdf0001f1f280/Master/17729_MAIN%20%28bookmap%29_0000085940.xml/$/IoT-enabledArchitectureAndPlatform-1F8237D3), Internet Archive copy of 20 Apr 2026).
 Galai sits in the top layer. It reads an EM6400NG-class energy meter (a connected product) through a Modbus gateway on the shop floor (the edge), and it plans and prices the day in the apps layer.
-Galai is not an EcoStruxure product and connects to no EcoStruxure software. The layers say where each part sits, so a reader who knows Schneider's stack can place it.
+Galai is not an EcoStruxure product and has not been tested with any Schneider software. The layers say where each part sits, so a reader who knows Schneider's stack can place it.
 
 ## Contents
 
@@ -143,6 +143,6 @@ Code, and what checks it, layer by layer:
 
 ## What this does not claim
 
-- Galai does not connect to EcoStruxure Power Monitoring Expert or any other Schneider software (see the top of this page).
+- Galai has not been tested with EcoStruxure Power Monitoring Expert or any other Schneider software (see the top of this page). Its gateway can publish Galai's outputs as a generic Modbus device ([galai_registers.md](galai_registers.md)), which such software could read.
 - The photo bill reader (Superlinked SIE) is optional: the tests and the public demo replay recorded calls, and a PDF with a text layer needs no call.
 - The other limits (a simulated meter, synthetic units) are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).

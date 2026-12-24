@@ -452,7 +452,7 @@ export default {
     lead: 'Schneider उत्पाद वर्ग:',
     apfc: 'पावर फैक्टर वाली खोज के लिए VarSet-class डीट्यून्ड कैपेसिटर बैंक',
     vfd_compressor: 'कंप्रेसर के लिए Altivar-class ड्राइव',
-    note: 'केवल वर्ग: Galai किसी Schneider उत्पाद से नहीं जुड़ता।',
+    note: 'केवल वर्ग: Galai का किसी Schneider उत्पाद के साथ परीक्षण नहीं हुआ है।',
     source: 'सार्वजनिक स्रोत',
   },
 }

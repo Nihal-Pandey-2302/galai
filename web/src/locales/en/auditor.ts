@@ -454,7 +454,7 @@ export default {
     lead: 'Schneider product class:',
     apfc: 'a VarSet-class detuned capacitor bank for the power-factor finding',
     vfd_compressor: 'an Altivar-class drive for the compressor',
-    note: 'A class only: Galai connects to no Schneider product.',
+    note: 'A class only: Galai has not been tested with any Schneider product.',
     source: 'Public source',
   },
 }
