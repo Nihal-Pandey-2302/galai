@@ -305,22 +305,35 @@ def _seasons(tariff: dict, pf: float, months) -> dict[int, int]:
     return out
 
 
+def _profile(u: dict, cold_gap_h: float | None):
+    """The unit's profile, or a copy with another cold-start gap (the cold_gap_h sweep)."""
+    from dataclasses import replace
+    return u["profile"] if cold_gap_h is None else replace(u["profile"], cold_gap_h=cold_gap_h)
+
+
 def _disturbed_chunk(key: str, dates: list[str], plans: dict[int, dict], seed: int, live_limit: float,
-                     guard: bool, node_limit: int | None = None) -> list[dict]:
+                     guard: bool, node_limit: int | None = None, cold_gap_h: float | None = None,
+                     mould_stop: str | None = None) -> list[dict]:
+    """One month of disturbed days; cold_gap_h and mould_stop run the unit at another cold-start gap or under the
+    other moulding-stop rule (the usual day and the plan only: re-plans never use it)."""
     import datetime as dt
-    from .simulator import disturbed_days
+    from dataclasses import replace
+    from .simulator import POLICIES, disturbed_days
     from .tariff import load
     u = unit(key)
-    return disturbed_days(u["profile"], load(u["tariff_id"]), [dt.date.fromisoformat(d) for d in dates], plans,
-                          seed=seed, dist=u["disturbances"], standby_kw=u["standby_kw"], live_limit=live_limit,
+    dist = u["disturbances"] if mould_stop is None else replace(u["disturbances"], usual_on_mould_stop=mould_stop)
+    pols = POLICIES if mould_stop is None else tuple(p for p in POLICIES if p != "replan")
+    return disturbed_days(_profile(u, cold_gap_h), load(u["tariff_id"]), [dt.date.fromisoformat(d) for d in dates], plans,
+                          seed=seed, dist=dist, policies=pols, standby_kw=u["standby_kw"], live_limit=live_limit,
                           guard=guard, replan_node_limit=node_limit)
 
 
-def _plan_job(key: str, month: int, limit: float, node_limit: int | None = None) -> dict:
+def _plan_job(key: str, month: int, limit: float, node_limit: int | None = None,
+              cold_gap_h: float | None = None) -> dict:
     from .planning import plan_day
     from .tariff import load
     u = unit(key)
-    return plan_day(u["profile"], load(u["tariff_id"]), None, {}, time_limit=limit, why=False, month=month,
+    return plan_day(_profile(u, cold_gap_h), load(u["tariff_id"]), None, {}, time_limit=limit, why=False, month=month,
                     node_limit=node_limit)
 
 
@@ -331,6 +344,30 @@ def _plan_job(key: str, month: int, limit: float, node_limit: int | None = None)
 REPLAN_NODE_LIMIT = 100
 STANDING_NODE_LIMIT = 20000
 TIMING_KEYS = ("day_seconds_max", "replan_wall_s")
+
+# The cold-start gap is an ASSUMPTION (NOT FOUND; params.ARCHETYPE["cold_gap_h"], 2 h on every unit). The fleet
+# build re-runs each unit's standing plans and disturbed days (headline guard reading, same days and draws) at
+# these gaps too; fleet.json keeps the figures the documents quote, per gap (cold_gap_sweep).
+COLD_GAP_SWEEP_H = (2.5, 3.0)
+# What a shop with no re-plan does with its heats after a moulding stop is an ASSUMPTION too
+# (simulator.Disturbances.usual_on_mould_stop). The build also runs each unit under the other rule (headline guard
+# reading, same days and draws; the usual day and the plan re-run, the re-plans are the same) as mould_stop_sweep.
+
+
+def _other_rule(u: dict) -> str:
+    from .simulator import MOULD_STOP_RULES
+    return next(r for r in MOULD_STOP_RULES if r != u["disturbances"].usual_on_mould_stop)
+
+
+def sweep_figures(s: dict) -> dict:
+    """The figures a sweep keeps from one summarise() reading: no wall-clock values."""
+    P = s["policies"]
+    pick = lambda d: {k: d[k] for k in ("mean", "p5", "p95")}
+    return {"days": s["days"], "months": s["months"], "policies": {
+        pol: {"energy_rs_t_saving_pct": pick(P[pol]["energy_rs_t_saving_pct"]),
+              "bill_rs_t_saving_pct": pick(P[pol]["bill_rs_t_saving_pct"]),
+              "kwh_t_saving_pct": pick(P[pol]["kwh_t_saving_pct"]),
+              "heats_short_per_day": P[pol]["heats_short_per_day"]} for pol in P}}
 
 # The per-unit benefit assessment (row 3c, for the audit and owner views).
 # ASSUMPTION: thresholds on the headline reading's whole-bill and energy-line
@@ -432,7 +469,8 @@ def calibrate_unit(u: dict, yr: dict) -> dict:
 
 def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_limit: float = 300.0,
           keys: list[str] | None = None, out_dir=None, replan_node_limit: int | None = REPLAN_NODE_LIMIT,
-          standing_node_limit: int | None = STANDING_NODE_LIMIT, workers: int | None = None) -> dict:
+          standing_node_limit: int | None = STANDING_NODE_LIMIT, workers: int | None = None,
+          cold_gap_sweep: tuple[float, ...] = COLD_GAP_SWEEP_H, mould_stop_sweep: bool = True) -> dict:
     """Every fleet unit: onboard, a year of synthetic bills (and a meter sample),
     calibrate, then the three policies over n_days disturbed days, with and
     without the supervisor's peak guard (simulator.run_day).
@@ -440,7 +478,10 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
     With node limits (default) the solves stop on work, not time, and the
     result is the same on any machine load; None falls back to the wall-clock
     limits (live_limit, offline_limit). Wall-clock measurements are returned
-    under "timing", for fleet_timing.json, never in fleet.json."""
+    under "timing", for fleet_timing.json, never in fleet.json.
+
+    cold_gap_sweep: the other cold-start gaps (h) to run, guard reading only, beside the unit's own.
+    mould_stop_sweep: also run the other moulding-stop rule, guard reading only."""
     import datetime as dt
     import time
     from concurrent.futures import ProcessPoolExecutor
@@ -466,9 +507,11 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             seasons = _seasons(load(u["tariff_id"]), u["profile"].pf, [d.month for d in cal])
             info[k] = (u, cal, seasons, {m: ex.submit(_plan_job, k, m, offline_limit, standing_node_limit)
                                          for m in set(seasons.values())},
-                       ex.submit(_year_job, k, seed))
+                       ex.submit(_year_job, k, seed),
+                       {g: {m: ex.submit(_plan_job, k, m, offline_limit, standing_node_limit, g)
+                            for m in set(seasons.values())} for g in cold_gap_sweep})
         jobs = {}
-        for k, (u, cal, seasons, pjobs, _y) in info.items():
+        for k, (u, cal, seasons, pjobs, _y, gjobs) in info.items():
             plans_by_season = {m: j.result() for m, j in pjobs.items()}
             plans = {m: plans_by_season[s] for m, s in seasons.items()}
             # one job per calendar month: the re-planner carries the month's MD from day to day
@@ -478,8 +521,15 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             for guard in (False, True):
                 jobs[k, guard] = [ex.submit(_disturbed_chunk, k, ds, plans, seed, live_limit, guard, replan_node_limit)
                                   for _m, ds in sorted(by_month.items())]
+            if mould_stop_sweep:
+                jobs[k, "stop"] = [ex.submit(_disturbed_chunk, k, ds, plans, seed, live_limit, True, replan_node_limit,
+                                             None, _other_rule(u)) for _m, ds in sorted(by_month.items())]
+            for g, gj in gjobs.items():
+                gplans = {m: gj[s].result() for m, s in seasons.items()}
+                jobs[k, "gap", g] = [ex.submit(_disturbed_chunk, k, ds, gplans, seed, live_limit, True,
+                                               replan_node_limit, g) for _m, ds in sorted(by_month.items())]
             info[k] = info[k] + (plans_by_season,)
-        for k, (u, cal, seasons, _pj, yj, plans_by_season) in info.items():
+        for k, (u, cal, seasons, _pj, yj, _gj, plans_by_season) in info.items():
             p, t = u["profile"], load(u["tariff_id"])
             shop = from_profile(p)
             yr = yj.result()
@@ -487,6 +537,8 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
             tk = timing["units"].setdefault(k, {"disturbed_days": {}, "standing_plans": {}})
             for guard in (False, True):
                 rows = [r for j in jobs[k, guard] for r in j.result()]
+                if guard:
+                    guard_rows = rows
                 g = "guard" if guard else "no_guard"
                 rob[g] = summarise(rows, p, t)
                 tk["disturbed_days"][g] = {pol: {kk: v.pop(kk) for kk in TIMING_KEYS}
@@ -523,6 +575,20 @@ def build(n_days: int = 1000, seed: int = 0, live_limit: float = 3.0, offline_li
                                  "(Galai's MD alert); no_guard reported beside it",
             }
             out["units"][k]["benefit"] = benefit(out["units"][k])
+            if mould_stop_sweep:
+                other = [r for j in jobs[k, "stop"] for r in j.result()] + [r for r in guard_rows if r["policy"] == "replan"]
+                out["units"][k]["mould_stop_sweep"] = {
+                    "rule": u["disturbances"].usual_on_mould_stop, "other_rule": _other_rule(u),
+                    "basis": "the headline guard reading's disturbed days and draws under the other rule: the usual day "
+                             "and the plan re-run, the re-plans are the same",
+                    "other": sweep_figures(summarise(other, p, t))}
+            if cold_gap_sweep:
+                out["units"][k]["cold_gap_sweep"] = {
+                    "basis": "the headline guard reading's disturbed days and draws, standing plans and re-plans "
+                             "made at each gap; every policy against the usual day at the same gap",
+                    "by_gap_h": {f"{p.cold_gap_h:g}": sweep_figures(rob["guard"]),
+                                 **{f"{g:g}": sweep_figures(summarise([r for j in jobs[k, "gap", g] for r in j.result()],
+                                                                    _profile(u, g), t)) for g in cold_gap_sweep}}}
     timing["generated_s"] = round(time.time() - t0, 1)
     out["timing"] = timing
     return out

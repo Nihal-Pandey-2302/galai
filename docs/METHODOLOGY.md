@@ -123,7 +123,7 @@ The archetype is a medium Kolhapur grey-iron unit. Its sheet is `params.ARCHETYP
 | Moulding shifts | 07:00 to 23:00 | ASSUMPTION (not found) |
 | Mould wait | at most 1 h (swept 0.25 to 3 h) | ASSUMPTION; green sand dries within 30 min (Pandit et al. 2025, p.5-6) |
 | Moulding pace | up to 1.2 x its uniform rate | ASSUMPTION (not found); hand moulding in every Kolhapur case study |
-| Cold start | +20% energy and draw time after 2 h idle | TERI 2014 (cold cycle at most 120% of normal); 2 h ASSUMPTION |
+| Cold start | +20% energy and draw time after 2 h idle | TERI 2014 (cold cycle at most 120% of normal); 2 h ASSUMPTION (not found), swept 2 to 3 h (section 7) |
 | Holding | with a lid, 4.5% of rated kW (31.5 kW); without one, plus the open bath's radiation, 56.5 kW at 1 t, so 88.0 kW; at most 30 min | lidded share ASSUMPTION, scaled from ~14 kW/t at 17.5 t (Inductotherm, IFC 2013 p.8); open bath DERIVED (Stefan-Boltzmann at 1,450 C over a bath 0.6 m across, emissivity 0.4 swept 0.3 to 0.5: all ASSUMPTION), cross-checked against a 15 t furnace's lid-open loss (OTTO JUNKER, Foundry-Planet, 2024); no fleet furnace has a lid (`params.open_bath_kw`; `results.json` `shop.hold_kw` 88.0) |
 | Grid CO2 | 0.675 tCO2/MWh | CEA CO2 Baseline Database v22.0 (Aug 2026), FY2025-26 weighted average, User Guide Table S p.6. Figures made with v21 (FY2024-25, 0.710) are about 5% higher |
 
@@ -243,9 +243,22 @@ A plan that works only on a calm day is not worth much on a foundry floor. The s
 | Forced reline | every 100 to 350 heats, rest of the day | vendor ranges; downtime not found (ASSUMPTION) |
 | Furnace trips | 0.1 per furnace-day, 15 to 60 min | ASSUMPTION (not found) |
 | Moulding-line stops | 0.2 a day, 15 to 60 min | ASSUMPTION (not found) |
+| After a moulding stop, with no re-plan | one of two rules, stated below this table; the other is run beside it | ASSUMPTION (not found) |
 | Late heats | may tap up to 1 h after the shift | ASSUMPTION, every policy |
 
 </details>
+
+<!-- numbers:mould-stop (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**After a moulding stop, with no re-plan** (ASSUMPTION, not found; `simulator.Disturbances.usual_on_mould_stop`). The usual day and the plan run as written follow one rule here: every heat due to pour at or after the stop's start pours later by the stop's length (`push_all`). The other rule: only a heat due to pour during the stop waits for its end; later heats keep their planned times and the floor catches up (`catch_up`). Re-plans use neither: Galai re-plans the rest of the day at the stop.
+
+<!-- /numbers:mould-stop -->
+
+<!-- numbers:cold-gap (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+**Cold-start gap** (ASSUMPTION, not found): a furnace idle 2 h or more restarts cold, with the cold-start energy and draw time of section 4.
+
+<!-- /numbers:cold-gap -->
 
 Whether a supervisor lets a late heat start beside the other crucible (lifting the month's billed demand) or waits is not sourced, and it moves the bill. Both readings are run. The headline is `guard` (the late heat waits, which Galai's demand alert makes possible); `no_guard` is reported beside it. Months are billed through `tariff.bill()`.
 

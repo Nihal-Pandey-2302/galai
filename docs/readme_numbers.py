@@ -296,6 +296,12 @@ def live(d: D) -> list[str]:
     ]
 
 
+def truth_side(mv: dict) -> str:
+    """Whether a savings report's interval holds the simulated true saving: "inside" or "outside"."""
+    t = mv["total"]
+    return "inside" if t["avoided_rs_low"] <= mv["truth"]["avoided_rs"] <= t["avoided_rs_high"] else "outside"
+
+
 def evidence(d: D) -> list[str]:
     bills = d.bill["bills"]
     lines = [ln for b in bills for ln in b["lines"]]
@@ -312,10 +318,10 @@ def evidence(d: D) -> list[str]:
         "public MSEDCL bills.",
         f"- **Calibration from bills** recovers known settings inside its stated range on {inside} of {len(units)} units.",
         f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
-        f"{pct(min(energy))} to {pct(max(energy))}, and no unit melts fewer heats.",
+        f"{pct(min(energy))} to {pct(max(energy))}, {melts_fewer(d)}.",
         f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
         f"Kolhapur medium, {split_words(d.mv, why=True)}. The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
-        f"sits inside the {tot['confidence']:.0%} interval; the bills {mv_vs_plan(d, lead='read')}",
+        f"sits {truth_side(d.mv)} the {tot['confidence']:.0%} interval; the bills {mv_vs_plan(d, lead='read')}",
         f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
         + (", every interval clear of zero." if clear == falls else "."),
         cluster_bullet(d),
@@ -652,7 +658,7 @@ def tornado(d: D, w: dict) -> list[str]:
     groups = {"Moulding line's pace": "Moulding line", "Mould wait": "Mould wait",
               "Supply layout": ("One supply with changeover", "Shared supply capped"),
               "Melt energy per liquid tonne": "Melt ", "Casting yield": "Casting yield",
-              "Operating days a year": "250 operating days"}
+              "Operating days a year": "250 operating days", "Cold-start gap": "Cold start after"}
     skip = ("Base case", "Furnace 0.4 MW/t", "Furnace 1.0 MW/t")     # the furnace-size sweep covers these
     rows, used = [], set()
     arche = ("the archetype", base)
@@ -666,6 +672,8 @@ def tornado(d: D, w: dict) -> list[str]:
         f"; no plan the rules allow at {', '.join(f'{t:,}' for t in no_t)} t" if no_t else "")
     for label, pre in groups.items():
         cs = [s for s in r["sensitivity"] if s["case"].startswith(pre)]
+        if not cs:              # a sweep the data file does not carry yet
+            continue
         used |= {s["case"] for s in cs}
         bad = [s["case"] for s in cs if not s["feasible"]]
         add(label, [(_case_label(s["case"]), s["I1_cost_pct"]) for s in cs if s["feasible"]],
@@ -1067,7 +1075,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
                        f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium ({split_words(d.mv)}), {tot['confidence']:.0%} "
                        f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
-                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside it. {PEAK_WHY} {mv_vs_plan(d)}",
+                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, {truth_side(d.mv)} it. {PEAK_WHY} {mv_vs_plan(d)}",
                  readme="evidence", video="2:35", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
             dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
@@ -1668,6 +1676,103 @@ def names_list(keys: list[str]) -> str:
     return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1]
 
 
+def heats_short(d: D) -> dict[str, tuple[float, float]]:
+    """Heats not melted per day on the fleet's disturbed days, (re-planned, usual day), headline guard reading."""
+    us = d.f["units"]
+    pol = lambda k, p: us[k]["disturbed_days"]["guard"]["policies"][p]["heats_short_per_day"]
+    return {k: (pol(k, "replan"), pol(k, "usual")) for k in UNIT_ORDER if k in us}
+
+
+def melts_fewer(d: D) -> str:
+    """README evidence: whether re-planning ever melts fewer heats than the usual day (heats_short)."""
+    s = heats_short(d)
+    worse = [k for k in s if s[k][0] > s[k][1]]
+    if not worse:
+        return "and no unit melts fewer heats"
+    return ("and re-planning melts slightly fewer heats on " + ", ".join(
+        f"{UNIT_NAME[k]} ({s[k][0]:.3f} against {s[k][1]:.3f} heats a day not melted)" for k in worse))
+
+
+MOULD_STOP_SAYS = {
+    "push_all": "every heat due to pour at or after the stop's start pours later by the stop's length (`push_all`)",
+    "catch_up": "only a heat due to pour during the stop waits for its end; later heats keep their planned times and "
+                "the floor catches up (`catch_up`)"}
+
+
+def _fleet_range(vals: list[float]) -> str:
+    return f"{min(vals):.1f} to {max(vals):.1f}%"
+
+
+def mould_stop_lines(d: D) -> list[str]:
+    """Methodology 7: what a shop with no re-plan does after a moulding stop (simulator.Disturbances.
+    usual_on_mould_stop, ASSUMPTION) and, from fleet.json mould_stop_sweep, what the other rule does to the fleet."""
+    us = d.f["units"]
+    ks = [k for k in UNIT_ORDER if k in us]
+    rules = {us[k]["disturbances"].get("usual_on_mould_stop", "push_all") for k in ks}
+    if len(rules) != 1:
+        sys.exit("the fleet's units use different moulding-stop rules; reword mould_stop_lines")
+    rule = rules.pop()
+    other = next(r for r in MOULD_STOP_SAYS if r != rule)
+    text = (f"**After a moulding stop, with no re-plan** (ASSUMPTION, not found; `simulator.Disturbances."
+            f"usual_on_mould_stop`). The usual day and the plan run as written follow one rule here: {MOULD_STOP_SAYS[rule]}. "
+            f"The other rule: {MOULD_STOP_SAYS[other]}. Re-plans use neither: Galai re-plans the rest of the day at the stop.")
+    sw = {k: us[k].get("mould_stop_sweep") for k in ks}
+    if not any(sw.values()):
+        return [text]
+    if not all(sw.values()) or any(x["other_rule"] != other for x in sw.values()):
+        sys.exit("fleet.json's mould_stop_sweep is missing on a unit or names another rule; regenerate fleet.json")
+    head = {k: us[k]["disturbed_days"]["guard"]["policies"] for k in ks}
+    alt = {k: sw[k]["other"]["policies"] for k in ks}
+    e = lambda P: P["replan"]["energy_rs_t_saving_pct"]["mean"]
+    b = lambda P: P["replan"]["bill_rs_t_saving_pct"]["mean"]
+    lose = [k for k in ks if alt[k]["replan"]["heats_short_per_day"] > alt[k]["usual"]["heats_short_per_day"]]
+    return [text + f" Under `{other}`, re-planned against the usual day on the fleet's disturbed days (headline reading, "
+            f"`fleet.json` `units.<unit>.mould_stop_sweep`), energy charges per tonne fall "
+            f"{_fleet_range([e(alt[k]) for k in ks])} and the whole bill {_fleet_range([b(alt[k]) for k in ks])} a month, "
+            f"against {_fleet_range([e(head[k]) for k in ks])} and {_fleet_range([b(head[k]) for k in ks])} under `{rule}` "
+            "(energy lines, then whole bill: " + "; ".join(
+                f"{UNIT_NAME[k]} {pct(e(alt[k]))} and {pct(b(alt[k]))} against {pct(e(head[k]))} and {pct(b(head[k]))}"
+                for k in ks) + "). "
+            + ("Re-planning then loses more heats than the usual day on " + ", ".join(
+                f"{UNIT_NAME[k]} ({alt[k]['replan']['heats_short_per_day']:.3f} against "
+                f"{alt[k]['usual']['heats_short_per_day']:.3f} a day)" for k in lose) + "." if lose else
+               "Re-planning still loses fewer heats than the usual day on every unit.")]
+
+
+def cold_gap_lines(d: D) -> list[str]:
+    """Methodology 7: the cold-start gap (ASSUMPTION) and, once results.json and fleet.json carry it, its sweep:
+    the model foundry (sensitivity) and the fleet's re-planned disturbed days (units.<unit>.cold_gap_sweep)."""
+    import re
+    base = d.r["shop"]["cold_gap_slots"] / 4
+    text = (f"**Cold-start gap** (ASSUMPTION, not found): a furnace idle {base:g} h or more restarts cold, with the "
+            "cold-start energy and draw time of section 4.")
+    rows = {float(m.group(1)): s for s in d.r["sensitivity"]
+            if (m := re.fullmatch(r"Cold start after ([0-9.]+) h idle", s["case"])) and s["feasible"]}
+    us = d.f["units"]
+    ks = [k for k in UNIT_ORDER if k in us]
+    sw = {k: us[k].get("cold_gap_sweep") for k in ks}
+    if not rows and not any(sw.values()):
+        return [text]
+    hs = [base] + sorted(rows)
+    if not all(sw.values()) or any(sorted(map(float, x["by_gap_h"])) != hs for x in sw.values()):
+        sys.exit("results.json and fleet.json disagree on the cold-start gaps swept; regenerate both")
+    rows[base] = next(s for s in d.r["sensitivity"] if s["case"].startswith("Base case"))
+    at = lambda f: ", ".join(f(h) for h in hs[:-1]) + " and " + f(hs[-1])
+    gaps = at(lambda h: f"{h:g}") + " h"
+    fig = lambda k, h: sw[k]["by_gap_h"][f"{h:g}"]["policies"]
+    e = lambda k, h: fig(k, h)["replan"]["energy_rs_t_saving_pct"]["mean"]
+    b = lambda k, h: fig(k, h)["replan"]["bill_rs_t_saving_pct"]["mean"]
+    kwh = max(abs(fig(k, h)["replan"]["kwh_t_saving_pct"]["mean"]) for k in ks for h in hs)
+    return [text + f" Swept at {gaps}. On the model foundry Galai's saving on existing shifts is "
+            + at(lambda h: pct(rows[h]["I1_cost_pct"]))
+            + f" of energy charges per tonne at {gaps} (`results.json` `sensitivity`), and the night pattern shops built "
+            "for the old tariff costs " + at(lambda h: pct(-rows[h]["B1_cost_pct"])) + " more than the two-shift day. "
+            f"On the fleet's re-planned disturbed days (headline reading, `fleet.json` `units.<unit>.cold_gap_sweep`), at "
+            f"{gaps}, energy charges per tonne fall: " + "; ".join(f"{UNIT_NAME[k]} " + at(lambda h: pct(e(k, h))) for k in ks)
+            + ". The whole bill: " + "; ".join(f"{UNIT_NAME[k]} " + at(lambda h: pct(b(k, h))) for k in ks)
+            + f". The mean kWh per tonne moves by less than {math.ceil(kwh * 10) / 10:.1f}% at every gap."]
+
+
 def fleet_days(d: D) -> list[str]:
     """Validation 7: the fleet's 1,000 disturbed days (data/fleet.json), guard reading first."""
     us = d.f["units"]
@@ -1676,9 +1781,8 @@ def fleet_days(d: D) -> list[str]:
     e = lambda k: pol(k, "guard", "replan")["energy_rs_t_saving_pct"]
     bill = lambda k, g: pct(pol(k, g, "replan")["bill_rs_t_saving_pct"]["mean"])
     kwh = max(abs(pol(k, "guard", "replan")["kwh_t_saving_pct"]["mean"]) for k in ks)
-    short = {k: (pol(k, "guard", "replan")["heats_short_per_day"], pol(k, "guard", "usual")["heats_short_per_day"]) for k in ks}
-    if any(a >= b for a, b in short.values()):
-        sys.exit("re-planning no longer loses fewer heats than the usual day on every unit; reword Validation 7")
+    short = heats_short(d)
+    more = [k for k in ks if short[k][0] >= short[k][1]]
     rigid = [k for k in ks if pol(k, "guard", "plan")["heats_short_per_day"] > pol(k, "guard", "usual")["heats_short_per_day"]]
     months = {us[k]["disturbed_days"]["guard"]["months"] for k in ks}
     if len(months) != 1:
@@ -1692,8 +1796,11 @@ def fleet_days(d: D) -> list[str]:
         f"Whole bill, mean over the {months.pop()} months: " + ", ".join(bill(k, "guard") for k in ks)
         + " (without the demand guard: " + ", ".join(bill(k, "no_guard") for k in ks) + "). The mean kWh per tonne moves by "
         f"less than {math.ceil(kwh * 10) / 10:.1f}% on every unit. Heats not melted per day, re-planned against the "
-        "usual day: " + ", ".join(f"{a:.3f} against {b:.3f}" for a, b in short.values())
-        + ": re-planning loses fewer heats on every unit.",
+        "usual day: " + ", ".join(f"{short[k][0]:.3f} against {short[k][1]:.3f}" for k in ks)
+        + (": re-planning loses fewer heats on every unit." if not more else
+           f": re-planning loses fewer heats on {names_list([k for k in ks if k not in more])}"
+           + f" and {'as many or more' if any(short[k][0] == short[k][1] for k in more) else 'more'} on "
+           + f"{names_list(more)}." if len(more) < len(ks) else ": re-planning loses no fewer heats on any unit."),
         "",
         (f"The plan followed as written, with no re-plan, loses more than the usual day on {names_list(rigid)} ("
          + ", ".join(f"{pol(k, 'guard', 'plan')['heats_short_per_day']:.3f}" for k in rigid) + "). " if rigid else
@@ -1772,13 +1879,24 @@ def pilot_results(d: D) -> list[str]:
                    f"each), though Level 0 uses {gap:.2f} kWh/t less ({l0[a]['kwh_t']['effect']:+.2f} against "
                    f"{rg[a]['kwh_t']['effect']:+.2f} kWh/t over the observed period): the energy saved is offset by a "
                    "smaller off-peak rebate.")
-    if not all(x[k]["throughput"]["tapped"] > x[k]["throughput"]["observe_tapped"] for x in (head, l0) for k in ks):
-        sys.exit("Level 0 or Level 1 now taps fewer heats than the observed period on a unit; reword the pilot block")
+    tp = lambda x, k: f"{UNIT_NAME[k]} ({x[k]['throughput']['tapped']:,} against {x[k]['throughput']['observe_tapped']:,})"
+    behind = {lvl: [k for k in ks if x[k]["throughput"]["tapped"] <= x[k]["throughput"]["observe_tapped"]]
+              for lvl, x in (("Level 1", head), ("Level 0", l0))}
     fewer = [k for k in ks if rg[k]["throughput"]["tapped"] < rg[k]["throughput"]["observe_tapped"]]
-    out.append("- Heats tapped: Level 1 and Level 0 tap more heats than the observed period on every unit. "
-               + ("The plan run as written, with no re-plan, taps fewer on " + ", ".join(
-                   f"{UNIT_NAME[k]} ({rg[k]['throughput']['tapped']:,} against {rg[k]['throughput']['observe_tapped']:,})"
-                   for k in fewer) + "." if fewer else "So does the plan run as written."))
+    if not any(behind.values()):
+        taps = "Level 1 and Level 0 tap more heats than the observed period on every unit. "
+    else:
+        x = {"Level 1": head, "Level 0": l0}
+        taps = " ".join(
+            (f"{lvl} taps more heats than the observed period on every unit." if not ks_ else
+             f"{lvl} taps more heats than the observed period on {names_list([k for k in ks if k not in ks_])}"
+             f" and no more on " + ", ".join(tp(x[lvl], k) for k in ks_) + "."
+             if len(ks_) < len(ks) else f"{lvl} taps no more heats than the observed period on any unit.")
+            for lvl, ks_ in behind.items()) + " "
+    out.append("- Heats tapped: " + taps
+               + ("The plan run as written, with no re-plan, taps fewer on " + ", ".join(tp(rg, k) for k in fewer) + "."
+                  if fewer else "So does the plan run as written." if not any(behind.values()) else
+                  "The plan run as written taps no fewer than the observed period on any unit."))
     if not all(head[k]["replans_ok_share"] == 1 and head[k]["replans_rejected_share"] == 0 for k in ks):
         sys.exit("a headline re-plan was refused or failed; reword the pilot block")
     per = {k: head[k]["replans_per_day"] for k in ks}
@@ -1816,8 +1934,8 @@ def mv_results(d: D) -> list[str]:
     t = {k: mv[k]["total"] for k in ks}
     tr = {k: mv[k]["truth"] for k in ks}
     L = lambda v: f"{v / 1e5:.1f}"
-    if not all(t[k]["avoided_rs_low"] <= tr[k]["avoided_rs"] <= t[k]["avoided_rs_high"] for k in ks):
-        sys.exit("the true saving is outside a unit's interval; reword the savings block")
+    held = [k for k in ks if t[k]["avoided_rs_low"] <= tr[k]["avoided_rs"] <= t[k]["avoided_rs_high"]]
+    lost = [k for k in ks if k not in held]
     conf = {t[k]["confidence"] for k in ks}
     share = {mv[k]["invoice"]["share"] for k in ks}
     if len(conf) != 1 or len(share) != 1:
@@ -1867,7 +1985,11 @@ def mv_results(d: D) -> list[str]:
         row("Unit", f"Invoice, {sh:.0%} of the lower bound", f"Uncertainty at {c:.0%} (FSU)"), row(*["---"] * 3),
         *[row(UNIT_NAME[k], f"Rs {inr(mv[k]['invoice']['amount_due_rs'])}", f"{fsu[k]:.1f}%") for k in ks],
         "",
-        f"- The true saving lies inside the {c:.0%} interval on all {word(len(ks))} units; the point estimates are "
+        (f"- The true saving lies inside the {c:.0%} interval on all {word(len(ks))} units; " if not lost else
+         f"- The true saving lies inside the {c:.0%} interval on {word(len(held))} of {word(len(ks))} units and outside "
+         "it on " + "; ".join(f"{UNIT_NAME[k]} (true Rs {L(tr[k]['avoided_rs'])} L, interval {L(t[k]['avoided_rs_low'])} "
+                              f"to {L(t[k]['avoided_rs_high'])} L)" for k in lost) + "; ")
+        + "the point estimates are "
         f"{min(abs(x) for x in err.values()):.1f} to {abs(err[far]):.1f}% from it ({UNIT_NAME[up]} "
         f"{err[up]:.1f}% above" + (f", {UNIT_NAME[far]} {-err[far]:.1f}% below" if far != up else "") + ").",
         "- Avoided rupees in parts, from timing heats, from a lower monthly peak (the baseline bills had no demand guard) "
@@ -2226,7 +2348,7 @@ METHOD_BLOCKS = {"pipeline": pipeline, "pilot-results": pilot_results, "mv-resul
                  "voice": voice_lines, "floor-slack": floor_slack_lines,
                  "scheduling-energy": scheduling_energy, "energy-guard": energy_guard_lines,
                  "cluster": cluster_lines, "grid-value": grid_lines, "solar-split": solar_split,
-                 "co2-hourly": co2_hourly_lines}
+                 "co2-hourly": co2_hourly_lines, "mould-stop": mould_stop_lines, "cold-gap": cold_gap_lines}
 VALIDATION_BLOCKS = {"fleet-days": fleet_days, "pilot-results": pilot_results, "mv-results": mv_results,
                      "retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
                      "floor-slack": floor_slack_lines, "energy-guard-check": energy_guard_check,

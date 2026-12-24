@@ -114,6 +114,15 @@ def test_fleet_build_is_reproducible():
     text = json.dumps(a, default=str)
     assert "replan_wall_s" not in text and "day_seconds_max" not in text and "generated_s" not in text
     assert "generated_s" in ta and "kolhapur_small" in tb["units"]
+    u = a["units"]["kolhapur_small"]
+    gaps = u["cold_gap_sweep"]["by_gap_h"]
+    assert list(gaps) == ["2", "2.5", "3"]
+    head = u["disturbed_days"]["guard"]["policies"]
+    assert gaps["2"]["policies"]["replan"]["energy_rs_t_saving_pct"]["mean"] == head["replan"]["energy_rs_t_saving_pct"]["mean"]
+    stop = u["mould_stop_sweep"]
+    assert (stop["rule"], stop["other_rule"]) == ("push_all", "catch_up")
+    # re-plans never use the moulding-stop rule: under the other rule the re-planned days are the same ones
+    assert stop["other"]["policies"]["replan"]["heats_short_per_day"] == head["replan"]["heats_short_per_day"]
 
 
 def test_offline_runs_leave_half_the_machine(monkeypatch):

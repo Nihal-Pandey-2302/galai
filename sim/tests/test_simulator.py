@@ -289,3 +289,37 @@ def test_replan_tops_up_on_a_furnace_that_is_up(plan, monkeypatch):
     assert not any(x.furnace == 1 and x.first >= relined for x in d.ran)
     assert any(p.furnace == 0 for _t, p in tops)                # they go to the furnace that is up
     assert r.tapped <= r.target                            # the rest are counted short (target - tapped)
+
+
+def _usual_taps(dist, stops):
+    """The usual day's heats as they tapped, (furnace, tap slot), with these moulding stops and no other upset."""
+    d = _Day(P, SHOP, WIN, MSEDCL, 11, DayDraw([[1.0] * 64 for _ in range(SHOP.n_furnaces)], [], [], [], stops),
+             dist, "usual")
+    d.run(_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN))
+    return sorted((r.furnace, r.first, r.tap) for r in d.ran)
+
+
+def test_the_two_moulding_stop_rules_move_what_they_say():
+    """push_all moves every heat due to pour from the stop on by its length; catch_up moves only a heat due to pour
+    during the stop, to its end, and every later heat keeps its time (Disturbances.usual_on_mould_stop)."""
+    from dataclasses import replace
+
+    from galai.simulator import mould_stop_shift
+    assert [mould_stop_shift("push_all", p, 50, 54) for p in (49, 50, 52, 60)] == [0, 4, 4, 4]
+    assert [mould_stop_shift("catch_up", p, 50, 54) for p in (49, 50, 52, 54, 60)] == [0, 4, 2, 0, 0]
+    calm, at, until = _usual_taps(CALM, []), 52, 60
+    push = _usual_taps(CALM, [(at, until)])
+    catch = _usual_taps(replace(CALM, usual_on_mould_stop="catch_up"), [(at, until)])
+    due = [h for h in calm if h[1] >= at and at <= h[2] < until]      # not started at the stop, due to pour in it
+    taps = lambda hs: sorted((f, t) for f, _, t in hs)
+    assert due and taps(catch) == sorted(taps(h for h in calm if h not in due) + [(f, until) for f, _, _ in due])
+    started = [h for h in calm if h[1] < at]
+    assert len(push) < len(calm) and all(h in push for h in started)
+    assert all(t >= until for f, s, t in push if s >= at)
+
+
+def test_the_default_moulding_stop_rule_serialises_as_before():
+    assert "usual_on_mould_stop" not in Disturbances().to_dict() and Disturbances().usual_on_mould_stop == "push_all"
+    assert Disturbances(usual_on_mould_stop="catch_up").to_dict()["usual_on_mould_stop"] == "catch_up"
+    with pytest.raises(ValueError):
+        Disturbances(usual_on_mould_stop="wait")

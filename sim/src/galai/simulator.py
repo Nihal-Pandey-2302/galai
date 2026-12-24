@@ -44,6 +44,17 @@ from .tariff import SLOT_H, SLOTS, zones
 
 
 # ---------------------------------------------------------------- disturbances
+MOULD_STOP_RULES = ("push_all", "catch_up")
+
+
+def mould_stop_shift(rule: str, pour: float, at: float, until: float) -> float:
+    """How much later a heat due to pour at `pour` moves for a moulding stop from `at` to `until`, with no
+    re-plan (Disturbances.usual_on_mould_stop). Any time unit, as long as all three share it."""
+    if rule == "catch_up":
+        return until - pour if at <= pour < until else 0
+    return until - at if pour >= at else 0
+
+
 @dataclass(frozen=True)
 class Disturbances:
     """Rates for one unit. Each value carries its source or ASSUMPTION label."""
@@ -79,9 +90,21 @@ class Disturbances:
     # ASSUMPTION: a heat pushed late still runs if it taps within 1 h of the shift's end (the crew stays to
     # pour it, and the base load runs until it does); later than that it is not melted. Same for every policy;
     # plans themselves never use it
+    usual_on_mould_stop: str = "push_all"
+    # ASSUMPTION (NOT FOUND): what a shop with no re-plan does with the heats after a moulding stop.
+    # "push_all": every heat due to pour at or after the stop's start moves later by the stop's length.
+    # "catch_up": only a heat due to pour during the stop waits for its end; later heats keep their planned
+    # times and the floor catches up. Applies to the usual day and the plan run as written, never to re-plans.
+    # Swept: docs/METHODOLOGY.md section 7 states both rules and what each does to the fleet's figures
+
+    def __post_init__(self):
+        if self.usual_on_mould_stop not in MOULD_STOP_RULES:
+            raise ValueError(f"usual_on_mould_stop is one of {MOULD_STOP_RULES}, not {self.usual_on_mould_stop!r}")
 
     def to_dict(self) -> dict:
-        return {k: getattr(self, k) for k in self.__dataclass_fields__}
+        # the default moulding-stop rule is left out, so units that keep it serialise as before
+        return {k: getattr(self, k) for k in self.__dataclass_fields__
+                if not (k == "usual_on_mould_stop" and self.usual_on_mould_stop == "push_all")}
 
 
 DEDICATED_FEEDER = {"outages_per_month": (0.0, 0.0)}    # D5: 0 outages on dedicated 33 kV feeders
@@ -387,12 +410,12 @@ class _Day:
         self.pending.append(Pending(self._id(), r.furnace, r.grade, 0, at, at, remelt=True))
 
     def _push_pending(self, at: int, d: int) -> None:
-        """Without a re-plan, a moulding stop delays every heat that pours after it by its length (ASSUMPTION)."""
+        """Without a re-plan, a moulding stop delays the heats after it (Disturbances.usual_on_mould_stop, ASSUMPTION)."""
         for p in self.pending:
             k = self.shop.kinds[p.furnace][p.grade]
-            if p.start + (k.power_slots if k else 0) + p.hold >= at:
-                p.first += d
-                p.start += d
+            s = mould_stop_shift(self.dist.usual_on_mould_stop, p.start + (k.power_slots if k else 0) + p.hold, at, at + d)
+            p.first += s
+            p.start += s
 
     # ---- re-planning
     def md_so_far(self, t: int) -> float:
@@ -745,8 +768,8 @@ def standing_plans(profile: ShopProfile, tariff: dict, months, time_limit: float
 def disturbed_days(profile: ShopProfile, tariff: dict, dates: list[dt.date], plans: dict[int, dict], seed: int = 0,
                    dist: Disturbances | None = None, standby_kw: float | None = None,
                    live_limit: float = LIVE_LIMIT_S, guard: bool = False,
-                   replan_node_limit: int | None = None) -> list[dict]:
-    """Every policy on each date's disturbed day; one row per (date, policy).
+                   replan_node_limit: int | None = None, policies: tuple[str, ...] = POLICIES) -> list[dict]:
+    """Every policy (or those named) on each date's disturbed day; one row per (date, policy).
     Dates run in order; each policy carries its own month's counted MD from
     day to day (the re-planner is told it), so pass whole months, in order."""
     dist = dist or Disturbances()
@@ -758,7 +781,7 @@ def disturbed_days(profile: ShopProfile, tariff: dict, dates: list[dt.date], pla
     md: dict[tuple[str, str], float] = {}            # (policy, "YYYY-MM") -> counted MD so far
     for date in dates:
         draw = draw_day(_rng("day", profile.name, seed, date), shop, window, dist, hpf)
-        for pol in POLICIES:
+        for pol in policies:
             key = (pol, date.isoformat()[:7])
             res = run_day(profile, tariff, pol, draw, dist, date.month, plan=plans.get(date.month),
                           schedule=usual, standby_kw=standby_kw, live_limit=live_limit, guard=guard,

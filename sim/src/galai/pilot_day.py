@@ -31,7 +31,7 @@ import random
 from . import losses as L
 from .planning import replan as plan_replan
 from .shop import from_profile, window_of
-from .simulator import Disturbances, _heats_per_furnace, draw_day, furnace_order
+from .simulator import Disturbances, _heats_per_furnace, draw_day, furnace_order, mould_stop_shift
 from .tariff import SLOTS, zones
 
 # Galai re-plans on events, not on drift (as the rig and the simulator: Disturbances.replan_late_min None;
@@ -184,8 +184,8 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 if policy != "replan":
                     for p in pending:
                         k = shop.kinds[p["furnace"]][p["grade"]]
-                        if p["first_min"] + k.kwh / max(k.kw_slots) * 60 + p["hold_planned_min"] >= a:
-                            p["first_min"] += b - a
+                        pour = p["first_min"] + k.kwh / max(k.kw_slots) * 60 + p["hold_planned_min"]
+                        p["first_min"] += math.ceil(mould_stop_shift(dist.usual_on_mould_stop, pour, a, b))
         # drift (off by default): a heat still melting past its plan, or one waiting too long
         for r in running:
             if OVERRUN_TRIGGER_MIN is not None and r is not None and r["id"] not in triggered \

@@ -235,6 +235,9 @@ SENSITIVITY = [
     ("Plans may reach the contract demand (no headroom)", {"profile": _f(cd_headroom_pct=0)}),
     ("Contract-demand headroom 4%", {"profile": _f(cd_headroom_pct=4)}),
     ("No cold-start penalty", {"profile": _f(cold_start_frac=0)}),
+    # cold_gap_h is an ASSUMPTION (NOT FOUND, base 2 h): a furnace idle this long restarts cold
+    ("Cold start after 2.5 h idle", {"profile": _f(cold_gap_h=2.5)}),
+    ("Cold start after 3 h idle", {"profile": _f(cold_gap_h=3)}),
     ("30% SG iron (727 kWh/t median, pours at once)", {"profile": _f(grades=SG_MIX)}),
     ("No APFC (PF 0.85)", {"profile": _f(pf_baseline=0.85)}),
     ("Contract demand 10% above the derived 1,650 kVA (1,815 kVA; no source on real headroom)",
@@ -258,7 +261,7 @@ def _sensitivity_row(item) -> dict:
     try:
         rows = {r["code"]: r for r in run_tariff(
             "msedcl", profile=kw.get("profile"), tariff=kw.get("tariff"),
-            energy_charge=kw.get("energy_charge"), codes=("I1", "I2", "I3"),
+            energy_charge=kw.get("energy_charge"), codes=("B1", "I1", "I2", "I3"),
             shop_overrides=kw.get("shop_overrides"),
             shift_offsets=kw.get("shift_offsets", SHIFT_OFFSETS_H), catalogue=kw.get("catalogue"),
         )}
@@ -270,6 +273,7 @@ def _sensitivity_row(item) -> dict:
         "melt_utilisation_pct": rows["B2"]["melt_utilisation_pct"],
         "B2_cost_t": rows["B2"]["cost_t"], "B2_kwh_t": rows["B2"]["kwh_t"], "B2_tco2_t": rows["B2"]["tco2_t"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
+        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "I3_cost_pct": rows["I3"]["cost_t_vs_B2_pct"],
@@ -314,6 +318,7 @@ def _utilisation_cells(rows) -> dict:
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
+        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
         "I1_kwh_pct": rows["I1"]["kwh_t_vs_B2_pct"],
         "I2_kwh_pct": rows["I2"]["kwh_t_vs_B2_pct"],
         "I1_co2_flat_pct": rows["I1"]["co2_flat_t_vs_B2_pct"],
@@ -351,6 +356,7 @@ def _utilisation_row(tpa) -> dict:
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
+        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
         "I1_kwh_pct": rows["I1"]["kwh_t_vs_B2_pct"],
         "I2_kwh_pct": rows["I2"]["kwh_t_vs_B2_pct"],
         "I1_co2_flat_pct": rows["I1"]["co2_flat_t_vs_B2_pct"],
