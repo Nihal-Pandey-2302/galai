@@ -790,6 +790,7 @@ SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for 
     "m-mv": ("Methodology 12", "docs/METHODOLOGY.md", "12-savings-are-measured-from-later-bills-with-an-interval"),
     "m-audit": ("Methodology 8", "docs/METHODOLOGY.md", "8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months"),
     "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-figures-are-ranges-scaled-from-two-units"),
+    "who": ("Who Galai pays for", "docs/RESULTS.md", "who-galai-pays-for"),
 }
 
 
@@ -807,6 +808,20 @@ def at(t: str) -> str:
     """A chapter of the demo video, as a link that starts there."""
     m, s = (int(x) for x in t.split(":"))
     return f"[{t}]({VIDEO}?t={60 * m + s})"
+
+
+def who_pays_row(d: D) -> dict:
+    """Feasibility: who Galai pays for, from RESULTS' who-pays facts (who_pays). The app shows each unit's level on its
+    benefit card; the suggestion to start with the auditor's checks is the docs', not the app's."""
+    w = who_pays(d)
+    return dict(claim=f"Who it pays for: shops with spare melt capacity and a moulding line that can change its pace. Above "
+                      f"{w['u_ok']:.0f}% melt-capacity utilisation, with one crucible at a time or a near-rigid moulding "
+                      f"line, the plan's saving can fall under {w['moderate']:g}% ({w['weak_under']} of {w['weak_n']} such "
+                      "cases in the sweeps). The app shows each unit's level and its reason on the unit's benefit card; for such a "
+                      "shop the docs suggest starting with the auditor's checks, which do not depend on moving heats.",
+                readme="", doc="who", video="", code="`sim/src/galai/fleet.py` (`benefit`, `BENEFIT_RULE`), `docs/readme_numbers.py` (`who_pays`)",
+                test="`sim/tests/test_readme_numbers.py` (`test_who_pays_is_a_feasibility_limit`)", val="",
+                check="`docs/readme_numbers.py --check`")
 
 
 def auditor_checks(d: D) -> dict:
@@ -994,6 +1009,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  readme="", doc="m-mv", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
             auditor_checks(d),
+            who_pays_row(d),
         ],
         "sustainability": [
             dict(claim=f"With three retrofits ranked by payback for the model foundry ({retrofit_names(d)}), energy and "

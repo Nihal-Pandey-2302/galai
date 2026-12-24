@@ -75,6 +75,7 @@ Code and tests, by row:
 | 6 | Open source end to end and free to run: the public demo is a static site with a hosted solver on free credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked SIE for bill photos, is optional, and the demo replays its recorded answers offline. | [Run it locally](../README.md#run-it-locally) | [VALIDATION](VALIDATION.md) 26 · `test_deploy.py` (the Compose site serves the web app and the API) |
 | 7 | The foundry pays only from the saving measured on its bills: 20% of the lower bound of the 90% interval, not of the point estimate, so Rs 7,05,542 for the year on Kolhapur medium (20% of Rs 35.3 lakh). | [Methodology 12](METHODOLOGY.md#12-savings-are-measured-from-later-bills-with-an-interval) | [VALIDATION](VALIDATION.md) 20 |
 | 8 | Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract demand from 1,650 to 1,720 kVA ends Rs 23,978 of overrun charges but costs Rs 2,575 a year more net, after 3 overruns that let the utility revise it anyway; a power factor of 0.99 prices at Rs 21.8 lakh a year for Rs 5.6 lakh, on synthetic power factors, so it shows the method, not a measured gain. | [What the owner, the auditor and the cluster get](RESULTS.md#what-the-owner-the-auditor-and-the-cluster-get) · [Methodology 8](METHODOLOGY.md#8-contract-demand-and-power-factor-are-priced-by-re-billing-the-same-months) · video [2:57](https://youtu.be/N5JG1GZEt2I?t=177) | [VALIDATION](VALIDATION.md) 14, 15 |
+| 9 | Who it pays for: shops with spare melt capacity and a moulding line that can change its pace. Above 40% melt-capacity utilisation, with one crucible at a time or a near-rigid moulding line, the plan's saving can fall under 1.5% (5 of 8 such cases in the sweeps). The app shows each unit's level and its reason on the unit's benefit card; for such a shop the docs suggest starting with the auditor's checks, which do not depend on moving heats. | [Who Galai pays for](RESULTS.md#who-galai-pays-for) | `docs/readme_numbers.py --check` |
 
 Code and tests, by row:
 
@@ -86,6 +87,7 @@ Code and tests, by row:
 6. Code: `deploy/compose.yaml`. Tests: `sim/tests/test_deploy.py::test_site_serves_web_and_api`.
 7. Code: `sim/src/galai/mv.py`. Tests: `sim/tests/test_mv.py::test_invoice_at_any_share`.
 8. Code: `sim/src/galai/contract.py`, `sim/src/galai/apfc.py`. Tests: `sim/tests/test_contract.py::test_year_is_the_bill_engine`, `sim/tests/test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`.
+9. Code: `sim/src/galai/fleet.py` (`benefit`, `BENEFIT_RULE`), `docs/readme_numbers.py` (`who_pays`). Tests: `sim/tests/test_readme_numbers.py` (`test_who_pays_is_a_feasibility_limit`).
 
 ## Sustainability
 

@@ -229,3 +229,12 @@ def test_sustainability_names_the_retrofits_and_credits_the_equipment(data):
     card = next(c for c in rn.cards(data) if c["key"] == "sustainability")
     assert "Galai ranks" not in card["sentence"] and "IGBT" in card["sentence"]
     assert "the cut is the equipment's" in text(rn.rubric_doc(data))
+
+
+def test_who_pays_is_a_feasibility_limit(data):
+    w = rn.who_pays(data)
+    claim = rn.who_pays_row(data)["claim"]
+    assert claim in [r["claim"] for r in rn.rubric_rows(data)["feasibility"]]
+    assert f"Above {w['u_ok']:.0f}%" in claim and f"({w['weak_under']} of {w['weak_n']} such cases" in claim
+    assert "the docs suggest" in claim and "start with the audit" not in claim
+    assert "#who-galai-pays-for" in text(rn.rubric_doc(data))
