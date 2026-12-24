@@ -331,10 +331,7 @@ def cluster_bullet(d: D) -> str:
 
 
 def beyond(d: D) -> list[str]:
-    a = d.v["units"]["kolhapur_medium"]["audit"]
-    cd, pf = a["contract_demand"], a["apfc"]
-    if cd["lines_rs_year"]["excess_rs"]["recommended"] != 0:
-        sys.exit("the recommended contract demand still pays an overrun charge; reword the README")
+    checks = auditor_checks(d)["claim"]      # the same wording as the rubric's Feasibility row
     label = {"furnace_lid": "a furnace lid", "base_factor": "a VFD compressor", "furnace_type": "an IGBT furnace supply"}
     ecm = ", ".join(f"{label[next(iter(e['effect']))]} {e['payback_yr']:.1f} yr" for e in d.r["ecm_ranking"])
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in d.f["units"])
@@ -345,10 +342,7 @@ def beyond(d: D) -> list[str]:
     rc = d.reader_counts()
     return [
         "- **The owner** gets a monthly card measured from the bill: what the plan saved, kWh per tonne, and one action.",
-        f"- **The auditor** gets a workbench that finds money on the bill itself. On Kolhapur medium, demand went over "
-        f"the contract {cd['current']['months_over']} times in a year; raising the contract demand to "
-        f"{cd['recommended_kva']:,} kVA ends the overrun charge. A power factor of {pf['target_pf']:.2f} costs Rs "
-        f"{pf['capex_lakh']:.1f} lakh once and saves Rs {pf['saving_lakh_yr']:.1f} lakh a year under kVAh billing. "
+        f"- **The auditor** gets a workbench (here, Kolhapur medium). {checks} "
         f"Retrofits are ranked by payback ({ecm}), the package clears ADEETIE's energy test on {passes} of "
         f"{len(d.f['units'])} units, and a printable pre-DPR goes to the auditor.",
         f"- **The cluster.** Kolhapur-Sangli, scaled bottom-up: Rs {c['rs_cr_yr']['low']:.1f} to "
