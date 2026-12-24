@@ -154,7 +154,7 @@ def problem(d: D) -> list[str]:
         "From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 "
         f"of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs "
         f"{inr(lc['B1_new_cost_t'])} a tonne against Rs {inr(lc['B2_new_cost_t'])} for a plain two-shift day: "
-        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer. Most shops still run it.",
+        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer.",
         "",
         "Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand "
         f"climbs from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, the year nets only Rs "

@@ -47,7 +47,7 @@ What Schneider sells because Galai exists: meters on a shop's feeders, a detuned
 
 <!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer. Most shops still run it.
+From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs 13,361 a tonne against Rs 12,824 for a plain two-shift day: 4.2% dearer.
 
 Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and nets Rs 13.1 lakh a year.
 
