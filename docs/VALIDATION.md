@@ -18,7 +18,7 @@ Every result here is a simulation on synthetic units: no foundry has shared bill
 - **Bills and prices:** [1. a real bill to the paisa](#1-the-bill-engine-rebuilds-a-real-bill-to-the-paisa) · [2. one set of prices](#2-one-set-of-prices-everywhere) · [12. a source for every value](#12-every-value-has-a-source) · [14. contract demand](#14-the-contract-demand-recommendation-is-the-bill-engine) · [15. power factor](#15-the-power-factor-row-is-the-bill-engine-at-both-power-factors)
 - **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift)
 - **Holding up:** [3. calibration](#3-calibration-recovers-known-settings-from-bills) · [7. 1,000 disturbed days](#7-the-saving-holds-up-over-1000-disturbed-days) · [8. byte-identical files](#8-the-same-inputs-give-the-same-files-to-the-byte) · [9. the old model](#9-the-old-model-still-reproduces) · [17. per-heat analytics](#17-per-heat-analytics-recover-causes-they-never-see) · [21. learning](#21-learning-converges-to-the-hidden-truth-and-says-when-it-cannot)
-- **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
+- **Measured savings:** [18. the simulated pilot](#18-a-simulated-pilot-judged-by-a-rule-fixed-before-it-ran) · [19. solar](#19-solar-is-credited-to-the-roof-not-to-galai) · [29. the retrofit package, two bases](#29-the-retrofit-packages-energy-cut-and-the-basis-of-each-figure) · [20. savings from bills](#20-savings-measured-from-the-bills-recover-a-known-saving) · [16. value to the grid](#16-value-to-the-grid-uses-published-prices-only-and-says-what-it-is-not)
 - **Live demo:** [25. the hosted solver](#25-the-hosted-solver-answers-in-seconds-with-the-same-planner) · [26. bill photos](#26-a-bill-photo-is-used-only-if-it-rebuilds-to-the-paisa) · [27. a change said or typed](#27-a-change-said-or-typed-is-read-or-asked-for-never-guessed) · [28. the floor keeps the slack](#28-the-greedy-floor-keeps-the-solvers-slack)
 - **Meter and screens:** [11. the meter path](#11-the-meter-path-reads-what-was-drawn) · [22. every figure kept](#22-the-screens-show-every-figure-they-showed-before-the-redesign) · [23. accessibility](#23-accessibility) · [24. on paper](#24-on-paper)
 - [What is not validated](#what-is-not-validated)
@@ -474,6 +474,28 @@ On Kolhapur medium's demo re-plan (now 11:15, furnace B down 13:00 to 14:00), re
 The counts of floor wins across the fleet, the pilot and the static demo, before and after this rule, were measured when the data was regenerated and are recorded in PRODUCT.md 7.3 (row X6), not in a data file. `data/fleet.json`, `data/views.json`, `data/pilot.json` and the static demo were regenerated on this code; `results.json` did not move (its scenarios call the solver only).
 
 **Data.** `web/src/fixtures/live/kolhapur_medium.replan.json` (the recorded answer)
+
+## 29. The retrofit package's energy cut, and the basis of each figure
+
+**Claim.** The retrofit package Galai ranks (IGBT furnace supply, a furnace lid, a VFD compressor) cuts energy per tonne by at least ADEETIE's threshold on every unit. Two figures are quoted, on two bases, and each says which.
+
+**Tests.** `tests/test_views.py::test_audit_package_and_adeetie` (the pass flag is the cut against the threshold, and the package's capital cost is the sum of its rows); the scenario row is checked with every plan in `tests/test_results.py::test_every_plan_in_results_obeys_the_shop_floor`
+
+**Command.** `uv run pytest tests/test_views.py tests/test_results.py`
+
+**Result.**
+
+<!-- numbers:retrofit (docs/readme_numbers.py writes this block; do not edit by hand) -->
+
+- **The model foundry** (`results.json` `msedcl[I3].kwh_t_vs_B2_pct`): 10.4% less energy per tonne. Scenario I3 is Galai's plan with the shifts moved an hour earlier and the package fitted, against the usual day (B2) with neither: the plan, the shift move and the package together, on the archetype.
+- **Each fleet unit's audit** (`views.json` `units.<unit>.audit.package.kwh_t_cut_pct`): 10.4% to 11.1% (Kolhapur medium 11.1%, Kolhapur small 10.4%, Rajkot 10.4%, Belagavi 10.8%, Agra 10.7%). Here the package's planned day is compared with the same unit's planned day without it, both on the profile's sourced (nominal) energy: the package alone, with Galai's plan on both sides.
+- ADEETIE's energy test asks for a cut of at least 10%; the package clears it on 5 of 5 units on the second basis, which is the one the test is applied to.
+
+<!-- /numbers:retrofit -->
+
+The two figures answer different questions: the first is what a foundry like the archetype would see with Galai, its shifts moved and the package; the second isolates the package, which is what the ADEETIE test is about. Retrofit effects are sourced as cuts on nominal energy, so the second basis uses the profile's sourced values rather than a calibrated one.
+
+**Data.** `data/results.json` (`msedcl[I3]`), `data/views.json` (`units.<unit>.audit.package`, `.ecm`, `.ecm_basis`)
 
 ## What is not validated
 

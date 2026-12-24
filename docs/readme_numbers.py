@@ -420,6 +420,9 @@ SECTION = {   # key -> (title, file from the repo root, GitHub anchor or "" for 
     "results": ("Results in detail", "docs/RESULTS.md", ""),
     "beyond": ("For the owner, the auditor and the cluster", "docs/RESULTS.md", "for-the-owner-the-auditor-and-the-cluster"),
     "regen": ("Regenerate the numbers", "docs/RESULTS.md", "regenerate-the-numbers-and-run-the-tests"),
+    "m-planner": ("Methodology 5", "docs/METHODOLOGY.md", "5-planner"),
+    "m-audit": ("Methodology 8", "docs/METHODOLOGY.md", "8-contract-demand-and-power-factor-audit-rows"),
+    "m-cluster": ("Methodology 9, 10", "docs/METHODOLOGY.md", "9-cluster-scale-up"),
 }
 
 
@@ -446,8 +449,9 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
     is the only place a figure appears, and every figure comes from the data files like the rest of this script.
 
     To add evidence, append one dict to its criterion's list: claim (the sentence, figures read from a data file
-    loaded in D), readme (a key of SECTION, or "" for none), deck, video ("m:ss" or ""), code, test, val (the
-    VALIDATION.md section, or ""). Empty fields print as empty cells. The README's table shows the first row of each
+    loaded in D), readme (a key of SECTION, or "" for none), doc (optional, a second SECTION key), deck, video
+    ("m:ss" or ""), code, test, val (the VALIDATION.md section, or ""), check (optional: the test or script that
+    checks a claim with no VALIDATION section). Empty fields print as empty cells. The README's table shows the first row of each
     criterion only, so a new row goes after the first."""
     from galai.rig import registers
     i1, i3, r1, b1 = d.row["I1"], d.row["I3"], d.row["R1"], d.row["B1"]
@@ -503,7 +507,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"{cd['recommended_kva']:,} kVA ends the overrun charge, and a power factor of {pf['target_pf']:.2f} "
                        f"costs Rs {pf['capex_lakh']:.1f} lakh once and saves Rs {pf['saving_lakh_yr']:.1f} lakh a year, "
                        "each priced by re-billing the unit's own months.",
-                 readme="beyond", deck="12", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
+                 readme="beyond", doc="m-audit", deck="", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
                  test=f"`{T}test_contract.py::test_year_is_the_bill_engine`, `{T}test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`",
                  val="14, 15"),
         ],
@@ -540,10 +544,10 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"{secs(ls['warm_replan']['median'])} (p90 {secs(ls['warm_replan']['p90'])}, n={ls['warm_replan']['n']}, the "
                        f"three scripted faults re-planned at their scripted times), {ls['same']} of {ls['warm_replan']['n']} "
                        "at the precomputed demo's cost.",
-                 readme="phone", deck="", video="", code="`deploy/modal_app.py`, `sim/src/galai/live.py`, `web/src/views/supervisor/live.ts`",
+                 readme="phone", doc="m-planner", deck="", video="", code="`deploy/modal_app.py`, `sim/src/galai/live.py`, `web/src/views/supervisor/live.ts`",
                  test=f"`{T}test_live.py::test_live_replan_of_a_scripted_fault_is_the_demos_replan_when_proven`, "
                       "`web/e2e/static.spec.ts` (Plan it live, late solver)",
-                 val=""),
+                 val="25"),
             dict(claim=f"A MILP planner (PuLP and HiGHS) whose plans are priced by a separate evaluator and checked by "
                        f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal, and the "
                        "solver's objective equals the evaluator's price.",
@@ -572,14 +576,14 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"with a wrong page flagged, at USD {rc['usd']:.3f} a bill.",
                  readme="beyond", deck="", video="", code="`sim/src/galai/bill_reader.py`, `sim/src/galai/sie.py`",
                  test=f"`{T}test_bill_reader.py::test_sie_input_verdict`, `{T}test_bill_reader.py::test_data_file_is_what_the_fixture_gives`",
-                 val=""),
+                 val="26"),
             dict(claim=f"A supervisor can say the change (Chrome's speech service, in Hindi, Marathi or English) or type "
                        f"it; a fixed parser, no language model, fills the form and asks for any field it cannot fill: "
                        f"{d.voice['phrases_passed']} of {d.voice['phrases']} phrases read right and "
                        f"{d.voice['refusals_passed']} of {d.voice['refusals']} unclear ones refused, on a table written "
                        "alongside the parser.",
-                 readme="", deck="", video="", code="`web/src/views/supervisor/voice/parse.ts`",
-                 test="`web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence)", val=""),
+                 readme="", doc="m-planner", deck="", video="", code="`web/src/views/supervisor/voice/parse.ts`",
+                 test="`web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence)", val="27"),
             dict(claim="The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and "
                        "Marathi, and print as a sheet for the shop floor.",
                  readme="phone", deck="4", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",
@@ -588,7 +592,8 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        "credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked "
                        "SIE for bill photos, is optional, and the demo replays its recorded answers offline.",
                  readme="local", deck="14", video="", code="`deploy/compose.yaml`",
-                 test=f"`{T}test_deploy.py::test_site_serves_web_and_api`", val=""),
+                 test=f"`{T}test_deploy.py::test_site_serves_web_and_api`", val="26",
+                 check="`test_deploy.py` (the Compose site serves the web app and the API)"),
             dict(claim=f"The foundry pays only from the saving measured on its bills, invoiced on the lower bound of the "
                        f"interval: Rs {inr(inv['amount_due_rs'])} for the year on Kolhapur medium at a {inv['share']:.0%} share.",
                  readme="", deck="14", video="", code="`sim/src/galai/mv.py`",
@@ -598,7 +603,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"With the retrofit package Galai ranks, energy and CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])} "
                        f"on the model foundry, and the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
                  readme="results", deck="10", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
-                 test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val=""),
+                 test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val="29"),
             dict(claim=f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(-i1['kwh_t_vs_B2_pct'])}), "
                        "so the energy and CO₂ cut is claimed for the retrofits only.",
                  readme="results", deck="13", video="", code="`sim/src/galai/evaluate.py`",
@@ -606,7 +611,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Kolhapur-Sangli, scaled bottom-up: {c['evening_peak_mw']['low']:.1f} to "
                        f"{c['evening_peak_mw']['high']:.1f} MW moved out of the evening peak, worth Rs {g['low']:.1f} to "
                        f"{g['high']:.1f} crore a year to the grid at the rates MERC allowed; not a cut in the state peak.",
-                 readme="beyond", deck="12", video="3:18", code="`sim/src/galai/grid.py`, `sim/src/galai/views.py`",
+                 readme="beyond", doc="m-cluster", deck="", video="3:18", code="`sim/src/galai/grid.py`, `sim/src/galai/views.py`",
                  test=f"`{T}test_grid.py::test_the_same_load_is_worth_nothing`", val="16"),
             dict(claim=f"Rooftop solar is credited to the roof: {kwp:,} kWp saves Rs "
                        f"{sr['attribution_lakh']['rooftop_pv']:.1f} lakh a year, and Galai credits itself "
@@ -647,9 +652,11 @@ def rubric_doc(d: D) -> list[str]:
         code = []
         for i, r in enumerate(rows[key], 1):
             see = [section_link(r["readme"], "docs/RUBRIC.md") if r["readme"] else "",
+                   section_link(r["doc"], "docs/RUBRIC.md") if r.get("doc") else "",
                    f"slide {r['deck']}" if r["deck"] else "",
                    f"video {at(r['video'])}" if r["video"] else ""]
-            val = f"[VALIDATION](VALIDATION.md) {r['val']}" if r["val"] else ""
+            val = " · ".join(x for x in [f"[VALIDATION](VALIDATION.md) {r['val']}" if r["val"] else "",
+                                         r.get("check", "")] if x)
             out.append(f"| {i} | {r['claim']} | {' · '.join(x for x in see if x)} | {val} |")
             code.append(f"{i}. Code: {r['code']}. Tests: {r['test']}.")
         out += ["", "Code and tests, by row:", "", *code, ""]
@@ -907,9 +914,33 @@ def floor_slack_lines(d: D) -> list[str]:
     ]
 
 
+def retrofit_lines(d: D) -> list[str]:
+    """The retrofit package's energy cut on its two bases: the model foundry's scenario and each fleet unit's audit."""
+    i3 = d.row["I3"]
+    pk = {k: d.package(k) for k in d.f["units"]}
+    cuts = sorted(p["kwh_t_cut_pct"] for p in pk.values())
+    test = {p["adeetie_energy_pct"] for p in pk.values()}
+    if len(test) != 1 or not all(p["passes_adeetie_energy_test"] for p in pk.values()):
+        sys.exit("the package no longer clears ADEETIE's test on every unit; reword the block")
+    if {p["basis"]["code"] for p in pk.values()} != {"nominal_uncalibrated"}:
+        sys.exit("a unit's package now runs on a calibrated basis; reword the block")
+    names = {k: short(d.f["units"][k]["profile"]["name"]).removesuffix(" unit") for k in pk}
+    each = ", ".join(f"{names[k]} {pct(p['kwh_t_cut_pct'])}" for k, p in pk.items())
+    return [
+        f"- **The model foundry** (`results.json` `msedcl[I3].kwh_t_vs_B2_pct`): {pct(i3['kwh_t_vs_B2_pct'])} less "
+        "energy per tonne. Scenario I3 is Galai's plan with the shifts moved an hour earlier and the package fitted, "
+        "against the usual day (B2) with neither: the plan, the shift move and the package together, on the archetype.",
+        f"- **Each fleet unit's audit** (`views.json` `units.<unit>.audit.package.kwh_t_cut_pct`): {pct(cuts[0])} to "
+        f"{pct(cuts[-1])} ({each}). Here the package's planned day is compared with the same unit's planned day "
+        "without it, both on the profile's sourced (nominal) energy: the package alone, with Galai's plan on both sides.",
+        f"- ADEETIE's energy test asks for a cut of at least {next(iter(test))}%; the package clears it on "
+        f"{len(pk)} of {len(pk)} units on the second basis, which is the one the test is applied to.",
+    ]
+
+
 METHOD_BLOCKS = {"pipeline": pipeline, "live-solver": live_solver, "bill-reader": bill_reader_lines,
                  "voice": voice_lines, "floor-slack": floor_slack_lines}
-VALIDATION_BLOCKS = {"live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
+VALIDATION_BLOCKS = {"retrofit": retrofit_lines, "live-solver": live_solver, "bill-reader": bill_reader_lines, "voice": voice_lines,
                      "floor-slack": floor_slack_lines}
 
 BLOCKS = {"top": top, "rubric": rubric, "how": how, "problem": problem, "live": live, "evidence": evidence}
