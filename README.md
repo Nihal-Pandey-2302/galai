@@ -78,7 +78,7 @@ The scripted demo day on the simulated meter: one costly start avoided, one furn
 
 <picture>
 <source media="(max-width: 700px)" srcset="docs/img/live.phone.png">
-<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 10:00: 1,619 kVA. 10:00, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 10:15 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 3,154 more for the day. A re-plan takes a median 0.2 s, 1.2 s on the hosted demo." src="docs/img/live.png" width="100%">
+<img alt="Chart: kVA on the scripted demo day (simulated meter), 06:00 to midnight, with the cheap hours, 09:00 to 17:00 and the dear hours, 17:00 to midnight shaded. Lines: billed on 1,238 kVA (contract demand floor); highest load this month so far, 1,198 kVA; start furnace B at 10:00: 1,619 kVA. 10:00, Demand alert: Starting furnace B now would add Rs 2,66,536 this month. Galai says wait 15 minutes; it starts at 10:15 at no extra cost. 13:05, Furnace A trips: Galai re-plans the rest of the day and proves it best: 15 of 15 heats still tap, Rs 3,154 more for the day. A re-plan takes a median 0.3 s, 1.2 s on the hosted demo." src="docs/img/live.png" width="100%">
 </picture>
 
 <!-- /numbers:live -->
@@ -101,10 +101,10 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
-- **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 0.9% to 2.9%, and on no unit does re-planning melt more than 0.01 heats a day fewer than the usual day.
-- **Measured from bills** (IPMVP Option C): Rs 40.2 lakh avoided in a year on Kolhapur medium, of which Rs 9.7 lakh from timing heats and Rs 29.9 lakh from a lower monthly peak (furnaces kept apart, and an alert before a costly start), plus Rs 0.6 lakh from volume, against bills with no demand guard. The simulated truth, Rs 37.7 lakh, sits inside the 90% interval; the bills read above the planned day's Rs 11.7 lakh because the year before Galai had overlaps and overruns (highest demand 1,669 kVA on a 1,650 kVA contract), while the planned day's usual day already keeps the furnaces apart.
+- **1,000 disturbed days per unit**, re-planned as they happen: energy charges per tonne fall 0.9% to 2.8%, and re-planning melts fewer heats than the usual day on Agra night (0.02 more a day not melted).
+- **Measured from bills** (IPMVP Option C): Rs 40.8 lakh avoided in a year on Kolhapur medium, of which Rs 7.8 lakh from timing heats and Rs 31.7 lakh from a lower monthly peak (furnaces kept apart, and an alert before a costly start), plus Rs 1.3 lakh from volume, against bills with no demand guard. The saving clears zero, and over 500 simulated years (100 a unit) the 90% interval holds the true saving in 89.8% (nominal 90%); this year's simulated truth, Rs 35.2 lakh, sits outside it. The bills read above the planned day's Rs 11.7 lakh because the year before Galai had overlaps and overruns (highest demand 1,663 kVA on a 1,650 kVA contract), while the planned day's usual day already keeps the furnaces apart.
 - **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on 5 of 5 units, every interval clear of zero.
-- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 4.9 to 19.7 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
+- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 4.0 to 19.6 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
 - **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.
 
 <!-- /numbers:evidence -->
