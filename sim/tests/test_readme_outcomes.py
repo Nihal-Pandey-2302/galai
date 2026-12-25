@@ -99,6 +99,9 @@ def test_sweeps_on_one_file_only_stop_the_build(data):
 
 def test_replanning_losing_heats_somewhere_is_said_not_refused(data):
     e = fleet_copy(data)
+    for k, u in e.f["units"].items():         # every unit re-planned below its usual day, then Agra above it
+        a = u["disturbed_days"]["guard"]["policies"]
+        a["usual"]["heats_short_per_day"] = a["replan"]["heats_short_per_day"] + 0.01
     a = e.f["units"]["agra_night"]["disturbed_days"]["guard"]["policies"]
     a["replan"]["heats_short_per_day"] = a["usual"]["heats_short_per_day"] + 0.007
     v7 = text(rn.fleet_days(e))
@@ -112,6 +115,9 @@ def test_replanning_losing_heats_somewhere_is_said_not_refused(data):
 def test_a_pilot_level_tapping_no_more_heats_is_said_not_refused(data):
     e = copy.copy(data)
     e.raw_pilot = copy.deepcopy(data.raw_pilot)
+    for u in e.raw_pilot["units"].values():   # every level ahead of the observed period, then Agra's Level 0 not
+        for t in (u["level1_prompts"]["mid|0.6"]["throughput"], u["by_guard_wait"]["60"]["level0_plan_and_replan"]["throughput"]):
+            t["tapped"] = t["observe_tapped"] + 10
     t = e.raw_pilot["units"]["agra_night"]["by_guard_wait"]["60"]["level0_plan_and_replan"]["throughput"]
     t["tapped"] = t["observe_tapped"] - 6
     lines = text(rn.pilot_results(e))
