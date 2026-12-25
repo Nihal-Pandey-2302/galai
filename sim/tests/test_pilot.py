@@ -71,7 +71,8 @@ def test_pilot_output_repeats_byte_for_byte_and_has_the_split():
 
 def test_live_replanning_reacts_to_events_not_drift():
     """Galai re-plans on events (a trip, a power cut, a moulding stop), not on drift (a heat late or running
-    long: the floor starts each heat when its furnace is free; 7.10); the rigid plan does not re-plan."""
+    long: the floor starts each heat when its furnace is free and its moulds will be ready; 7.10); the rigid
+    plan does not re-plan."""
     P.DAYS = 3
     try:
         r = P.arm("kolhapur_medium", 301, "replan", None, P.GALAI_START, 60)
