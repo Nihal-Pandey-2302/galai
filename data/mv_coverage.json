@@ -3,7 +3,7 @@
  "how": "Per unit and seed: the year before Galai (simulator.year) and the reporting months run the usual way (views.galai_month, policy usual), so the true saving is zero; reported minus true saving on a year on Galai is the same quantity. Seed 0 is the demo's year.",
  "rule": "The method holds if the overall rupee coverage is within two binomial standard errors (sqrt(c (1 - c) / n)) of the nominal confidence c.",
  "generator": "galai mv-coverage (sim/src/galai/mv_coverage.py)",
- "code": "fb01cc3-dirty",
+ "code": "8a72a03",
  "synthetic": true,
  "confidence": 0.9,
  "seeds": [
