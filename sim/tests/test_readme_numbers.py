@@ -401,3 +401,14 @@ def test_evidence_and_problem_keep_the_shape_the_handout_reads(data):
     rest = ev[ev.index("The rest of the evidence:") + 2]
     assert rest.startswith("- **A real bill")
     assert len([p for p in rn.problem(data) if p.strip()]) == 2
+
+
+def test_video_links_point_at_scenes_the_video_shows(data):
+    secs = [60 * int(t.split(":")[0]) + int(t.split(":")[1]) for t in rn.V.values()]
+    assert secs == sorted(secs) and len(set(secs)) == len(secs) and secs[0] == 0   # chapter order, first at 0:00
+    rows = [r for rs in rn.rubric_rows(data).values() for r in rs]
+    assert {r["video"] for r in rows} - {""} <= set(rn.V.values())
+    # the v3 video shows no calibration screen, no owner's savings report and no cluster: those rows link no time
+    for code in ("calibrate.py", "mv.py", "grid.py"):
+        assert all(r["video"] == "" for r in rows if code in r["code"]), code
+

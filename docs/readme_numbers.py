@@ -931,7 +931,20 @@ def _belagavi_gap(d: D, l0: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the rubric map
-VIDEO = "https://youtu.be/N5JG1GZEt2I"
+VIDEO = "https://youtu.be/N5JG1GZEt2I"   # SWAP: the narration v3 video's link
+V = {   # where each block of the narration v3 video starts (its YouTube chapter list); SWAP: set
+        # every time from the recording. Scenes the v3 video does not show (calibration, the owner's savings report,
+        # the cluster) carry no video link.
+    "v01": "0:00",   # the tariff now charges for when you melt
+    "v03": "0:43",   # why "melt everything in the cheap hours" falls short
+    "v04": "1:02",   # how it is built: EcoStruxure's three layers
+    "v05": "1:21",   # the supervisor's phone: why each heat sits where it does
+    "v06": "1:42",   # the result, in the challenge's own measure
+    "v08": "2:14",   # a live day: the demand alert
+    "v10": "2:58",   # energy and CO2: the auditor's workbench
+    "v11": "3:38",   # the bill check: a real MSEDCL bill to the paisa
+    "v12": "3:57",   # three checks that the saving holds
+}
 CRITERIA = [   # the judging criteria as published for the round; no weights (none were confirmed for this round)
     ("impact", "Impact and measurability"),
     ("problem", "Problem"),
@@ -1117,7 +1130,7 @@ def auditor_checks(d: D) -> dict:
                       f"{pf['target_pf']:.2f} prices at "
                       f"Rs {pf['saving_lakh_yr']:.1f} lakh a year for Rs {pf['capex_lakh']:.1f} lakh, on synthetic power "
                       "factors, so it shows the method, not a measured gain.",
-                readme="beyond", doc="m-audit", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
+                readme="beyond", doc="m-audit", video=V["v10"], code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
                 test=f"`{T}test_contract.py::test_year_is_the_bill_engine`, `{T}test_apfc.py::test_kvah_row_is_the_bill_engine_at_both_pfs`",
                 val="14, 15")
 
@@ -1164,19 +1177,19 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"The plan alone cuts energy charges per tonne by {pct(i1['cost_t_vs_B2_pct'])} on the model "
                        f"foundry, Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year, with no new equipment, against a usual "
                        "day held to the same shop-floor rules.",
-                 readme="results", video="0:00", code="`sim/src/galai/evaluate.py`, `sim/src/galai/baselines.py`",
+                 readme="results", video=V["v06"], code="`sim/src/galai/evaluate.py`, `sim/src/galai/baselines.py`",
                  test=f"`{T}test_results.py::test_every_plan_in_results_obeys_the_shop_floor`", val="4, 6"),
             dict(claim=f"It holds on bad days: over {d.f['n_days']:,} disturbed days per unit, re-planned as they happen, "
                        f"energy charges per tonne fall {pct(min(energy))} to {pct(max(energy))} and the whole bill "
                        f"{pct(min(bill))} to {pct(max(bill))} a month on all {word(n)} units.",
-                 readme="evidence", video="2:05", code="`sim/src/galai/simulator.py`, `sim/src/galai/fleet.py`",
+                 readme="evidence", video=V["v12"], code="`sim/src/galai/simulator.py`, `sim/src/galai/fleet.py`",
                  test=f"`{T}test_simulator.py::test_disturbed_days_keep_the_floor`", val="7"),
             dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
                        f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium ({split_words(d.mv)}), {tot['confidence']:.0%} "
                        f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
                        f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, {truth_side(d.mv)} it; {coverage_words(d)}. "
                        f"{PEAK_WHY} {mv_vs_plan(d)}",
-                 readme="evidence", video="2:35", code="`sim/src/galai/mv.py`",
+                 readme="evidence", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
             dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
                        f"units" + (", every 95% interval clear of zero." if clear == falls else f", {clear} with the 95% interval clear of zero."),
@@ -1188,26 +1201,26 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"{inr(lc['B1_old_cost_t'])} a tonne against Rs {inr(lc['B2_old_cost_t'])} for a two-shift day; "
                        f"under FY2026-27 it costs Rs {inr(lc['B1_new_cost_t'])} against Rs {inr(lc['B2_new_cost_t'])}, "
                        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer.",
-                 readme="tariff", video="0:00", code="`sim/src/galai/tariffs/`, `sim/src/galai/tariff.py`",
+                 readme="tariff", video=V["v01"], code="`sim/src/galai/tariffs/`, `sim/src/galai/tariff.py`",
                  test=f"`{T}test_tariff.py::test_slot_prices_agree_with_the_bill`", val="2, 12"),
             dict(claim=f"The tariff model is checked on a real public MSEDCL HT bill: Rs {inr(total['printed'], 2)} "
                        f"rebuilt to the paisa, and {sum(x['verdict'] == 'match' for x in lines)} of {len(lines)} printed "
                        f"lines across {word(len(d.bill['bills']))} public bills.",
-                 readme="evidence", video="2:05", code="`sim/src/galai/bill.py`, `sim/src/galai/tariff.py`",
+                 readme="evidence", video=V["v11"], code="`sim/src/galai/bill.py`, `sim/src/galai/tariff.py`",
                  test=f"`{T}test_tariff.py::test_msedcl_rebuilds_dec_2025_bill`, `{T}test_bill.py::test_parsed_bill_reconciles_to_the_paisa`",
                  val="1"),
             dict(claim=f"The obvious fix fails on the shop floor: melting everything when the cheap band opens lifts "
                        f"billed demand from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, nets Rs "
                        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh a year against Galai's Rs {i1['net_saving_lakh_vs_B2']:.1f} "
                        "lakh, and breaks the moulding line.",
-                 readme="rule", video="0:51", code="`sim/src/galai/baselines.py`, `sim/src/galai/rules.py`",
+                 readme="rule", video=V["v03"], code="`sim/src/galai/baselines.py`, `sim/src/galai/rules.py`",
                  test=f"`{T}test_results.py::test_baseline_obeys_the_shop_floor_in_every_sweep`", val="6"),
         ],
         "architecture": [
             dict(claim=f"Three layers, as Schneider's EcoStruxure names them: an energy meter on Schneider's published "
                        f"EM6400NG register list ({len(registers.MAP)} registers, each checked against the list), a Modbus "
                        "gateway on the shop floor, and Galai in the apps and analytics layer. The meter is simulated.",
-                 readme="how", video="1:17", code="`sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`",
+                 readme="how", video=V["v04"], code="`sim/src/galai/rig/registers.py`, `sim/src/galai/rig/gateway.py`",
                  test=f"`{T}test_rig.py::test_map_follows_the_list`, `{T}test_rig.py::test_gateway_reads_equal_simulator_truth`",
                  val="11"),
             dict(claim=f"The hosted demo plans live: the same planner on Modal answers Plan it live and Something changed "
@@ -1224,13 +1237,13 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"separate shop-floor rules: {proven} of {len(plans)} scenario plans proven optimal"
                        f"{', with and without the energy guard' if 'I1p' in d.row else ''}, and the "
                        "solver's objective equals the evaluator's price.",
-                 readme="how", video="0:25", code="`sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`",
+                 readme="how", video=V["v05"], code="`sim/src/galai/milp.py`, `sim/src/galai/evaluate.py`, `sim/src/galai/rules.py`",
                  test=f"`{T}test_planning.py::test_solver_plans_pass_the_independent_rules`, `{T}test_planning.py::test_solver_objective_matches_the_evaluator`",
                  val="2, 4, 5, 10"),
             dict(claim=f"On a live day: at {al['now']} the demand alert prices a start at Rs {inr(al['rs_month'])} "
                        f"this month and says wait {al['wait_min']} minutes; a furnace trip is re-planned, proven, and "
                        f"{rp['heats'] - rp['shortfall']} of {rp['heats']} heats still tap.",
-                 readme="live", video="1:17", code="`sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`",
+                 readme="live", video=V["v08"], code="`sim/src/galai/planning.py` (`replan`, `md_alert`), `sim/src/galai/rig/driver.py`",
                  test=f"`{T}test_rig.py::test_fault_replans_within_3s`, `{T}test_rig.py::test_demo_scenario_alert_on_cue`",
                  val="11, 13"),
             dict(claim="One command rebuilds every data file, and the same inputs give the same files to the byte.",
@@ -1243,7 +1256,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"sensors. One bill is enough to start (tested: melt energy per tonne within 4% of the known setting), "
                        f"and given a year of bills calibration recovers the settings inside its stated range on {inside} "
                        f"of {n} units.",
-                 readme="how", video="2:05", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
+                 readme="how", video="", code="`sim/src/galai/calibrate.py`, `sim/src/galai/bill.py`",
                  test=f"`{T}test_calibrate.py::test_recovers_known_settings`, `{T}test_fleet.py::test_year_and_calibration`",
                  val="3"),
             dict(claim=f"Starting costs Rs {inr(lm['start'])}: Galai works from a unit's bills, nameplates, shifts and "
@@ -1273,7 +1286,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  test="`web/src/test/voice-parse.test.ts`, `web/e2e/static.spec.ts` (typed sentence)", val="27"),
             dict(claim="The supervisor's screens run on a phone, from a share link with no login, in English, Hindi and "
                        "Marathi, and print as a sheet for the shop floor.",
-                 readme="phone", video="0:25", code="`web/src/views/supervisor/`, `web/src/locales/`",
+                 readme="phone", video=V["v05"], code="`web/src/views/supervisor/`, `web/src/locales/`",
                  test="`web/e2e/static.spec.ts`", val="23, 24"),
             dict(claim="Open source end to end and free to run: the public demo is a static site with a hosted solver on free "
                        "credits, and the live system runs from one Docker Compose file. The one paid service, Superlinked "
@@ -1295,7 +1308,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                        f"finance: the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units. On the model "
                        f"foundry its three retrofits ({retrofit_names(d)}) cut energy and CO₂ per tonne "
                        f"{pct(i3['kwh_t_vs_B2_pct'])}; the cut is the equipment's, not the plan's.",
-                 readme="results", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
+                 readme="results", video=V["v10"], code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
                  test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val="29"),
             co2_timing_row(d),
             prompts_kwh_row(d),
@@ -1308,7 +1321,7 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Kolhapur-Sangli, scaled bottom-up: {c['evening_peak_mw']['low']:.1f} to "
                        f"{c['evening_peak_mw']['high']:.1f} MW moved out of the evening peak, worth Rs {g['low']:.1f} to "
                        f"{g['high']:.1f} crore a year to the grid at the rates MERC allowed; not a cut in the state peak.",
-                 readme="beyond", doc="m-cluster", video="3:18", code="`sim/src/galai/grid.py`, `sim/src/galai/views.py`",
+                 readme="beyond", doc="m-cluster", video="", code="`sim/src/galai/grid.py`, `sim/src/galai/views.py`",
                  test=f"`{T}test_grid.py::test_the_same_load_is_worth_nothing`", val="16"),
             dict(claim=f"Rooftop solar is credited to the roof: {kwp:,} kWp saves Rs "
                        f"{sr['attribution_lakh']['rooftop_pv']:.1f} lakh a year, and Galai credits itself "
