@@ -3,7 +3,7 @@
 losses.run_day places a fixed list of heats. Here a day unfolds minute by minute
 and the floor follows one of three policies:
   usual    the shop's usual day (B2): each heat as soon as it can go at or after its
-           time; a moulding-line stop delays every heat that pours after it (row 5's rule)
+           time; after a moulding-line stop the floor follows Disturbances.usual_on_mould_stop
   plan     Galai's plan, run as written (no re-plan): the rigid reference
   replan   Galai's plan, re-planned live (planning.replan, the 3 s path) on the rig
            driver's triggers: a heat still melting 15 min past its planned melt end, a

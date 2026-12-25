@@ -1736,9 +1736,9 @@ def mould_stop_lines(d: D) -> list[str]:
             "(energy lines, then whole bill: " + "; ".join(
                 f"{UNIT_NAME[k]} {pct(e(alt[k]))} and {pct(b(alt[k]))} against {pct(e(head[k]))} and {pct(b(head[k]))}"
                 for k in ks) + "). "
-            + ("Re-planning then loses more heats than the usual day on " + ", ".join(
+            + ("Re-planning then loses more heats than the usual day on " + and_list([
                 f"{UNIT_NAME[k]} ({alt[k]['replan']['heats_short_per_day']:.3f} against "
-                f"{alt[k]['usual']['heats_short_per_day']:.3f} a day)" for k in lose) + "." if lose else
+                f"{alt[k]['usual']['heats_short_per_day']:.3f} a day)" for k in lose]) + "." if lose else
                "Re-planning still loses fewer heats than the usual day on every unit.")]
 
 

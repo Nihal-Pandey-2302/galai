@@ -26,12 +26,14 @@ def text(lines):
     return "\n".join(lines)
 
 
-def fleet_copy(d):
+def fleet_copy(d, rule="catch_up"):
+    """fleet.json without the sweeps, every unit built with one moulding-stop rule."""
     e = copy.copy(d)
     e.f = copy.deepcopy(d.f)
     for u in e.f["units"].values():
         u.pop("cold_gap_sweep", None)
         u.pop("mould_stop_sweep", None)
+        u["disturbances"]["usual_on_mould_stop"] = rule
     return e
 
 
@@ -42,9 +44,10 @@ def results_copy(d):
     return e
 
 
-def with_sweeps(d):
+def with_sweeps(d, rule="catch_up"):
     """Both sweeps, as a regenerated fleet.json and results.json carry them, with made-up figures."""
-    e = results_copy(fleet_copy(d))
+    other_rule = "push_all" if rule == "catch_up" else "catch_up"
+    e = results_copy(fleet_copy(d, rule))
     for u in e.f["units"].values():
         fig = sweep_figures(u["disturbed_days"]["guard"])
         later = copy.deepcopy(fig)
@@ -52,7 +55,7 @@ def with_sweeps(d):
         u["cold_gap_sweep"] = {"basis": "", "by_gap_h": {"2": fig, "2.5": later, "3": later}}
         other = copy.deepcopy(fig)
         other["policies"]["replan"]["bill_rs_t_saving_pct"]["mean"] -= 1.0
-        u["mould_stop_sweep"] = {"rule": "push_all", "other_rule": "catch_up", "basis": "", "other": other}
+        u["mould_stop_sweep"] = {"rule": rule, "other_rule": other_rule, "basis": "", "other": other}
     base = next(s for s in e.r["sensitivity"] if s["case"].startswith("Base case"))
     base["B1_cost_pct"] = -4.2
     for h, b1 in ((2.5, -3.0), (3, -3.0)):
@@ -64,8 +67,8 @@ def test_before_the_sweeps_run_the_blocks_state_only_the_assumptions(data):
     e = results_copy(fleet_copy(data))
     gap, stop = rn.cold_gap_lines(e), rn.mould_stop_lines(e)
     assert len(gap) == 1 and "idle 2 h or more restarts cold" in gap[0] and "Swept" not in gap[0]
-    assert len(stop) == 1 and "follow one rule here: every heat due to pour at or after" in stop[0]
-    assert "`push_all`" in stop[0] and "Under `catch_up`" not in stop[0]
+    assert len(stop) == 1 and "follow one rule here: only a heat due to pour during the stop waits" in stop[0]
+    assert "`catch_up`" in stop[0] and "Under `push_all`" not in stop[0]
 
 
 def test_with_the_sweeps_the_blocks_print_them(data):
@@ -76,16 +79,15 @@ def test_with_the_sweeps_the_blocks_print_them(data):
     m = [km[h]["policies"]["replan"]["energy_rs_t_saving_pct"]["mean"] for h in ("2", "2.5", "3")]
     assert f"Kolhapur medium {m[0]:.1f}%, {m[1]:.1f}% and {m[2]:.1f}%" in gap
     stop = text(rn.mould_stop_lines(e))
+    assert "Under `push_all`, re-planned against the usual day" in stop and "under `catch_up`" in stop
+
+
+def test_the_other_rule_as_default_names_its_counterpart(data):
+    stop = rn.mould_stop_lines(fleet_copy(data, "push_all"))[0]
+    assert "follow one rule here: every heat due to pour at or after" in stop
+    assert "The other rule: only a heat due to pour during the stop waits" in stop
+    stop = text(rn.mould_stop_lines(with_sweeps(data, "push_all")))
     assert "Under `catch_up`, re-planned against the usual day" in stop and "under `push_all`" in stop
-
-
-def test_a_flipped_default_names_the_other_rule(data):
-    e = fleet_copy(data)
-    for u in e.f["units"].values():
-        u["disturbances"]["usual_on_mould_stop"] = "catch_up"
-    stop = rn.mould_stop_lines(e)[0]
-    assert "follow one rule here: only a heat due to pour during the stop waits" in stop
-    assert "The other rule: every heat due to pour at or after" in stop
 
 
 def test_sweeps_on_one_file_only_stop_the_build(data):

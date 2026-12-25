@@ -308,7 +308,7 @@ def test_the_two_moulding_stop_rules_move_what_they_say():
     assert [mould_stop_shift("push_all", p, 50, 54) for p in (49, 50, 52, 60)] == [0, 4, 4, 4]
     assert [mould_stop_shift("catch_up", p, 50, 54) for p in (49, 50, 52, 54, 60)] == [0, 4, 2, 0, 0]
     calm, at, until = _usual_taps(CALM, []), 52, 60
-    push = _usual_taps(CALM, [(at, until)])
+    push = _usual_taps(replace(CALM, usual_on_mould_stop="push_all"), [(at, until)])
     catch = _usual_taps(replace(CALM, usual_on_mould_stop="catch_up"), [(at, until)])
     due = [h for h in calm if h[1] >= at and at <= h[2] < until]      # not started at the stop, due to pour in it
     taps = lambda hs: sorted((f, t) for f, _, t in hs)
@@ -318,8 +318,9 @@ def test_the_two_moulding_stop_rules_move_what_they_say():
     assert all(t >= until for f, s, t in push if s >= at)
 
 
-def test_the_default_moulding_stop_rule_serialises_as_before():
-    assert "usual_on_mould_stop" not in Disturbances().to_dict() and Disturbances().usual_on_mould_stop == "push_all"
-    assert Disturbances(usual_on_mould_stop="catch_up").to_dict()["usual_on_mould_stop"] == "catch_up"
+def test_the_default_moulding_stop_rule_is_catch_up_and_is_serialised():
+    assert Disturbances().usual_on_mould_stop == "catch_up"
+    assert Disturbances().to_dict()["usual_on_mould_stop"] == "catch_up"
+    assert Disturbances(usual_on_mould_stop="push_all").to_dict()["usual_on_mould_stop"] == "push_all"
     with pytest.raises(ValueError):
         Disturbances(usual_on_mould_stop="wait")

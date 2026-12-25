@@ -120,7 +120,7 @@ def test_fleet_build_is_reproducible():
     head = u["disturbed_days"]["guard"]["policies"]
     assert gaps["2"]["policies"]["replan"]["energy_rs_t_saving_pct"]["mean"] == head["replan"]["energy_rs_t_saving_pct"]["mean"]
     stop = u["mould_stop_sweep"]
-    assert (stop["rule"], stop["other_rule"]) == ("push_all", "catch_up")
+    assert (stop["rule"], stop["other_rule"]) == ("catch_up", "push_all")
     # re-plans never use the moulding-stop rule: under the other rule the re-planned days are the same ones
     assert stop["other"]["policies"]["replan"]["heats_short_per_day"] == head["replan"]["heats_short_per_day"]
 

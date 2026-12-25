@@ -90,11 +90,12 @@ class Disturbances:
     # ASSUMPTION: a heat pushed late still runs if it taps within 1 h of the shift's end (the crew stays to
     # pour it, and the base load runs until it does); later than that it is not melted. Same for every policy;
     # plans themselves never use it
-    usual_on_mould_stop: str = "push_all"
+    usual_on_mould_stop: str = "catch_up"
     # ASSUMPTION (NOT FOUND): what a shop with no re-plan does with the heats after a moulding stop.
     # "push_all": every heat due to pour at or after the stop's start moves later by the stop's length.
     # "catch_up": only a heat due to pour during the stop waits for its end; later heats keep their planned
-    # times and the floor catches up. Applies to the usual day and the plan run as written, never to re-plans.
+    # times and the floor catches up (the default). Applies to the usual day and the plan run as written,
+    # never to re-plans.
     # Swept: docs/METHODOLOGY.md section 7 states both rules and what each does to the fleet's figures
 
     def __post_init__(self):
@@ -102,9 +103,8 @@ class Disturbances:
             raise ValueError(f"usual_on_mould_stop is one of {MOULD_STOP_RULES}, not {self.usual_on_mould_stop!r}")
 
     def to_dict(self) -> dict:
-        # the default moulding-stop rule is left out, so units that keep it serialise as before
-        return {k: getattr(self, k) for k in self.__dataclass_fields__
-                if not (k == "usual_on_mould_stop" and self.usual_on_mould_stop == "push_all")}
+        # every field, the moulding-stop rule included, so the data says which rule it was built with
+        return {k: getattr(self, k) for k in self.__dataclass_fields__}
 
 
 DEDICATED_FEEDER = {"outages_per_month": (0.0, 0.0)}    # D5: 0 outages on dedicated 33 kV feeders
