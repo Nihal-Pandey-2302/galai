@@ -258,13 +258,17 @@ SENSITIVITY = [
 def _sensitivity_row(item) -> dict:
     """One sweep row; a shop the scheduler cannot plan is reported as such, not dropped."""
     label, kw = item
+    run = lambda codes: {r["code"]: r for r in run_tariff(
+        "msedcl", profile=kw.get("profile"), tariff=kw.get("tariff"),
+        energy_charge=kw.get("energy_charge"), codes=codes,
+        shop_overrides=kw.get("shop_overrides"),
+        shift_offsets=kw.get("shift_offsets", SHIFT_OFFSETS_H), catalogue=kw.get("catalogue"),
+    )}
     try:
-        rows = {r["code"]: r for r in run_tariff(
-            "msedcl", profile=kw.get("profile"), tariff=kw.get("tariff"),
-            energy_charge=kw.get("energy_charge"), codes=("B1", "I1", "I2", "I3"),
-            shop_overrides=kw.get("shop_overrides"),
-            shift_offsets=kw.get("shift_offsets", SHIFT_OFFSETS_H), catalogue=kw.get("catalogue"),
-        )}
+        try:
+            rows = run(("B1", "I1", "I2", "I3"))
+        except RuntimeError:        # the old night pattern alone may not fit this shop; the row stands without it
+            rows = run(("I1", "I2", "I3"))
     except RuntimeError as e:
         return {"case": label, "feasible": False, "note": str(e)}
     co2 = "co2_flat_t_vs_B2_pct" if kw.get("co2_flat") else "co2_t_vs_B2_pct"
@@ -273,7 +277,8 @@ def _sensitivity_row(item) -> dict:
         "melt_utilisation_pct": rows["B2"]["melt_utilisation_pct"],
         "B2_cost_t": rows["B2"]["cost_t"], "B2_kwh_t": rows["B2"]["kwh_t"], "B2_tco2_t": rows["B2"]["tco2_t"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
-        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
+        # the night pattern shops built for the old tariff; None where it does not fit the shop
+        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"] if "B1" in rows else None,
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "I3_cost_pct": rows["I3"]["cost_t_vs_B2_pct"],
