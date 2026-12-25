@@ -103,13 +103,17 @@ def test_replanning_losing_heats_somewhere_is_said_not_refused(data):
         a = u["disturbed_days"]["guard"]["policies"]
         a["usual"]["heats_short_per_day"] = a["replan"]["heats_short_per_day"] + 0.01
     a = e.f["units"]["agra_night"]["disturbed_days"]["guard"]["policies"]
-    a["replan"]["heats_short_per_day"] = a["usual"]["heats_short_per_day"] + 0.007
+    a["replan"]["heats_short_per_day"] = a["usual"]["heats_short_per_day"] + 0.03     # past the README's 0.01
     v7 = text(rn.fleet_days(e))
     assert "re-planning loses fewer heats on Kolhapur medium, Kolhapur small, Rajkot shared and Belagavi " \
            "changeover and more on Agra night." in v7
-    assert "melts slightly fewer heats than the usual day on Agra night (" in text(rn.evidence(e))
-    assert "no unit melts fewer heats" in text(rn.evidence(data)) or \
-           "melts slightly fewer heats" in text(rn.evidence(data))
+    assert "melts fewer heats than the usual day on Agra night (0.03 more a day not melted)" in text(rn.evidence(e))
+    a["replan"]["heats_short_per_day"] = a["usual"]["heats_short_per_day"] + 0.007    # within it: one bound
+    assert "and more on Agra night." in text(rn.fleet_days(e))
+    assert "on no unit does re-planning melt more than 0.01 heats a day fewer than the usual day" in text(rn.evidence(e))
+    real = text(rn.evidence(data))
+    assert "no unit melts fewer heats" in real or "heats a day fewer than the usual day" in real or \
+           "more a day not melted" in real
 
 
 def test_a_pilot_level_tapping_no_more_heats_is_said_not_refused(data):
