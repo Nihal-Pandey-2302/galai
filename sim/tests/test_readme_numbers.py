@@ -224,7 +224,7 @@ def test_audit_checks_are_feasibility_checks_not_impact(data):
 
 def test_bill_measured_saving_is_reconciled_with_the_planned_day_wherever_both_appear(data):
     ev = text(rn.evidence(data))
-    assert "larger than the headline because the year before Galai had no demand guard" in ev
+    assert "larger than the headline because it also counts a lower monthly peak against a year with no demand guard" in ev
     assert "docs/RUBRIC.md#impact-and-measurability" in ev     # the full reconciliation is one click away
     assert rn.mv_vs_plan(data) in text(rn.rubric_doc(data))
     assert "not of the point estimate" in text(rn.rubric_doc(data))
@@ -335,7 +335,7 @@ def test_one_hero_figure_on_the_card_the_problem_and_the_evidence(data):
     assert card["figure"] == h["pct"] and f"Rs {h['lakh']} lakh a year" in card["sentence"]
     ev, prob = text(rn.evidence(data)), text(rn.problem(data))
     assert ev.startswith(f"**The headline: the plan alone cuts energy charges per tonne by {h['pct']}, Rs {h['lakh']} lakh a year**")
-    assert f"{h['pct']} less: Rs {h['lakh']} lakh a year over the plain day" in prob
+    assert f"{h['pct']} less: Rs {h['lakh']} lakh a year." in prob and "Galai is measured against the plain day" in prob
     # one basis: the night pattern to the plain day is the shift change, the plain day to the plan is Galai's
     assert f"Moving to the plain day is worth Rs {-data.row['B1']['net_saving_lakh_vs_B2']:.1f} lakh a year and needs no software" in prob
     e = patched(data)

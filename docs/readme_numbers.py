@@ -286,14 +286,13 @@ def problem(d: D) -> list[str]:
         f"of 2025). On our model foundry (Kolhapur medium, synthetic), the night pattern shops built for the old tariff "
         f"now costs Rs {inr(lc['B1_new_cost_t'])} a tonne in energy charges against Rs {inr(lc['B2_new_cost_t'])} for a "
         f"plain two-shift day: {pct(-b1['cost_t_vs_B2_pct'])} dearer. Moving to the plain day is worth Rs "
-        f"{-b1['net_saving_lakh_vs_B2']:.1f} lakh a year and needs no software, so Galai's figures for this foundry are "
-        "measured from the plain day, not from the night pattern.",
+        f"{-b1['net_saving_lakh_vs_B2']:.1f} lakh a year and needs no software; Galai is measured against the plain day.",
         "",
         "Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand "
         f"climbs from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, the year nets only Rs "
-        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh over the plain day, and the moulding line cannot keep up. Galai's plan "
-        f"keeps every shop-floor rule and brings the tonne down to Rs {h['cost_t']}, {h['pct']} less: Rs {h['lakh']} "
-        "lakh a year over the plain day.",
+        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh, and the moulding line cannot keep up. Galai's plan "
+        f"keeps every shop-floor rule and takes the tonne to Rs {h['cost_t']}, {h['pct']} less: Rs {h['lakh']} lakh "
+        "a year.",
     ]
 
 
@@ -385,13 +384,13 @@ def evidence(d: D) -> list[str]:
         "",
         f"- **On bad days**: {d.f['n_days']:,} disturbed days per unit, re-planned as they happen. Energy charges per "
         f"tonne still fall on {down} of {len(units)} units, {melts_fewer(d)}.",
-        f"- **In a simulated pilot**, a month as usual and then a month with Galai: cost per tonne falls on {falls} of "
+        f"- **In a simulated pilot**: cost per tonne falls on {falls} of "
         f"{n} units" + (", every interval clear of zero." if clear == falls else "."),
-        f"- **On the bills**: rebuilt from a simulated year of Kolhapur medium's bills the way an M&V auditor does "
-        f"(IPMVP Option C), the saving clears zero, Rs {tot['avoided_rs_low'] / 1e5:.1f} to "
-        f"{tot['avoided_rs_high'] / 1e5:.1f} lakh in a year ({tot['confidence']:.0%} interval), with the simulated truth, "
-        f"Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside. It is larger than the headline because the year before Galai "
-        f"had no demand guard, so the bills also count a lower monthly peak ([how](docs/RUBRIC.md#impact-and-measurability)).",
+        f"- **On the bills**: rebuilt from a simulated year of bills as an M&V auditor would (IPMVP Option C), the saving "
+        f"is Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh a year "
+        f"({tot['confidence']:.0%} interval), simulated truth Rs {truth['avoided_rs'] / 1e5:.1f} lakh inside. It is larger "
+        "than the headline because it also counts a lower monthly peak against a year with no demand guard "
+        "([how](docs/RUBRIC.md#impact-and-measurability)).",
         "",
         "The rest of the evidence:",
         "",
@@ -1040,8 +1039,9 @@ def co2_timing_row(d: D) -> dict:
     c = d.co2h["change_pct"]["I1"]
     if c["flat"] != 0 or not (c["swept_low"] < 0 and c["swept_high"] < 0):
         sys.exit("the plan on existing shifts no longer keeps flat CO2 and cuts it on every hourly shape; reword co2_timing_row")
-    return dict(claim=f"Timing alone, as a sensitivity: under three public hourly grid shapes (Grid-India all-India; MSLDC's "
-                      f"MSEDCL area, November and May), Galai's plan on existing shifts moves CO₂ per tonne by "
+    return dict(claim=f"Galai's plan moves flexible melting into the solar hours. As a sensitivity, under three public hourly "
+                      f"grid shapes (Grid-India all-India; MSLDC's MSEDCL area, November and May), the plan on existing "
+                      f"shifts moves CO₂ per tonne by "
                       f"{co2_span(c)}. The claim stays on CEA's flat factor, under which it is {chg(c['flat'])}. These are "
                       "average, not marginal, factors, and Maharashtra's 2025 peak came in solar hours, so this is no "
                       "peak benefit.",
@@ -1270,11 +1270,14 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             who_pays_row(d),
         ],
         "sustainability": [
-            dict(claim=f"With three retrofits ranked by payback for the model foundry ({retrofit_names(d)}), energy and "
-                       f"CO₂ per tonne fall {pct(i3['kwh_t_vs_B2_pct'])}; the cut is the equipment's, not the plan's, and "
-                       f"the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units.",
+            dict(claim=f"Galai finds each unit's retrofits, ranks them by payback and drafts the pre-DPR for ADEETIE "
+                       f"finance: the package clears ADEETIE's {adeetie}% energy test on {passes} of {n} units. On the model "
+                       f"foundry its three retrofits ({retrofit_names(d)}) cut energy and CO₂ per tonne "
+                       f"{pct(i3['kwh_t_vs_B2_pct'])}; the cut is the equipment's, not the plan's.",
                  readme="results", video="2:57", code="`sim/src/galai/views.py`, `sim/src/galai/evaluate.py`",
                  test=f"`{T}test_views.py::test_audit_package_and_adeetie`", val="29"),
+            co2_timing_row(d),
+            prompts_kwh_row(d),
             dict(claim=(f"Stated plainly: the plan alone moves cost, not energy (kWh per tonne {chg(kwh_change(i1))}), "
                         "so the energy and CO₂ cut is claimed for the retrofits only." if adds_energy(i1) else
                         f"Stated plainly: the plan alone adds no energy per tonne (kWh per tonne {chg(kwh_change(i1))}), "
@@ -1292,8 +1295,6 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                           f"Rs {sr['attribution_lakh']['galai_melts_into_sun']:.1f} lakh") + " for melting into it.",
                  readme="beyond", video="", code="`sim/src/galai/solar.py`",
                  test=f"`{T}test_solar.py::test_attribution_adds_up_and_credits_the_sun`", val="19"),
-            co2_timing_row(d),
-            prompts_kwh_row(d),
         ],
     }
 

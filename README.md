@@ -38,9 +38,9 @@ Evidence for each card, with the video chapter, the code and the test: [Impact](
 
 <!-- numbers:problem (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry (Kolhapur medium, synthetic), the night pattern shops built for the old tariff now costs Rs 13,361 a tonne in energy charges against Rs 12,824 for a plain two-shift day: 4.2% dearer. Moving to the plain day is worth Rs 15.5 lakh a year and needs no software, so Galai's figures for this foundry are measured from the plain day, not from the night pattern.
+From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 of 2025). On our model foundry (Kolhapur medium, synthetic), the night pattern shops built for the old tariff now costs Rs 13,361 a tonne in energy charges against Rs 12,824 for a plain two-shift day: 4.2% dearer. Moving to the plain day is worth Rs 15.5 lakh a year and needs no software; Galai is measured against the plain day.
 
-Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh over the plain day, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and brings the tonne down to Rs 12,418, 3.2% less: Rs 11.7 lakh a year over the plain day.
+Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand climbs from 1,238 to 1,619 kVA, the year nets only Rs 2.2 lakh, and the moulding line cannot keep up. Galai's plan keeps every shop-floor rule and takes the tonne to Rs 12,418, 3.2% less: Rs 11.7 lakh a year.
 
 <!-- /numbers:problem -->
 
@@ -89,7 +89,7 @@ In the [live demo](https://nihal-pandey-2302.github.io/galai/), pick the supervi
 
 Three things the demo does, in English, Hindi and Marathi:
 
-![Three phones, each with an English label under it. In English, Tomorrow after Plan it live: the plan solved on the hosted server, with its badge, Solved live and Best plan (proven). In Hindi, Something changed: a furnace stop typed in the Say it or type it box, read as a furnace down, with furnace B and the end time filled in. In Marathi, the bill check: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
+![Three phones. English: Tomorrow after Plan it live, solved on the hosted server, badged Solved live and Best plan (proven). Hindi: a furnace stop typed in Something changed, read as furnace B down with its end time. Marathi: a simulated phone photo of a public MSEDCL bill, read by Superlinked SIE (a recorded response) and accepted to the paisa.](docs/screenshots/readme_live_features.png)
 
 A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
@@ -102,8 +102,8 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 **The headline: the plan alone cuts energy charges per tonne by 3.2%, Rs 11.7 lakh a year**, on Kolhapur medium (synthetic) against its usual day, on the same shifts with no new equipment and no extra energy per tonne. Three checks that it holds:
 
 - **On bad days**: 1,000 disturbed days per unit, re-planned as they happen. Energy charges per tonne still fall on 5 of 5 units, and on no unit does re-planning melt more than 0.01 heats a day fewer than the usual day.
-- **In a simulated pilot**, a month as usual and then a month with Galai: cost per tonne falls on 5 of 5 units, every interval clear of zero.
-- **On the bills**: rebuilt from a simulated year of Kolhapur medium's bills the way an M&V auditor does (IPMVP Option C), the saving clears zero, Rs 33.3 to 47.1 lakh in a year (90% interval), with the simulated truth, Rs 37.7 lakh, inside. It is larger than the headline because the year before Galai had no demand guard, so the bills also count a lower monthly peak ([how](docs/RUBRIC.md#impact-and-measurability)).
+- **In a simulated pilot**: cost per tonne falls on 5 of 5 units, every interval clear of zero.
+- **On the bills**: rebuilt from a simulated year of bills as an M&V auditor would (IPMVP Option C), the saving is Rs 33.3 to 47.1 lakh a year (90% interval), simulated truth Rs 37.7 lakh inside. It is larger than the headline because it also counts a lower monthly peak against a year with no demand guard ([how](docs/RUBRIC.md#impact-and-measurability)).
 
 The rest of the evidence:
 
