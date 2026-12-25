@@ -11,7 +11,7 @@ import { mockApi } from '../shell/api/mock'
 import { makeFmt } from '../shell/fmt'
 import { I18nProvider, loadLang, translate, type Lang } from '../shell/i18n'
 import { SessionProvider } from '../shell/session'
-import { BenefitCard } from '../views/auditor/Benefit'
+import { BenefitCard, reasonText } from '../views/auditor/Benefit'
 import type { Benefit } from '../views/auditor/lib'
 import { ClusterView } from '../views/cluster/Cluster'
 import { OwnerCardView } from '../views/owner/OwnerCard'
@@ -41,11 +41,24 @@ describe('saying what each figure is compared with', () => {
         energy: fmt.pct(p.energy_pct), bill: fmt.pct(p.bill_pct), reading: t('auditor.benefit.when.guard'),
         other: fmt.pct(p.other_bill_pct), otherReading: t('auditor.benefit.when.no_guard'),
       })} ${t('auditor.benefit.whyHeadline')}`
-      expect(p.other_bill_pct).toBeGreaterThan(p.bill_pct)
-      expect(screen.getByText(`${want} ${t('auditor.benefit.whyReport')}`)).toBeTruthy()   // the report counts the alert too
+      // "larger" and the report's reason only when the no-guard reading is the larger one (the data decides)
+      const larger = p.other_bill_pct > p.bill_pct
+      expect(screen.getByText(larger ? `${want} ${t('auditor.benefit.whyLarger')} ${t('auditor.benefit.whyReport')}` : want)).toBeTruthy()
       expect(screen.getByText(fmt.pct(unit.owner.benefit.bill_saving_pct))).toBeTruthy()     // the hero is the first reading
     })
   }
+
+  it('benefit card: says the no-guard saving is larger only on the units where it is', async () => {
+    await loadLang('en')
+    const t = (k: string, v?: Record<string, string | number>) => translate('en', k, v)
+    const all = views.units as unknown as Record<string, { owner: { benefit: Benefit } }>
+    const rs = Object.values(all).flatMap((u) => u.owner.benefit.reasons.filter((r) => r.code === 'savings'
+      && (r.params as { reading: string }).reading === 'guard'))
+    const big = (r: (typeof rs)[number]) => (r.params as { other_bill_pct: number; bill_pct: number }).other_bill_pct
+      > (r.params as { bill_pct: number }).bill_pct
+    expect(rs.some(big) && rs.some((r) => !big(r))).toBe(true)     // both cases are in the published data
+    for (const r of rs) expect(reasonText(r, t, makeFmt('en')).includes(t('auditor.benefit.whyLarger'))).toBe(big(r))
+  })
 
   it('benefit card: no savings-report sentence when both readings are the same', async () => {
     await loadLang('en')

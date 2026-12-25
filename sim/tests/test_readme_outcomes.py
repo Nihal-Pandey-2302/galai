@@ -135,16 +135,20 @@ def test_a_true_saving_outside_its_interval_is_said_not_refused(data, monkeypatc
 
     def load(path):
         x = real(path)
-        if Path(path).name == "rajkot_shared3.mv.json":
+        if Path(path).name.endswith(".mv.json"):           # every truth inside but Rajkot's, whatever the data
             x = copy.deepcopy(x)
-            x["truth"]["avoided_rs"] = x["total"]["avoided_rs_high"] + 1e5
+            t = x["total"]
+            x["truth"]["avoided_rs"] = (t["avoided_rs_high"] + 1e5 if Path(path).name == "rajkot_shared3.mv.json"
+                                        else (t["avoided_rs_low"] + t["avoided_rs_high"]) / 2)
         return x
     monkeypatch.setattr(rn, "load", load)
     lines = text(rn.mv_results(data))
     assert "inside the 90% interval on four of five units and outside it on Rajkot shared (true Rs" in lines
     km = copy.deepcopy(data.mv)
     km["truth"]["avoided_rs"] = km["total"]["avoided_rs_low"] - 1
-    assert rn.truth_side(km) == "outside" and rn.truth_side(data.mv) == "inside"
+    assert rn.truth_side(km) == "outside"
+    km["truth"]["avoided_rs"] = (km["total"]["avoided_rs_low"] + km["total"]["avoided_rs_high"]) / 2
+    assert rn.truth_side(km) == "inside"
 
 
 def test_prompts_interval_wording_follows_the_switchback(data):

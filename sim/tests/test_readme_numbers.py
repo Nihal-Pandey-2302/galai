@@ -306,3 +306,17 @@ def test_melts_fewer_is_a_one_sided_bound_within_the_tolerance_and_names_units_p
     assert "Agra night (0.04 more a day not melted)" in said and "Kolhapur small" not in said
     monkeypatch.setattr(rn, "heats_short", lambda d: {"agra_night": (0.1, 0.2)})
     assert rn.melts_fewer(data) == "and no unit melts fewer heats"
+
+
+def test_coverage_rule_is_rechecked_from_the_counts(data, monkeypatch):
+    import copy
+    assert rn.bills_check(data) == (data.mv["total"]["avoided_rs_low"] > 0 and data.cov["overall"]["within_two_se"])
+    words = rn.coverage_words(data)
+    assert f"over {data.cov['overall']['n']:,} simulated years" in words and "(nominal 90%" in words
+    fee = rn.fee_rate_words(data)
+    assert "over the fleet" in fee and "on Kolhapur medium" in fee
+    bad = copy.deepcopy(data.cov)
+    bad["overall"]["within_two_se"] = not bad["overall"]["within_two_se"]
+    monkeypatch.setattr(data, "cov", bad)
+    with pytest.raises(SystemExit):
+        rn.coverage(data)

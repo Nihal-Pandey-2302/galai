@@ -258,6 +258,12 @@ def main() -> None:
                          "first_run, and a registered re-run made on other sources under registered_run")
     pl.add_argument("--days", type=int, default=30)
     pl.add_argument("--workers", type=int, default=5, help="processes (one per unit; at most 6 by the heavy-job rule)")
+    mc = sub.add_parser("mv-coverage", help="how often the savings report's interval holds the true saving, over "
+                        "simulated years per fleet unit; writes mv_coverage.json (heavy)")
+    mc.add_argument("-o", "--out", default=str(ROOT / "data" / "mv_coverage.json"))
+    mc.add_argument("--seeds", type=int, default=None, help="simulated years per unit (default mv_coverage.SEEDS)")
+    mc.add_argument("--units", nargs="*")
+    mc.add_argument("--workers", type=int, default=2)
     ts = sub.add_parser("tod-spread", help="the saving on a narrower ToD spread (ASSUMPTION sweep); writes tod_spread.json")
     ts.add_argument("-o", "--out", default=str(ROOT / "data" / "tod_spread.json"))
     ts.add_argument("--workers", type=int, default=2)
@@ -312,6 +318,16 @@ def main() -> None:
         for code, c in res["change_pct"].items():
             print(f"{code:4} flat {c['flat']:+.2f}%  " + "  ".join(f"{k} {c[k]:+.2f}%" for k in SWEPT)
                   + f"  before {c['before']:+.2f}%")
+        print(f"wrote {args.out}")
+        return
+
+    if args.cmd == "mv-coverage":
+        from . import mv_coverage as mc
+        res = mc.run(args.units, args.seeds or mc.SEEDS, workers=min(6, args.workers))
+        Path(args.out).write_text(json.dumps(res, indent=1) + "\n")
+        o = res["overall"]
+        print(f"{o['n']} years: rupee coverage {o['coverage_rs']:.1%} (nominal {res['confidence']:.0%}, se {o['se']:.1%}), "
+              f"lower bound above the truth {o['lower_above_truth_rs']:.1%}")
         print(f"wrote {args.out}")
         return
 

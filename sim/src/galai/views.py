@@ -126,8 +126,8 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
                 baseline_bills: list[dict] | None = None, replan_limit_s: float = OFFLINE_REPLAN_S,
                 policy: str = "replan") -> dict:
     """A synthetic bill for one month a fleet unit runs Galai (replan policy),
-    billed like its pre-Galai year (simulator.year): same disturbances, PF draw,
-    meter noise, standby on days off, and the ratchet history of that year.
+    billed like its pre-Galai year (simulator.year): same disturbances, monthly tonnage
+    spread, PF draw, meter noise, standby on days off, and the ratchet history of that year.
     baseline_bills: that year's bills if already at hand (fleet.json), else simulated again.
     replan_limit_s: the solver limit for each re-plan (OFFLINE_REPLAN_S by default, so
     every re-plan is proven and the month reproduces exactly); the bill records how
@@ -138,12 +138,18 @@ def galai_month(key: str, month: str = "2026-04", seed: int = 0, guard: bool = F
     from .fleet import _year_job, unit
     from .planning import plan_day
     from .shop import from_profile, window_of
-    from .simulator import _heats_per_furnace, _rng, draw_day, operating_dates, run_day
+    from dataclasses import replace
+    from .simulator import TONNAGE_SPREAD, _heats_per_furnace, _rng, draw_day, operating_dates, run_day
     from .baselines import as_moulds_come
     from .evaluate import month_bill
     u = unit(key)
     p, t = u["profile"], tariffs.load(u["tariff_id"])
     y, m = (int(v) for v in month.split("-"))
+    # the month's good tonnage drawn the way simulator.year draws its months' (TONNAGE_SPREAD), one draw shared
+    # by both policies, so the truth compares the same month; without it every month after the baseline year
+    # would sit at the mean, and a bill model fitted on varied months reads a curved kWh-tonnes line as saving
+    p = replace(p, good_t_month=p.good_t_month * random.Random(f"galai-month-tonnage|{p.name}|{t['id']}|{month}|{seed}")
+                .uniform(1 - TONNAGE_SPREAD, 1 + TONNAGE_SPREAD))
     shop = from_profile(p)
     window = [tuple(w) for w in window_of(p.shifts)]
     op = set(operating_dates(dt.date(y, m, 1), 1, round(p.operating_days / 12))[0])

@@ -53,7 +53,7 @@ def secs(ms: float) -> str:
 
 
 def pct(v: float, d: int = 1) -> str:
-    return f"{v:.{d}f}%"
+    return f"{0.0 if round(v, d) == 0 else v:.{d}f}%"      # never "-0.0%"
 
 
 def chg(v: float, d: int = 1) -> str:
@@ -185,6 +185,7 @@ class D:
         self.rig = load(DEMO / "rig" / "kolhapur_medium.json")
         self.bill = load(DEMO / "bill_check.json")
         self.mv = load(DEMO / "units" / "kolhapur_medium.mv.json")
+        self.cov = load(ROOT / "data" / "mv_coverage.json")     # the savings report over simulated years (galai mv-coverage)
         self.live = load(ROOT / "data" / "live_latency.json")      # the hosted live solver (deploy/live_latency.py)
         self.reader = load(ROOT / "data" / "bill_reader.json")
         self.voice = load(ROOT / "data" / "voice_parser.json")      # the voice parser's phrase table (web vitest)
@@ -302,6 +303,44 @@ def truth_side(mv: dict) -> str:
     return "inside" if t["avoided_rs_low"] <= mv["truth"]["avoided_rs"] <= t["avoided_rs_high"] else "outside"
 
 
+def coverage(d: D) -> dict:
+    """The savings report over simulated years (data/mv_coverage.json overall), its rule rechecked from the counts:
+    the method holds if the rupee coverage is within two binomial standard errors of the nominal confidence."""
+    c, o = d.cov["confidence"], d.cov["overall"]
+    se = math.sqrt(c * (1 - c) / o["n"])
+    if abs(se - o["se"]) > 1e-12 or o["within_two_se"] != (abs(o["coverage_rs"] - c) <= 2 * se):
+        sys.exit("mv_coverage.json's standard error or rule flag disagrees with its counts; re-run galai mv-coverage")
+    if len(d.cov["units"]) * len(d.cov["seeds"]) != o["n"]:
+        sys.exit("mv_coverage.json's years are not every unit at every seed; reword coverage_words")
+    return o
+
+
+def coverage_words(d: D) -> str:
+    """'over 500 simulated years (100 a unit) the 90% interval holds the true saving in 89.8% (nominal 90%)',
+    with the rule's verdict when it fails."""
+    o, c = coverage(d), d.cov["confidence"]
+    return (f"over {o['n']:,} simulated years ({len(d.cov['seeds'])} a unit) the {c:.0%} interval holds the true saving "
+            f"in {pct(100 * o['coverage_rs'])} (nominal {c:.0%}"
+            + ("" if o["within_two_se"] else f", more than two standard errors of {100 * o['se']:.1f} points away") + ")")
+
+
+def bills_check(d: D) -> bool:
+    """The bills check: Kolhapur medium's saving clears zero and the method holds over simulated years."""
+    return d.mv["total"]["avoided_rs_low"] > 0 and coverage(d)["within_two_se"]
+
+
+def clears_zero(d: D) -> str:
+    return "clears zero" if d.mv["total"]["avoided_rs_low"] > 0 else "does not clear zero"
+
+
+def fee_rate_words(d: D) -> str:
+    """How often an invoice on the lower bound charges for more saving than there was (mv_coverage.json)."""
+    o, km = coverage(d), d.cov["units"]["kolhapur_medium"]
+    n = len(d.cov["seeds"])
+    return (f"the lower bound sits above the true saving in {round(o['lower_above_truth_rs'] * 100)} of 100 simulated "
+            f"years over the fleet and in {round(km['lower_above_truth_rs'] * n)} of {n} on Kolhapur medium")
+
+
 def evidence(d: D) -> list[str]:
     bills = d.bill["bills"]
     lines = [ln for b in bills for ln in b["lines"]]
@@ -320,8 +359,9 @@ def evidence(d: D) -> list[str]:
         f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
         f"{pct(min(energy))} to {pct(max(energy))}, {melts_fewer(d)}.",
         f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
-        f"Kolhapur medium, {split_words(d.mv, why=True)}. The simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, "
-        f"sits {truth_side(d.mv)} the {tot['confidence']:.0%} interval; the bills {mv_vs_plan(d, lead='read')}",
+        f"Kolhapur medium, {split_words(d.mv, why=True)}. The saving {clears_zero(d)}, and {coverage_words(d)}; this "
+        f"year's simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, sits {truth_side(d.mv)} it. The bills "
+        f"{mv_vs_plan(d, lead='read')}",
         f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
         + (", every interval clear of zero." if clear == falls else "."),
         cluster_bullet(d),
@@ -782,12 +822,13 @@ def results_brief(d: D) -> list[str]:
         out.append(f"- **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls {pct(-max(h))} to "
                    f"{pct(-min(h))}, clear of zero on {clear} of {n} units.")
     t, tr = d.mv["total"], d.mv["truth"]
-    if not t["avoided_rs_low"] <= tr["avoided_rs"] <= t["avoided_rs_high"]:
-        sys.exit("the demo unit's M&V interval no longer holds the true saving; reword RESULTS' top screen")
+    side = ("" if t["avoided_rs_low"] <= tr["avoided_rs"] <= t["avoided_rs_high"] else
+            ", below the interval" if tr["avoided_rs"] < t["avoided_rs_low"] else ", above the interval")
     out += [
         f"- **Measured from later bills:** on Kolhapur medium the report finds Rs {t['avoided_rs'] / 1e5:.1f} lakh avoided "
         f"over {t['months']} months (90% interval {t['avoided_rs_low'] / 1e5:.1f} to {t['avoided_rs_high'] / 1e5:.1f}), "
-        f"against a true Rs {tr['avoided_rs'] / 1e5:.1f} lakh; Rs {split_parts(d.mv)[0]:.1f} lakh of it from timing heats.",
+        f"against a true Rs {tr['avoided_rs'] / 1e5:.1f} lakh{side}; Rs {split_parts(d.mv)[0]:.1f} lakh of it from timing heats. "
+        f"O{coverage_words(d)[1:]}.",
         who_pays_brief(d),
         "- **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited "
         "to the roof.",
@@ -832,21 +873,23 @@ def pilot_lines(d: D) -> list[str]:
 
 
 def _belagavi_gap(d: D, l0: dict) -> list[str]:
-    """The widest gap between the pilot and the disturbed days is Belagavi's; say why in one line (PRODUCT 7.10)."""
+    """Belagavi's pilot saving is several times its disturbed days'; say why in one line (PRODUCT 7.10): the prompts,
+    and the time-of-day season only where plans and re-plans alone already save more in the pilot."""
     p, us = d.pilot, d.f["units"]
-    gap = {k: -p["units"][k]["headline"]["change_pct"] - us[k]["benefit"]["bill_saving_pct"]
-           for k in p["units"] if k in us and p["units"][k]["headline"].get("change_pct") is not None}
     k = "belagavi_changeover"
-    if max(gap, key=gap.get) != k:
-        sys.exit("Belagavi is no longer the widest gap between the pilot and the disturbed days; reword RESULTS' pilot line")
+    if -p["units"][k]["headline"]["change_pct"] < 2 * us[k]["benefit"]["bill_saving_pct"]:
+        sys.exit("Belagavi's pilot saving is no longer much larger than on its disturbed days; reword RESULTS' pilot line")
     des, h = d.raw_pilot["design"], p["units"][k]["headline"]["change_pct"]
+    dd = -us[k]["benefit"]["bill_saving_pct"]
     month = lambda iso: ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                          "October", "November", "December"][int(iso[5:7]) - 1] + " " + iso[:4]
-    return [f"Why Belagavi's pilot saving ({chg(h)}) is much larger than on its disturbed days "
-            f"({chg(-us[k]['benefit']['bill_saving_pct'])} a month): the pilot is observed from {month(des['observe_start'])} and run with Galai from "
+    head = (f"Why Belagavi's pilot saving ({chg(h)}) is much larger than on its disturbed days ({chg(dd)} a month): ")
+    prompts = f"the prompts add {abs(h - l0[k]):.1f} points to the {chg(l0[k])} of plans and re-plans alone"
+    if round(l0[k], 1) >= round(dd, 1) - 0.1:
+        return [head + prompts + ", which on their own save about what they save on the disturbed days.", ""]
+    return [head + f"the pilot is observed from {month(des['observe_start'])} and run with Galai from "
             f"{month(des['galai_start'])}, inside KERC's time-of-day season (December to June), while the disturbed days "
-            f"average a year of which half has no time-of-day price; and the prompts add {abs(h - l0[k]):.1f} points to the "
-            f"{chg(l0[k])} of plans and re-plans alone.", ""]
+            f"average a year of which half has no time-of-day price; and {prompts}.", ""]
 
 
 # ---------------------------------------------------------------- the rubric map
@@ -1011,10 +1054,10 @@ def auditor_checks(d: D) -> dict:
     if over["recommended"] != 0 or pf["pf_source_code"] != "synthetic":
         sys.exit("the auditor checks changed (overrun charge left, or measured power factors); reword auditor_checks")
     net = cd["saving_rs_year"]
-    cost = (f"saves Rs {inr(net)} a year net" if net > 0 else f"costs Rs {inr(-net)} a year more net")
+    cost = (f"and saves Rs {inr(net)} a year net" if net > 0 else f"but costs Rs {inr(-net)} a year more net")
     return dict(claim=f"Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract "
                       f"demand from {cd['current_kva']:,.0f} to {cd['recommended_kva']:,} kVA ends Rs "
-                      f"{inr(over['current'])} of overrun charges but {cost}, after {cd['current']['months_over']} "
+                      f"{inr(over['current'])} of overrun charges {cost}, after {cd['current']['months_over']} "
                       f"overruns that let the utility revise it anyway; a power factor of {pf['target_pf']:.2f} prices at "
                       f"Rs {pf['saving_lakh_yr']:.1f} lakh a year for Rs {pf['capex_lakh']:.1f} lakh, on synthetic power "
                       "factors, so it shows the method, not a measured gain.",
@@ -1075,7 +1118,8 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Measured the way an M&V auditor measures (IPMVP Option C, bills only): Rs "
                        f"{tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on Kolhapur medium ({split_words(d.mv)}), {tot['confidence']:.0%} "
                        f"interval Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh, with the "
-                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, {truth_side(d.mv)} it. {PEAK_WHY} {mv_vs_plan(d)}",
+                       f"simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, {truth_side(d.mv)} it; {coverage_words(d)}. "
+                       f"{PEAK_WHY} {mv_vs_plan(d)}",
                  readme="evidence", video="2:35", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_recovers_a_known_saving`", val="20"),
             dict(claim=f"A simulated pilot judged by a rule fixed before it ran: cost per tonne falls on {falls} of {npil} "
@@ -1183,7 +1227,8 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
                  check="`test_deploy.py` (the Compose site serves the web app and the API)"),
             dict(claim=f"The foundry pays only from the saving measured on its bills: {inv['share']:.0%} of the lower bound "
                        f"of the {tot['confidence']:.0%} interval, not of the point estimate, so Rs {inr(inv['amount_due_rs'])} "
-                       f"for the year on Kolhapur medium ({inv['share']:.0%} of Rs {tot['avoided_rs_low'] / 1e5:.2f} lakh).",
+                       f"for the year on Kolhapur medium ({inv['share']:.0%} of Rs {tot['avoided_rs_low'] / 1e5:.2f} lakh); "
+                       f"{fee_rate_words(d)}.",
                  readme="", doc="m-mv", video="", code="`sim/src/galai/mv.py`",
                  test=f"`{T}test_mv.py::test_invoice_at_any_share`", val="20"),
             auditor_checks(d),
@@ -1713,7 +1758,7 @@ MOULD_STOP_SAYS = {
 
 
 def _fleet_range(vals: list[float]) -> str:
-    return f"{min(vals):.1f} to {max(vals):.1f}%"
+    return f"{pct(min(vals))[:-1]} to {pct(max(vals))}"
 
 
 def mould_stop_lines(d: D) -> list[str]:
@@ -2031,6 +2076,24 @@ def mv_results(d: D) -> list[str]:
         + "; ".join(f"{UNIT_NAME[k]} {p[0]:.1f}, {p[1]:.1f} and {p[2]:.1f} L"
                     for k, p in ((k, split_parts(mv[k])) for k in ks)) + ".",
     ]
+    o, cu, n = coverage(d), d.cov["units"], len(d.cov["seeds"])
+    km = cu["kolhapur_medium"]
+    if min(cu, key=lambda k: cu[k]["coverage_rs"]) != "kolhapur_medium" or km["median_bias_rs"] <= 0:
+        sys.exit("Kolhapur medium is no longer the weak unit over simulated years, or its baseline no longer reads high; "
+                 "reword the coverage lines in mv_results")
+    out.append(f"- Over simulated years (`data/mv_coverage.json`, written by `galai mv-coverage`: {n} years a unit, each the "
+               "year before Galai and its reporting months run the usual way, so the true saving is zero): the "
+               f"{c:.0%} interval holds the true saving in {pct(100 * o['coverage_rs'])} of {o['n']:,} years, "
+               + ("within" if o["within_two_se"] else "more than") + f" two standard errors ({100 * o['se']:.1f} points) of "
+               f"{c:.0%}; by unit " + ", ".join(f"{UNIT_NAME[k]} {pct(100 * cu[k]['coverage_rs'], 0)}" for k in ks)
+               + f". The lower bound, which the invoice rests on, sits above the true saving in "
+               f"{round(o['lower_above_truth_rs'] * 100)} of 100 years over the fleet and in "
+               f"{round(km['lower_above_truth_rs'] * n)} of {n} on Kolhapur medium.")
+    out.append(f"- Kolhapur medium is the weak unit. Its demand charge turns on whether a month has a day when two "
+               f"furnaces overlap: {pct(100 * km['low_md_month_share'])} of its reporting months have none (peak below "
+               f"{d.cov['low_md']:.0%} of the baseline median). The demand part's spread comes from 12 baseline months "
+               "that often hold no such month, so its interval is too narrow, and on a year with no saving its report "
+               f"reads Rs {km['median_bias_rs'] / 1e5:.2f} lakh high at the median (the baseline takes the median month's peak). A shop's own bills would show the same.")
     if miss:
         out.append("- The kWh interval misses the truth on " + "; ".join(
             f"{UNIT_NAME[k]}: {t[k]['avoided_kwh']:,.0f} kWh avoided ({t[k]['avoided_kwh_low']:,.0f} to "

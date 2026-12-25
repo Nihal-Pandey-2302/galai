@@ -113,6 +113,8 @@ class Disturbances:
 
 
 DEDICATED_FEEDER = {"outages_per_month": (0.0, 0.0)}    # D5: 0 outages on dedicated 33 kV feeders
+TONNAGE_SPREAD = 0.10   # ASSUMPTION: a month's good tonnage x U(1 - 0.10, 1 + 0.10), in the year before Galai
+                        # (year) and in every simulated month after it (views.galai_month)
 
 
 @dataclass
@@ -717,7 +719,7 @@ def _heats_per_furnace(shop: Shop) -> list[float]:
 
 # ---------------------------------------------------------------- a pre-Galai year (bills and meter series)
 def year(profile: ShopProfile, tariff: dict, start: str = "2025-04", months: int = 12, seed: int = 0,
-         dist: Disturbances | None = None, standby_kw: float | None = None, tonnage_spread: float = 0.10,
+         dist: Disturbances | None = None, standby_kw: float | None = None, tonnage_spread: float = TONNAGE_SPREAD,
          pf_sd: float = 0.01, meter_noise: float = 0.005) -> dict:
     """A unit's year before Galai: every operating day run as the usual day
     (B2) through the simulator, monthly tonnage varied, then metered and

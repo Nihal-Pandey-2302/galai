@@ -24,8 +24,9 @@ uncertainty of ASHRAE Guideline 14:
 6. Shared savings invoice: `share` of the avoided cost (team business model, Phase 1 deck, slide 10:
    "Foundry shares 20% of metered savings"), on the point estimate and on the lower bound.
 
-Checked on synthetic bills (tests/test_mv.py: 12 baseline months, 3 months on Galai's plan, 1% noise on
-each zone, the true saving known from the same months run the usual way), 40 independent draws:
+Development check, before the floor's moulding line (Nov 2026; the fleet's coverage now is
+data/mv_coverage.json, mv_coverage.py): synthetic bills (tests/test_mv.py: 12 baseline months, 3 months on
+Galai's plan, 1% noise on each zone, the true saving known from the same months run the usual way), 40 draws:
     first version (days + tonnes; demand charge inside the cost regression): the 90% interval held the true
         saving 39 times, but the point estimate ran 6.8% of the saving high (Rs 23,199 over 3 months, 3.2
         standard errors). Two causes: a heavy pre month's demand spike above the contract-demand floor was
@@ -34,8 +35,8 @@ each zone, the true saving known from the same months run the usual way), 40 ind
     this version (days + tonnes + calendar days; energy lines regressed, demand from the median counted MD
         under the month's rule): 39 of 40 inside, mean error 1.4% of the saving (Rs 4,586, 0.8 standard
         errors, not distinguishable from zero); median FSU 43% at 90% confidence either way.
-The invoice is billed on the lower bound by default, so the foundry is not charged for savings the bills
-do not show at the stated confidence.
+The invoice is billed on the lower bound by default, not on the point estimate. The lower bound can still sit
+above the true saving; mv_coverage.py measures how often over simulated years.
 
 Acceptance (stated, not enforced): FEMP M&V Guidelines 5.0 (2024) p. 25: Option C wants at least 12
 baseline months and 9 reporting months, and savings above about 10-15% of monthly use, else they risk
@@ -356,8 +357,9 @@ def report(pre: list[dict], post: list[dict], share: float = SHARE, confidence: 
                "lower_bound_confidence": confidence,
                "lines": [{"month": x["month"], "avoided_rs": x["avoided"]["rs"],
                           "share_rs": max(0.0, x["avoided"]["rs"]) * share} for x in months],
-               "note": "Billed on the lower bound of the interval by default (ESCO practice): the foundry pays only "
-                       "for savings its bills show at the stated confidence. The point estimate is shown alongside."}
+               "note": "Billed on the lower bound of the interval by default (ESCO practice), not on the point "
+                       "estimate, which is shown alongside. The lower bound can still sit above the true saving; the "
+                       "coverage figures over simulated years say how often."}
     synth = any(b.get("synthetic") for b in pre + post) if synthetic is None else synthetic
     return {
         "title": "Savings verification report",
