@@ -289,3 +289,15 @@ def test_prompts_kwh_fails_on_a_missing_unit(data):
     del d.raw_pilot["units"]["agra_night"]["level1_prompts"][rn.PROMPTS_AT]["split_kwh_t"]
     with pytest.raises(SystemExit):
         rn.prompts_kwh(d)
+
+
+def test_melts_fewer_says_as_many_within_the_tolerance_and_names_units_past_it(data, monkeypatch):
+    near = {"kolhapur_small": (0.166, 0.165), "agra_night": (0.121, 0.114), "kolhapur_medium": (0.0, 0.01)}
+    monkeypatch.setattr(rn, "heats_short", lambda d: near)
+    assert rn.melts_fewer(data) == "and re-planning melts as many heats as the usual day, within 0.01 a day, on every unit"
+    far = dict(near, agra_night=(0.15, 0.114))
+    monkeypatch.setattr(rn, "heats_short", lambda d: far)
+    said = rn.melts_fewer(data)
+    assert "Agra night (0.04 more a day not melted)" in said and "Kolhapur small" not in said
+    monkeypatch.setattr(rn, "heats_short", lambda d: {"agra_night": (0.1, 0.2)})
+    assert rn.melts_fewer(data) == "and no unit melts fewer heats"
