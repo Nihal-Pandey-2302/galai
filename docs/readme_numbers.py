@@ -1707,8 +1707,9 @@ def melts_fewer(d: D) -> str:
 
 MOULD_STOP_SAYS = {
     "push_all": "every heat due to pour at or after the stop's start pours later by the stop's length (`push_all`)",
-    "catch_up": "only a heat due to pour during the stop waits for its end; later heats keep their planned times and "
-                "the floor catches up (`catch_up`)"}
+    "catch_up": "no heat is moved by a rule; each goes when the floor's moulding line will have its moulds, so the "
+                "floor pours from the moulds already waiting and then catches up no faster than the line makes them "
+                "(`catch_up`)"}
 
 
 def _fleet_range(vals: list[float]) -> str:
@@ -1826,26 +1827,23 @@ def _ci(x: dict) -> str:
 
 
 def replan_vs_rigid(ks: list[str], l0: dict, rg: dict) -> str:
-    """Level 0 against the plan as written (the pilot's third table), and why the floor favours the plan: the simulated
-    floor keeps no mould count in any arm, while re-plans keep to the moulding line. Within 0.1 point is level."""
+    """Level 0 against the plan as written (the pilot's third table), by unit, and where re-planning bills more, why:
+    both arms keep the same moulding line and supply on the floor, but a re-plan places the rest of the day in
+    15-minute slots with a slot's margin between heats on a furnace, while the plan as written starts each late heat
+    as soon as its furnace and its moulds allow. Within 0.1 point is level."""
     vs = {k: l0[k]["rs_t"]["pct"] - rg[k]["rs_t"]["pct"] for k in ks}
-    win = [k for k in ks if vs[k] <= -0.1]
-    trail = [k for k in ks if vs[k] >= 0.1]
-    level = [k for k in ks if k not in win and k not in trail]
-    if not win:
-        sys.exit("live re-planning no longer bills less than the plan as written on any unit; reword replan_vs_rigid")
-    rest = ([f"more on {names_list(trail)}"] if trail else []) + ([f"the same within 0.1 point on {names_list(level)}"]
-                                                                  if level else [])
-    text = (f"- Against the plan as written, live re-planning (Level 0) bills less on {names_list(win)}"
-            + ("".join(", " + r for r in rest[:-1]) + (", and " if len(rest) > 1 else ", ") + rest[-1] if rest else "")
-            + ". It pays most where an event would leave late heats "
-            "running together and lift the month's demand charge.")
-    if not rest:
+    parts = [(w, [k for k in ks if f(vs[k])]) for w, f in (
+        ("less on", lambda v: v <= -0.1), ("more on", lambda v: v >= 0.1), ("the same within 0.1 point on", lambda v: -0.1 < v < 0.1))]
+    parts = [f"{w} {names_list(us)}" for w, us in parts if us]
+    said = ", ".join(parts[:-1]) + ", and " + parts[-1] if len(parts) > 1 else parts[0]
+    text = f"- Against the plan as written, live re-planning (Level 0) bills {said}."
+    if not any(vs[k] >= 0.1 for k in ks):
         return text
-    return text + (" Where it does not, the simulated floor favours the plan as written: in every arm it keeps no mould "
-                   "count, so a plan run as written pours its late heats as soon as a furnace is free, while a re-plan "
-                   "keeps to the moulding line's pace ([METHODOLOGY.md section 14](METHODOLOGY.md#14-what-the-model-"
-                   "cannot-show)).")
+    return text + (" Both keep the same moulding line and supply on the floor. Where re-planning bills more, it is mainly "
+                   "because a re-plan places the rest of the day in 15-minute slots with a slot's margin between heats on a "
+                   "furnace ([section 5](METHODOLOGY.md#5-the-planner-keeps-every-shop-floor-rule-and-never-does-worse-than-"
+                   "the-usual-day)), while the plan as written starts each late heat as soon as its furnace and its moulds "
+                   "allow.")
 
 
 def pilot_results(d: D) -> list[str]:

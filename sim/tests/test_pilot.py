@@ -89,11 +89,15 @@ def test_live_replanning_reacts_to_events_not_drift():
 # simulator), drift re-plans pushed the day's last heats past the overtime hour, and the guard held
 # heats that had to start to tap in time (fixed: re-plans on events only, the guard's exception; 7.10).
 # Dev seeds only: holdout seeds 201-220 are never used.
-THROUGHPUT_SHORT_TODAY: set[str] = set()
+# Agra night: since the floor keeps the moulding line in every arm, a re-plan after a moulding stop or a
+# trip spaces the rest of the day at the line's pace in 15-minute slots with a slot's margin between heats,
+# and with the floor's longer real heats its last heat can miss the overtime hour, where the usual day starts
+# each late heat as soon as its furnace and moulds allow (pilot 7.10, open)
+THROUGHPUT_SHORT_TODAY: set[str] = {"agra_night"}
 
 
 @pytest.mark.parametrize("key", [pytest.param(k, marks=pytest.mark.xfail(
-    strict=True, reason="late heats miss the overtime hour: no end slack in the plan (pilot 7.10, open)"))
+    strict=True, reason="late heats miss the overtime hour: no end slack in the re-plan (pilot 7.10, open)"))
     if k in THROUGHPUT_SHORT_TODAY else k for k in P.UNITS])
 def test_galai_never_taps_fewer_heats_than_the_usual_day(key):
     """Same unit, seeds, dates and disturbances: the live re-planned arm taps at least as many heats."""

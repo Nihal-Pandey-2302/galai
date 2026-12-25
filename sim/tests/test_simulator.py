@@ -13,9 +13,9 @@ from galai.baselines import as_moulds_come
 from galai.evaluate import load_kw, month_bill, score, score_load
 from galai.planning import plan_day
 from galai.profile import archetype
-from galai.rules import on_timeline
+from galai.rules import mould_infeasible, on_timeline
 from galai.scenarios import TARIFFS
-from galai.shop import from_profile, window_of
+from galai.shop import Day, Heat, from_profile, window_of
 from galai.simulator import (POLICIES, DayDraw, Disturbances, _Day, _pending_from_plan, _pending_from_schedule,
                              disturbed_days, draw_day, operating_dates, realised_draw, run_day, score_day,
                              standing_plans, summarise, year)
@@ -83,8 +83,15 @@ def test_draws_are_common_and_deterministic():
 
 
 def _check_floor(d: _Day):
-    """What ran never overlaps on a furnace, never exceeds a supply, never draws in a cut."""
+    """What ran never overlaps on a furnace, never exceeds a supply, never draws in a cut, and every tap
+    fits the planner's moulding line (rules.mould_infeasible, an independent reading: the line's pace,
+    its catch-up factor, the buffer and the floor space, stopped in a moulding stop or a power cut)."""
     shop = d.shop
+    taps = [Heat(r.furnace, r.tap - shop.kinds[r.furnace][r.grade].power_slots, r.grade, 0)
+            for r in d.ran if r.cut is None]
+    stops = {t for a, b in d.draw.mould_stops for t in range(a, b)}
+    day = Day(mould_off=frozenset(stops), no_power=frozenset(d.no_power), overtime_slots=d.last - d.end)
+    assert mould_infeasible(taps, shop, d.window, day) is None
     for f in range(shop.n_furnaces):
         rs = sorted((r for r in d.ran if r.furnace == f), key=lambda r: r.first)
         for a, b in zip(rs, rs[1:]):
@@ -300,22 +307,47 @@ def _usual_taps(dist, stops):
 
 
 def test_the_two_moulding_stop_rules_move_what_they_say():
-    """push_all moves every heat due to pour from the stop on by its length; catch_up moves only a heat due to pour
-    during the stop, to its end, and every later heat keeps its time (Disturbances.usual_on_mould_stop)."""
+    """push_all moves every heat due to pour from the stop on by its length; catch_up moves none by rule: the
+    floor's moulding line decides, so heats pour from the moulds already waiting, then catch up no faster than
+    the line makes moulds (Disturbances.usual_on_mould_stop)."""
     from dataclasses import replace
 
     from galai.simulator import mould_stop_shift
     assert [mould_stop_shift("push_all", p, 50, 54) for p in (49, 50, 52, 60)] == [0, 4, 4, 4]
-    assert [mould_stop_shift("catch_up", p, 50, 54) for p in (49, 50, 52, 54, 60)] == [0, 4, 2, 0, 0]
+    assert [mould_stop_shift("catch_up", p, 50, 54) for p in (49, 50, 52, 54, 60)] == [0, 0, 0, 0, 0]
     calm, at, until = _usual_taps(CALM, []), 52, 60
     push = _usual_taps(replace(CALM, usual_on_mould_stop="push_all"), [(at, until)])
     catch = _usual_taps(replace(CALM, usual_on_mould_stop="catch_up"), [(at, until)])
-    due = [h for h in calm if h[1] >= at and at <= h[2] < until]      # not started at the stop, due to pour in it
-    taps = lambda hs: sorted((f, t) for f, _, t in hs)
-    assert due and taps(catch) == sorted(taps(h for h in calm if h not in due) + [(f, until) for f, _, _ in due])
-    started = [h for h in calm if h[1] < at]
-    assert len(push) < len(calm) and all(h in push for h in started)
+    started = {(f, s) for f, s, _t in calm if s < at}         # melting when the stop came: they start as planned
+    assert all(started <= {(f, s) for f, s, _t in hs} for hs in (catch, push))
+    later = lambda hs: sorted(t for _f, s, t in hs if s >= at)
+    # no heat taps earlier than planned; a stop of 2 h delays some, and catch-up leaves fewer short than push_all
+    assert all(a >= b for a, b in zip(later(catch), later(calm)))
+    assert later(catch) != later(calm)[:len(later(catch))]
+    assert len(push) <= len(catch) <= len(calm)
     assert all(t >= until for f, s, t in push if s >= at)
+
+
+def test_a_floor_that_does_not_re_plan_catches_up_no_faster_than_the_line():
+    """After a moulding stop the floor's taps still fit the planner's moulding line: at most
+    mould_cap_factor x its pace, fresh moulds, the floor space (rules.mould_infeasible)."""
+    from dataclasses import replace
+    for rule in ("catch_up", "push_all"):
+        d = _Day(P, SHOP, WIN, MSEDCL, 11, DayDraw([[1.0] * 64 for _ in range(SHOP.n_furnaces)], [], [], [],
+                                                   [(52, 60)]), replace(CALM, usual_on_mould_stop=rule), "usual")
+        d.run(_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN))
+        _check_floor(d)
+        # only a heat already melting when the line stopped holds its metal for moulds; the rest wait to start
+        assert all(r.first < 52 for r in d.ran if r.mould_wait)
+
+
+def test_a_day_run_as_written_is_never_held_up_by_the_line(plan):
+    """With nothing disturbed, the floor's line has every heat's moulds on time in every arm."""
+    for heats in (_pending_from_schedule(as_moulds_come(SHOP, WIN), SHOP, WIN), _pending_from_plan(plan, P)):
+        d = _Day(P, SHOP, WIN, MSEDCL, 11, calm_draw(), CALM, "plan", plan=plan)
+        d.run(list(heats))
+        assert sorted((r.furnace, r.first) for r in d.ran) == sorted((h.furnace, h.first) for h in heats)
+        assert d.result.mould_wait_slots == 0 and d.line.scrapped == 0
 
 
 def test_the_default_moulding_stop_rule_is_catch_up_and_is_serialised():

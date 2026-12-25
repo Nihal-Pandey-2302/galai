@@ -65,8 +65,8 @@ RERUN_SEEDS = tuple(range(211, 221))
 # order: source_sha256() over them says whether data/pilot.json is current for this code, without the git
 # hash changing on every docs commit (scripts/reproduce.sh reads PILOT_SOURCES and compares with design.source_sha256)
 PILOT_SOURCES = tuple(f"sim/src/galai/{n}" for n in (
-    "baselines.py", "evaluate.py", "fleet.py", "heats.py", "losses.py", "milp.py", "params.py", "pilot.py",
-    "pilot_day.py", "planning.py", "profile.py", "rules.py", "scenarios.py", "shop.py", "simulator.py",
+    "baselines.py", "evaluate.py", "fleet.py", "heats.py", "losses.py", "milp.py", "moulding.py", "params.py",
+    "pilot.py", "pilot_day.py", "planning.py", "profile.py", "rules.py", "scenarios.py", "shop.py", "simulator.py",
     "solar.py", "tariff.py", "tariffs"))      # paths from the repo root; a directory means every file in it
 
 

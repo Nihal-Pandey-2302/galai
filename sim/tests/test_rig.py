@@ -668,19 +668,25 @@ def test_md_alert_wait_holds_the_heat_and_becomes_an_event(km):
 
 
 def test_md_alert_start_goes_straight_to_an_event(km):
-    """--md-response start (the floor as before): the heat starts at once, so no alert is ever live;
-    the event records it started beside the other furnace, and the metered outcome bears the alert out."""
+    """--md-response start (the floor as before): the floor starts the heat as soon as it can, so no alert is
+    ever live; the event records it started beside the other furnace. The floor keeps the moulding line: on the
+    demo day the overrunning heat pours late, the line cannot have moulds for both taps that close together, so
+    the floor itself holds the due heat until its moulds will be ready and the metered MD stays below the alert's
+    start-now reading (which does not ask the moulding line)."""
     d = Driver(km["profile"], km["tariff_id"], DATE, scenario="demo", trip_at=None, md_response="start")
     assert all(a is None for _c, a, _k in _live_alerts(d))
     ev = d.md_events[0]
-    assert ev["response"] == "started" and ev["reason"] is None and ev["wait_min"] == 0
-    assert ev["started_at"] == ev["clock"] == d.scenario["overrun"]["due"]
+    assert ev["response"] == "started" and ev["reason"] is None
+    assert ev["clock"] == d.scenario["overrun"]["due"] and ev["started_at"] >= ev["clock"]
     assert ev["beside"] == [d.scenario["overrun"]["furnace"]]
     o = ev["outcome"]
     assert o["final"] and o["avoided_rs_month"] is None
-    assert o["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
-    assert o["rs_month"] == pytest.approx(ev["alert"]["rs_month"], rel=0.05) and o["rs_month"] > 0
-    assert d.metered_md_kva() == pytest.approx(o["md_kva"])
+    if ev["wait_min"] == 0:
+        assert o["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
+    else:                                        # held by the moulding line, not by the alert
+        r = next(r for r in d.day.ran if r.id == ev["heat_id"])
+        assert r.first > ev["slot"] and o["md_kva"] < ev["alert"]["start_now_kva"]
+    assert d.metered_md_kva() >= o["md_kva"] - 1e-6
 
 
 def test_md_alert_wait_blocked_starts_and_says_why(km):
@@ -735,7 +741,11 @@ def test_md_alert_wait_covers_the_whole_overrun(km):
             assert ahead[t + 1] >= 0.9 * rated            # still at full power when the old advice said start
             assert new["wait_min"] is None and new["wait_blocked"] in ("moulds", "cd_headroom")
             assert ev["response"] == "started" and ev["reason"] == f"wait_blocked:{new['wait_blocked']}"
-            assert ev["outcome"]["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
+            # the floor starts it as soon as its moulds will be ready (the moulding line), so the metered MD
+            # reaches the alert's start-now reading only if that is at once
+            assert ev["outcome"]["md_kva"] <= ev["alert"]["start_now_kva"] * 1.03
+            if ev["wait_min"] == 0:
+                assert ev["outcome"]["md_kva"] == pytest.approx(ev["alert"]["start_now_kva"], rel=0.03)
         else:
             assert new["wait_min"] == 15 and ev["response"] == "waited"
             assert ev["outcome"]["md_kva"] <= ev["alert"]["threshold_kva"] + 1e-6 and ev["outcome"]["rs_month"] == 0

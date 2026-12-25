@@ -35,6 +35,7 @@ import time
 from dataclasses import dataclass, field, replace
 
 from .baselines import as_moulds_come
+from .moulding import FloorLine
 from .evaluate import counted_md_kva, demand_floor_kva, load_kw, month_bill, score_load
 from .planning import LIVE_LIMIT_S, plan_day, replan
 from .profile import ShopProfile
@@ -49,9 +50,11 @@ MOULD_STOP_RULES = ("push_all", "catch_up")
 
 def mould_stop_shift(rule: str, pour: float, at: float, until: float) -> float:
     """How much later a heat due to pour at `pour` moves for a moulding stop from `at` to `until`, with no
-    re-plan (Disturbances.usual_on_mould_stop). Any time unit, as long as all three share it."""
+    re-plan (Disturbances.usual_on_mould_stop). Any time unit, as long as all three share it. Under
+    "catch_up" no heat is moved by the rule: the floor's moulding line (moulding.FloorLine) decides when
+    each heat can go, so the floor catches up no faster than the line makes moulds."""
     if rule == "catch_up":
-        return until - pour if at <= pour < until else 0
+        return 0
     return until - at if pour >= at else 0
 
 
@@ -93,9 +96,11 @@ class Disturbances:
     usual_on_mould_stop: str = "catch_up"
     # ASSUMPTION (NOT FOUND): what a shop with no re-plan does with the heats after a moulding stop.
     # "push_all": every heat due to pour at or after the stop's start moves later by the stop's length.
-    # "catch_up": only a heat due to pour during the stop waits for its end; later heats keep their planned
-    # times and the floor catches up (the default). Applies to the usual day and the plan run as written,
-    # never to re-plans.
+    # "catch_up": no heat is moved; each goes when the floor's moulding line will have its moulds
+    # (moulding.FloorLine: the planner's line, at most mould_cap_factor x its pace), so the floor pours
+    # from the moulds already waiting and then catches up as fast as the line allows (the default).
+    # Applies to the usual day and the plan run as written, never to re-plans. In every arm the floor
+    # keeps the line's moulds either way.
     # Swept: docs/METHODOLOGY.md section 7 states both rules and what each does to the fleet's figures
 
     def __post_init__(self):
@@ -194,6 +199,8 @@ class Ran:
     cut: int | None = None      # slot an outage or trip cut it
     pre: frozenset = frozenset()   # slots of the lining re-heat
     hold_slots: frozenset = frozenset()
+    poured: bool = False        # its metal is in moulds (moulding.FloorLine)
+    mould_wait: int = 0         # slots it held its metal for moulds
 
 
 @dataclass
@@ -228,6 +235,8 @@ class DayResult:
     events: list[str] = field(default_factory=list)
     replan_log: list[dict] = field(default_factory=list)   # solver outcome of each re-plan
     replan_wall_s: list[float] = field(default_factory=list)   # wall time of each replan() call, failures included
+    mould_wait_slots: int = 0                              # slots heats held their metal for moulds (moulding.FloorLine)
+    moulds_scrapped_t: float = 0.0                         # moulds that waited past the buffer and were made again
 
 
 def furnace_order(policy: str, own: int, late: bool, own_down: bool, n_furnaces: int) -> list[int]:
@@ -277,6 +286,7 @@ class _Day:
         excluded = set(tariff["billing_demand"].get("md_excluded_zones", []))
         self.counted = {s for s, z in enumerate(zones(tariff, month or 1)) if z not in excluded}
         self._level: dict[int, float] = {}
+        self.line = FloorLine(shop, window, self.last)   # the planner's moulding line, on the floor
 
     # ---- helpers
     def _id(self) -> str:
@@ -351,10 +361,49 @@ class _Day:
                 return False, None
         elif any(self._supply_kw(s, x) + v > cap + 1e-6 for x, v in kw.items()):
             return False, None
+        if not self.line.ready_by(t, tap, k.t, self._melting(), self._waiting(t, p)):
+            return False, None                   # its moulds would not be ready when it taps
         nominal_free = start + k.power_slots + p.hold + k.recharge_slots
         return True, Ran(p.id, f, p.grade, t, start, kw, p.hold, tap, tap + k.recharge_slots, cold, nominal_free,
                          pre=frozenset(range(t, start)) if cold else frozenset(),
                          hold_slots=frozenset(range(start + len(draw), tap)))
+
+    # ---- the moulding line (moulding.FloorLine)
+    def _tonnes(self, f: int, g: int) -> float:
+        k = self.shop.kinds[f][g] or next(ks[g] for ks in self.shop.kinds if ks[g] is not None)
+        return k.t
+
+    def _melting(self) -> list[tuple[int, float]]:
+        """(tap slot, tonnes) of the heats started and not yet poured."""
+        return [(r.tap, self._tonnes(r.furnace, r.grade)) for r in self.ran if r.cut is None and not r.poured]
+
+    def _waiting(self, t: int, but: Pending | None = None) -> list[tuple[int, float]]:
+        """(soonest tap slot, tonnes) of the heats still to start, at their planned times or now if late."""
+        out = []
+        for p in self.pending:
+            if p is but:
+                continue
+            k = self.shop.kinds[p.furnace][p.grade]
+            out.append((max(p.start, t) + (k.power_slots if k else 0) + p.hold, self._tonnes(p.furnace, p.grade)))
+        return out
+
+    def _pour(self, t: int) -> None:
+        """Heats tapping at t pour into the line's moulds; a heat whose moulds are not ready holds
+        its metal one more slot, at holding power. Past the overtime the line makes no more, and
+        what is still melting is poured as it is."""
+        for r in sorted((r for r in self.ran if r.cut is None and not r.poured and r.tap <= t), key=lambda r: r.tap):
+            q = self._tonnes(r.furnace, r.grade)
+            if self.line.pour(t, q) or t >= self.last:
+                r.poured = True
+                continue
+            r.kw[t] = self.shop.kinds[r.furnace][r.grade].hold_kw
+            r.hold_slots = r.hold_slots | {t}
+            r.tap, r.free, r.mould_wait = t + 1, r.free + 1, r.mould_wait + 1
+            self.free[r.furnace] = max(self.free[r.furnace] or 0, r.free)
+            self.result.mould_wait_slots += 1
+
+    def _make(self, t: int) -> None:
+        self.line.make(t, [(max(x, t), q) for x, q in self._melting()] + self._waiting(t + 1))
 
     def _start(self, r: Ran, p: Pending) -> None:
         self.ran.append(r)
@@ -375,6 +424,7 @@ class _Day:
         for a, b in self.draw.outages:
             if a == t:
                 self.no_power.update(range(a, b))
+                self.line.stop(a, b)
                 out.append({"kind": "power_cut", "from": a, "until": b})
                 self.result.events.append(f"outage {a}-{b}")
                 for r in self.ran:
@@ -398,6 +448,7 @@ class _Day:
                 self.result.events.append(f"reline {self.profile.furnaces[f].id} from {t}")
         for a, b in self.draw.mould_stops:
             if a == t:
+                self.line.stop(a, b)
                 out.append({"kind": "mould_line_stop", "from": a, "until": b})
                 self.result.events.append(f"mould stop {a}-{b}")
                 if self.policy != "replan":
@@ -522,6 +573,7 @@ class _Day:
                     if not changes:
                         self.result.events.append(f"late {late[0].id} at {t}")
                     self._replan(t, changes)
+            self._pour(t)
             # start what can start, earliest planned first
             for p in sorted(self.pending, key=lambda p: (p.first, p.furnace)):
                 for f in self._furnace_order(p, t):
@@ -530,6 +582,7 @@ class _Day:
                         self._start(r, p)
                         self.pending.remove(p)
                         break
+            self._make(t)
             # a heat that can no longer tap inside the shift is dropped
             self.pending = [p for p in self.pending
                             if t + 1 + (self.shop.kinds[p.furnace][p.grade].power_slots
@@ -564,6 +617,7 @@ class _Day:
                 res.hold_slots += r.hold
             res.cold_starts += r.cold
         res.kwh_by_cause = cause
+        res.moulds_scrapped_t = self.line.scrapped
         res.kw, res.tonnes, res.furnace_kwh, res.furnace_kw, res.seconds = kw, tonnes, fkwh, fkw, seconds
         return res
 

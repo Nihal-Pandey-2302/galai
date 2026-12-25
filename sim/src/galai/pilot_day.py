@@ -4,6 +4,7 @@ losses.run_day places a fixed list of heats. Here a day unfolds minute by minute
 and the floor follows one of three policies:
   usual    the shop's usual day (B2): each heat as soon as it can go at or after its
            time; after a moulding-line stop the floor follows Disturbances.usual_on_mould_stop
+           (catch_up: the line paces the catch-up; push_all: every later heat moves by the stop)
   plan     Galai's plan, run as written (no re-plan): the rigid reference
   replan   Galai's plan, re-planned live (planning.replan, the 3 s path) on the rig
            driver's triggers: a heat still melting 15 min past its planned melt end, a
@@ -12,9 +13,12 @@ and the floor follows one of three policies:
            supervisor sees the bath; ASSUMPTION, as in the rig), and the day's metered
            highest 15-min kVA so far; so a heat that would start beside an overrun is
            placed after it when that pays, which is the demand alert's advice.
-In every policy the floor's guard holds a heat up to `guard_wait` minutes rather than
-lift the site load above the current plan's peak (row 5's guard reading), unless waiting
-would stop it tapping in time (throughput first, as the simulator's guard).
+In every policy the floor keeps the supply (a changeover feeds one crucible at a time, a shared supply
+caps its kW: simulator._Day._fits's rule) and the moulding line (moulding.FloorLine: a heat starts when
+its moulds will be ready by its tap, and holds its metal if they are not). Neither has a wait limit.
+The floor's guard then holds a heat up to `guard_wait` minutes rather than lift the site load above
+the current plan's peak (row 5's guard reading), unless waiting would stop it tapping in time
+(throughput first, as the simulator's guard).
 
 Disturbances are row 5's (simulator.draw_day, the unit's rates: feeder outages,
 furnace trips, moulding-line stops; relines left out), drawn per seed and date, the
@@ -29,6 +33,7 @@ import math
 import random
 
 from . import losses as L
+from .moulding import FloorLine
 from .planning import replan as plan_replan
 from .shop import from_profile, window_of
 from .simulator import Disturbances, _heats_per_furnace, draw_day, furnace_order, mould_stop_shift
@@ -78,6 +83,7 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
     triggered: set = set()
     cold_gap = shop.cold_gap_slots * 15
     peak = guard_kw
+    line = FloorLine(shop, window, end + OVERTIME_MIN, per_slot=15)   # the planner's moulding line, on the floor
     fi = {f.id: i for i, f in enumerate(profile.furnaces)}
     gi = {g.name: i for i, g in enumerate(profile.grades)}
 
@@ -86,6 +92,42 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
         acted = L.apply_prompts(d, prompts, f"follow|{seed}|{date}|{f}|{n}", fur) if prompts else {}
         prof, info = L.heat_profile(k, fur, d, cold, hold_planned)
         return d, acted, prof, info
+
+    def nominal_min(p: dict) -> float:
+        k = shop.kinds[p["furnace"]][p["grade"]]
+        return (k.kwh / max(k.kw_slots) * 60 if k else 0.0) + p["hold_planned_min"]
+
+    def tonnes(f: int, g: int) -> float:
+        k = shop.kinds[f][g] or next(ks[g] for ks in shop.kinds if ks[g] is not None)
+        return k.t
+
+    def melting() -> list[tuple[int, float]]:
+        return [(r["tap"], tonnes(r["f"], r["g"])) for r in started if r.get("cut") is None and not r["poured"]]
+
+    def waiting(m: int, but=None) -> list[tuple[int, float]]:
+        return [(math.ceil(max(p["first_min"], m) + nominal_min(p)), tonnes(p["furnace"], p["grade"]))
+                for p in pending if p is not but]
+
+    def pour_moulds(m: int) -> None:
+        """Heats tapping at m pour into the line's moulds; one whose moulds are not ready holds its
+        metal a minute more at holding power (past the overtime it pours as it is)."""
+        for r in sorted((r for r in started if r.get("cut") is None and not r["poured"] and r["tap"] <= m),
+                        key=lambda r: r["tap"]):
+            if line.pour(m, tonnes(r["f"], r["g"])) or m >= end + OVERTIME_MIN:
+                r["poured"] = True
+                continue
+            v = shop.kinds[r["f"]][r["g"]].hold_kw + r["hold_rad"]
+            if 0 <= m - o < span:
+                kw[r["f"]][m - o] += v
+            r["prof"].append(v)
+            r["tap"] += 1
+            r["free"] += 1
+            free[r["f"]] = max(free[r["f"]] or 0, r["free"])
+            r["mould_wait"] += 1
+            r["truth"]["total_kwh"] += v / 60
+            r["truth"]["hold_min"] += 1
+            r["truth"]["mould_wait_min"] = r["mould_wait"]
+            r["log"]["tap"] = (dt.datetime.combine(date, dt.time()) + dt.timedelta(minutes=r["tap"])).strftime("%Y-%m-%d %H:%M")
 
     def cut(r: dict, at: int, remelt_from: int) -> None:
         f = r["f"]
@@ -144,7 +186,7 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
         # row 5's rule (simulator.LiveDay): a heat the re-plan could not fit (it keeps every rule,
         # the moulds' included) is melted as soon as a furnace can take it, late, as the static
         # arms do with a late heat, on a furnace that is up now (simulator._Day._replan's rule); the
-        # floor has no mould accounting in any arm
+        # floor's moulding line (moulding.FloorLine) still decides when it can go, as in every arm
         want = [t["target"] for t in new["targets"]]
         have = [sum(1 for r in started if r.get("cut") is None and r["g"] == g) + sum(1 for p in pending if p["grade"] == g)
                 for g in range(len(want))]
@@ -164,6 +206,7 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
         for a, b in outages:
             if a == m:
                 no_power.update(range(a, b))
+                line.stop(a, b)
                 changes.append({"kind": "power_cut", "from": a // 15, "until": math.ceil(b / 15)})
                 causes.append("power_cut")
                 for r in list(running):
@@ -179,6 +222,7 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                     cut(running[f], m, b)
         for a, b in stops:
             if a == m:
+                line.stop(a, b)
                 changes.append({"kind": "mould_line_stop", "from": a // 15, "until": math.ceil(b / 15)})
                 causes.append("mould_line_stop")
                 if policy != "replan":
@@ -199,6 +243,7 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 causes.append("late")
         if policy == "replan" and causes:
             do_replan(m, changes, "+".join(sorted(set(causes))))     # on success the plan places the re-melts
+        pour_moulds(m)
         # start what can start
         for p in sorted(pending, key=lambda p: (p["first_min"], p["furnace"])):
             if p["first_min"] > m or m in no_power:
@@ -214,6 +259,17 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 if m + len(prof) > end + OVERTIME_MIN:
                     continue
                 mm = m - o
+                # the supply, as the simulator's floor and the planner keep it (a physical limit: no guard
+                # wait overrides it): a changeover feeds one crucible at a time, a shared supply caps its kW
+                sup = shop.supply_of[f]
+                skind, scap = shop.supplies[sup]
+                mates = [g for g in range(nf) if g != f and shop.supply_of[g] == sup]
+                if skind == "changeover":
+                    if any(running[g] is not None and running[g]["tap"] > m for g in mates):
+                        continue
+                elif mates and any(sum(kw[g][mm + j] for g in mates) + v > scap + 1e-6
+                                   for j, v in enumerate(prof) if 0 <= mm + j < span):
+                    continue
                 # the guard holds a heat for the plan's peak unless waiting would stop it tapping in time
                 # (throughput first), as row 5's simulator guard does (be0236d): a heat that must start now
                 # to tap by the shift's end plus the overtime hour starts now
@@ -223,6 +279,8 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                                for j, v in enumerate(prof) if 0 <= mm + j < span), default=0.0)
                     if top > peak + 1e-6:
                         continue
+                if not line.ready_by(m, m + len(prof), k.t, melting(), waiting(m, p)):
+                    continue                     # its moulds would not be ready when it taps
                 for j, v in enumerate(prof):
                     if 0 <= mm + j < span:
                         kw[f][mm + j] += v
@@ -236,12 +294,14 @@ def run_live_day(profile, tariff: dict, date: dt.date, policy: str, heats: list[
                 r = {"id": p["id"], "f": f, "g": p["grade"], "first": m, "m0": mm, "prof": prof, "reheat": info["reheat_min"],
                      "melt_end": m + info["reheat_min"] + info["melt_min"],
                      "nominal_melt_end": m + info["reheat_min"] + int(round(info["nominal_melt_min"])),
-                     "free": tap + RECHARGE_MIN, "hold": p["hold_planned_min"], "truth": tr, "log": lg, "cut": None}
+                     "free": tap + RECHARGE_MIN, "hold": p["hold_planned_min"], "truth": tr, "log": lg, "cut": None,
+                     "tap": tap, "poured": False, "mould_wait": 0, "hold_rad": info["hold_rad"]}
                 running[f] = r
                 started.append(r)
                 free[f] = r["free"]
                 pending.remove(p)
                 break
+        line.make(m, [(max(t, m), q) for t, q in melting()] + waiting(m + 1))
         for f in range(nf):
             r = running[f]
             if r is not None and m >= r["free"]:

@@ -245,6 +245,7 @@ A plan that works only on a calm day is not worth much on a foundry floor. The s
 | Moulding-line stops | 0.2 a day, 15 to 60 min | ASSUMPTION (not found) |
 | After a moulding stop, with no re-plan | one of two rules, stated below this table; the other is run beside it | ASSUMPTION (not found) |
 | Late heats | may tap up to 1 h after the shift | ASSUMPTION, every policy |
+| Moulding line and supply on the floor | every policy keeps the planner's line (pace, up to 1.2 x to catch up, mould wait, floor space; stopped in a moulding stop or a power cut) and the supply (a changeover feeds one crucible at a time): a heat starts when its moulds will be ready by its tap and holds its metal if they are not | values: section 4 (ASSUMPTION); the floor knows each heat's tap time as it will run (ASSUMPTION) |
 
 </details>
 
@@ -502,7 +503,7 @@ Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to 
 
 - **Savings depend on spare melt capacity and the moulding line.** A unit with one crucible at a time, little slack or a near-rigid moulding line gains little; Galai says so up front (`benefit` in `data/fleet.json`). The rule, with its thresholds from the sweeps and what moves the saving most, is in [RESULTS: who Galai pays for](RESULTS.md#who-galai-pays-for).
 - **Supervisor behaviour is modelled, not observed.** Late heats, the demand guard reading and re-plan timing are assumptions; both guard readings are reported.
-- **The simulated floor keeps no mould count.** In every arm the floor starts a heat once its furnace is free and its time has come; only Galai's plans and re-plans keep to the moulding line (section 5). After a trip or a moulding stop, the usual day and the plan as written can pour late heats into moulds the line may not have made yet, while a re-plan waits for the line. This favours the usual day and the plan as written, so Galai's savings against the usual day are more likely understated than overstated.
+- **The simulated floor's moulding line is the planner's.** Every arm keeps the same line as the plans (section 5): its pace, at most 1.2 x to catch up, the mould wait and the floor space, all ASSUMPTION. A heat starts once its moulds will be ready by its tap, the floor knowing the tap time as the heat will run. A real line that catches up faster than 1.2 x favours the usual day and the plan as written, which recover sooner after an upset; a slower one favours re-planning.
 - **Tariff gaps.** Duty rates for three states, FPPAS for two, and Agra's franchise tariff are assumptions or not modelled, as listed in each tariff file.
 - **The contract-demand headroom has a cost we count and a benefit we do not.** Plans keep 2.6% below the contract demand. That can cost money only where the contract demand sits within 2.6% of the full draw (in `results.json`'s furnace-size sweep, the 400 and 500 kW/t cases; at 500 kW/t it stops both crucibles running at full power together); staying under the contract demand when the power factor wanders is not priced. See [PRODUCT.md 7.3](PRODUCT.md#73-planning-and-disturbed-days-rows-3-and-5).
 - **The pilot is simulated.** It runs on the synthetic fleet; its floor habits and how often a prompt is followed are assumptions, swept (section 7).

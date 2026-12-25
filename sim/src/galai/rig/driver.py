@@ -59,7 +59,9 @@ class LiveDay(_Day):
                 if not changes:
                     self.result.events.append(f"late {late[0].id} at {t}")
                 self._replan(t, changes)
+        self._pour(t)
         self.start_ready(t)
+        self._make(t)
         self.pending = [p for p in self.pending
                         if t + 1 + (self.shop.kinds[p.furnace][p.grade].power_slots
                                     if self.shop.kinds[p.furnace][p.grade] else 0) + p.hold <= self.last]
