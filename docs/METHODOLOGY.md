@@ -202,7 +202,7 @@ Measured on 22 Dec 2026 by `deploy/live_latency.py` from a laptop in India on a 
 
 </details>
 
-**Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand or the load would pass the headroom cap. Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's "something changed"), not on drift: a heat running late starts when its furnace is free, as on the floor.
+**Planning modes** (`planning.py`, plain dicts in and out): a day plan; a weekly standing plan per weekday pattern; a re-plan from "now" after a furnace trip, power cut, moulding-line stop or extra heats (heats already started are kept as they ran); "why this time" (moving each heat one slot earlier or later, priced by the evaluator or blocked by a named rule); and a maximum-demand alert before a late heat would lift the month's billed demand or the load would pass the headroom cap. Galai re-plans on events (a trip, a power cut, a moulding stop, a furnace down, the supervisor's "something changed"), not on drift: a heat running late starts when its furnace is free and its moulds will be ready by its tap, as on the floor.
 
 **A change said or typed** (`web/src/views/supervisor/voice/parse.ts`). On "Something changed" the supervisor can say the change (Chrome's speech recognition in the screen's language) or type it. A fixed parser in the page, with no language model and no network of its own, reads Hindi, Marathi, English and Hinglish into one of the four changes and fills the form; it asks for any field it could not fill and refuses a sentence that is not one clear change. Nothing is sent until the supervisor presses the plan button, and only the parsed change reaches the solver.
 
@@ -333,7 +333,7 @@ Each tariff file carries the terms for a change (fee, lock-in, when it takes eff
 
 <details><summary>The fleet's contract-demand rows</summary>
 
-On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_demand`): Kolhapur medium 1,650 to 1,720 kVA (highest MD 1,669 kVA; the year's bills Rs 2,575 more, for no overrun charge and no forced revision); Agra 1,650 to 1,720 kVA (highest MD 1,673 kVA; Rs 1,872 more); Belagavi 700 to 710 kVA (highest MD 682 kVA, above its 681.8 kVA cap; no cost on these bills); Kolhapur small and Rajkot keep theirs. Not modelled: how plans would use the extra room; refundable security deposits.
+On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_demand`): Kolhapur medium 1,650 to 1,710 kVA (highest MD 1,663 kVA; the year's bills Rs 15,930 less, the overrun charge gone; 2 overruns in FY2025-26, one short of the 3 that force a revision); Agra 1,650 to 1,730 kVA (highest MD 1,676 kVA; Rs 10,188 less); Belagavi 700 to 710 kVA (highest MD 682 kVA, above its 681.8 kVA cap; no cost on these bills); Rajkot 1,050 to 1,000 kVA (highest MD 967 kVA; Rs 1,21,550 less, from the lower 85% floor); Kolhapur small keeps its 450 kVA. Not modelled: how plans would use the extra room; refundable security deposits.
 
 </details>
 
@@ -343,7 +343,7 @@ On the fleet's year before Galai (`views.json` `units.<unit>.audit.contract_dema
 
 On kVAh-billed tariffs (MSEDCL HT, UPPCL HV-2) billed units fall by PF / 0.99; on kWh-billed tariffs the units stay and the tariff's PF clause applies; on all five the month's kVA falls by the same ratio, down to the contract-demand floor. Flagged when it pays back within 3 years (ASSUMPTION).
 
-On the fleet (its power factors are synthetic, section 14): Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
+On the fleet (its power factors are synthetic, section 14): Kolhapur medium Rs 22.0 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.8 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 1.6 for 3.1, Belagavi 1.2 for 2.2 (`views.json` `units.<unit>.audit.apfc.saving_lakh_yr`, `.capex_lakh`, `.added_kvar`).
 
 </details>
 

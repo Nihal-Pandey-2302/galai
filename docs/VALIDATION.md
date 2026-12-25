@@ -116,7 +116,7 @@ Note from an earlier run (main @ 53beff0, 2026-11-12, load average 21 on 12 thre
 
 **Declared tolerance (test).** One bill: melt kWh per good tonne within 4%, base load within 8%. Three bills at different tonnage: within 7% and 12%. Every case: ranges hold the truth in at least 4 of 5 draws.
 
-**Result on the synthetic fleet.** Each unit's year before Galai (12 bills with disturbances, noise and tonnage spread) handed to calibration. Error in melt kWh per good tonne: Kolhapur medium -0.5%, Kolhapur small +1.1%, Rajkot -7.0%, Belagavi -2.1%, Agra +0.2%. Every fitted value lies inside its reported range on all five units. Confidence is "low" on all five: a 5% tolerance on reported tonnage leaves wide ranges, and we report them.
+**Result on the synthetic fleet.** Each unit's year before Galai (12 bills with disturbances, noise and tonnage spread) handed to calibration. Error in melt kWh per good tonne: Kolhapur medium -0.3%, Kolhapur small +1.0%, Rajkot -7.1%, Belagavi -1.5%, Agra +0.1%. Every fitted value lies inside its reported range on all five units. Confidence is "low" on all five: a 5% tolerance on reported tonnage leaves wide ranges, and we report them.
 
 **Data.** `data/fleet.json`: `units.<unit>.calibration.error.*.pct`, `.inside_range`, `.confidence`
 
@@ -273,7 +273,7 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 **Command.** `uv run pytest tests/test_contract.py tests/test_excess.py`
 
-**Result.** On the fleet's year before Galai: raise Kolhapur medium and Agra from 1,650 to 1,720 kVA (Rs 2,575 and Rs 1,872 a year more, for no overrun charge), Belagavi from 700 to 710 kVA (no cost); keep Kolhapur small and Rajkot.
+**Result.** On the fleet's year before Galai: raise Kolhapur medium from 1,650 to 1,710 kVA and Agra from 1,650 to 1,730 kVA (Rs 15,930 and Rs 10,188 a year less, the overrun charges gone), Belagavi from 700 to 710 kVA (no cost); lower Rajkot from 1,050 to 1,000 kVA (Rs 1,21,550 a year less); keep Kolhapur small.
 
 **Data.** `data/views.json`: `units.<unit>.audit.contract_demand` (`recommended_kva`, `saving_rs_year`, `max_md_kva`, `rule`)
 
@@ -285,7 +285,7 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 **Command.** `uv run pytest tests/test_apfc.py`
 
-**Result.** Kolhapur medium Rs 21.8 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.7 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 2.0 for 3.3, Belagavi 1.2 for 2.2. The fleet's power factors are synthetic ([METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show)), and each row says so.
+**Result.** Kolhapur medium Rs 22.0 lakh a year for Rs 5.6 lakh (307 kVAr), Agra 13.8 for 5.3, Kolhapur small 5.8 for 1.5, Rajkot 1.6 for 3.1, Belagavi 1.2 for 2.2. The fleet's power factors are synthetic ([METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show)), and each row says so.
 
 **Data.** `data/views.json`: `units.<unit>.audit.apfc` (`saving_lakh_yr`, `capex_lakh`, `added_kvar`, `pf_source`)
 
