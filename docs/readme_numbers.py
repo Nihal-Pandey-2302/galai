@@ -1686,19 +1686,21 @@ def heats_short(d: D) -> dict[str, tuple[float, float]]:
     return {k: (pol(k, "replan"), pol(k, "usual")) for k in UNIT_ORDER if k in us}
 
 
-HEATS_TOL = 0.01    # heats a day: a shortfall this small is printed as "as many heats", the detail stays in VALIDATION 7
+HEATS_TOL = 0.01    # heats a day: a shortfall up to this is printed as one bound, the detail stays in VALIDATION 7
 
 
 def melts_fewer(d: D) -> str:
     """README evidence: whether re-planning ever melts fewer heats than the usual day (heats_short). Within HEATS_TOL
-    on every unit it says so in one clause; past it, it names the units and the extra heats a day not melted."""
+    on every unit it prints one bound, the largest shortfall rounded up to 0.01 (one-sided: a unit where re-planning
+    melts more heats is not a shortfall); past it, it names the units and the extra heats a day not melted."""
     s = heats_short(d)
     worse = [k for k in s if s[k][0] > s[k][1]]
     if not worse:
         return "and no unit melts fewer heats"
     over = [k for k in worse if s[k][0] - s[k][1] > HEATS_TOL]
     if not over:
-        return f"and re-planning melts as many heats as the usual day, within {HEATS_TOL:g} a day, on every unit"
+        most = math.ceil(max(s[k][0] - s[k][1] for k in worse) * 100 - 1e-9) / 100
+        return f"and on no unit does re-planning melt more than {most:.2f} heats a day fewer than the usual day"
     return (f"and re-planning melts fewer heats than the usual day on {names_list(over)} ("
             + and_list([f"{s[k][0] - s[k][1]:.2f}" for k in over]) + " more a day not melted)")
 

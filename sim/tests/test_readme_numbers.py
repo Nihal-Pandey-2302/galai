@@ -1,3 +1,4 @@
+import math
 """docs/readme_numbers.py words the plan's energy from the data: a plan that uses more kWh per tonne than the usual
 day says so, and one that uses none (an energy guard on) says it adds none. The guard-on and price-only paths are
 tested on patched data in memory; no data file is read for writing or changed."""
@@ -291,10 +292,14 @@ def test_prompts_kwh_fails_on_a_missing_unit(data):
         rn.prompts_kwh(d)
 
 
-def test_melts_fewer_says_as_many_within_the_tolerance_and_names_units_past_it(data, monkeypatch):
-    near = {"kolhapur_small": (0.166, 0.165), "agra_night": (0.121, 0.114), "kolhapur_medium": (0.0, 0.01)}
+def test_melts_fewer_is_a_one_sided_bound_within_the_tolerance_and_names_units_past_it(data, monkeypatch):
+    real = rn.heats_short(data)
+    most = max(r - u for r, u in real.values())
+    if 0 < most <= rn.HEATS_TOL:     # today's data: the bound is the largest shortfall, rounded up to 0.01
+        assert f"more than {math.ceil(most * 100 - 1e-9) / 100:.2f} heats a day fewer" in rn.melts_fewer(data)
+    near = {"kolhapur_small": (0.166, 0.165), "agra_night": (0.121, 0.114), "kolhapur_medium": (0.046, 0.074)}
     monkeypatch.setattr(rn, "heats_short", lambda d: near)
-    assert rn.melts_fewer(data) == "and re-planning melts as many heats as the usual day, within 0.01 a day, on every unit"
+    assert rn.melts_fewer(data) == "and on no unit does re-planning melt more than 0.01 heats a day fewer than the usual day"
     far = dict(near, agra_night=(0.15, 0.114))
     monkeypatch.setattr(rn, "heats_short", lambda d: far)
     said = rn.melts_fewer(data)
