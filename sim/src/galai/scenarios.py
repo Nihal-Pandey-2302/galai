@@ -318,7 +318,6 @@ def _utilisation_cells(rows) -> dict:
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
-        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
         "I1_kwh_pct": rows["I1"]["kwh_t_vs_B2_pct"],
         "I2_kwh_pct": rows["I2"]["kwh_t_vs_B2_pct"],
         "I1_co2_flat_pct": rows["I1"]["co2_flat_t_vs_B2_pct"],
@@ -356,7 +355,6 @@ def _utilisation_row(tpa) -> dict:
         "I1_cost_pct": rows["I1"]["cost_t_vs_B2_pct"],
         "I2_cost_pct": rows["I2"]["cost_t_vs_B2_pct"],
         "R1_cost_pct": rows["R1"]["cost_t_vs_B2_pct"],
-        "B1_cost_pct": rows["B1"]["cost_t_vs_B2_pct"],     # the night pattern shops built for the old tariff
         "I1_kwh_pct": rows["I1"]["kwh_t_vs_B2_pct"],
         "I2_kwh_pct": rows["I2"]["kwh_t_vs_B2_pct"],
         "I1_co2_flat_pct": rows["I1"]["co2_flat_t_vs_B2_pct"],
