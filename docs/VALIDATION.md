@@ -14,7 +14,7 @@ Every result here is a simulation on synthetic units; the limits are stated once
 
 ## Contents
 
-- [Run everything](#run-everything): the commands, the last full run and the suite on the current code
+- [Run everything](#run-everything): the commands, the last full run and the freeze run
 - **Bills and prices:** [1. a real bill to the paisa](#1-the-bill-engine-rebuilds-a-real-bill-to-the-paisa) · [2. one set of prices](#2-one-set-of-prices-everywhere) · [12. a source for every value](#12-every-value-has-a-source) · [14. contract demand](#14-the-contract-demand-recommendation-is-the-bill-engine) · [15. power factor](#15-the-power-factor-row-is-the-bill-engine-at-both-power-factors)
 - **Plans:** [4. proven optimal](#4-plans-are-proven-optimal-and-we-say-when-they-are-not) · [5. shop-floor rules](#5-an-independent-check-of-every-shop-floor-rule) · [6. a fair baseline](#6-the-baseline-is-held-to-the-same-rules) · [10. why this time](#10-why-this-time-is-honest) · [13. never worse than the usual day](#13-plans-never-cost-more-than-the-shops-own-day-and-re-plans-do-not-drift) · [30. the energy guard](#30-the-energy-guard-holds-on-every-plan)
 - **Holding up:** [3. calibration](#3-calibration-recovers-known-settings-from-bills) · [7. 1,000 disturbed days](#7-the-saving-holds-up-over-1000-disturbed-days) · [8. byte-identical files](#8-the-same-inputs-give-the-same-files-to-the-byte) · [9. the old model](#9-the-old-model-still-reproduces) · [17. per-heat analytics](#17-per-heat-analytics-recover-causes-they-never-see) · [21. learning](#21-learning-converges-to-the-hidden-truth-and-says-when-it-cannot)
@@ -63,7 +63,7 @@ The commits after 3f7172a add the two timing files from this run and change docs
 
 </details>
 
-**The suite on the current code** (c2fe897, 24 Dec 2026), counted by `pytest --collect-only`, `vitest list` and `playwright test --list`: 597 model tests, 245 web unit tests (and 5 more that run only against the live API) and 124 end-to-end checks. The tests added since the last full run were run by the change that added them; the whole suite has not been run again in one pass since 3f7172a. The data files the later changes regenerated are named in sections 25 to 28.
+**The freeze run** on bbffaf9 (25 Dec 2026), the whole suite in one pass: pytest 684 passed and 1 expected failure (a strict xfail), vitest 258 passed and 5 skipped (they need the live API), end-to-end 121 passed and 3 skipped (a check that runs in one project only), lint at its baseline. It ran the tests, not the data step: the last byte-for-byte rebuild of every data file is the full run on 3f7172a above. The data files the later changes regenerated are named in sections 25 to 28.
 
 <details><summary>Earlier runs</summary>
 
