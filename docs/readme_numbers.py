@@ -1825,6 +1825,29 @@ def _ci(x: dict) -> str:
     return f"{x['pct']:+.2f}% [{x['pct_ci95'][0]:+.2f}, {x['pct_ci95'][1]:+.2f}]".replace("+0.00]", "+0.00]")
 
 
+def replan_vs_rigid(ks: list[str], l0: dict, rg: dict) -> str:
+    """Level 0 against the plan as written (the pilot's third table), and why the floor favours the plan: the simulated
+    floor keeps no mould count in any arm, while re-plans keep to the moulding line. Within 0.1 point is level."""
+    vs = {k: l0[k]["rs_t"]["pct"] - rg[k]["rs_t"]["pct"] for k in ks}
+    win = [k for k in ks if vs[k] <= -0.1]
+    trail = [k for k in ks if vs[k] >= 0.1]
+    level = [k for k in ks if k not in win and k not in trail]
+    if not win:
+        sys.exit("live re-planning no longer bills less than the plan as written on any unit; reword replan_vs_rigid")
+    rest = ([f"more on {names_list(trail)}"] if trail else []) + ([f"the same within 0.1 point on {names_list(level)}"]
+                                                                  if level else [])
+    text = (f"- Against the plan as written, live re-planning (Level 0) bills less on {names_list(win)}"
+            + ("".join(", " + r for r in rest[:-1]) + (", and " if len(rest) > 1 else ", ") + rest[-1] if rest else "")
+            + ". It pays most where an event would leave late heats "
+            "running together and lift the month's demand charge.")
+    if not rest:
+        return text
+    return text + (" Where it does not, the simulated floor favours the plan as written: in every arm it keeps no mould "
+                   "count, so a plan run as written pours its late heats as soon as a furnace is free, while a re-plan "
+                   "keeps to the moulding line's pace ([METHODOLOGY.md section 14](METHODOLOGY.md#14-what-the-model-"
+                   "cannot-show)).")
+
+
 def pilot_results(d: D) -> list[str]:
     """Methodology 7 and Validation 18: the simulated pilot's re-run (data/pilot.json), by the rule fixed before it."""
     p = d.raw_pilot
@@ -1884,6 +1907,7 @@ def pilot_results(d: D) -> list[str]:
                + (f"only on {names_list(lf)} ({lf and l0[lf[0]]['kwh_t']['pct']:+.2f}%)" if lf else "on no unit")
                + ("" if not lr else " and rises on " + ", ".join(f"{UNIT_NAME[k]} ({l0[k]['kwh_t']['pct']:+.2f}%)" for k in lr))
                + ": moving heats in time cuts the bill, and the energy saving comes from the prompts.")
+    out.append(replan_vs_rigid(ks, l0, rg))
     a = "agra_night"
     if a in ks and round(l0[a]["rs_t"]["effect"], 1) == round(rg[a]["rs_t"]["effect"], 1):
         gap = rg[a]["kwh_t"]["effect"] - l0[a]["kwh_t"]["effect"]

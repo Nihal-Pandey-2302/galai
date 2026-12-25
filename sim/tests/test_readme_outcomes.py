@@ -156,3 +156,18 @@ def test_prompts_interval_wording_follows_the_switchback(data):
     assert "on every unit the switchback interval stays clear of zero" in rn.prompts_kwh_row(e)["claim"]
     e.raw_pilot["units"]["agra_night"]["level1_prompts"][rn.PROMPTS_AT]["split_kwh_t"]["switchback"]["prompts_ci95"][1] = 0.5
     assert "on Agra night the interval reaches zero" in rn.prompts_kwh_row(e)["claim"]
+
+
+def test_replanning_against_the_plan_as_written_names_its_units_from_the_data():
+    U = ["kolhapur_medium", "kolhapur_small", "rajkot_shared3", "belagavi_changeover", "agra_night"]
+    cell = lambda pct: {"rs_t": {"pct": pct}}
+    rg = {k: cell(-2.0) for k in U}
+    l0 = dict(zip(U, map(cell, (-1.5, -1.8, -2.2, -4.0, -2.05))))
+    line = rn.replan_vs_rigid(U, l0, rg)
+    assert "bills less on Rajkot shared and Belagavi changeover, more on Kolhapur medium and Kolhapur small, and the " \
+           "same within 0.1 point on Agra night." in line and "keeps no mould count" in line
+    ahead = rn.replan_vs_rigid(U, {k: cell(-3.0) for k in U}, rg)
+    assert "bills less on Kolhapur medium, Kolhapur small, Rajkot shared, Belagavi changeover and Agra night." in ahead
+    assert "mould count" not in ahead
+    with pytest.raises(SystemExit):
+        rn.replan_vs_rigid(U, {k: cell(-1.0) for k in U}, rg)
