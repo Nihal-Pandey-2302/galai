@@ -371,10 +371,13 @@ def evidence(d: D) -> list[str]:
     down = sum(u["benefit"]["energy_saving_pct"] > 0 for u in units.values())
     tot, truth = d.mv["total"], d.mv["truth"]
     falls, clear, n = d.pilot_counts()
-    passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
     h = hero(d)
-    if tot["avoided_rs_low"] <= 0 or truth_side(d.mv) != "inside":
-        sys.exit("Kolhapur medium's bill-measured saving no longer clears zero with the truth inside; reword the bills check")
+    cov, km_cov = coverage(d), d.cov["units"]["kolhapur_medium"]
+    if not bills_check(d):
+        sys.exit("the bills check fails: Kolhapur medium's saving no longer clears zero, or coverage over simulated years "
+                 "is off the rule; reword the bills check")
+    if km_cov["low_md_month_share"] <= cov["low_md_month_share"]:
+        sys.exit("Kolhapur medium's demand charge is no longer lumpier than the fleet's; reword the bills check")
     if tot["avoided_rs"] / 1e5 <= d.row["I1"]["net_saving_lakh_vs_B2"] or mv_split(d.mv)["demand_rs"] <= 0:
         sys.exit("the bills no longer read above the planned day; reword the bills check")
     return [
@@ -387,8 +390,11 @@ def evidence(d: D) -> list[str]:
         f"- **In a simulated pilot**: cost per tonne falls on {falls} of "
         f"{n} units" + (", every interval clear of zero." if clear == falls else "."),
         f"- **On the bills**: rebuilt from a simulated year of bills as an M&V auditor would (IPMVP Option C), the saving "
-        f"is Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh a year "
-        f"({tot['confidence']:.0%} interval), simulated truth Rs {truth['avoided_rs'] / 1e5:.1f} lakh inside. It is larger "
+        f"{clears_zero(d)}: Rs {tot['avoided_rs_low'] / 1e5:.1f} to {tot['avoided_rs_high'] / 1e5:.1f} lakh a year "
+        f"({tot['confidence']:.0%} interval). Over {cov['n']:,} simulated years such intervals hold the true saving "
+        f"{pct(100 * cov['coverage_rs'])} of the time, as they should ({pct(100 * km_cov['coverage_rs'])} on Kolhapur "
+        f"medium, whose demand charge is lumpy); this year's, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, falls "
+        f"{truth_side(d.mv)}. It is larger "
         "than the headline because it also counts a lower monthly peak against a year with no demand guard "
         "([how](docs/RUBRIC.md#impact-and-measurability)).",
         "",
@@ -399,8 +405,6 @@ def evidence(d: D) -> list[str]:
         "public MSEDCL bills.",
         f"- **Calibration from bills** recovers known settings inside its stated range on {inside} of {len(units)} units.",
         cluster_bullet(d),
-        "- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; "
-        f"the package clears ADEETIE's energy test on {passes} of {len(units)} units.",
     ]
 
 

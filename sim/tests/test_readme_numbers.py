@@ -230,6 +230,20 @@ def test_bill_measured_saving_is_reconciled_with_the_planned_day_wherever_both_a
     assert "not of the point estimate" in text(rn.rubric_doc(data))
 
 
+def test_bills_check_is_judged_on_coverage_over_simulated_years_and_says_this_years_miss(data, monkeypatch):
+    ev = text(rn.evidence(data))
+    cov, km = rn.coverage(data), data.cov["units"]["kolhapur_medium"]
+    assert f"Over {cov['n']:,} simulated years such intervals hold the true saving {rn.pct(100 * cov['coverage_rs'])}" in ev
+    assert f"({rn.pct(100 * km['coverage_rs'])} on Kolhapur medium, whose demand charge is lumpy)" in ev
+    assert f"lakh, falls {rn.truth_side(data.mv)}." in ev        # this year's truth, inside or not, said plainly
+    bad = copy.deepcopy(data.cov)
+    bad["overall"]["within_two_se"] = False
+    monkeypatch.setattr(data, "cov", bad)
+    monkeypatch.setattr(rn, "coverage", lambda d: d.cov["overall"])
+    with pytest.raises(SystemExit):
+        rn.evidence(data)
+
+
 def test_sustainability_leads_with_what_galai_does_and_credits_the_equipment(data):
     card = next(c for c in rn.cards(data) if c["key"] == "sustainability")
     # Galai finds, ranks and readies the retrofits for finance; the kWh cut itself stays the equipment's

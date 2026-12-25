@@ -101,16 +101,15 @@ A real public MSEDCL bill, rebuilt by Galai's bill engine line by line:
 
 **The headline: the plan alone cuts energy charges per tonne by 3.2%, Rs 11.7 lakh a year**, on Kolhapur medium (synthetic) against its usual day, on the same shifts with no new equipment and no extra energy per tonne. Three checks that it holds:
 
-- **On bad days**: 1,000 disturbed days per unit, re-planned as they happen. Energy charges per tonne still fall on 5 of 5 units, and on no unit does re-planning melt more than 0.01 heats a day fewer than the usual day.
+- **On bad days**: 1,000 disturbed days per unit, re-planned as they happen. Energy charges per tonne still fall on 5 of 5 units, and re-planning melts fewer heats than the usual day on Agra night (0.02 more a day not melted).
 - **In a simulated pilot**: cost per tonne falls on 5 of 5 units, every interval clear of zero.
-- **On the bills**: rebuilt from a simulated year of bills as an M&V auditor would (IPMVP Option C), the saving is Rs 33.3 to 47.1 lakh a year (90% interval), simulated truth Rs 37.7 lakh inside. It is larger than the headline because it also counts a lower monthly peak against a year with no demand guard ([how](docs/RUBRIC.md#impact-and-measurability)).
+- **On the bills**: rebuilt from a simulated year of bills as an M&V auditor would (IPMVP Option C), the saving clears zero: Rs 37.2 to 44.5 lakh a year (90% interval). Over 500 simulated years such intervals hold the true saving 89.8% of the time, as they should (78.0% on Kolhapur medium, whose demand charge is lumpy); this year's, Rs 35.2 lakh, falls outside. It is larger than the headline because it also counts a lower monthly peak against a year with no demand guard ([how](docs/RUBRIC.md#impact-and-measurability)).
 
 The rest of the evidence:
 
 - **A real bill, to the paisa.** Rs 3,54,798.96 rebuilt line by line; 30 of 31 printed lines match across three public MSEDCL bills.
 - **Calibration from bills** recovers known settings inside its stated range on 5 of 5 units.
-- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 4.9 to 19.7 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
-- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; the package clears ADEETIE's energy test on 5 of 5 units.
+- **Kolhapur-Sangli cluster**, the two synthetic Kolhapur units scaled per tonne to the cluster's published size: Rs 4.0 to 19.6 crore a year off energy charges, and 5.8 to 33.3 MW moved out of the evening peak ([how](docs/METHODOLOGY.md#9-cluster-figures-are-ranges-scaled-from-two-units)).
 
 <!-- /numbers:evidence -->
 
