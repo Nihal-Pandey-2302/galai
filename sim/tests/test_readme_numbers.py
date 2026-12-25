@@ -120,6 +120,15 @@ def test_install_costs_add_up_and_pay_back(data):
     assert len(f"{card['unit']} {card['sentence']}".split()) <= 22
 
 
+def test_fee_and_payback_bases_are_said_in_one_place(data):
+    row = next(r for r in rn.rubric_rows(data)["feasibility"] if "pays back" in r["claim"])["claim"]
+    km = data.v["units"]["kolhapur_medium"]["audit"]["scheduler"]["saving_lakh_yr"]
+    low = data.unit_mv("kolhapur_medium")["total"]["avoided_rs_low"] / 1e5
+    assert "Counting only the daily plan's saving, after a 20% share of it" in row
+    assert f"low end the bills show (Rs {low:.1f} lakh)" in row and f"(Rs {km:.1f} lakh a year on Kolhapur medium)" in row
+    assert "no demand guard" in row
+
+
 def test_a_broken_install_total_stops_the_build(data):
     e = copy.copy(data)
     e.install = copy.deepcopy(data.install)

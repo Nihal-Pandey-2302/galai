@@ -249,7 +249,7 @@ def hero_caption(d: D) -> str:
     tail = f", with {word(fewer)} fewer in the dear evening hours" if fewer > 0 else ""
     return (f"Maharashtra's tariff now makes the evening dear. Tomorrow's plan for a synthetic "
             f"{word(len({h['furnace'] for h in heats}))}-furnace foundry: orange is Galai's plan, blue the usual day. "
-            f"Same {len(heats)} heats, Rs {inr(p['vs_usual']['saving_rs'])} cheaper{tail}.")
+            f"Same {len(heats)} heats, Rs {inr(p['vs_usual']['saving_rs'])} cheaper on the demo day{tail}.")
 
 
 def top(d: D) -> list[str]:
@@ -1249,12 +1249,12 @@ def rubric_rows(d: D) -> dict[str, list[dict]]:
             dict(claim=f"Starting costs Rs {inr(lm['start'])}: Galai works from a unit's bills, nameplates, shifts and "
                        "tonnage, with no new sensors. A live meter for the demand alert costs Rs "
                        f"{inr(lm['lo'])} to {inr(lm['hi'])} at Indian online list prices, each line with its source "
-                       "([install_costs.json](install_costs.json)). Counting only the plan-alone saving the shop keeps "
-                       f"after Galai's {lm['share']:.0%} share, at the high cost it pays back "
+                       f"([install_costs.json](install_costs.json)). Counting only the daily plan's saving, after a "
+                       f"{lm['share']:.0%} share of it, at the high cost it pays back "
                        + ", ".join(f"{lm['within'](m)} on {UNIT_NAME[k]}" for k, m, _ in lm["pb"])
                        + ("" if not lm["none"] else
                           f"; {names_list(lm['none'])}'s measured saving interval does not clear zero, so no payback "
-                          "is claimed there") + ".",
+                          "is claimed there") + ". " + fee_payback_basis(d, lm),
                  readme="", video="", code="`docs/install_costs.json`, `docs/readme_numbers.py` (`live_meter`)",
                  test=f"`{T}test_readme_numbers.py::test_install_costs_add_up_and_pay_back`", val="",
                  check=f"`{T}test_readme_numbers.py`"),
@@ -1391,6 +1391,19 @@ def picture(name: str, alt: str, img: str = "docs/img") -> list[str]:
     a = alt.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     return ["<picture>", f'<source media="(max-width: 700px)" srcset="{img}/{name}.phone.png">',
             f'<img alt="{a}" src="{img}/{name}.png" width="100%">', "</picture>"]
+
+
+def fee_payback_basis(d: D, lm: dict) -> str:
+    """The fee example's base beside the paybacks' (live_meter: the daily plan's saving on the unit's typical day,
+    views.json audit.scheduler, less Galai's share of it): Impact 7's fee is the share of the low end the bills show
+    (mv.json), larger because the year before Galai had no demand guard."""
+    km, mv = d.v["units"]["kolhapur_medium"]["audit"]["scheduler"]["saving_lakh_yr"], d.unit_mv("kolhapur_medium")
+    low = mv["total"]["avoided_rs_low"] / 1e5
+    if low <= km or mv_split(mv)["demand_rs"] <= 0:
+        sys.exit("the bills' low end no longer reads above the daily plan's saving from a lower peak; reword fee_payback_basis")
+    return (f"The fee example (Impact 7) has a different base, {mv['invoice']['share']:.0%} of the low end the bills show "
+            f"(Rs {low:.1f} lakh), larger than the daily plan's saving (Rs {km:.1f} lakh a year on Kolhapur medium) "
+            "because the year before Galai had no demand guard.")
 
 
 def live_meter(d: D) -> dict:

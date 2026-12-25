@@ -13,7 +13,7 @@
 
 <!-- numbers:top (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Maharashtra's tariff now makes the evening dear. Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,119 cheaper, with one fewer in the dear evening hours.
+Maharashtra's tariff now makes the evening dear. Tomorrow's plan for a synthetic two-furnace foundry: orange is Galai's plan, blue the usual day. Same 15 heats, Rs 4,119 cheaper on the demo day, with one fewer in the dear evening hours.
 
 The five units are synthetic, built from published cluster audits, and the meter is simulated on Schneider's EM6400NG register map; the tariffs and the bill engine are real.
 
@@ -68,7 +68,7 @@ The full architecture, in the three layers of Schneider's EcoStruxure: [docs/ARC
 
 A real EM6400NG speaks Modbus RTU on RS485, through an EGX300-class gateway.
 
-What a shop buys next because of Galai: PowerTag-class energy sensors on its furnace feeders, a detuned APFC bank and compressor drives, then EcoStruxure Power Monitoring Expert once every feeder is metered. Galai is not a Schneider product and has not been tested with any Schneider software; the sensors, the bank and the drive are named as product classes.
+Schneider product classes a Galai audit points to: an EM6400NG-class meter, an EGX300-class gateway, a VarSet-class detuned capacitor bank, an Altivar-class compressor drive, and Power Monitoring Expert-class monitoring, once every feeder is metered. Galai is not a Schneider product and has not been tested with any Schneider software.
 
 ## A live day
 
