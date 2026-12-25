@@ -260,20 +260,40 @@ def top(d: D) -> list[str]:
 
 
 # ---------------------------------------------------------------- the story
+def hero(d: D) -> dict:
+    """The one figure the README, the deck and the form lead with: the plan alone on the model foundry (Kolhapur
+    medium, synthetic), on its own shifts with no capital, against its usual day (B2, the plain two-shift day):
+    energy charges per tonne and the rupees a year (results.json msedcl I1)."""
+    i1 = d.row["I1"]
+    if i1["shift_offset_h"] != 0 or i1["ecm_capex_lakh"] != 0 or i1["cost_t_vs_B2_pct"] <= 0:
+        sys.exit("I1 is no longer the plan alone on the usual shifts with a cut; reword the hero figure")
+    return dict(pct=pct(i1["cost_t_vs_B2_pct"]), lakh=f"{i1['net_saving_lakh_vs_B2']:.1f}", cost_t=inr(i1["cost_t"]),
+                energy="" if adds_energy(i1) else "no extra energy per tonne")
+
+
 def problem(d: D) -> list[str]:
+    """The problem and its basis: every Rs-a-year figure in the README is against the plain two-shift day (B2).
+    The night pattern (B1) to the plain day is the shift change, which needs no software; the plain day to
+    Galai's plan (I1) is Galai's timing."""
     lc, b1, r1, i1 = d.r["legacy_check"], d.row["B1"], d.row["R1"], d.row["I1"]
+    h = hero(d)
     if not r1["breaks_rules"] or i1["breaks_rules"]:
         sys.exit("R1 should break the moulding rule and I1 none; reword the README's problem section")
+    if b1["net_saving_lakh_vs_B2"] >= 0:
+        sys.exit("the night pattern no longer costs more than the plain day; reword the README's problem section")
     return [
         "From April 2025 Maharashtra's industrial tariff made the solar hours cheap and the evening dear (MERC Case 75 "
-        f"of 2025). On our model foundry, the night pattern shops built for the old tariff now costs Rs "
-        f"{inr(lc['B1_new_cost_t'])} a tonne in energy charges against Rs {inr(lc['B2_new_cost_t'])} for a plain two-shift day: "
-        f"{pct(-b1['cost_t_vs_B2_pct'])} dearer.",
+        f"of 2025). On our model foundry (Kolhapur medium, synthetic), the night pattern shops built for the old tariff "
+        f"now costs Rs {inr(lc['B1_new_cost_t'])} a tonne in energy charges against Rs {inr(lc['B2_new_cost_t'])} for a "
+        f"plain two-shift day: {pct(-b1['cost_t_vs_B2_pct'])} dearer. Moving to the plain day is worth Rs "
+        f"{-b1['net_saving_lakh_vs_B2']:.1f} lakh a year and needs no software, so Galai's figures for this foundry are "
+        "measured from the plain day, not from the night pattern.",
         "",
         "Melting everything the moment the cheap band opens is no answer. Both furnaces run together, billed demand "
         f"climbs from {i1['billing_demand_kva']:,.0f} to {r1['billing_demand_kva']:,.0f} kVA, the year nets only Rs "
-        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh, and the moulding line cannot keep up. Galai's plan keeps every "
-        f"shop-floor rule and nets Rs {i1['net_saving_lakh_vs_B2']:.1f} lakh a year.",
+        f"{r1['net_saving_lakh_vs_B2']:.1f} lakh over the plain day, and the moulding line cannot keep up. Galai's plan "
+        f"keeps every shop-floor rule and brings the tonne down to Rs {h['cost_t']}, {h['pct']} less: Rs {h['lakh']} "
+        "lakh a year over the plain day.",
     ]
 
 
@@ -342,28 +362,43 @@ def fee_rate_words(d: D) -> str:
 
 
 def evidence(d: D) -> list[str]:
+    """The headline (hero()), then three checks that it holds, each a pass or fail: disturbed days, the simulated
+    pilot, the bills. The bills' split and why they read above the plan stay in RUBRIC Impact 3."""
     bills = d.bill["bills"]
     lines = [ln for b in bills for ln in b["lines"]]
     total = next(ln for ln in bills[0]["lines"] if ln["line"] == "total")
     units = d.f["units"]
     inside = sum(bool(u["calibration"]["error"]["melt_kwh_per_good_t"]["inside_range"]) for u in units.values())
-    energy = [u["benefit"]["energy_saving_pct"] for u in units.values()]
+    down = sum(u["benefit"]["energy_saving_pct"] > 0 for u in units.values())
     tot, truth = d.mv["total"], d.mv["truth"]
     falls, clear, n = d.pilot_counts()
     passes = sum(d.package(k)["passes_adeetie_energy_test"] for k in units)
+    h = hero(d)
+    if tot["avoided_rs_low"] <= 0 or truth_side(d.mv) != "inside":
+        sys.exit("Kolhapur medium's bill-measured saving no longer clears zero with the truth inside; reword the bills check")
+    if tot["avoided_rs"] / 1e5 <= d.row["I1"]["net_saving_lakh_vs_B2"] or mv_split(d.mv)["demand_rs"] <= 0:
+        sys.exit("the bills no longer read above the planned day; reword the bills check")
     return [
+        f"**The headline: the plan alone cuts energy charges per tonne by {h['pct']}, Rs {h['lakh']} lakh a year**, on "
+        "Kolhapur medium (synthetic) against its usual day, on the same shifts with no new equipment"
+        + (f" and {h['energy']}." if h["energy"] else ".") + " Three checks that it holds:",
+        "",
+        f"- **On bad days**: {d.f['n_days']:,} disturbed days per unit, re-planned as they happen. Energy charges per "
+        f"tonne still fall on {down} of {len(units)} units, {melts_fewer(d)}.",
+        f"- **In a simulated pilot**, a month as usual and then a month with Galai: cost per tonne falls on {falls} of "
+        f"{n} units" + (", every interval clear of zero." if clear == falls else "."),
+        f"- **On the bills**: rebuilt from a simulated year of Kolhapur medium's bills the way an M&V auditor does "
+        f"(IPMVP Option C), the saving clears zero, Rs {tot['avoided_rs_low'] / 1e5:.1f} to "
+        f"{tot['avoided_rs_high'] / 1e5:.1f} lakh in a year ({tot['confidence']:.0%} interval), with the simulated truth, "
+        f"Rs {truth['avoided_rs'] / 1e5:.1f} lakh, inside. It is larger than the headline because the year before Galai "
+        f"had no demand guard, so the bills also count a lower monthly peak ([how](docs/RUBRIC.md#impact-and-measurability)).",
+        "",
+        "The rest of the evidence:",
+        "",
         f"- **A real bill, to the paisa.** Rs {inr(total['printed'], 2)} rebuilt line by line; "
         f"{sum(x['verdict'] == 'match' for x in lines)} of {len(lines)} printed lines match across {word(len(bills))} "
         "public MSEDCL bills.",
         f"- **Calibration from bills** recovers known settings inside its stated range on {inside} of {len(units)} units.",
-        f"- **{d.f['n_days']:,} disturbed days per unit**, re-planned as they happen: energy charges per tonne fall "
-        f"{pct(min(energy))} to {pct(max(energy))}, {melts_fewer(d)}.",
-        f"- **Measured from bills** (IPMVP Option C): Rs {tot['avoided_rs'] / 1e5:.1f} lakh avoided in a year on "
-        f"Kolhapur medium, {split_words(d.mv, why=True)}. The saving {clears_zero(d)}, and {coverage_words(d)}; this "
-        f"year's simulated truth, Rs {truth['avoided_rs'] / 1e5:.1f} lakh, sits {truth_side(d.mv)} it. The bills "
-        f"{mv_vs_plan(d, lead='read')}",
-        f"- **A simulated pilot** with its rules fixed before it ran: cost per tonne falls on {falls} of {n} units"
-        + (", every interval clear of zero." if clear == falls else "."),
         cluster_bullet(d),
         "- **For the auditor**: retrofits ranked by payback, contract demand and power factor checks, and a pre-DPR; "
         f"the package clears ADEETIE's energy test on {passes} of {len(units)} units.",
@@ -1371,30 +1406,31 @@ def cards(d: D) -> list[dict]:
     """One card per judging criterion: one figure and a sentence. `galai` marks a figure that is
     Galai's result (drawn in the plan colour); the problem's figure is drawn in ink."""
     i1, i3 = d.row["I1"], d.row["I3"]
+    h = hero(d)
     plans, proven = scenario_plans(d)
+    if i1["co2_t_vs_B2_pct"] <= 0:
+        sys.exit("I1 no longer cuts CO2 per tonne on the hourly grid shape; drop 'moves melting into solar hours' from the card")
     if round(i3["kwh_t_vs_B2_pct"], 1) != round(i3["co2_flat_t_vs_B2_pct"], 1):
         sys.exit("I3: kWh and CO2 per tonne no longer fall by the same share; reword the sustainability card")
     units = d.f["units"]
     lm = live_meter(d)
-    adeetie = d.package(next(iter(units)))["adeetie_energy_pct"]
     if not all(d.package(k)["passes_adeetie_energy_test"] for k in units):
         sys.exit("a unit's retrofit package no longer clears ADEETIE's energy test; reword the sustainability card")
     c = {
-        "impact": (pct(i1["cost_t_vs_B2_pct"]), "lower energy charges per tonne",
-                   "From the plan alone, on the shop's own shifts, with no new equipment."
-                   if adds_energy(i1) else "From the plan alone, on the shop's own shifts, with no new equipment and no "
-                   "extra energy per tonne.", True),
+        "impact": (h["pct"], "lower energy charges per tonne",
+                   f"From the plan alone: Rs {h['lakh']} lakh a year, same shifts, no new equipment"
+                   + (f", {h['energy']}." if h["energy"] else "."), True),
         "problem": (pct(-d.row["B1"]["cost_t_vs_B2_pct"]), "dearer per tonne",
                     "The night melting pattern shops built for the old tariff, under Maharashtra's new one.", False),
-        "architecture": (f"{proven} of {len(plans)}", "scenario plans proven optimal",
+        "architecture": (f"{proven} of {len(plans)}", "scenario plans proven optimal for the model",
                          "The solver's objective equals the independent evaluator's price. The simulated meter serves "
                          "Schneider's EM6400NG map over Modbus.", True),
         "feasibility": (f"Rs {inr(lm['start'])}", "to start",
                         f"A live meter, {about(lm['lo'], lm['hi'])}, pays back in {lm['span']} on "
                         f"{len(lm['pb'])} of {len(lm['pb']) + len(lm['none'])} units.", True),
         "sustainability": (pct(i3["kwh_t_vs_B2_pct"]), "less energy and CO₂ per tonne",
-                           f"{retrofit_names(d)[0].upper()}{retrofit_names(d)[1:]}, ranked by payback; passes ADEETIE's "
-                           f"{adeetie}% test.", True),
+                           "Galai finds, ranks and readies the retrofits behind it for ADEETIE finance, and moves melting "
+                           "into solar hours.", True),
     }
     out = []
     for key, name in CRITERIA:

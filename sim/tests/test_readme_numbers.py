@@ -51,7 +51,7 @@ def test_todays_data_keeps_todays_wording(data):
     assert rn.adds_energy(data.row["I1"]) == (round(-data.row["I1"]["kwh_t_vs_B2_pct"], 1) > 0)
     if rn.adds_energy(data.row["I1"]):
         assert ADDS in text(rn.rubric_doc(data)) and NONE not in text(rn.rubric_doc(data))
-        assert impact(data) == "From the plan alone, on the shop's own shifts, with no new equipment."
+        assert impact(data).endswith("same shifts, no new equipment.")
         assert "not energy" in text(rn.scheduling_energy(data))
 
 
@@ -137,8 +137,10 @@ def test_mv_split_adds_up_and_is_quoted_with_the_figure(data):
     sp = rn.mv_split(data.mv)
     assert sp["timing_rs"] + sp["demand_rs"] + sp["volume_rs"] == pytest.approx(sp["total_rs"], abs=1)
     ev = text(rn.evidence(data))
-    assert f"Rs {sp['total_rs'] / 1e5:.1f} lakh avoided" in ev and "lakh from timing heats" in ev
-    assert "from a lower monthly peak" in text(rn.rubric_doc(data)) and "from the demand alert" not in ev and "furnaces kept apart" in ev
+    assert f"Rs {data.mv['total']['avoided_rs_low'] / 1e5:.1f} to {data.mv['total']['avoided_rs_high'] / 1e5:.1f} lakh" in ev
+    assert "lower monthly peak" in ev and "from the demand alert" not in ev
+    rub = text(rn.rubric_doc(data))
+    assert f"Rs {sp['total_rs'] / 1e5:.1f} lakh avoided" in rub and "lakh from timing heats" in rub and "from a lower monthly peak" in rub
     # the parts as printed add up to the total as printed
     words = rn.split_words(data.mv)
     nums = [float(x) for x in re.findall(r"Rs (-?[0-9.]+) lakh", words)]
@@ -221,15 +223,18 @@ def test_audit_checks_are_feasibility_checks_not_impact(data):
 
 
 def test_bill_measured_saving_is_reconciled_with_the_planned_day_wherever_both_appear(data):
-    assert rn.mv_vs_plan(data, lead="read") in text(rn.evidence(data))
+    ev = text(rn.evidence(data))
+    assert "larger than the headline because the year before Galai had no demand guard" in ev
+    assert "docs/RUBRIC.md#impact-and-measurability" in ev     # the full reconciliation is one click away
     assert rn.mv_vs_plan(data) in text(rn.rubric_doc(data))
     assert "not of the point estimate" in text(rn.rubric_doc(data))
 
 
-def test_sustainability_names_the_retrofits_and_credits_the_equipment(data):
+def test_sustainability_leads_with_what_galai_does_and_credits_the_equipment(data):
     card = next(c for c in rn.cards(data) if c["key"] == "sustainability")
-    assert "Galai ranks" not in card["sentence"] and "IGBT" in card["sentence"]
-    assert "the cut is the equipment's" in text(rn.rubric_doc(data))
+    # Galai finds, ranks and readies the retrofits for finance; the kWh cut itself stays the equipment's
+    assert card["sentence"].startswith("Galai finds, ranks and readies the retrofits behind it") and "ADEETIE" in card["sentence"]
+    assert "cuts" not in card["sentence"] and "the cut is the equipment's" in text(rn.rubric_doc(data))
 
 
 def test_who_pays_is_a_feasibility_limit(data):
@@ -320,3 +325,28 @@ def test_coverage_rule_is_rechecked_from_the_counts(data, monkeypatch):
     monkeypatch.setattr(data, "cov", bad)
     with pytest.raises(SystemExit):
         rn.coverage(data)
+
+
+def test_one_hero_figure_on_the_card_the_problem_and_the_evidence(data):
+    h = rn.hero(data)
+    i1 = data.row["I1"]
+    assert h["pct"] == rn.pct(i1["cost_t_vs_B2_pct"]) and h["lakh"] == f"{i1['net_saving_lakh_vs_B2']:.1f}"
+    card = next(c for c in rn.cards(data) if c["key"] == "impact")
+    assert card["figure"] == h["pct"] and f"Rs {h['lakh']} lakh a year" in card["sentence"]
+    ev, prob = text(rn.evidence(data)), text(rn.problem(data))
+    assert ev.startswith(f"**The headline: the plan alone cuts energy charges per tonne by {h['pct']}, Rs {h['lakh']} lakh a year**")
+    assert f"{h['pct']} less: Rs {h['lakh']} lakh a year over the plain day" in prob
+    # one basis: the night pattern to the plain day is the shift change, the plain day to the plan is Galai's
+    assert f"Moving to the plain day is worth Rs {-data.row['B1']['net_saving_lakh_vs_B2']:.1f} lakh a year and needs no software" in prob
+    e = patched(data)
+    e.row["I1"] = dict(e.row["I1"], ecm_capex_lakh=10.0)
+    with pytest.raises(SystemExit):
+        rn.hero(e)
+
+
+def test_evidence_checks_are_pass_or_fail_not_rival_percentages(data):
+    ev = text(rn.evidence(data))
+    checks = ev[ev.index("Three checks that it holds"):ev.index("The rest of the evidence")]
+    assert "**On bad days**" in checks and "**In a simulated pilot**" in checks and "**On the bills**" in checks
+    assert not re.search(r"\d% to \d", checks)            # no range of percentages competes with the headline
+    assert "Measured from bills" not in ev and "rebuilt from a simulated year" in ev

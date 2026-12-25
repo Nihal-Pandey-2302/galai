@@ -6,7 +6,7 @@
     "name": "Impact and measurability",
     "figure": "3.2%",
     "unit": "lower energy charges per tonne",
-    "sentence": "From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne.",
+    "sentence": "From the plan alone: Rs 11.7 lakh a year, same shifts, no new equipment, no extra energy per tonne.",
     "galai": true
    },
    {
@@ -21,7 +21,7 @@
     "key": "architecture",
     "name": "Architecture and design",
     "figure": "25 of 25",
-    "unit": "scenario plans proven optimal",
+    "unit": "scenario plans proven optimal for the model",
     "sentence": "The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus.",
     "galai": true
    },
@@ -38,11 +38,11 @@
     "name": "Sustainability",
     "figure": "10.8%",
     "unit": "less energy and CO₂ per tonne",
-    "sentence": "A furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback; passes ADEETIE's 10% test.",
+    "sentence": "Galai finds, ranks and readies the retrofits behind it for ADEETIE finance, and moves melting into solar hours.",
     "galai": true
    }
   ],
-  "alt": "For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone, on the shop's own shifts, with no new equipment and no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. A furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback; passes ADEETIE's 10% test."
+  "alt": "For the judges, one card per criterion. Impact and measurability: 3.2% lower energy charges per tonne. From the plan alone: Rs 11.7 lakh a year, same shifts, no new equipment, no extra energy per tonne. Problem: 4.2% dearer per tonne. The night melting pattern shops built for the old tariff, under Maharashtra's new one. Architecture and design: 25 of 25 scenario plans proven optimal for the model. The solver's objective equals the independent evaluator's price. The simulated meter serves Schneider's EM6400NG map over Modbus. Feasibility and affordability: Rs 0 to start. A live meter, about Rs 8,000 to 26,000, pays back in weeks to months on 4 of 5 units. Sustainability: 10.8% less energy and CO₂ per tonne. Galai finds, ranks and readies the retrofits behind it for ADEETIE finance, and moves melting into solar hours."
  },
  "how": {
   "steps": [
