@@ -222,6 +222,23 @@ def test_audit_checks_are_feasibility_checks_not_impact(data):
     assert ("costs Rs" in claim) == (cd["saving_rs_year"] < 0) and "not a measured gain" in claim
 
 
+def test_contract_demand_revision_is_said_only_as_the_data_has_it(data):
+    cd = data.v["units"]["kolhapur_medium"]["audit"]["contract_demand"]
+    claim = rn.auditor_checks(data)["claim"]
+    assert rn.revision_words(cd) in claim and "months_over" not in claim
+
+    def with_revision(**r):
+        c = copy.deepcopy(cd)
+        c["current"]["revision"] = dict(c["current"]["revision"] or {}, worst_year="FY2025-26", trigger_overruns=3, **r)
+        return rn.revision_words(c)
+    hit = with_revision(worst_overruns=3, triggered=True, one_more_triggers=False)
+    assert hit == ", after 3 overruns in FY2025-26, enough for the utility to revise it anyway"
+    short = with_revision(worst_overruns=2, triggered=False, one_more_triggers=True)
+    assert short == ", after 2 overruns in FY2025-26, one short of the 3 that let the utility revise it to the year's highest"
+    assert with_revision(worst_overruns=1, triggered=False, one_more_triggers=False) == ""
+    assert "revise it anyway" not in claim or cd["current"]["revision"]["triggered"]
+
+
 def test_bill_measured_saving_is_reconciled_with_the_planned_day_wherever_both_appear(data):
     ev = text(rn.evidence(data))
     assert "larger than the headline because it also counts a lower monthly peak against a year with no demand guard" in ev

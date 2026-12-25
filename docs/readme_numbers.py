@@ -1083,6 +1083,23 @@ def who_pays_row(d: D) -> dict:
                 check="`docs/readme_numbers.py --check`")
 
 
+def revision_words(cd: dict) -> str:
+    """The utility's own revision of the contract demand after overruns (views.json audit.contract_demand.current.
+    revision, MERC Supply Code 7.6): said only when it was triggered or one more overrun would trigger it."""
+    r = cd["current"].get("revision") or {}
+    if not r:
+        return ""
+    n, t, yr = r["worst_overruns"], r["trigger_overruns"], r["worst_year"]
+    if r["triggered"]:
+        return f", after {n} overruns in {yr}, enough for the utility to revise it anyway"
+    if r["one_more_triggers"]:
+        if t - n != 1:
+            sys.exit("contract demand revision: one_more_triggers no longer means one short; reword revision_words")
+        return (f", after {n} overruns in {yr}, one short of the {t} that let the utility revise it to the year's "
+                "highest")
+    return ""
+
+
 def auditor_checks(d: D) -> dict:
     """Feasibility: the contract-demand and power-factor checks the auditor runs, worded as checks, not as money found.
     Both re-bill the unit's year before Galai (views.json audit); the power factors are synthetic (Methodology 14)."""
@@ -1096,8 +1113,8 @@ def auditor_checks(d: D) -> dict:
     cost = (f"and saves Rs {inr(net)} a year net" if net > 0 else f"but costs Rs {inr(-net)} a year more net")
     return dict(claim=f"Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract "
                       f"demand from {cd['current_kva']:,.0f} to {cd['recommended_kva']:,} kVA ends Rs "
-                      f"{inr(over['current'])} of overrun charges {cost}, after {cd['current']['months_over']} "
-                      f"overruns that let the utility revise it anyway; a power factor of {pf['target_pf']:.2f} prices at "
+                      f"{inr(over['current'])} of overrun charges {cost}{revision_words(cd)}; a power factor of "
+                      f"{pf['target_pf']:.2f} prices at "
                       f"Rs {pf['saving_lakh_yr']:.1f} lakh a year for Rs {pf['capex_lakh']:.1f} lakh, on synthetic power "
                       "factors, so it shows the method, not a measured gain.",
                 readme="beyond", doc="m-audit", video="2:57", code="`sim/src/galai/contract.py`, `sim/src/galai/apfc.py`",
