@@ -350,3 +350,14 @@ def test_evidence_checks_are_pass_or_fail_not_rival_percentages(data):
     assert "**On bad days**" in checks and "**In a simulated pilot**" in checks and "**On the bills**" in checks
     assert not re.search(r"\d% to \d", checks)            # no range of percentages competes with the headline
     assert "Measured from bills" not in ev and "rebuilt from a simulated year" in ev
+
+
+def test_evidence_and_problem_keep_the_shape_the_handout_reads(data):
+    """The A4 handout (kept outside the repo) builds from these: the headline's basis, where the rest of the
+    evidence starts, and a two-paragraph problem. Change them only together with the handout."""
+    ev = rn.evidence(data)
+    assert "against its usual day" in ev[0]
+    assert ", on the same shifts with no new equipment" in ev[0].split(" Three checks")[0]   # the clause a short form drops
+    rest = ev[ev.index("The rest of the evidence:") + 2]
+    assert rest.startswith("- **A real bill")
+    assert len([p for p in rn.problem(data) if p.strip()]) == 2
