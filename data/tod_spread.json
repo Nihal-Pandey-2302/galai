@@ -16,7 +16,7 @@
   "fleet.json": "Kolhapur medium's disturbed days (galai fleet), scale 1 = its published run"
  },
  "generator": "galai tod-spread (sim/src/galai/tod_spread.py)",
- "code": "40e35f7",
+ "code": "40b4f67",
  "archetype": [
   {
    "scale": 1.0,
@@ -158,20 +158,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.094,
-       "billing_demand_kva": 1293.7560975609756
+       "heats_short_per_day": 0.074,
+       "billing_demand_kva": 1238.9268292682927
       },
       "plan": {
-       "energy_rs_t_saving_pct": 2.831835504834301,
-       "bill_rs_t_saving_pct": 3.130108662641041,
-       "kwh_t_saving_pct": 0.24771089100255506,
-       "heats_short_per_day": 0.049,
+       "energy_rs_t_saving_pct": 2.687788479116647,
+       "bill_rs_t_saving_pct": 2.1289738966572678,
+       "kwh_t_saving_pct": 0.08745304691927001,
+       "heats_short_per_day": 0.045,
        "billing_demand_kva": 1238.0
       },
       "replan": {
-       "energy_rs_t_saving_pct": 2.8655734008527247,
-       "bill_rs_t_saving_pct": 3.011350065580727,
-       "kwh_t_saving_pct": 0.25683735066691554,
+       "energy_rs_t_saving_pct": 2.4860189343307466,
+       "bill_rs_t_saving_pct": 1.8123275002179189,
+       "kwh_t_saving_pct": 0.057569906007515916,
        "heats_short_per_day": 0.046,
        "billing_demand_kva": 1247.2926829268292
       }
@@ -184,20 +184,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.091,
-       "billing_demand_kva": 1594.7560975609756
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1600.4146341463415
       },
       "plan": {
-       "energy_rs_t_saving_pct": 3.0508700807259554,
-       "bill_rs_t_saving_pct": 2.097350374490197,
-       "kwh_t_saving_pct": 0.24887559145753796,
-       "heats_short_per_day": 0.046,
-       "billing_demand_kva": 1604.5121951219512
+       "energy_rs_t_saving_pct": 2.9234274130414364,
+       "bill_rs_t_saving_pct": 2.09913568389163,
+       "kwh_t_saving_pct": 0.09328707499446945,
+       "heats_short_per_day": 0.042,
+       "billing_demand_kva": 1602.6341463414635
       },
       "replan": {
-       "energy_rs_t_saving_pct": 3.0188864244251126,
-       "bill_rs_t_saving_pct": 6.422685863709012,
-       "kwh_t_saving_pct": 0.26573173882688783,
+       "energy_rs_t_saving_pct": 2.642808242492207,
+       "bill_rs_t_saving_pct": 6.217315462965906,
+       "kwh_t_saving_pct": 0.0671563126715627,
        "heats_short_per_day": 0.043,
        "billing_demand_kva": 1338.4634146341464
       }
@@ -213,20 +213,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.094,
-       "billing_demand_kva": 1293.7560975609756
+       "heats_short_per_day": 0.074,
+       "billing_demand_kva": 1238.9268292682927
       },
       "plan": {
-       "energy_rs_t_saving_pct": 2.1818759373260863,
-       "bill_rs_t_saving_pct": 2.6351386328602624,
-       "kwh_t_saving_pct": 0.24771089100255506,
-       "heats_short_per_day": 0.049,
+       "energy_rs_t_saving_pct": 2.0328150373192884,
+       "bill_rs_t_saving_pct": 1.6252548263711593,
+       "kwh_t_saving_pct": 0.08745304691927001,
+       "heats_short_per_day": 0.045,
        "billing_demand_kva": 1238.0
       },
       "replan": {
-       "energy_rs_t_saving_pct": 2.2060591697718324,
-       "bill_rs_t_saving_pct": 2.444767413579294,
-       "kwh_t_saving_pct": 0.2542539293898713,
+       "energy_rs_t_saving_pct": 1.8709177325544928,
+       "bill_rs_t_saving_pct": 1.2751740257456925,
+       "kwh_t_saving_pct": 0.05507339765034591,
        "heats_short_per_day": 0.046,
        "billing_demand_kva": 1250.9268292682927
       }
@@ -239,20 +239,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.091,
-       "billing_demand_kva": 1594.7560975609756
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1600.4146341463415
       },
       "plan": {
-       "energy_rs_t_saving_pct": 2.345820505938494,
-       "bill_rs_t_saving_pct": 1.587815227876062,
-       "kwh_t_saving_pct": 0.24887559145753796,
-       "heats_short_per_day": 0.046,
-       "billing_demand_kva": 1604.5121951219512
+       "energy_rs_t_saving_pct": 2.2102742543848213,
+       "bill_rs_t_saving_pct": 1.5834709104217788,
+       "kwh_t_saving_pct": 0.09328707499446945,
+       "heats_short_per_day": 0.042,
+       "billing_demand_kva": 1602.6341463414635
       },
       "replan": {
-       "energy_rs_t_saving_pct": 2.331796162285428,
-       "bill_rs_t_saving_pct": 5.922158473802004,
-       "kwh_t_saving_pct": 0.2699165584708061,
+       "energy_rs_t_saving_pct": 1.9992057802211642,
+       "bill_rs_t_saving_pct": 5.747839859508763,
+       "kwh_t_saving_pct": 0.07129134492376418,
        "heats_short_per_day": 0.043,
        "billing_demand_kva": 1338.4878048780488
       }
@@ -268,20 +268,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.094,
-       "billing_demand_kva": 1293.7560975609756
+       "heats_short_per_day": 0.074,
+       "billing_demand_kva": 1238.9268292682927
       },
       "plan": {
-       "energy_rs_t_saving_pct": 1.5053343745741818,
-       "bill_rs_t_saving_pct": 2.1090571714687236,
-       "kwh_t_saving_pct": 0.1898601099188957,
-       "heats_short_per_day": 0.056,
+       "energy_rs_t_saving_pct": 1.4090985958692568,
+       "bill_rs_t_saving_pct": 1.142236839449182,
+       "kwh_t_saving_pct": 0.08897128524075522,
+       "heats_short_per_day": 0.047,
        "billing_demand_kva": 1238.0
       },
       "replan": {
-       "energy_rs_t_saving_pct": 1.5980532860718784,
-       "bill_rs_t_saving_pct": 2.0426084526331367,
-       "kwh_t_saving_pct": 0.2720475038269935,
+       "energy_rs_t_saving_pct": 1.307165349075474,
+       "bill_rs_t_saving_pct": 0.9023494181224716,
+       "kwh_t_saving_pct": 0.07223028130112943,
        "heats_short_per_day": 0.048,
        "billing_demand_kva": 1247.2926829268292
       }
@@ -294,20 +294,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.091,
-       "billing_demand_kva": 1594.7560975609756
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1600.4146341463415
       },
       "plan": {
-       "energy_rs_t_saving_pct": 1.6108206974430823,
-       "bill_rs_t_saving_pct": 1.0439756322516287,
-       "kwh_t_saving_pct": 0.203441177850277,
-       "heats_short_per_day": 0.053,
-       "billing_demand_kva": 1604.5121951219512
+       "energy_rs_t_saving_pct": 1.5150241157957598,
+       "bill_rs_t_saving_pct": 1.0769721204530351,
+       "kwh_t_saving_pct": 0.10230986233004988,
+       "heats_short_per_day": 0.044,
+       "billing_demand_kva": 1602.6097560975609
       },
       "replan": {
-       "energy_rs_t_saving_pct": 1.671600178110735,
-       "bill_rs_t_saving_pct": 5.324180658718909,
-       "kwh_t_saving_pct": 0.28992823409445345,
+       "energy_rs_t_saving_pct": 1.3836444568996995,
+       "bill_rs_t_saving_pct": 5.181166175552815,
+       "kwh_t_saving_pct": 0.09162027531198698,
        "heats_short_per_day": 0.045,
        "billing_demand_kva": 1345.878048780488
       }
@@ -323,20 +323,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.094,
-       "billing_demand_kva": 1293.7560975609756
+       "heats_short_per_day": 0.074,
+       "billing_demand_kva": 1238.9268292682927
       },
       "plan": {
-       "energy_rs_t_saving_pct": 0.8899606933545358,
-       "bill_rs_t_saving_pct": 1.649987209758497,
-       "kwh_t_saving_pct": 0.24771089100255506,
-       "heats_short_per_day": 0.049,
+       "energy_rs_t_saving_pct": 0.7327974792517129,
+       "bill_rs_t_saving_pct": 0.6236937364746971,
+       "kwh_t_saving_pct": 0.08745304691927001,
+       "heats_short_per_day": 0.045,
        "billing_demand_kva": 1238.0
       },
       "replan": {
-       "energy_rs_t_saving_pct": 0.9040281871922385,
-       "bill_rs_t_saving_pct": 1.5136378638233903,
-       "kwh_t_saving_pct": 0.2558836765020742,
+       "energy_rs_t_saving_pct": 0.6589090601158424,
+       "bill_rs_t_saving_pct": 0.4029879233101894,
+       "kwh_t_saving_pct": 0.05661138491199315,
        "heats_short_per_day": 0.047,
        "billing_demand_kva": 1247.2926829268292
       }
@@ -349,20 +349,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.091,
-       "billing_demand_kva": 1594.7560975609756
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1600.4146341463415
       },
       "plan": {
-       "energy_rs_t_saving_pct": 0.9449825298915359,
-       "bill_rs_t_saving_pct": 0.5733928386611409,
-       "kwh_t_saving_pct": 0.24887559145753796,
-       "heats_short_per_day": 0.046,
-       "billing_demand_kva": 1604.5121951219512
+       "energy_rs_t_saving_pct": 0.7953674238102935,
+       "bill_rs_t_saving_pct": 0.558000976187408,
+       "kwh_t_saving_pct": 0.09328707499446945,
+       "heats_short_per_day": 0.042,
+       "billing_demand_kva": 1602.6341463414635
       },
       "replan": {
-       "energy_rs_t_saving_pct": 0.9428402871621551,
-       "bill_rs_t_saving_pct": 4.784367876214198,
-       "kwh_t_saving_pct": 0.2591630739074599,
+       "energy_rs_t_saving_pct": 0.699448509212289,
+       "bill_rs_t_saving_pct": 4.672570136803547,
+       "kwh_t_saving_pct": 0.0609320647295541,
        "heats_short_per_day": 0.043,
        "billing_demand_kva": 1346.121951219512
       }
@@ -378,20 +378,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.094,
-       "billing_demand_kva": 1293.7560975609756
+       "heats_short_per_day": 0.074,
+       "billing_demand_kva": 1238.9268292682927
       },
       "plan": {
-       "energy_rs_t_saving_pct": 0.10031362073524361,
-       "bill_rs_t_saving_pct": 0.5041016177884163,
-       "kwh_t_saving_pct": 0.10031362073524391,
-       "heats_short_per_day": 0.084,
-       "billing_demand_kva": 1268.2439024390244
+       "energy_rs_t_saving_pct": 0.032581174855685936,
+       "bill_rs_t_saving_pct": 0.050481329281276834,
+       "kwh_t_saving_pct": 0.03258117485568603,
+       "heats_short_per_day": 0.073,
+       "billing_demand_kva": 1238.0
       },
       "replan": {
-       "energy_rs_t_saving_pct": 0.18285536936848842,
-       "bill_rs_t_saving_pct": 0.414627897337591,
-       "kwh_t_saving_pct": 0.1828553693684886,
+       "energy_rs_t_saving_pct": -0.01718920842213493,
+       "bill_rs_t_saving_pct": -0.6583938185950354,
+       "kwh_t_saving_pct": -0.017189208422134825,
        "heats_short_per_day": 0.071,
        "billing_demand_kva": 1276.878048780488
       }
@@ -404,20 +404,20 @@
        "energy_rs_t_saving_pct": 0.0,
        "bill_rs_t_saving_pct": 0.0,
        "kwh_t_saving_pct": 0.0,
-       "heats_short_per_day": 0.091,
-       "billing_demand_kva": 1594.7560975609756
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1600.4146341463415
       },
       "plan": {
-       "energy_rs_t_saving_pct": 0.09400262449508134,
-       "bill_rs_t_saving_pct": 0.057657668202190746,
-       "kwh_t_saving_pct": 0.09400262449508151,
-       "heats_short_per_day": 0.081,
-       "billing_demand_kva": 1595.0243902439024
+       "energy_rs_t_saving_pct": 0.03442632448142557,
+       "bill_rs_t_saving_pct": -0.03761233643067258,
+       "kwh_t_saving_pct": 0.03442632448142555,
+       "heats_short_per_day": 0.07,
+       "billing_demand_kva": 1602.5853658536585
       },
       "replan": {
-       "energy_rs_t_saving_pct": 0.19531303807886452,
-       "bill_rs_t_saving_pct": 4.225697289044829,
-       "kwh_t_saving_pct": 0.1953130380788646,
+       "energy_rs_t_saving_pct": -0.003696008854916779,
+       "bill_rs_t_saving_pct": 4.146003326025392,
+       "kwh_t_saving_pct": -0.0036960088549167856,
        "heats_short_per_day": 0.069,
        "billing_demand_kva": 1345.219512195122
       }

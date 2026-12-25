@@ -10,9 +10,9 @@ Every figure here is written from the data files by `docs/readme_numbers.py`; no
 ## In two minutes
 
 - **The model foundry** (Kolhapur medium, synthetic): Galai's plan cuts energy cost per tonne by 3.2% on the shop's own shifts, Rs 11.7 lakh a year, with no new equipment and no extra energy per tonne. With a furnace lid, a compressor drive and an IGBT furnace supply, ranked by payback, energy per tonne falls 10.8%.
-- **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.7% to 3.0% a month against each unit's usual day.
-- **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.9% to 6.2%, clear of zero on 5 of 5 units.
-- **Measured from later bills:** on Kolhapur medium the report finds Rs 41.7 lakh avoided over 12 months (90% interval 35.3 to 48.1), against a true Rs 38.7 lakh; Rs 10.5 lakh of it from timing heats.
+- **Five units, 1,000 disturbed days each:** re-planned on every upset, the whole bill falls 0.2% to 2.4% a month against each unit's usual day.
+- **Simulated pilot:** judged by a rule fixed before the run, Rs per tonne falls 0.8% to 6.0%, clear of zero on 5 of 5 units.
+- **Measured from later bills:** on Kolhapur medium the report finds Rs 40.2 lakh avoided over 12 months (90% interval 33.3 to 47.1), against a true Rs 37.7 lakh; Rs 9.7 lakh of it from timing heats.
 - **Who it pays for:** shops with spare melt capacity and a moulding line that can change its pace: at or below 40% melt-capacity utilisation every sweep point saved 2.8% or more. Above it, with one crucible at a time or a near-rigid moulding line, the saving can fall under 1.5%; Galai says so on the unit's card, and the docs suggest starting with the auditor's checks ([who Galai pays for](#who-galai-pays-for)).
 - **Beyond the plan:** the auditor's findings on the bill itself, the cluster's range, and rooftop solar credited to the roof.
 - **Limits:** synthetic units and a simulated meter; the limits are stated once, in [METHODOLOGY 14](METHODOLOGY.md#14-what-the-model-cannot-show).
@@ -82,11 +82,11 @@ At 500 kW per tonne the contract demand, less its headroom, leaves no room to ru
 
 | Unit (synthetic) | Benefit | Whole bill, per month | Energy lines, per day |
 |---|---|---|---|
-| Kolhapur medium unit, 2 x 1 t on a shared supply | good | −3.0% | −2.9% |
-| Kolhapur small unit, one 500 kg furnace | good | −2.2% | −2.9% |
-| Rajkot unit, 3 x 500 kg on one shared supply | good | −2.9% | −3.4% |
-| Belagavi unit, 2 x 500 kg on a changeover supply | moderate | −0.9% | −1.1% |
-| Agra unit, 2 x 1 t on a shared supply, night and morning shifts | moderate | −0.7% | −1.2% |
+| Kolhapur medium unit, 2 x 1 t on a shared supply | moderate | −1.8% | −2.5% |
+| Kolhapur small unit, one 500 kg furnace | moderate | −1.9% | −2.5% |
+| Rajkot unit, 3 x 500 kg on one shared supply | good | −2.4% | −2.9% |
+| Belagavi unit, 2 x 500 kg on a changeover supply | moderate | −0.7% | −0.9% |
+| Agra unit, 2 x 1 t on a shared supply, night and morning shifts | low | −0.2% | −1.0% |
 
 Each unit's tariff and its retrofit package:
 
@@ -104,15 +104,15 @@ Two paybacks for the same package, on two bases. Package payback in this table i
 
 | Unit (synthetic) | Rs per tonne | 95% interval | Clear of zero |
 |---|---|---|---|
-| Agra unit | −0.9% | −1.3% to −0.6% | yes |
-| Belagavi unit | −6.1% | −6.3% to −5.4% | yes |
-| Kolhapur medium unit | −2.3% | −2.8% to −1.9% | yes |
-| Kolhapur small unit | −6.2% | −6.8% to −5.5% | yes |
-| Rajkot unit | −5.0% | −5.3% to −4.4% | yes |
+| Agra unit | −0.8% | −1.2% to −0.5% | yes |
+| Belagavi unit | −6.0% | −6.3% to −5.2% | yes |
+| Kolhapur medium unit | −2.1% | −2.6% to −1.7% | yes |
+| Kolhapur small unit | −5.9% | −6.5% to −5.2% | yes |
+| Rajkot unit | −4.8% | −5.0% to −4.1% | yes |
 
-The pilot compares a month with Galai against the month before it, and its headline includes the prompts drawn from the site meter and heat log. With plans and re-plans alone Rs per tonne changes −0.4% (Agra unit) to −4.4% (Rajkot unit). Why it differs from the table above: `docs/PRODUCT.md` 7.10.
+The pilot compares a month with Galai against the month before it, and its headline includes the prompts drawn from the site meter and heat log. With plans and re-plans alone Rs per tonne changes −0.3% (Agra unit) to −4.3% (Rajkot unit). Why it differs from the table above: `docs/PRODUCT.md` 7.10.
 
-Why Belagavi's pilot saving (−6.1%) is much larger than on its disturbed days (−0.9% a month): the pilot is observed from December 2026 and run with Galai from January 2027, inside KERC's time-of-day season (December to June), while the disturbed days average a year of which half has no time-of-day price; and the prompts add 2.3 points to the −3.8% of plans and re-plans alone.
+Why Belagavi's pilot saving (−6.0%) is much larger than on its disturbed days (−0.7% a month): the pilot is observed from December 2026 and run with Galai from January 2027, inside KERC's time-of-day season (December to June), while the disturbed days average a year of which half has no time-of-day price; and the prompts add 2.3 points to the −3.7% of plans and re-plans alone.
 
 <details><summary>Where each number comes from</summary>
 
@@ -155,7 +155,7 @@ What moves the plan's saving most, from the sweeps already run (`results.json` `
 | Operating days a year | 2.4%, 250 operating days | 3.2%, the archetype | 0.8 |
 | Mould wait | 3.2%, the archetype | 3.8%, mould wait 3 h; no plan the rules allow: mould wait 15 min | 0.7 |
 
-19 other cases move it by less than 0.5 point (tariff year, holding, contract-demand headroom and the rest of `sensitivity`).
+20 other cases move it by less than 0.5 point (tariff year, holding, contract-demand headroom and the rest of `sensitivity`).
 
 <!-- /numbers:who-pays -->
 
@@ -164,8 +164,8 @@ What moves the plan's saving most, from the sweeps already run (`results.json` `
 <!-- numbers:beyond (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
 - **The owner** gets a monthly card measured from the bill: what the plan saved, kWh per tonne, and one action.
-- **The auditor** gets a workbench (here, Kolhapur medium). Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract demand from 1,650 to 1,720 kVA ends Rs 23,978 of overrun charges but costs Rs 2,575 a year more net, after 3 overruns that let the utility revise it anyway; a power factor of 0.99 prices at Rs 21.8 lakh a year for Rs 5.6 lakh, on synthetic power factors, so it shows the method, not a measured gain. Retrofits are ranked by payback (a furnace lid 0.4 yr, a compressor drive 1.9 yr, an IGBT furnace supply 4.1 yr), the package clears ADEETIE's energy test on 5 of 5 units, and a printable pre-DPR goes to the auditor.
-- **The cluster.** Kolhapur-Sangli, scaled bottom-up: Rs 5.7 to 22.9 crore a year on the energy lines, and 5.8 to 33.3 MW moved out of the evening peak, worth Rs 1.2 to 7.0 crore a year to the grid at the rates MERC allowed. It is not a cut in the state peak, which falls in the solar hours.
+- **The auditor** gets a workbench (here, Kolhapur medium). Checks the auditor runs, each by re-billing the unit's own year before Galai: raising the contract demand from 1,650 to 1,720 kVA ends Rs 23,978 of overrun charges but costs Rs 2,575 a year more net, after 3 overruns that let the utility revise it anyway; a power factor of 0.99 prices at Rs 21.7 lakh a year for Rs 5.6 lakh, on synthetic power factors, so it shows the method, not a measured gain. Retrofits are ranked by payback (a furnace lid 0.4 yr, a compressor drive 1.9 yr, an IGBT furnace supply 4.1 yr), the package clears ADEETIE's energy test on 5 of 5 units, and a printable pre-DPR goes to the auditor.
+- **The cluster.** Kolhapur-Sangli, scaled bottom-up: Rs 4.9 to 19.7 crore a year on the energy lines, and 5.8 to 33.3 MW moved out of the evening peak, worth Rs 1.2 to 7.0 crore a year to the grid at the rates MERC allowed. It is not a cut in the state peak, which falls in the solar hours.
 - **Bill photos.** A photo or a scanned PDF is read by Superlinked SIE into the same bill as a PDF, and is accepted only when it rebuilds to the paisa: 3 of 3 public sample bills accepted, the bill with a wrong page flagged at the line that differs (1 of 1), in a median 41 s and USD 0.014 a bill. A PDF with a text layer needs no call.
 - **Rooftop solar.** On the model foundry, 288 kWp (the best size that fits the roof) saves Rs 30.8 lakh a year, and Galai credits itself nothing for melting into it.
 

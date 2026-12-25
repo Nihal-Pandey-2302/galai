@@ -177,11 +177,11 @@ All 25 optimised scenario plans in `results.json` (I1, I1p, I2, I2c, I3 under fi
 
 <!-- numbers:fleet-days (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-1,000 operating days per unit, every policy meeting the same disturbances, Galai's re-plans against the usual day (headline "guard" reading). Saving in energy charges per tonne, mean (5th to 95th percentile): Kolhapur medium 2.9% (-0.3 to 6.0), Kolhapur small 2.9% (0.0 to 6.1), Rajkot shared 3.4% (1.5 to 6.4), Belagavi changeover 1.1% (-0.3 to 2.8), Agra night 1.2% (-0.4 to 3.7).
+1,000 operating days per unit, every policy meeting the same disturbances, Galai's re-plans against the usual day (headline "guard" reading). Saving in energy charges per tonne, mean (5th to 95th percentile): Kolhapur medium 2.5% (-0.6 to 4.6), Kolhapur small 2.5% (-0.3 to 5.3), Rajkot shared 2.9% (1.0 to 4.7), Belagavi changeover 0.9% (-0.9 to 2.2), Agra night 1.0% (-0.9 to 2.6).
 
-Whole bill, mean over the 41 months: 3.0%, 2.2%, 2.9%, 0.9%, 0.7% (without the demand guard: 6.4%, 2.2%, 3.7%, 0.9%, 3.4%). The mean kWh per tonne moves by less than 0.7% on every unit. Heats not melted per day, re-planned against the usual day: 0.046 against 0.094, 0.166 against 0.192, 0.003 against 0.030, 0.001 against 0.023, 0.121 against 0.145: re-planning loses fewer heats on every unit.
+Whole bill, mean over the 41 months: 1.8%, 1.9%, 2.4%, 0.7%, 0.2% (without the demand guard: 6.2%, 1.9%, 3.1%, 0.7%, 3.2%). The mean kWh per tonne moves by less than 0.1% on every unit. Heats not melted per day, re-planned against the usual day: 0.046 against 0.074, 0.166 against 0.165, 0.003 against 0.005, 0.001 against 0.003, 0.121 against 0.114: re-planning loses fewer heats on Kolhapur medium, Rajkot shared and Belagavi changeover and more on Kolhapur small and Agra night.
 
-The plan followed as written, with no re-plan, loses more than the usual day on Agra night (0.151). Benefit as Galai states it up front: good, good, good, moderate, moderate.
+The plan followed as written, with no re-plan, loses more than the usual day on Rajkot shared and Agra night (0.008, 0.129). Benefit as Galai states it up front: moderate, moderate, good, moderate, low.
 
 <!-- /numbers:fleet-days -->
 
@@ -299,7 +299,7 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 <!-- numbers:grid-value (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.2 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 4.3 to 31.8 crore (`.mcp`); 12,109 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); in 18:30-20:15, from 7.4 MW more to 116.7 MW less than the usual day draws then (21% more to 71% less) (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 99% (Kolhapur medium) and 67% (Kolhapur small) of the typical day's saving per tonne.
+**Result** (`views.json` `cluster.grid`): at MERC's allowed rates, the headline, Rs 1.2 to 7.0 crore a year (`rs_cr_yr_by_price_set.allowed`); at exchange prices, the sensitivity, Rs 4.3 to 31.8 crore (`.mcp`); 12,109 to 70,000 MWh a year moved out of 17:00-24:00 (`evening_mwh_yr`); in 18:30-20:15, from 7.4 MW more to 116.7 MW less than the usual day draws then (21% more to 71% less) (`reserve_window_mw`). Basis check (`basis_check`): the disturbed days keep 85% (Kolhapur medium) and 58% (Kolhapur small) of the typical day's saving per tonne.
 
 <!-- /numbers:grid-value -->
 
@@ -334,37 +334,37 @@ The pace rule (k = 0) was chosen on development days against a rule fixed before
 
 <!-- numbers:pilot-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Results of the re-run (`data/pilot.json`, `design.code` 40e35f7; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written with a 60-min demand guard. The registered column is the same seeds on the code as registered (5a9adff, kept under `registered_run`, recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md)): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
+Results of the re-run (`data/pilot.json`, `design.code` 40b4f67; seeds 211-220, 300 observed and as many Galai days per unit). Change of the Galai period against the observed period, 95% interval in brackets; Level 1 at the headline setting; Level 0 and the plan run as written with a 60-min demand guard. The registered column is the same seeds on the code as registered (5a9adff, kept under `registered_run`, recorded there under its earlier private hash, see [COMMIT_MAP.md](COMMIT_MAP.md)): the difference between the two Rs/t columns is what the later code changes moved, among them the fast-heat fix below and the floor's slack (section 5).
 
 | Unit | Rs/t, Level 1 (headline) | Rs/t, registered run | Heats tapped, Level 1 (observed) |
 | --- | --- | --- | --- |
-| Kolhapur medium | -2.34% [-2.76, -1.88] | -2.51% [-2.94, -2.10] | 4,496 (4,465) |
-| Kolhapur small | -6.18% [-6.80, -5.54] | -6.18% [-6.81, -5.55] | 2,396 (2,366) |
-| Rajkot shared | -5.02% [-5.32, -4.36] | -4.91% [-5.19, -4.31] | 4,799 (4,773) |
-| Belagavi changeover | -6.07% [-6.35, -5.40] | -6.09% [-6.37, -5.40] | 4,798 (4,783) |
-| Agra night | -0.94% [-1.28, -0.61] | -0.95% [-1.35, -0.62] | 4,774 (4,761) |
+| Kolhapur medium | -2.13% [-2.56, -1.68] | -2.51% [-2.94, -2.10] | 4,496 (4,487) |
+| Kolhapur small | -5.89% [-6.50, -5.21] | -6.18% [-6.81, -5.55] | 2,396 (2,381) |
+| Rajkot shared | -4.75% [-5.04, -4.11] | -4.91% [-5.19, -4.31] | 4,799 (4,796) |
+| Belagavi changeover | -6.00% [-6.29, -5.25] | -6.09% [-6.37, -5.40] | 4,798 (4,798) |
+| Agra night | -0.82% [-1.16, -0.51] | -0.95% [-1.35, -0.62] | 4,774 (4,782) |
 
 | Unit | kWh/t, Level 1 | tCO2/t, Level 1 |
 | --- | --- | --- |
-| Kolhapur medium | -0.52% [-0.88, -0.18] | -0.52% [-0.87, -0.17] |
-| Kolhapur small | -2.16% [-2.62, -1.72] | -2.16% [-2.65, -1.73] |
-| Rajkot shared | -2.50% [-2.84, -2.18] | -2.50% [-2.83, -2.17] |
-| Belagavi changeover | -2.21% [-2.51, -1.89] | -2.21% [-2.51, -1.91] |
-| Agra night | -0.41% [-0.77, -0.04] | -0.41% [-0.76, -0.05] |
+| Kolhapur medium | -0.41% [-0.77, -0.07] | -0.41% [-0.75, -0.05] |
+| Kolhapur small | -2.07% [-2.53, -1.61] | -2.07% [-2.55, -1.63] |
+| Rajkot shared | -2.20% [-2.52, -1.90] | -2.20% [-2.51, -1.88] |
+| Belagavi changeover | -2.04% [-2.33, -1.74] | -2.04% [-2.33, -1.76] |
+| Agra night | -0.30% [-0.67, +0.07] | -0.30% [-0.65, +0.06] |
 
 | Unit | Rs/t, Level 0 | Rs/t, plan as written |
 | --- | --- | --- |
-| Kolhapur medium | -1.60% [-2.05, -1.14] | -1.87% [-2.34, -1.49] |
-| Kolhapur small | -2.76% [-3.43, -2.17] | -2.67% [-3.31, -2.04] |
-| Rajkot shared | -4.43% [-4.71, -3.81] | -3.93% [-4.26, -3.29] |
-| Belagavi changeover | -3.79% [-4.08, -2.97] | -1.01% [-1.31, -0.27] |
-| Agra night | -0.41% [-0.80, -0.05] | -0.38% [-0.73, -0.06] |
+| Kolhapur medium | -1.39% [-1.83, -0.93] | -1.90% [-2.33, -1.53] |
+| Kolhapur small | -2.46% [-3.16, -1.85] | -2.66% [-3.30, -2.00] |
+| Rajkot shared | -4.26% [-4.56, -3.62] | -4.15% [-4.44, -3.53] |
+| Belagavi changeover | -3.71% [-3.99, -2.82] | -1.17% [-1.44, -0.31] |
+| Agra night | -0.34% [-0.72, +0.02] | -0.43% [-0.77, -0.08] |
 
-- At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t fall 0.4 to 2.5% on Kolhapur medium, Kolhapur small, Rajkot shared, Belagavi changeover and Agra night.
-- Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit. Its kWh/t falls only on Rajkot shared (-1.89%): moving heats in time cuts the bill, and the energy saving comes from the prompts.
-- Heats tapped: Level 1 and Level 0 tap more heats than the observed period on every unit. So does the plan run as written.
-- Re-plans: 0.35 (Kolhapur small) to 0.51 (Rajkot shared) a day; every one gave a plan (none refused by the rules check, none failed), and 92.1% (Rajkot shared) to 100.0% (Kolhapur small) were proven within the node limit.
-- Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: Kolhapur medium -10.7 [-17.3, -4.3] against -8.0; Kolhapur small -24.1 [-33.0, -14.7] against -25.6; Rajkot shared -10.0 [-15.8, -4.4] against -8.2; Belagavi changeover -26.3 [-31.9, -20.9] against -29.3; on Agra night the interval reaches zero.
+- At the headline setting Rs/t falls on every unit and every interval excludes zero. kWh/t and tCO2/t fall 0.4 to 2.2% on Kolhapur medium, Kolhapur small, Rajkot shared and Belagavi changeover; on Agra night the change is inside the noise.
+- Level 0 (plans and live re-plans, no meter) lowers Rs/t on every unit, Agra night's interval reaching zero. Its kWh/t falls only on Rajkot shared (-1.69%): moving heats in time cuts the bill, and the energy saving comes from the prompts.
+- Heats tapped: Level 1 taps more heats than the observed period on Kolhapur medium, Kolhapur small and Rajkot shared and no more on Belagavi changeover (4,798 against 4,798) and Agra night (4,774 against 4,782). Level 0 taps more heats than the observed period on Kolhapur medium, Kolhapur small and Rajkot shared and no more on Belagavi changeover (4,797 against 4,798) and Agra night (4,768 against 4,782). The plan run as written taps no fewer on any unit.
+- Re-plans: 0.35 (Kolhapur small) to 0.51 (Rajkot shared) a day; every one gave a plan (none refused by the rules check, none failed), and 92.8% (Rajkot shared) to 100.0% (Kolhapur small) were proven within the node limit.
+- Switchback against the simulator's own split, prompts' part of the kWh/t change at the headline: Kolhapur medium -10.7 [-17.3, -4.3] against -8.0; Kolhapur small -24.1 [-33.0, -14.7] against -25.6; Rajkot shared -8.6 [-14.2, -3.0] against -6.8; Belagavi changeover -26.5 [-32.0, -21.0] against -29.4; on Agra night the interval reaches zero.
 - In the registered run some re-plans gave no plan and the old plan was kept: Kolhapur small 17.1% at Level 0 and 14.3% at Level 1; Belagavi changeover 2.1% at Level 0 and 1.4% at Level 1. The defect behind them is described below; on this run none is refused.
 
 <!-- /numbers:pilot-results -->
@@ -407,31 +407,31 @@ At 500 kWp the same split is Rs 12.5 lakh and Rs 0.0 lakh. The reason: up to 500
 
 <!-- numbers:mv-results (docs/readme_numbers.py writes this block; do not edit by hand) -->
 
-Report against the owner card, % of the bill: Kolhapur medium 8.09% against 3.01%, Rajkot 3.74% against 2.87%, Agra 3.93% against 0.74%, Kolhapur small 2.01% against 2.22%, Belagavi 0.82% against 0.91%. The report reads above the card on three units and below it on two.
+Report against the owner card, % of the bill: Kolhapur medium 7.82% against 1.81%, Rajkot 3.45% against 2.39%, Agra 3.83% against 0.22%, Kolhapur small 1.77% against 1.85%, Belagavi 0.69% against 0.74%. The report reads above the card on three units and below it on two.
 
 Twelve reporting months, Apr 2026 to Mar 2027, against the baseline Apr 2025 to Mar 2026, re-planned with each unit's headline demand guard (`web/public/demo/units/<unit>.mv.json`, written by `demo_data.mv_file`). The true saving is known here because the bills are simulated: it is the same months, days and disturbances run the usual way and billed alike (`truth`). L = lakh.
 
 | Unit | Avoided, % of baseline bill (point estimate) | Avoided Rs (90% interval) | True saving |
 | --- | --- | --- | --- |
-| Kolhapur medium | 8.09% | 41.7 L (35.3 to 48.1) | 38.7 L |
-| Kolhapur small | 2.01% | 2.7 L (1.5 to 4.0) | 2.8 L |
-| Rajkot shared | 3.74% | 4.5 L (3.5 to 5.5) | 5.1 L |
-| Belagavi changeover | 0.82% | 1.3 L (0.9 to 1.6) | 1.4 L |
-| Agra night | 3.93% | 13.7 L (-11.8 to 39.2) | 13.8 L |
+| Kolhapur medium | 7.82% | 40.2 L (33.3 to 47.1) | 37.7 L |
+| Kolhapur small | 1.77% | 2.4 L (1.2 to 3.6) | 2.7 L |
+| Rajkot shared | 3.45% | 4.2 L (3.0 to 5.3) | 4.7 L |
+| Belagavi changeover | 0.69% | 1.1 L (0.7 to 1.4) | 1.3 L |
+| Agra night | 3.83% | 13.3 L (-12.3 to 39.0) | 13.7 L |
 
 | Unit | Invoice, 20% of the lower bound | Uncertainty at 90% (FSU) |
 | --- | --- | --- |
-| Kolhapur medium | Rs 7,05,034 | 15.4% |
-| Kolhapur small | Rs 29,400 | 45.8% |
-| Rajkot shared | Rs 70,591 | 21.9% |
-| Belagavi changeover | Rs 18,548 | 26.7% |
-| Agra night | Rs 0 | 186.4% |
+| Kolhapur medium | Rs 6,65,816 | 17.2% |
+| Kolhapur small | Rs 24,165 | 49.4% |
+| Rajkot shared | Rs 60,980 | 26.6% |
+| Belagavi changeover | Rs 13,831 | 34.3% |
+| Agra night | Rs 0 | 192.4% |
 
-- The true saving lies inside the 90% interval on all five units; the point estimates are 1.1 to 11.9% from it (Kolhapur medium 7.7% above, Rajkot shared 11.9% below).
-- Avoided rupees in parts, from timing heats, from a lower monthly peak (the baseline bills had no demand guard) and from volume and the rest, rounded so they add up to the total (`docs/readme_numbers.py` `split_parts`): Kolhapur medium 10.5, 29.9 and 1.3 L; Kolhapur small 2.7, -0.1 and 0.1 L; Rajkot shared 2.7, 0.0 and 1.8 L; Belagavi changeover 1.1, 0.0 and 0.2 L; Agra night 2.8, 10.6 and 0.3 L.
-- The kWh interval misses the truth on Rajkot shared: 35,583 kWh avoided (23,302 to 47,865) against 7,308 true. On the other four units it holds it. The invoice is on rupees, not kWh.
-- Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.9%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,73,863.
-- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.26 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium and Rajkot shared, 25 to 50% "possibly acceptable" on Kolhapur small and Belagavi changeover, and above 50% on Agra night.
+- The true saving lies inside the 90% interval on all five units; the point estimates are 3.0 to 17.6% from it (Kolhapur medium 6.6% above, Belagavi changeover 17.6% below).
+- Avoided rupees in parts, from timing heats, from a lower monthly peak (the baseline bills had no demand guard) and from volume and the rest, rounded so they add up to the total (`docs/readme_numbers.py` `split_parts`): Kolhapur medium 9.7, 29.9 and 0.6 L; Kolhapur small 2.5, -0.1 and 0.0 L; Rajkot shared 2.8, 0.0 and 1.4 L; Belagavi changeover 1.2, 0.0 and -0.1 L; Agra night 2.7, 10.7 and -0.1 L.
+- The kWh interval misses the truth on Rajkot shared: 27,521 kWh avoided (12,359 to 42,683) against 1,016 true. On the other four units it holds it. The invoice is on rupees, not kWh.
+- Agra's interval spans zero (its baseline CV(RMSE) is 3.37%, the fleet's highest, on a saving of 3.8%), so its invoice on the lower bound is Rs 0; on the point estimate it would be Rs 2,66,536.
+- Every unit fails FEMP's savings-fraction check (savings below about 10 to 15% of use), and the report says so. CV(RMSE) is 0.19 to 3.37% and NMBE within 0.02% on every unit. Uncertainty at 90% is within LBNL's 25% "good" on Kolhapur medium, 25 to 50% "possibly acceptable" on Kolhapur small, Rajkot shared and Belagavi changeover, and above 50% on Agra night.
 
 <!-- /numbers:mv-results -->
 
