@@ -12,7 +12,7 @@
 /** The public repository. */
 export const REPO = 'https://github.com/Nihal-Pandey-2302/galai'
 /** The demo video (YouTube). */
-export const VIDEO = 'https://youtu.be/N5JG1GZEt2I'
+export const VIDEO = 'https://youtu.be/9XcthN5L8P0'
 /** Where the live system's run instructions are. */
 export const RUN_LOCALLY = `${REPO}/blob/main/deploy/README.md#2-the-full-live-system-locally`
 /** The repository's docs folder (the method behind every figure: METHODOLOGY.md, VALIDATION.md). */

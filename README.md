@@ -2,7 +2,7 @@
 
 **Galai turns an Indian induction foundry's electricity bill into tomorrow's heat plan, timed to the time-of-day tariff, so the same castings cost less to melt.**
 
-**[Open the live demo](https://nihal-pandey-2302.github.io/galai/): the whole app in your browser, no sign-in; Plan it live and re-plans solve on a hosted server.** · [Watch the demo video](https://youtu.be/N5JG1GZEt2I) (3 min 41 s)
+**[Open the live demo](https://nihal-pandey-2302.github.io/galai/): the whole app in your browser, no sign-in; Plan it live and re-plans solve on a hosted server.** · [Watch the demo video](https://youtu.be/9XcthN5L8P0) (4 min 45 s)
 
 <a href="https://nihal-pandey-2302.github.io/galai/">
 <picture>

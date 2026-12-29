@@ -931,19 +931,19 @@ def _belagavi_gap(d: D, l0: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- the rubric map
-VIDEO = "https://youtu.be/N5JG1GZEt2I"   # SWAP: the narration v3 video's link
-V = {   # where each block of the narration v3 video starts (its YouTube chapter list); SWAP: set
-        # every time from the recording. Scenes the v3 video does not show (calibration, the owner's savings report,
+VIDEO = "https://youtu.be/9XcthN5L8P0"   # the narration v3 video
+V = {   # where each block of the narration v3 video starts (its YouTube chapter list), set from
+        # the recording. Scenes the v3 video does not show (calibration, the owner's savings report,
         # the cluster) carry no video link.
     "v01": "0:00",   # the tariff now charges for when you melt
-    "v03": "0:43",   # why "melt everything in the cheap hours" falls short
-    "v04": "1:02",   # how it is built: EcoStruxure's three layers
-    "v05": "1:21",   # the supervisor's phone: why each heat sits where it does
-    "v06": "1:42",   # the result, in the challenge's own measure
-    "v08": "2:14",   # a live day: the demand alert
-    "v10": "2:58",   # energy and CO2: the auditor's workbench
+    "v03": "0:39",   # why "melt everything in the cheap hours" falls short
+    "v04": "1:01",   # how it is built: EcoStruxure's three layers
+    "v05": "1:18",   # the supervisor's phone: why each heat sits where it does
+    "v06": "1:37",   # the result, in the challenge's own measure
+    "v08": "2:06",   # a live day: the demand alert
+    "v10": "2:56",   # energy and CO2: the auditor's workbench
     "v11": "3:38",   # the bill check: a real MSEDCL bill to the paisa
-    "v12": "3:57",   # three checks that the saving holds
+    "v12": "3:54",   # three checks that the saving holds
 }
 CRITERIA = [   # the judging criteria as published for the round; no weights (none were confirmed for this round)
     ("impact", "Impact and measurability"),
